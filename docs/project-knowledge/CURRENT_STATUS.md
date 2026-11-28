@@ -15,4 +15,4 @@ Main and production metadata point to `3390ab3d`. Candidate #41 is `d1a9ff8fc2f5
 | Full marketing transformation / live performance | unverified | compare accepted brand and brief; measure at representative scale |
 ## Outstanding evidence
 
-The dedicated staging database reports schema 18; Neon production is a separate project. Vercel variable scopes are distinct. The runtime connection of the protected preview, live provider operations, production data lifecycle and actual commercial readiness remain open. See the [acceptance matrix](V13_ACCEPTANCE_MATRIX_AR.md).
+The authorized GET /api/health on the exact preview returned 200 with status ok and version 2.0.0-rc.4. The dedicated staging database reports schema 18; Neon production is a separate project. Vercel variable scopes are distinct. The identity of the protected preview’s database connection, live provider operations, production data lifecycle and actual commercial readiness remain open. See the [acceptance matrix](V13_ACCEPTANCE_MATRIX_AR.md).

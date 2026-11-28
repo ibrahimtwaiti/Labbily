@@ -2,7 +2,7 @@
 ## P0 — candidate acceptance
 
 The accepted intake, synchronized API, drift regression, release notes, traceability matrix, isolated database upgrade/restore, and read-only confirmation of schema 18 in the dedicated staging project are complete.
-1. Obtain authenticated acceptance on the protected preview and confirm its effective database binding.
+1. The authorized preview health check passed. Complete authenticated user journeys and confirm the effective Neon binding.
 2. Review the two-language experience, shared provider sign-in and campaign-planning scope with the owner.
 3. Review the separate PRs and the owner-controlled migration and rollback sequence in the [technical readiness report](V13_TECHNICAL_READINESS_AR.md).
 ## P1: operating gates before pilot
