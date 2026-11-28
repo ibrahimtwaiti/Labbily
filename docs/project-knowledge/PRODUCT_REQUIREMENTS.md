@@ -20,3 +20,5 @@ Baseline requirements from original blueprint, AI agent brief, recent product in
 Arabic RTL/English LTR; mobile/tablet/desktop; WCAG-oriented contrast/focus/keyboard; reduced-motion; no layout flash; efficient polling/realtime behavior and no excessive CPU; durable retries/dedup and no loss; privacy and data minimization; schema migrations compatible with rollback; synthetic tests and isolated staging before release. Measure latency, queue age, p95 and costs with representative workload; no SLA invented. Preserve owner intent to prefer affordable OpenAI models over premium reasoning for ordinary replies; require actual model ID, quality and cost validation.
 ## Boundaries
 TikTok and Snapchat (official eligible APIs only), store/ERP/Zoho, deeper ads, advanced campaign sequences and independent site chat/email channels are backlog unless a later explicit scope overrides. Never claim supported merely from a marketing tile.
+
+For V1.3 sign-off use the [acceptance matrix](V13_ACCEPTANCE_MATRIX_AR.md). It records the implementation and test behind each row, including the shared login, campaign planning limits and external approval gates.

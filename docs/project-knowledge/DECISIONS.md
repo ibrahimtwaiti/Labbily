@@ -14,5 +14,6 @@ Status: owner decisions summarized from available instructions and historical re
 | Backup without separate age in V1; later V2 staging encrypted restore reported | conflict by scope, not a blanket security decision; confirm latest policy before changing |
 | Owner alone handles operational alerts in V1 | historical; do not publish personal contact or assume backup staffing |
 | Previously exposed credentials | historical exception does not render them safe; rotate before sensitive use, do not reproduce or log |
-| Current handover: docs branch and review PR only; no functional changes, production DB writes, identity changes, merge/deploy | explicit current instruction |
+| Initial intake | Documentation review only at 87638def; preserved in the accepted report. |
+| Technical closure on 28 November | Owner accepted the intake and authorized a synchronized contract, drift test, confirmed in-scope fixes, documentation updates on #42 and isolated verification of #41. Owner approval remains mandatory for merge, production migration or release. No live sends or collection. |
 References: [V1 governance](../V1_OWNER_GOVERNANCE_AR.md), [V1 closeout](../V1_CLOSEOUT_AR.md), [R2 restore](../BACKUP_RESTORE_AR.md), [production readiness](../../LABBILY_PRODUCTION_READINESS.md).

@@ -6,3 +6,5 @@ Prefer cost-effective models for standard customer responses with human escalati
 ## Storage / email / workers
 R2 private media and backups documented; validate upload scanner, signed private reads, retention, restricted credentials and restore separately. SMTP test previously reported; durable sender configuration and notifications need current verification. Worker/Neon scheduled drain documented; verify queue age and retries. External appointment/order actions must use approved endpoint, data minimization, signed calls, action approval, idempotency and timeout handling.
 Refs: [provider integrations](../PROVIDER_INTEGRATIONS_AR.md), [Meta readiness](../meta/META_READINESS_AR.md), [API ops](../meta/API_OPERATIONS_AR.md), [completion ops](../meta/COMPLETION_OPERATIONS_AR.md), [agent studio](../AGENT_STUDIO_AR.md).
+
+V1.3 includes local WhatsApp drafts, provider submission/sync controls and a bound-WABA cost query. Mock transport verifies cost currency and missing values. Bulk campaign dispatch, official account approval, delivery and live invoices remain outside the recorded tests.

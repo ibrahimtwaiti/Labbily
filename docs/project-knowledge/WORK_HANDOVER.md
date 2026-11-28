@@ -1,6 +1,8 @@
 # Work → Codex handover
 Date 2026-11-28. GitHub [repository](https://github.com/ibrahimtwaiti/Labbily) is public; do not upload original private chat, customer records, credentials or private attachments.
-## Entry sequence
+## Original intake sequence at 87638def
+
+For the completed technical closure use the [technical readiness report](V13_TECHNICAL_READINESS_AR.md). The [owner-accepted handover](HANDOVER_RECONCILIATION_20261128_AR.md) records the original assessment. The following sequence preserves the original investigation context.
 1. Connect GitHub and configure an isolated development environment. Clone repository; fetch all refs; inspect `git status`, `git log --oneline --decorate -20`, `git branch -a`. Read AGENTS.md and this knowledge base.
 2. Main is 3390ab3df2c4b54c37e21b2093306fac969a2d5c (merged #38). Latest in-flight product work is [Draft PR #41](https://github.com/ibrahimtwaiti/Labbily/pull/41), branch feature/focused-workspace-v13, head 87638defdcdc9b98385e66d2bc2a91351ed79c8d. Preserve both. The knowledge branch is based on main to keep review free of product changes. To continue #41, inspect it separately and read knowledge files from this branch; after authorized documentation merge, integrate the docs in a reviewable branch, not by overwriting either history.
 3. Compare #41 with main, inspect its latest commit and changes; review its CI and staging; reproduce tests with synthetic data. Do not release #41 just because it is green. Identify missing UI and functional requirements in PRODUCT_REQUIREMENTS.md and map each to implementation/tests.

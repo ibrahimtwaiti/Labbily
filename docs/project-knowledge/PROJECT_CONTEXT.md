@@ -9,3 +9,5 @@ Original functional/design reference Chat Center; subsequent marketing brief Pre
 - [Focused release notes at branch SHA](https://github.com/ibrahimtwaiti/Labbily/blob/87638defdcdc9b98385e66d2bc2a91351ed79c8d/docs/FOCUSED_WORKSPACE_RELEASE_AR.md): initial focused changes, may lag later branch changes.
 - Available historical user documents: sales_platform_build_blueprint_ar(1).docx; AI agent management detailed text brief; Premium Interactive Website Transformation brief. Requirements summarized, not verbatim. Original social API guide, focused PDF, identity ZIP and exact media reference not comprehensively retrieved; request from owner/Work privately.
 - Prior conversation decisions summarized in DECISIONS; reports from conversations are not direct evidence of live systems.
+
+The owner accepted the [owner-accepted handover](HANDOVER_RECONCILIATION_20261128_AR.md) as the baseline. Unpushed Work edits, private sessions, original design archives and incomplete source briefs remain open for private reconciliation.

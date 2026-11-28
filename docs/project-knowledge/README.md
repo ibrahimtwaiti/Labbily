@@ -1,7 +1,10 @@
 # Project Knowledge Base — 2026-11-28
-This is the entrypoint for Codex and future maintainers. Public-safe engineering synthesis, not an export of private chat or secrets. Snapshot: main 3390ab3df2c4b54c37e21b2093306fac969a2d5c; pending #41 87638defdcdc9b98385e66d2bc2a91351ed79c8d. Use the latest live Git evidence if these drift.
+This is the entrypoint for Codex and future maintainers. Public-safe engineering synthesis, not an export of private chat or secrets. Snapshot: main 3390ab3df2c4b54c37e21b2093306fac969a2d5c; pending #41 d1a9ff8fc2f53abffa5b73eac680b33364ea1eca. Use the latest live Git evidence if these drift.
 | Document | Purpose |
 |---|---|
+| [owner-accepted handover](HANDOVER_RECONCILIATION_20261128_AR.md) | Approved 28 November intake, preserved at its original SHA |
+| [technical readiness report](V13_TECHNICAL_READINESS_AR.md) | Current evidence, live database checks, decisions, release and rollback |
+| [acceptance matrix](V13_ACCEPTANCE_MATRIX_AR.md) | Requirements mapped to implementation, tests and remaining acceptance |
 | [WORK_HANDOVER.md](WORK_HANDOVER.md) | first session, refs and reconciliation |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | scope, history and source inventory |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | runtime and module map |
