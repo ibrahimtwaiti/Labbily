@@ -1,15 +1,4 @@
 'use strict';
-// No access tokens, SDK responses or authorization codes enter storage or logs.
-let metaSdkPromise;
-function metaSdk(appId,version){
- if(!metaSdkPromise)metaSdkPromise=new Promise((resolve,reject)=>{
-  window.fbAsyncInit=()=>{FB.init({appId,version,autoLogAppEvents:false,xfbml:false});resolve()};
-  const script=document.createElement('script');script.src='https://connect.facebook.net/en_US/sdk.js';script.async=true;
-  script.onerror=()=>{metaSdkPromise=null;reject(new Error(sv('تعذر تحميل نافذة Meta. أعد المحاولة.','Could not load Meta. Please retry.')))};
-  document.head.appendChild(script);
- });
- return withLoading(()=>metaSdkPromise);
-}
 function whatsappSetup(section, readiness) {
  const accounts=readiness.connections;
  const panel=document.createElement('section');
@@ -73,7 +62,7 @@ channelsView=async function(main){
  const add=document.querySelector('#service-add');if(add)add.onclick=()=>section.scrollIntoView({behavior:'smooth'});
  let pending=null,listener=null,timer=null;
  const cleanup=()=>{if(listener)window.removeEventListener('message',listener);listener=null;clearTimeout(timer);pending=null;launch.hidden=true;prepare.disabled=!r.signup_available};
- prepare.onclick=async()=>{const documentPath=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).pathname;if(documentPath!=='/app'&&!documentPath.startsWith('/app/')){location.assign(location.href);return}prepare.disabled=true;try{pending=await send('/v2/meta/whatsapp/start','POST',{});await metaSdk(pending.app_id,pending.api_version);launch.hidden=false;status.textContent=sv('اضغط متابعة لفتح نافذة Meta الرسمية.','Continue to open the official Meta window.')}catch(e){cleanup();status.textContent=e.message}};
+ prepare.onclick=async()=>{const documentPath=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).pathname;if(!isWorkspacePath(documentPath)){location.assign(location.href);return}prepare.disabled=true;try{pending=await send('/v2/meta/whatsapp/start','POST',{});await metaSdk(pending.app_id,pending.api_version);launch.hidden=false;status.textContent=sv('اضغط متابعة لفتح نافذة Meta الرسمية.','Continue to open the official Meta window.')}catch(e){cleanup();status.textContent=e.message}};
  launch.onclick=()=>{
   if(!pending)return;launch.disabled=true;let code=null,asset=null,submitting=false;
   const finish=async()=>{if(!code||!asset||submitting)return;submitting=true;
@@ -102,7 +91,7 @@ channelsView=async function(main){
  const r=await api('/v2/meta/pages');const block=document.createElement('section');block.className='card';
  block.innerHTML=`<h2>Facebook Pages / Messenger</h2><p>${sv('ربط تجريبي بصفحة مؤهلة. يدعم الملف التعريفي والرسائل النصية ضمن نافذة 24 ساعة. يلزم اعتماد Meta واختبار حي قبل الإطلاق.','Test connection to an eligible Page. Supports profile and text replies within 24 hours. Meta approval and live testing are required before launch.')}</p><button id="facebook-prepare" ${r.signup_available?'':'disabled'}>${sv('تجهيز ربط الصفحة','Prepare Page connection')}</button> <button id="facebook-launch" hidden>${sv('متابعة إلى Meta','Continue to Meta')}</button><p role="status" id="facebook-status"></p><div id="facebook-pages"></div>${table([sv('الصفحة','Page'),sv('الحالة','Status'),sv('الأحداث','Webhooks')],r.accounts.map(a=>`<tr><td>${esc(a.label)}<small>${esc(a.provider_id)}</small></td><td>${esc(a.state)}</td><td>${esc(a.subscription_state)} <button data-page-posts="${esc(a.id)}">${sv("منشورات الصفحة","Page posts")}</button> <button data-page-profile="${esc(a.id)}">${sv("بيانات الصفحة","Page profile")}</button> <button data-page-disconnect="${esc(a.id)}">${sv("فصل الصفحة","Disconnect Page")}</button> <button data-page-subscribe="${esc(a.id)}">${sv('اشتراك الأحداث','Subscribe webhooks')}</button></td></tr>`))}`;main.append(block);
  let state;const status=block.querySelector('#facebook-status'),launch=block.querySelector('#facebook-launch');
- block.querySelector('#facebook-prepare').onclick=async()=>{try{const initial=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).pathname;if(!initial.startsWith('/app')){location.assign(location.href);return}state=await send('/v2/meta/pages/start','POST',{});await metaSdk(state.app_id,state.api_version);launch.hidden=false}catch(e){status.textContent=e.message}};
+ block.querySelector('#facebook-prepare').onclick=async()=>{try{const initial=new URL(performance.getEntriesByType('navigation')[0]?.name||location.href).pathname;if(!isWorkspacePath(initial)){location.assign(location.href);return}state=await send('/v2/meta/pages/start','POST',{});await metaSdk(state.app_id,state.api_version);launch.hidden=false}catch(e){status.textContent=e.message}};
  launch.onclick=()=>{launch.disabled=true;FB.login(async response=>{try{if(!response.authResponse?.code)throw new Error(sv('أُلغي التفويض','Authorization cancelled'));const result=await send('/v2/meta/pages/exchange','POST',{state:state.state,code:response.authResponse.code});block.querySelector('#facebook-pages').innerHTML=result.pages.map(p=>`<button class="light" data-page="${esc(p.id)}">${esc(p.name)}</button>`).join('');block.querySelectorAll('[data-page]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await send('/v2/meta/pages/connect','POST',{state:state.state,page_id:b.dataset.page});state=null;await channelsView(main)}catch(e){status.textContent=e.message;b.disabled=false}})}catch(e){status.textContent=e.message}finally{launch.hidden=true;launch.disabled=false}},{config_id:state.config_id,response_type:'code',override_default_response_type:true});};
  block.querySelectorAll('[data-page-posts]').forEach(b=>b.onclick=async()=>{try{
   const result=await api('/v2/meta/pages/'+b.dataset.pagePosts+'/posts');let box=block.querySelector('#page-posts');if(!box){box=document.createElement('section');box.id='page-posts';box.className='card';block.append(box)}

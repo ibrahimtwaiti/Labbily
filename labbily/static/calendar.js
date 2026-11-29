@@ -1,6 +1,5 @@
 'use strict';
 const calendarDay=86400000;
-const riyadhWall=instant=>new Date(new Date(instant).getTime()+3*3600000).toISOString().slice(0,16);
 const calendarDate=key=>new Date(key+'T00:00:00Z');
 const dayKey=d=>d.toISOString().slice(0,10);
 const offsetDay=(key,n)=>dayKey(new Date(calendarDate(key).getTime()+n*calendarDay));

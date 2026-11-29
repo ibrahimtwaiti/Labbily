@@ -1,14 +1,54 @@
 'use strict';
 const brandName=()=>LANG==='en'?(identity().name_en||'Labbily'):(identity().name||'Labbily');
 const identity=()=>catalog?.brand||{};
-function icon(name='dashboard') {
-  if(name==='setup-checklist') return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 6 2 2 3-4m3 3h10M3 13l2 2 3-4m3 3h10M4 20h3m4 0h10"/></svg>';
-  if (name==='arrow' || name==='check') {
-    const path = name==='arrow' ? 'M19 12H5m6-6-6 6 6 6' : 'm5 12 4 4L19 6';
-    return `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75"><path d="${path}"/></svg>`;
-  }
-  const aliases = {grid:'dashboard',trend:'analytics',people:'team',layers:'workflow',link:'integrations'};
-  return `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/static/labbily/icons/sprite.svg#${aliases[name]||name}"></use></svg>`;
+const workspaceIcons = Object.freeze({
+  overview: 'dashboard',
+  setup: 'setup-checklist',
+  inbox: 'messages',
+  contacts: 'contacts',
+  lifecycle: 'lifecycle',
+  tasks: 'calendar',
+  requests: 'customer-support',
+  projects: 'project-folder',
+  tenants: 'organization',
+  channels: 'cable',
+  integrations: 'integrations',
+  agents: 'ai-assistant',
+  workflows: 'workflow',
+  campaigns: 'campaigns',
+  agentpolicy: 'agent-access',
+  metadata: 'catalog',
+  reports: 'analytics',
+  audit: 'history',
+  team: 'team',
+  settings: 'settings',
+  account: 'user-profile',
+  privacy: 'privacy-lock',
+  privacyops: 'mail-jobs',
+  content: 'site-editor',
+  billing: 'credit-card',
+  commerce: 'plans',
+  operations: 'pulse',
+});
+const settingIcons = Object.freeze({
+  organization: 'organization',
+  members: 'user-profile',
+  teams: 'team',
+  hours: 'clock',
+  stages: 'lifecycle',
+  fields: 'custom-fields',
+  replies: 'quick-reply',
+  notifications: 'notifications',
+  templates: 'file-text',
+  library: 'book-open',
+  costs: 'receipt',
+});
+// Compatibility names used by the public marketing pages.
+const iconAliases = Object.freeze({grid:'dashboard', trend:'analytics', people:'team', layers:'workflow', link:'integrations'});
+function icon(name) {
+  const symbol = Object.hasOwn(iconAliases, name) ? iconAliases[name] : name;
+  if (!symbol || !/^[a-z][a-z0-9-]*$/.test(symbol)) return '';
+  return `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" data-icon="${symbol}"><use href="/static/labbily/icons/sprite.svg#${symbol}"></use></svg>`;
 }
 function brandLogo(dark=false, compact=false) {
   const brand = identity();

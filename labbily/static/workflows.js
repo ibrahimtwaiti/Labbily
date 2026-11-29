@@ -1,7 +1,4 @@
 'use strict';
-const flowTitle=sv('مسارات الأتمتة','Workflows');
-for(const role of ['admin','supervisor']) menus[role].splice(3,0,['workflows',flowTitle,'']);
-workspaceIcons.workflows='workflow';
 const flowTriggers={
   contact_created:sv('إنشاء جهة اتصال','Contact created'),manual:sv('تشغيل يدوي','Manual'),opened:sv('فتح المحادثة','Conversation opened'),closed:sv('إغلاق المحادثة','Conversation closed'),
   field_changed:sv('تغيير بيانات عميل مرتبط','Linked customer updated'),stage_changed:sv('انتقال مرحلة العميل','Customer stage changed')

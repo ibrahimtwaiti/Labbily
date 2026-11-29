@@ -157,42 +157,12 @@ def migrate():
 def initialize():
     if postgres():
         with transaction() as db:
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=1'):
-                raise RuntimeError('PostgreSQL migrations missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=2'):
-                raise RuntimeError('Security migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=3'):
-                raise RuntimeError('V2 migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=4'):
-                raise RuntimeError('V2 completion migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=5'):
-                raise RuntimeError('Provider console migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=6'):
-                raise RuntimeError('Meta onboarding migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=7'):
-                raise RuntimeError('Meta lifecycle migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=8'):
-                raise RuntimeError('SaaS migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=9'):
-                raise RuntimeError('Facebook Pages migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=10'):
-                raise RuntimeError('Completion migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=11'):
-                raise RuntimeError('Agent Studio migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=12'):
-                raise RuntimeError('Conversation workspace migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=13'):
-                raise RuntimeError('Agent jobs migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=14'):
-                raise RuntimeError('Agent retrieval migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=15'):
-                raise RuntimeError('Action approval migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=16'):
-                raise RuntimeError('Focused workspace migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=17'):
-                raise RuntimeError('Task calendar migration missing: python -m labbily.cli init')
-            if not one(db, 'SELECT version FROM schema_migrations WHERE version=18'):
-                raise RuntimeError('Workspace controls migration missing: python -m labbily.cli init')
+            required = set(range(1, 19))
+            applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
+            missing = required - applied
+            if missing:
+                versions = ', '.join(str(version) for version in sorted(missing))
+                raise RuntimeError(f'Missing PostgreSQL schema versions {versions}. Run python -m labbily.cli init')
         return
     Path(path()).parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path()) as db:

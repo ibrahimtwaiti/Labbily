@@ -11,14 +11,9 @@ for(const lang of ['ar','en']){
   const report=await reportResponse.json();
   const formatted=await page.evaluate(({lang,count})=>new Intl.NumberFormat(lang).format(count),{lang,count:report.tickets});
   await expect(tiles.first().locator('bdi')).toHaveText(formatted);
-  const bubble=page.locator('.workspace-hero img.pearl');
-  await expect(bubble).toBeVisible();
-  await expect.poll(()=>bubble.evaluate(el=>el.complete && el.naturalWidth>0)).toBeTruthy();
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(bubble).toHaveCSS('animation-name','none');
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await expect(bubble).toHaveCSS('animation-name','pearl-float');
-  await page.locator('.workspace-hero a[href="/app/inbox"]').click();
+  await expect(page.locator('.overview-header img')).toHaveCount(0);
+  await expect(page.locator('.workspace-summary h1')).toBeVisible();
+  await page.locator('.workspace-summary a[href="/app/inbox"]').click();
   await expect(page).toHaveURL(url=>url.pathname==='/app/inbox');
   await expect(page.locator('.service-ticket').first()).toBeVisible();await page.locator('.service-ticket').first().click();
   await expect(page.locator('#service-composer')).toBeVisible();

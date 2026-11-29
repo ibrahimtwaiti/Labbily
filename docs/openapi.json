@@ -71,6 +71,9 @@
               }
             }
           },
+          "304": {
+            "description": "Public representation unchanged"
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -118,6 +121,9 @@
                 "schema": {}
               }
             }
+          },
+          "304": {
+            "description": "Public stylesheet unchanged"
           },
           "401": {
             "description": "Authentication required"

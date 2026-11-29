@@ -1,6 +1,5 @@
 'use strict';
-menus.admin.push(['billing',sv('الخطة والاستهلاك','Plan and usage'),'▥']);
-menus.provider.push(['commerce',sv('الخطط والتسجيل','Plans and registrations'),'▤']);
+const limitNames={seats:sv('المستخدمون','Seats'),channels:sv('القنوات','Channels'),meta_accounts:sv('حسابات Meta','Meta accounts'),api_requests:sv('طلبات API الشهرية','Monthly API requests')};
 const agentPlanNames={max_agents:sv('عدد الوكلاء','Agent count'),monthly_runs:sv('عمليات الذكاء الشهرية','Monthly AI operations'),knowledge_documents:sv('مستندات المعرفة','Knowledge documents')};
 function planFields(p={}){return Object.keys(agentPlanNames).map(k=>field(k,agentPlanNames[k],'number',p.limits?.[k]??({max_agents:3,monthly_runs:500,knowledge_documents:100}[k]))).join('')+field('name',sv('اسم الخطة','Plan name'),'text',p.name||'')+field('currency',sv('العملة مثل SAR','Currency e.g. SAR'),'text',p.currency||'SAR')+field('monthly_amount_minor',sv('المبلغ بأصغر وحدة: 100 = 1','Amount in minor units: 100 = 1'),'number',p.monthly_amount_minor??0)+field('message_limit',sv('حد الرسائل الشهري','Monthly message quota'),'number',p.message_limit??1000)+Object.keys(limitNames).map(k=>field(k,limitNames[k],'number',p.limits?.[k]??({seats:25,channels:10,meta_accounts:10,api_requests:10000}[k]))).join('')}
 function planBody(d){const limits={};for(const key of [...Object.keys(limitNames),...Object.keys(agentPlanNames)]){limits[key]=Number(d[key]);delete d[key]}return {...d,monthly_amount_minor:Number(d.monthly_amount_minor),message_limit:Number(d.message_limit),limits}}

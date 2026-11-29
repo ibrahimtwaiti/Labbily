@@ -9,9 +9,11 @@ import time
 from typing import Literal
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
+from starlette.concurrency import run_in_threadpool
+import asyncio
 from .db import transaction, one, rows, audit, now, uid, postgres
-from .main import user, text, choice, operation, assignee
+from .main import user, text, choice, operation, assignee, session_hash, session_identity
 from .security import permit
 from . import service as s
 from .runtime_configuration import value as configured_value
@@ -151,12 +153,27 @@ def tickets(q:str='', status:str='', channel:str='', scope:Literal['all','mine',
     sql+=' LIMIT ?'; args.append(limit)
     with transaction() as db: return rows(db,sql,args)
 
+# Limit stream comparisons to the same newest timeline window shown in the client.
+TICKET_WINDOW = 1000
+
+
+def stream_state(version, messages):
+    pairs = [(message['id'], message['status']) for message in messages]
+    fingerprint = hashlib.sha256(json.dumps(pairs, separators=(',', ':')).encode()).hexdigest()
+    return {'version': version, 'messages': fingerprint}
+
+
 @router.get('/api/v2/tickets/{ident}')
 def ticket(ident:str,u=Depends(user)):
     permit(u,'inbox')
     with transaction() as db:
         t=get(db,'service_tickets',ident,u)
-        t['messages']=rows(db,'''SELECT m.*,r.result AS agent_result,r.source_title AS agent_source FROM service_messages m LEFT JOIN agent_runs r ON r.note_id=m.id AND r.tenant_id=m.tenant_id WHERE m.ticket_id=? AND m.tenant_id=? ORDER BY m.created_at,m.id LIMIT 1000''',(ident,u['tenant_id']))
+        messages = rows(db, """SELECT m.*,r.result AS agent_result,r.source_title AS agent_source
+            FROM service_messages m LEFT JOIN agent_runs r ON r.note_id=m.id AND r.tenant_id=m.tenant_id
+            WHERE m.ticket_id=? AND m.tenant_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT ?""",
+            (ident, u['tenant_id'], TICKET_WINDOW))
+        t['stream_state'] = stream_state(t['version'], messages)
+        t['messages'] = list(reversed(messages))
         t['identity']=get(db,'service_identities',t['identity_id'],u)
         a=get(db,'service_accounts',t['identity']['account_id'],u)
         t['account']={k:a[k] for k in ('id','channel','label','state')}
@@ -422,23 +439,47 @@ def export(u=Depends(user)):
         audit(db,u,'service.exported',u['tenant_id'])
     return PlainTextResponse('\ufeff'+output.getvalue(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=labbily-service.csv'})
 
+def current_ticket_state(ident, tenant_id, token_hash):
+    # Re-read the session, live role and assignment each time. A background stream
+    # does not count as interactive activity for the idle session deadline.
+    with transaction() as db:
+        current = session_identity(db, token_hash, int(time.time()))
+        permit(current, 'inbox')
+        if current['tenant_id'] != tenant_id:
+            raise HTTPException(403, 'workspace_changed')
+        ticket = get(db, 'service_tickets', ident, current)
+        messages = rows(db, """SELECT id,status FROM service_messages
+            WHERE ticket_id=? AND tenant_id=? ORDER BY created_at DESC,id DESC LIMIT ?""",
+            (ident, tenant_id, TICKET_WINDOW))
+    return stream_state(ticket['version'], messages)
+
+
 @router.get('/api/v2/tickets/{ident}/stream')
-async def ticket_stream(ident:str,request:Request,u=Depends(user)):
-    import asyncio
-    from fastapi.responses import StreamingResponse
-    permit(u,'inbox')
-    with transaction() as db:get(db,'service_tickets',ident,u)
+def ticket_stream(ident:str,request:Request,u=Depends(user)):
+    permit(u, 'inbox')
+    with transaction() as db:
+        get(db, 'service_tickets', ident, u)
+    token_hash = session_hash(request)
+
     async def events():
-        for _ in range(5):
-            if await request.is_disconnected():break
-            with transaction() as db:
-                active=one(db,"SELECT u.id FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.id=? AND u.active=1 AND t.status!='suspended'",(u['id'],))
-                if not active:break
-                try:t=get(db,'service_tickets',ident,u)
-                except HTTPException:break
-                # Include delivery status changes, which do not alter the ticket's edit version.
-                messages=rows(db,'SELECT id,status FROM service_messages WHERE ticket_id=? AND tenant_id=? ORDER BY id',(ident,u['tenant_id']))
-            fingerprint=hashlib.sha256(json.dumps(messages,sort_keys=True).encode()).hexdigest()
-            yield 'event: update\ndata: '+json.dumps({'version':t['version'],'messages':fingerprint})+'\n\n'
-            await asyncio.sleep(3)
-    return StreamingResponse(events(),media_type='text/event-stream',headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})
+        previous = None
+        for attempt in range(5):
+            if attempt:
+                await asyncio.sleep(3)
+            if await request.is_disconnected():
+                return
+            try:
+                state = await run_in_threadpool(current_ticket_state, ident, u['tenant_id'], token_hash)
+            except HTTPException as error:
+                if error.status_code not in {401, 403, 404}:
+                    raise
+                yield 'event: access_revoked\ndata: {}\n\n'
+                return
+            if state != previous:
+                yield 'event: update\ndata: ' + json.dumps(state) + '\n\n'
+                previous = state
+            else:
+                yield ': heartbeat\n\n'
+
+    return StreamingResponse(events(), media_type='text/event-stream',
+                             headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})

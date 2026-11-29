@@ -38,6 +38,8 @@ for(const lang of ['ar','en']){
     }else{
       await page.locator('#contact-search').focus();
       await page.keyboard.press('Tab');
+      await expect(page.locator('#contact-customers')).toBeFocused();
+      await page.keyboard.press('Tab');
     }
     await expect(page.locator(exportSelector)).toBeFocused();
     await expect(page.locator(exportSelector)).toHaveCSS('outline-style','solid');

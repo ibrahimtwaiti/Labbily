@@ -1,6 +1,7 @@
 /* Semantic colors are shared by the shell, top-layer dialogs and public pages. */
 :root {
   color-scheme:light;
+  --target-size:44px; --control-radius:9px; --focus-ring:#2454c7;
   --canvas:#f1f4f8; --panel:var(--surface,#fff); --panel-alt:#f6f8fc; --raised:#fff;
   --text:var(--ink,#17253b); --secondary:var(--muted,#52627a); --stroke:#d5deea; --edge:#b5c3d5;
   --action:var(--brand,#2c54de); --accent-text:#294bc3; --soft:#eaf0ff;
@@ -9,7 +10,7 @@
   --float:0 28px 70px -20px rgba(10,22,51,.45),0 4px 12px var(--shade),inset 0 1px var(--shine);
 }
 html[data-theme=dark] {
-  color-scheme:dark;
+  color-scheme:dark; --focus-ring:#b4cbff;
   --canvas:#0d1422; --panel:#172233; --panel-alt:#111b2b; --raised:#202e43;
   --text:#f0f4fc; --secondary:#b4c2d5; --stroke:#324259; --edge:#4a5d77;
   --action:#375cdb; --accent-text:#afc3ff; --soft:#25375b;
@@ -41,7 +42,7 @@ html[data-theme] body {
 .sidebar .nav-group a {min-height:35px; padding:6px 11px; gap:10px; margin-block:2px; border-radius:9px; font-size:13px; color:#d8e3f2}
 .sidebar .nav-group .ui-icon {width:18px;height:18px}
 .sidebar .nav-group a:hover {background:#233550}
-.sidebar .nav-group a.active {background:linear-gradient(115deg,#3153ce,#355edf);color:white;box-shadow:inset 0 1px #92b4ff70,0 2px #162e80,0 5px 11px #080f2836}
+.sidebar .nav-group a.active {background:#274bb7;color:white;box-shadow:inset 0 0 0 1px #779dff;font-weight:600}
 .profile-dock {position:relative;padding-top:10px;margin-top:8px;border-block-start:1px solid #31425c}
 .profile-dock summary {display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;padding:5px;border-radius:9px}
 .profile-dock summary::-webkit-details-marker {display:none}
@@ -79,7 +80,7 @@ html[data-theme] body {
 .app-main :is(.service-kpis strong,.table-title,.message-sender), .app-main .toolbar>label,.app-main>.service-toolbar .field {color:var(--text)}
 :where(.app-layout,dialog,.public-site) .field :is(select,input,textarea),
 html[data-theme] :is(.service-toolbar input,.service-toolbar select,.toolbar .search,.composer textarea) {
-  color:var(--text);background:var(--panel-alt);border:1px solid var(--edge);border-radius:9px
+  color:var(--text);background:var(--panel-alt);border:1px solid var(--edge);border-radius:var(--control-radius)
 }
 html[data-theme] :is(.service-toolbar,.toolbar,.field) :is(input,textarea)::placeholder {color:var(--secondary);opacity:1}
 html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.agent-item,.service-ticket,.conversation-item,.icon,.light,.outline,.theme-control,.accent):not(:disabled) {
@@ -88,7 +89,7 @@ html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.agent-ite
 }
 html[data-theme] :is(.app-main,dialog,.profile-menu) :is(.light,.outline,.agent-tabs button),
 html[data-theme] .app-layout[data-view=contacts] .toolbar .outline {
-  border:1px solid var(--edge);color:var(--text);background:var(--panel);box-shadow:var(--lift);border-radius:9px
+  border:1px solid var(--edge);color:var(--text);background:var(--panel);box-shadow:var(--lift);border-radius:var(--control-radius)
 }
 html[data-theme] .app-main .agent-tabs button[aria-pressed=true] {background:var(--soft);color:var(--accent-text);border-color:var(--accent-text)}
 .app-main :is(button,.button), dialog :is(button,.button) {min-height:36px;padding:7px 14px;font-size:13px}
@@ -101,20 +102,9 @@ html[data-theme] .app-main :is(.notice,.agent-preview,.copilot output,.service-p
 .app-main .agent-item:hover,.app-main .service-ticket.active {background:var(--soft);color:var(--accent-text)}
 .app-main .service-ticket {color:var(--text);padding:14px 16px;gap:3px}
 .app-main .service-ticket:hover {background:var(--soft);color:var(--text)}
-/* The dashboard keeps live work in view beneath the branded masthead. */
-.app-main .workspace-hero {
-  border-radius:18px;grid-template-columns:minmax(0,1fr) minmax(130px,.4fr);
-  gap:12px 22px;padding:clamp(18px,2.4vw,33px);box-shadow:var(--lift);border:1px solid #35486e;
-}
-.app-main .workspace-hero .hero-copy h1 {font-size:clamp(27px,2.9vw,42px)}
-.workspace-hero .hero-copy .lead {font-size:14px;margin:6px 0}
-.workspace-hero .hero-copy .actions {margin:12px 0 0}
-.workspace-hero .hero-copy .actions a {min-height:34px;padding:6px 17px;border-radius:9px}
-.workspace-hero .conversation-pair {width:min(100%,180px)}
-.workspace-hero .workspace-metrics {gap:10px}
-.overview-metric {padding:12px 16px;border-radius:12px}
-.overview-metric span {font-size:12px}
-.overview-metric strong {font-size:25px;margin:5px 0 0}
+/* The product overview shares the compact heading used by the other work surfaces. */
+.workspace-summary .actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
+.workspace-summary .actions a {display:inline-flex;align-items:center;text-align:center}
 .overview-panels {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(210px,1fr);gap:18px;margin-block-start:20px;align-items:start}
 .overview-panels h2,.recent-activity .split-head h2 {font-size:18px;margin:0}
 .overview-panels .split-head {margin:0 0 12px;gap:12px}
@@ -223,13 +213,11 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
   .workspace-location>span,.workspace-location>i {display:none}
   .app-main .service-kpis>div {flex-direction:column;align-items:flex-start}
 }
-.overview-header .workspace-hero {display:grid;min-height:148px}
-.overview-header .workspace-hero::after {opacity:.47;background-size:75% 140%}
 .overview-header .metrics-period {margin:20px 0 9px;padding:0;background:none;color:var(--secondary);font-size:12px}
 .overview-header .workspace-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .overview-header .overview-metric {background:var(--panel);border:1px solid var(--stroke);box-shadow:var(--lift);animation:none;padding:14px 16px}
-.overview-header .overview-metric span {color:var(--secondary);gap:9px}
-.overview-header .overview-metric strong {color:var(--text);font-size:29px}
+.overview-header .overview-metric dt {display:flex;align-items:center;color:var(--secondary);gap:9px;font-size:13px}
+.overview-header .overview-metric dd {margin:6px 0 0;color:var(--text);font-size:29px;font-weight:600;font-variant-numeric:tabular-nums}
 .overview-header .overview-metric .ui-icon {padding:6px;box-sizing:content-box;border-radius:9px;background:var(--soft);color:var(--accent-text)}
 .overview-header .overview-metric:nth-child(2) .ui-icon {background:#f9ecd8;color:#835515}
 .overview-header .overview-metric:nth-child(3) .ui-icon {background:#e0f1e8;color:#276845}
@@ -241,10 +229,9 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
 .app-main .agent-board {border-top:3px solid var(--action)}
 @media(max-width:1000px) {.overview-header .workspace-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px) {
-  .overview-header .workspace-hero {min-height:128px}
   .overview-header .workspace-metrics {gap:8px}
   .overview-header .overview-metric {padding:10px 12px}
-  .overview-header .overview-metric strong {font-size:23px}
+  .overview-header .overview-metric dd {font-size:23px}
   .overview-header .overview-metric .ui-icon {width:15px;height:15px;padding:4px}
   .app-main .service-workspace:not(.thread-open) :is(.service-thread,.customer-context),
   .app-main .service-workspace.thread-open>.service-list {display:none}
@@ -270,4 +257,26 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
 @media(max-width:760px) {
   .inbox-showcase,[dir=rtl] .inbox-showcase {transform:none;margin-block:8px 16px}
   .inbox-showcase figcaption {font-size:13px}
+}
+
+/* A keyboard focus ring on both canvas and dark navigation surfaces. */
+:is(.app-layout, dialog) :is(button,a,summary,input,select,textarea,[tabindex]):focus-visible {
+  outline:3px solid var(--focus-ring);outline-offset:2px
+}
+.app-layout .sidebar :focus-visible {--focus-ring:#d4f53c;outline-offset:-2px}
+html[dir=ltr] .ui-icon[data-icon=arrow] {transform:scaleX(-1)}
+.app-layout button .ui-icon {flex:none;width:18px;height:18px}
+html[data-theme] .app-layout #contact-customers[aria-pressed=true] {
+  background:var(--soft);color:var(--accent-text);border-color:currentColor
+}
+.app-layout .service-toolbar .switcher button[aria-pressed=true] {
+  font-weight:600;text-decoration:underline;text-underline-offset:4px
+}
+@media(max-width:760px), (pointer:coarse) {
+  .sidebar .nav-group a,.app-top #sidebar-toggle,.app-top .theme-control,
+  .settings-nav :is(summary,a),.app-main :is(.toolbar,.switcher,.workspace-summary) :is(button,.button) {
+    min-height:var(--target-size)
+  }
+  .app-top #sidebar-toggle,.app-top .theme-control {min-width:var(--target-size)}
+  .workspace-summary .actions {width:100%}
 }
