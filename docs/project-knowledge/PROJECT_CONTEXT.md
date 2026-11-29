@@ -1,4 +1,11 @@
 # Project context
+
+## 29 November workspace transformation
+
+The owner supplied a full architecture, performance and UX transformation brief. Its Flovoo network counts are reference observations. The raw HAR, Wappalyzer export and original private design archives were unavailable here. The engineering decisions rely on direct Labbily source, repository tests and measured navigation. [Comparison](../../FLOVOO_LABBILY_ARCHITECTURE_GAP_ANALYSIS.md) · [Candidate](https://github.com/ibrahimtwaiti/Labbily/pull/43)
+
+## Earlier record
+
 ## Product
 Initial Wasla blueprint (12 Nov) described a public marketing site, company workspaces and provider administration for B2B sales and conversations. V1 foundational lead/offer/project/CRM functionality remains historical and must not be removed casually. V2 added social customer service, Meta integrations and SaaS controls. Labbily rebrand and narrowed product direction (24 Nov): unified inbox, customer intelligence, AI agents, automation, channels and reporting; not a generic agency platform. Preserve old data and contracts while explicitly planning deprecations.
 ## Reference evolution

@@ -1,4 +1,11 @@
 # External integrations
+
+## 29 November workspace transformation
+
+Provider settings and account integrations remain protected by the existing server-side roles. Their screens now load on demand inside the provider workspace. A successful UI test, signed fixture callback or generated ticket is evidence about the application path. Official upstream permissions, delivery and token renewal, real model behavior and actual payment settlement each require their own authorization and evidence. [Testing](../../LABBILY_TESTING_REPORT.md) · [Operational gates](../../LABBILY_DEPLOYMENT_READINESS.md)
+
+## Earlier record
+
 ## Meta
 WhatsApp Business Platform Embedded Signup / Cloud API; WABA and phone IDs, onboarding, lifecycle, templates, media, statuses, signature validation, retry and dedup. Messenger, Instagram, Pages, catalogs, Lead Ads and Marketing Insights documented with separate eligibility/scopes/permissions; ad insights read-only. Real permissions, app review, Tech Provider status, verification and business/account eligibility must be established from authorized Meta account. A local OAuth or signed fixture is not proof of actual grant. Never call unofficial message APIs or store user access tokens in browser/Git. Revoke/disconnect and test reauthorization; do not retry uncertain external sends blindly.
 ## OpenAI

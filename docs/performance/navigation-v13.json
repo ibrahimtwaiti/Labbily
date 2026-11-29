@@ -1,0 +1,1809 @@
+{
+  "productTreeSha256": "bdce3d4616c8c6a93b0fe93daadc3c8e65d8272af8174ca9c03d7be5ac289748",
+  "commit": "d1a9ff8fc2f53abffa5b73eac680b33364ea1eca",
+  "chromium": "141.0.7390.37",
+  "rounds": 3,
+  "providerEntry": "/app",
+  "journeys": [
+    {
+      "screen": "desktop",
+      "role": "tenant",
+      "cold": {
+        "ttfbMs": 633.8000000119209,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 2020,
+        "cls": 0.0006651050708912036,
+        "longTasks": 1,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 1693.89990234375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 672,
+            "cls": 0,
+            "longTasks": 4,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            16.692999999999998,
+            67.16799999999999,
+            66.431,
+            97.98599999999999,
+            99.13600000000001
+          ],
+          "apiMs": [
+            18.674,
+            79.13499999999999,
+            80.945,
+            106.044,
+            118.126
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 501.10009765625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 488,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            16.42,
+            44.382999999999996,
+            33.085,
+            29.747999999999998,
+            65.06500000000001
+          ],
+          "apiMs": [
+            18.122,
+            47.229,
+            43.082,
+            36.736,
+            74.94500000000001
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 982.80029296875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 316,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            18.558,
+            11.216,
+            23.403000000000002,
+            41.580000000000005,
+            44.854
+          ],
+          "apiMs": [
+            20.431,
+            14.116,
+            29.403000000000002,
+            93.792,
+            53.352
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 482,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 484,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            9.815,
+            9.445,
+            51.711,
+            25.869,
+            42.463
+          ],
+          "apiMs": [
+            15.688,
+            14.308,
+            57.62,
+            26.939,
+            44.708000000000006
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": 2986.2000000029802,
+      "sql": 50,
+      "serverCpuMs": 123.35899999999992,
+      "peakRssKiB": 115148
+    },
+    {
+      "screen": "desktop",
+      "role": "provider",
+      "cold": {
+        "ttfbMs": 10.699999988079071,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 1304,
+        "cls": 0.0006651050708912036,
+        "longTasks": 3,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 238.5,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 236,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            6.331,
+            14.151,
+            13.805000000000001,
+            31.521
+          ],
+          "apiMs": [
+            7.544,
+            21.862000000000002,
+            24.250999999999998,
+            34.052
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 331.199951171875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 324,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            19.532,
+            53.132000000000005,
+            24.268,
+            47.986000000000004
+          ],
+          "apiMs": [
+            66.76700000000001,
+            67.212,
+            30.013,
+            59.102000000000004
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 347.39990234375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 360,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            13.609,
+            11.053,
+            14.925,
+            23.869
+          ],
+          "apiMs": [
+            32.392999999999994,
+            36.937,
+            54.001,
+            29.908
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 634.10009765625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 636,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            7.8260000000000005,
+            49.638,
+            219.42499999999998,
+            62.444
+          ],
+          "apiMs": [
+            11.782,
+            69.232,
+            274.193,
+            64.105
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": null,
+      "sql": 30,
+      "serverCpuMs": 89.231,
+      "peakRssKiB": 132556
+    },
+    {
+      "screen": "phone",
+      "role": "tenant",
+      "cold": {
+        "ttfbMs": 4.700000002980232,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 1236,
+        "cls": 0.000035573865243080335,
+        "longTasks": 2,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 628.599853515625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 188,
+            "cls": 0,
+            "longTasks": 4,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            34.63700000000001,
+            18.898,
+            21.152,
+            39.749,
+            28.449
+          ],
+          "apiMs": [
+            41.267,
+            56.013000000000005,
+            22.915,
+            47.285000000000004,
+            35.426
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 365.900146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 376,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            10.126000000000001,
+            47.28,
+            14.277000000000001,
+            10.790999999999999,
+            99.656
+          ],
+          "apiMs": [
+            13.359,
+            51.761,
+            16.788,
+            18.743,
+            136.937
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 1440.599853515625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 448,
+            "cls": 0,
+            "longTasks": 3,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            53.539,
+            47.309000000000005,
+            63.541999999999994,
+            34.312000000000005,
+            39.891
+          ],
+          "apiMs": [
+            59.377,
+            49.436,
+            68.222,
+            48.317,
+            46.096999999999994
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 674.800048828125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 624,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            19.284,
+            54.169999999999995,
+            16.572,
+            56.214,
+            30.146
+          ],
+          "apiMs": [
+            25.02,
+            58.666999999999994,
+            69.21900000000001,
+            79.479,
+            31.96
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": 2907.7999999970198,
+      "sql": 50,
+      "serverCpuMs": 135.04200000000014,
+      "peakRssKiB": 149600
+    },
+    {
+      "screen": "phone",
+      "role": "provider",
+      "cold": {
+        "ttfbMs": 13.099999994039536,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 888,
+        "cls": 0.000035573865243080335,
+        "longTasks": 3,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 395.300048828125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 388,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            5.0440000000000005,
+            19.31,
+            27.663,
+            45.931
+          ],
+          "apiMs": [
+            61.797,
+            74.985,
+            30.312,
+            51.884
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 318.399658203125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 192,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            22.201999999999998,
+            15.566999999999998,
+            14.797,
+            57.195
+          ],
+          "apiMs": [
+            27.305999999999997,
+            56.797000000000004,
+            21.587,
+            62.103
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 315.400146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 300,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            20.256,
+            8.819,
+            16.355,
+            28.143
+          ],
+          "apiMs": [
+            29.891,
+            10.013,
+            21.693,
+            30.372
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 382.900146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 192,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            24.058,
+            19.694,
+            43.571,
+            27.895999999999997
+          ],
+          "apiMs": [
+            27.773,
+            23.535999999999998,
+            47.007,
+            31.09
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": null,
+      "sql": 30,
+      "serverCpuMs": 97.23900000000003,
+      "peakRssKiB": 149984
+    },
+    {
+      "screen": "desktop",
+      "role": "tenant",
+      "cold": {
+        "ttfbMs": 11.100000008940697,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 1020,
+        "cls": 0.0006651050708912036,
+        "longTasks": 2,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 995.5,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 196,
+            "cls": 0,
+            "longTasks": 3,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            13.734,
+            13.03,
+            6.201,
+            63.82300000000001,
+            69.77499999999999
+          ],
+          "apiMs": [
+            16.803,
+            65.946,
+            18.705000000000002,
+            80.06400000000001,
+            75.468
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 362.900146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 360,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            2.605,
+            45.549,
+            15.418000000000001,
+            60.09,
+            8.276
+          ],
+          "apiMs": [
+            3.6990000000000003,
+            55.136,
+            25.459,
+            62.875,
+            11.846
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 510,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 608,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            6.073,
+            15.003,
+            18.903,
+            39.819,
+            48.496
+          ],
+          "apiMs": [
+            7.964,
+            22.71,
+            24.265,
+            49.507000000000005,
+            60.32
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 388.39990234375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 216,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            9.436000000000002,
+            10.418000000000001,
+            14.136999999999999,
+            17.85,
+            21.302
+          ],
+          "apiMs": [
+            10.509,
+            13.370000000000001,
+            18.598,
+            21.974,
+            52.853
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": 2992.7999999970198,
+      "sql": 50,
+      "serverCpuMs": 125.27799999999979,
+      "peakRssKiB": 151040
+    },
+    {
+      "screen": "desktop",
+      "role": "provider",
+      "cold": {
+        "ttfbMs": 4.899999991059303,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 904,
+        "cls": 0.0006651050708912036,
+        "longTasks": 2,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 221.400146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 212,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            9.828,
+            7.675,
+            8.911999999999999,
+            39.172
+          ],
+          "apiMs": [
+            18.366,
+            9.33,
+            16.779,
+            43.479
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 246.900146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 276,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            8.258000000000001,
+            13.155,
+            10.186,
+            19.193
+          ],
+          "apiMs": [
+            11.922,
+            14.858,
+            18.328,
+            28.701
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 371.099853515625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 384,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            6.893,
+            16.891000000000002,
+            71.231,
+            53.489
+          ],
+          "apiMs": [
+            15.972999999999999,
+            19.579,
+            92.757,
+            61.519
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 287.199951171875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 316,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            12.078,
+            9.565999999999999,
+            13.285,
+            56.611000000000004
+          ],
+          "apiMs": [
+            24.072,
+            11.413,
+            32.702,
+            74.05
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": null,
+      "sql": 30,
+      "serverCpuMs": 78.5920000000001,
+      "peakRssKiB": 167680
+    },
+    {
+      "screen": "phone",
+      "role": "tenant",
+      "cold": {
+        "ttfbMs": 7.9000000059604645,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 792,
+        "cls": 0.000035573865243080335,
+        "longTasks": 0,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 618.300048828125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 108,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            13.947000000000001,
+            5.172,
+            40.591,
+            29.628999999999998,
+            26.409999999999997
+          ],
+          "apiMs": [
+            16.119999999999997,
+            14.437999999999999,
+            41.744,
+            34.63,
+            32.211
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 296.199951171875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 304,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            10.361,
+            10.499,
+            8.179,
+            65.876,
+            15.770000000000001
+          ],
+          "apiMs": [
+            12.935,
+            49.865,
+            11.798,
+            68.532,
+            24.842
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 792.30029296875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 116,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            6.592,
+            2.935,
+            41.476,
+            45.980000000000004,
+            39.923
+          ],
+          "apiMs": [
+            13.38,
+            5.3260000000000005,
+            44.474,
+            47.593,
+            50.899
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 387.2998046875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 396,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            9.151,
+            12.424,
+            58.894000000000005,
+            24.147000000000002,
+            58.591
+          ],
+          "apiMs": [
+            14.271,
+            14.732,
+            60.071000000000005,
+            30.932000000000002,
+            62.812
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": 2973.5999999940395,
+      "sql": 50,
+      "serverCpuMs": 107.1869999999999,
+      "peakRssKiB": 184040
+    },
+    {
+      "screen": "phone",
+      "role": "provider",
+      "cold": {
+        "ttfbMs": 8.900000005960464,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 988,
+        "cls": 0.000035573865243080335,
+        "longTasks": 1,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 204,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 188,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            4.003,
+            7.234,
+            16.604,
+            53.617
+          ],
+          "apiMs": [
+            8.620000000000001,
+            9.909,
+            19.538,
+            56.266999999999996
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 340,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 192,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            48.626999999999995,
+            66.811,
+            23.235,
+            17.179
+          ],
+          "apiMs": [
+            59.226,
+            78.245,
+            29.462999999999997,
+            67.306
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 327.2998046875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 172,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            48.372,
+            12.119,
+            12.09,
+            8.513
+          ],
+          "apiMs": [
+            57.926,
+            13.51,
+            14.434,
+            45.628
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 199.300048828125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 44,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            10.617,
+            9.153,
+            4.491,
+            13.568
+          ],
+          "apiMs": [
+            14.677000000000001,
+            11.439,
+            6.57,
+            20.986
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": null,
+      "sql": 30,
+      "serverCpuMs": 86.16699999999946,
+      "peakRssKiB": 184040
+    },
+    {
+      "screen": "desktop",
+      "role": "tenant",
+      "cold": {
+        "ttfbMs": 48.5,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 1244,
+        "cls": 0.0006651050708912036,
+        "longTasks": 1,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 614.60009765625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 284,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            4.431,
+            26.083000000000002,
+            76.322,
+            51.878,
+            51.045
+          ],
+          "apiMs": [
+            6.9990000000000006,
+            30.3,
+            81.23899999999999,
+            54.201,
+            54.021
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 194.39990234375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 204,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            9.54,
+            11.852,
+            45.025,
+            13.302999999999999,
+            58.091
+          ],
+          "apiMs": [
+            11.76,
+            14.636999999999999,
+            48.103,
+            15.737,
+            61.556999999999995
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 416.899658203125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 260,
+            "cls": 0,
+            "longTasks": 2,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            12.71,
+            5.24,
+            3.206,
+            12.25,
+            16.031000000000002
+          ],
+          "apiMs": [
+            20.53,
+            7.984000000000001,
+            7.599,
+            13.433,
+            19.418000000000003
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 391.199951171875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 376,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            22.578999999999997,
+            10.873,
+            16.037,
+            21.145,
+            56.023999999999994
+          ],
+          "apiMs": [
+            36.168,
+            14.75,
+            77.36099999999999,
+            23.561999999999998,
+            65.739
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": 2954.7999999970198,
+      "sql": 50,
+      "serverCpuMs": 93.87599999999975,
+      "peakRssKiB": 184168
+    },
+    {
+      "screen": "desktop",
+      "role": "provider",
+      "cold": {
+        "ttfbMs": 8,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 568,
+        "cls": 0.0006651050708912036,
+        "longTasks": 0,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 171.099853515625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 172,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            6.524,
+            7.152,
+            4.851,
+            42.022000000000006
+          ],
+          "apiMs": [
+            37.488,
+            15.911,
+            7.476,
+            44.436
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 190.10009765625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 188,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            6.221,
+            3.52,
+            8.764999999999999,
+            19.944
+          ],
+          "apiMs": [
+            8.642000000000001,
+            5.493,
+            15.144,
+            21.548
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 241.800048828125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 256,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            7.5729999999999995,
+            7.931,
+            9.664000000000001,
+            18.992
+          ],
+          "apiMs": [
+            13.121,
+            10.587,
+            12.826,
+            63.855999999999995
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 214.499755859375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 216,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            10.956000000000001,
+            17.055,
+            5.968,
+            44.486999999999995
+          ],
+          "apiMs": [
+            12.76,
+            24.043999999999997,
+            14.672,
+            45.788
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": null,
+      "sql": 30,
+      "serverCpuMs": 78.6559999999995,
+      "peakRssKiB": 200680
+    },
+    {
+      "screen": "phone",
+      "role": "tenant",
+      "cold": {
+        "ttfbMs": 32.79999999701977,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 844,
+        "cls": 0.00028667979681441027,
+        "longTasks": 2,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 399.199951171875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 144,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            24.303,
+            41.835,
+            4.913,
+            17.423,
+            20.609
+          ],
+          "apiMs": [
+            26.292,
+            45.872,
+            9.15,
+            18.691,
+            21.939
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 245.7001953125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 256,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            5.853,
+            8.969000000000001,
+            8.216,
+            7.885000000000001,
+            20.365000000000002
+          ],
+          "apiMs": [
+            11.75,
+            23.619,
+            42.528999999999996,
+            14.685,
+            24.506
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 335.2998046875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 108,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tasks",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            7.751000000000001,
+            7.239,
+            9.496,
+            8.069,
+            45.736000000000004
+          ],
+          "apiMs": [
+            42.83,
+            8.628,
+            11.940999999999999,
+            11.78,
+            47.084
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 193.300048828125,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 184,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "contacts",
+          "documents": 1,
+          "apiRequests": 5,
+          "apiTtfb": [
+            32.343999999999994,
+            5.039,
+            6.723000000000001,
+            8.323,
+            8.508
+          ],
+          "apiMs": [
+            36.608,
+            8.904,
+            10.883000000000001,
+            9.557000000000002,
+            12.023
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": 2990.0999999940395,
+      "sql": 50,
+      "serverCpuMs": 97.02599999999939,
+      "peakRssKiB": 200680
+    },
+    {
+      "screen": "phone",
+      "role": "provider",
+      "cold": {
+        "ttfbMs": 9.899999991059303,
+        "jsBytes": 380190,
+        "scripts": 20,
+        "lcp": 608,
+        "cls": 0.000035573865243080335,
+        "longTasks": 3,
+        "maxInteraction": 0,
+        "bootLoader": true,
+        "activityIndicator": false
+      },
+      "transitions": [
+        {
+          "ms": 188.39990234375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 196,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            36.451,
+            7.19,
+            13.956000000000001,
+            45.128
+          ],
+          "apiMs": [
+            37.641000000000005,
+            8.556,
+            15.491000000000001,
+            50.995000000000005
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 210.900146484375,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 96,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            2.976,
+            9.359,
+            45.572,
+            14.749
+          ],
+          "apiMs": [
+            8.112,
+            19.517000000000003,
+            52.565000000000005,
+            19.437
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 233.60009765625,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 208,
+            "cls": 0,
+            "longTasks": 1,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "operations",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            10.704,
+            42.932,
+            5.193,
+            15.055
+          ],
+          "apiMs": [
+            12.081,
+            45.834,
+            7.958,
+            16.448
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        },
+        {
+          "ms": 175.699951171875,
+          "sameSidebar": false,
+          "sameHeader": false,
+          "documentMetrics": {
+            "lcp": 84,
+            "cls": 0,
+            "longTasks": 0,
+            "maxInteraction": 0,
+            "bootLoader": true,
+            "activityIndicator": false
+          },
+          "route": "tenants",
+          "documents": 1,
+          "apiRequests": 4,
+          "apiTtfb": [
+            11.073,
+            9.066,
+            10.615,
+            16.936999999999998
+          ],
+          "apiMs": [
+            13.263,
+            13.502,
+            13.07,
+            17.974999999999998
+          ],
+          "activityIndicator": false,
+          "external": 0,
+          "startupLoading": true
+        }
+      ],
+      "cacheDelta": null,
+      "streamMs": null,
+      "sql": 30,
+      "serverCpuMs": 73.21199999999953,
+      "peakRssKiB": 217192
+    }
+  ]
+}

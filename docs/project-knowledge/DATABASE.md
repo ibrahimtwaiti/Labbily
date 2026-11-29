@@ -1,4 +1,11 @@
 # Database and tenant boundaries
+
+## 29 November workspace transformation
+
+#43 uses the #41 registry through version 18. A single registry read validates required versions at startup. The session lookup joins user, tenant, session and activity. The newest 1,000 messages bound the ticket stream fingerprint. The audit records actual disposable PostgreSQL access plans. Pooled runtime credentials remain branch-scoped and direct migration credentials belong to the operator. [Security and query evidence](../../LABBILY_SECURITY_AUDIT.md) · [Release and rollback](../../LABBILY_DEPLOYMENT_READINESS.md)
+
+## Earlier record
+
 Observed main migrations 001_initial.sql through 016_agent_action_approval.sql; PostgreSQL schema plus SQLite local support. Main agent migrations: 012 studio, 013 inbox workspace, 014 jobs, 015 retrieval, 016 action approval. Pending #41: 017 focused workspace, 018 task calendar, 019 workspace controls. The confirmed registry maps 016 → version 15 (main), 017 → 16, 018 → 17 (priorities, contact creation runs, campaign plans), 019 → 18. A read-only query on the dedicated Neon staging database found versions 16–18 and the corresponding tables. The staging and production Neon projects, branches and compute endpoints are distinct. Preview authentication and runtime binding evidence are described in the [technical readiness report](V13_TECHNICAL_READINESS_AR.md). 017 adds profiles, history, stages, segments and flow/run tables; 019 inspected CREATE TABLE campaign_images, workspace_teams, workspace_team_members, workspace_fields, contact_field_values, inbox_preferences, wa_template_drafts. No claim these are applied in prod.
 - Production and staging isolated; pooled runtime DATABASE_URL, direct DATABASE_URL_UNPOOLED only for approved migrations/restore in trusted operator context. Never copy production data into Codex, staging or CI. Local SQLite not a production substitute. Use migrations, not ad hoc SQL.
 - Check tenant ID from authenticated context; tenant-scoped indexes, constraints, composite ownership where appropriate; enforce authorization of related entities, private object access, queues and AI knowledge. Test two tenants, cross-tenant IDs, duplicate webhooks, simultaneous quota reservations, deletion and restore.

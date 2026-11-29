@@ -21,7 +21,7 @@ async function contactsView(main) {
     select('segment',sv('الشريحة المحفوظة','Saved segment'),[all,...settings.segments.map(s=>[s.id,s.name])])+
     (editable ? button('save-segment',sv('حفظ الشريحة','Save segment'),'light small') : '')+
     (admin ? button('add-stage',sv('إضافة مرحلة','Add stage'),'light small') : '')+
-    '<div class="switcher">'+studioButton('contacts-list',sv('قائمة','List'))+studioButton('contacts-board',sv('لوحة المراحل','Stage board'))+'</div></div><div id="contacts-table"></div><button id="more-contacts" class="light" hidden>'+sv('تحميل المزيد','Load more')+'</button>';
+    '<div class="switcher">'+studioButton('contacts-list',sv('قائمة','List'))+studioButton('contacts-board',sv('لوحة المراحل','Stage board'))+'</div></div><div id="contacts-table"></div><button id="more-contacts" data-cursor-more class="light" hidden>'+sv('تحميل المزيد','Load more')+'</button>';
   const search=main.querySelector('#contact-search'), stage=main.querySelector('[name=stage]'),
     consent=main.querySelector('[name=consent]'), segment=main.querySelector('[name=segment]'),
     more=main.querySelector('#more-contacts'), grid=main.querySelector('#contacts-table');

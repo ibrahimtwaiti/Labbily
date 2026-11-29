@@ -1,4 +1,11 @@
 # Timeline and branch inventory
+
+## 29 November workspace transformation
+
+Opened a dedicated transformation branch from #41 and carried forward the independent knowledge base. Added persistent tenant and provider routing, a distinct provider entry, route assets, scoped read reuse, bounded SSE updates, semantic icons, workspace controls and a reproducible browser benchmark. The root reports separate local evidence from hosted and external gates. [Current release](../../LABBILY_TRANSFORMATION_FINAL_REPORT.md) · [Revision history](https://github.com/ibrahimtwaiti/Labbily/pull/43/commits)
+
+## Earlier record
+
 - 12 Nov: V1 blueprint, base implementation, Neon/Vercel migration, branding and initial deploy documented.
 - 13 Nov: V1 governance, R2 restore/retention, alerts and operational exceptions documented.
 - 14–24 Nov: V2 service/API, provider console, Meta readiness, staging journey and commercial gates; #27 historical readiness. 

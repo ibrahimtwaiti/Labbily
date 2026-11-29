@@ -126,8 +126,29 @@ class WorkspaceQueryCache {
   }
 }
 
+// A manual button remains available to keyboard and assistive-technology users.
+// Only an actual scroll can request another page. Rendering short lists does not drain cursors.
+function bindCursorScroll() {
+  let scheduled = false;
+  document.addEventListener('scroll', event => {
+    const button = document.querySelector('#main [data-cursor-more]');
+    if (!button || button.hidden || button.disabled || scheduled) return;
+    const viewport = event.target;
+    if (viewport !== document && !(viewport instanceof Element && viewport.contains(button))) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      if (!button.isConnected || button.disabled || button.hidden) return;
+      const boundary = viewport === document ? innerHeight : Math.min(innerHeight, viewport.getBoundingClientRect().bottom);
+      const box = button.getBoundingClientRect();
+      if (box.height && box.bottom > 0 && box.top <= boundary + 80) button.click();
+    });
+  }, {capture:true, passive:true});
+}
+if (typeof document !== 'undefined') bindCursorScroll();
+
 class TicketUpdates {
-  constructor({connect, active, onState, onChange, onDenied, verifyAccess, snapshot, schedule = setTimeout, cancel = clearTimeout, jitter = Math.random}) {
+  constructor({connect, active, onState, onChange, onDenied, verifyAccess, snapshot, schedule = (callback, delay) => setTimeout(callback, delay), cancel = timer => clearTimeout(timer), jitter = Math.random}) {
     Object.assign(this, {connect, active, onState, onChange, onDenied, verifyAccess, schedule, cancel, jitter});
     this.last = snapshot;
     this.failures = 0;

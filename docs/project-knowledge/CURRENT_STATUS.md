@@ -1,4 +1,10 @@
-# Current status — 28 November 2026
+# Current status
+
+## 29 November workspace transformation
+
+The active transformation candidate is Draft PR #43 on `feature/workspace-transformation`. Its product base is #41 at `d1a9ff8f`. The core implementation entered #43 at `2ca3225`. The dedicated preview for that revision returned HTTP 200 from the database-backed health endpoint. Latest checked revision, exact suite results, timing regressions and any outstanding hosted checks are recorded together in the final reports. [Requirement matrix](TRANSFORMATION_ACCEPTANCE.md) · [Testing](../../LABBILY_TESTING_REPORT.md) · [Deployment](../../LABBILY_DEPLOYMENT_READINESS.md)
+
+## Earlier record
 
 Main and production metadata point to `3390ab3d`. Candidate #41 is `d1a9ff8fc2f53abffa5b73eac680b33364ea1eca`. The [owner-accepted handover](HANDOVER_RECONCILIATION_20261128_AR.md) captures the previous snapshot. The [technical readiness report](V13_TECHNICAL_READINESS_AR.md) is the release decision record.
 

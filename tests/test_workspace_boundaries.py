@@ -46,8 +46,9 @@ class WorkspaceBoundaries(TestCase):
             self.assertEqual(again.headers['cache-control'], 'public, no-cache')
         self.login()
         self.assertEqual(self.client.get('/api/catalog?lang=en').content, en.content)
-        with transaction() as db:
-            db.execute("INSERT INTO content(key,value) VALUES('about_en',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ('Updated fixture',))
+        self.login('provider')
+        save = self.client.put('/api/admin/content', json={'key': 'about_en', 'value': 'Updated fixture'})
+        self.assertEqual(save.status_code, 200, save.text)
         updated = self.client.get('/api/catalog?lang=en', headers={'If-None-Match': en.headers['etag']})
         self.assertEqual(updated.status_code, 200)
         self.assertNotEqual(updated.headers['etag'], en.headers['etag'])

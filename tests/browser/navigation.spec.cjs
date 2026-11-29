@@ -88,3 +88,20 @@ test('slow routes can be superseded and permission failures stay in the route', 
   expect(response.status()).toBe(403);
   await expect(page.locator('#workspace-sidebar')).toHaveCount(0);
 });
+
+test('revoking an active session clears the private outlet on the next navigation', async ({page}) => {
+  await signIn(page,tenant,'contacts','en');
+  await expect(page.locator('#contact-search')).toBeVisible();
+  // Invalidate this disposable session independently of the client-side logout handler.
+  const identity = await (await page.request.get('/api/me')).json();
+  const logout = await page.request.post('/api/auth/logout', {
+    headers: {Origin: new URL(page.url()).origin, 'X-CSRF-Token': identity.csrf},
+    data: {}
+  });
+  expect(logout.ok()).toBe(true);
+  const tasks = page.locator('#workspace-nav a[href="/app/tasks"]');
+  if (!(await tasks.isVisible())) await page.locator('#sidebar-toggle').click();
+  await tasks.click();
+  await expect(page.locator('#login-form')).toBeVisible();
+  await expect(page.locator('#workspace-sidebar, #contact-search')).toHaveCount(0);
+});

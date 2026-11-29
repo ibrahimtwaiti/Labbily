@@ -1,4 +1,11 @@
 # Architecture and code map
+
+## 29 November workspace transformation
+
+FastAPI serves public HTML, two authenticated workspace entries and the same-origin REST API. The browser retains the authenticated sidebar and header, verifies identity and renders the active outlet. The route loader resolves feature dependencies. Public static assets can use content-addressed URLs. Scoped browser reads and one stream for the selected ticket share the existing domain and worker boundaries. Consult the ADRs before introducing another runtime, queue or service. [Target and ADRs](../../LABBILY_TARGET_ARCHITECTURE.md) · [Data flow](../../LABBILY_DATA_CACHING_STRATEGY.md) · [Events](../../LABBILY_REALTIME_ARCHITECTURE.md)
+
+## Earlier record
+
 ## Observed in main
 FastAPI/Python 3.12+ with `index.py` as Vercel entrypoint; `labbily/main.py` app, routing, auth integration. Browser app: HTML/JS/CSS under labbily/static (SPA), no npm runtime frontend framework per package.json. npm tooling for development/checks and Playwright. Requirements include FastAPI, Uvicorn, httpx, psycopg, cryptography, boto3 and PDF processing. Docker/Compose for local persistent alternative. Do not redesign as Next.js or microservices without a migration decision.
 - Persistence: `db.py`, SQL migrations, PostgreSQL/Neon in deployed environment; SQLite supported locally. `saas.py`, `entitlements.py`, `security.py`, `privacy.py`, `email_verification.py`, `runtime_configuration.py`, `provider_console.py` handle tenant/business controls.

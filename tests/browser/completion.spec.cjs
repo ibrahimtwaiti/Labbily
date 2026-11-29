@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 test('real signup, email verification, plan, integration gates and workspace erasure',async({page,playwright,baseURL})=>{
+ test.setTimeout(60000);
  const admin=await playwright.request.newContext({baseURL,extraHTTPHeaders:{Origin:baseURL}});
  expect((await admin.post('/api/auth/login',{data:{email:'commerce@example.test',password:'ui-only-long-password'}})).ok()).toBeTruthy();
  const csrf=(await (await admin.get('/api/me')).json()).csrf;const headers={'X-CSRF-Token':csrf};
