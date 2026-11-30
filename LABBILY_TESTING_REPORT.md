@@ -32,3 +32,5 @@ The PostgreSQL CI job supplies an isolated service, exercises migrations and con
 ## Interpretation
 
 A provider contract test does not establish delivery to an official account. Isolated SSE results describe acknowledged internal note to event notification. Field INP, an assistive-technology user study, external message delivery, real payments, long-duration stream concurrency and cloud cost under representative traffic require a distinct acceptance exercise. See the deployment report for protected-preview evidence and the final CI decision.
+
+Playwright WebKit reproduced a native process crash when a sequence of Back, Forward and hard reload ran against an empty HTML document with only History API calls. All six revised WebKit navigation cases passed on disposable fixtures, including actual Back/Forward through the full menu and manual refresh of a previously selected route. The combined sequence on a physical Safari device is pending external verification.

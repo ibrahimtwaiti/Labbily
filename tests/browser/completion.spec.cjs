@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 test('real signup, email verification, plan, integration gates and workspace erasure',async({page,playwright,baseURL})=>{
  test.setTimeout(60000);
  const admin=await playwright.request.newContext({baseURL,extraHTTPHeaders:{Origin:baseURL}});

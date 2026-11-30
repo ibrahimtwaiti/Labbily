@@ -78,3 +78,14 @@ python scripts/summarize_navigation.py docs/performance/navigation-v13.json docs
 ```
 
 [Baseline observations](docs/performance/navigation-v13.json) · [Candidate observations](docs/performance/navigation-transformation.json) · [Benchmark harness](scripts/benchmark_navigation.cjs)
+
+## Hosted preview observations
+
+Vercel reported the following for the first five hours after deployment creation, in UTC. The windows are equal in length. Traffic and request mix differed between windows.
+
+| Deployment revision | Time window in UTC | Invocations | Total CPU | Peak CPU per invocation | Peak memory |
+|---|---|---:|---:|---:|---:|
+| #41 d1a9ff8f | 28 Nov 14:47–19:47 | 139 | 3,991 ms | 139 ms | 227 MB |
+| #43 13a19b75 | 29 Nov 20:20–30 Nov 01:20 | 31 | 947 ms | 125 ms | 226 MB |
+
+Mean CPU per invocation was 28.7 ms and 30.5 ms respectively. These are actual hosted observations under incidental preview traffic. They cannot establish a per-user saving or a monthly bill projection. The local paired workload remains the controlled comparison.

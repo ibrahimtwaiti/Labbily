@@ -1,4 +1,4 @@
-const {test, expect} = require('@playwright/test');
+const {test, expect} = require('./fixture.cjs');
 
 async function signIn(page, role, lang) {
   const provider = role === 'provider';

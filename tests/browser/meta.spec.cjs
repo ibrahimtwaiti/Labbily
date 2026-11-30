@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 async function login(page){
  await page.goto('/login?lang=en');await page.locator('[name=email]').fill('meta@example.test');await page.locator('[name=password]').fill('service-test-password');await page.locator('button[type=submit]').click();await page.waitForURL('**/app');
 }

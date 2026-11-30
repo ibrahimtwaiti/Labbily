@@ -1,11 +1,18 @@
 """Disposable UI-test server. Never imports or modifies production data."""
 import os
+import socket
 import tempfile
 import uvicorn
 from cryptography.fernet import Fernet
 os.environ.pop('DATABASE_URL',None)
 os.environ.pop('LABBILY_DATABASE_URL',None)
 port=int(os.getenv('LABBILY_BROWSER_PORT','8000'))
+# The browser suite requests an ephemeral port for each isolated test.
+listener = None
+if port == 0:
+    listener = socket.socket()
+    listener.bind(('127.0.0.1', 0))
+    port = listener.getsockname()[1]
 os.environ.pop('DATABASE_URL_UNPOOLED',None)
 with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
     os.environ.update(LABBILY_DB=folder+'/test.sqlite3',LABBILY_ENV='development',LABBILY_ORIGIN='http://127.0.0.1:'+str(port),LABBILY_EMAIL_MODE='local',LABBILY_SETUP_TOKEN='b'*48,LABBILY_SETUP_EXPIRES='4102444800')
@@ -45,4 +52,9 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
         provider(u)
         for _ in range(8):privacy.process_deletion()
         return {'ok':True}
-    uvicorn.run(app,host='127.0.0.1',port=port)
+    if listener is None:
+        uvicorn.run(app,host='127.0.0.1',port=port)
+    else:
+        with listener:
+            print(f'BROWSER_FIXTURE_PORT={port}', flush=True)
+            uvicorn.Server(uvicorn.Config(app, host='127.0.0.1', port=port)).run(sockets=[listener])

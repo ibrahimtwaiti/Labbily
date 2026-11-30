@@ -1,4 +1,4 @@
-const {test, expect} = require('@playwright/test');
+const {test, expect} = require('./fixture.cjs');
 
 async function openWorkspace(page, route) {
   await page.goto('/login?lang=en');

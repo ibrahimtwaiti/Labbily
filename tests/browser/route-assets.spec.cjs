@@ -1,4 +1,4 @@
-const {test, expect} = require('@playwright/test');
+const {test, expect} = require('./fixture.cjs');
 
 test('workspace modules load on demand, share downloads and recover after a failed fetch', async ({page, baseURL}) => {
   const login = await page.request.post('/api/auth/login', {

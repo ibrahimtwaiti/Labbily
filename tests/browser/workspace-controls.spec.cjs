@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 test('workspace settings, campaign pictures and two-axis workflow editing',async({page})=>{
  await page.goto('/login?lang=en');
  await page.locator('[name=email]').fill('controls@example.test');await page.locator('[name=password]').fill('service-test-password');await page.locator('#login-form button').click();await page.waitForURL('**/app');

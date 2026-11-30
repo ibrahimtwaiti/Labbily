@@ -1,3 +1,24 @@
-const {defineConfig,devices}=require('@playwright/test');
-const projects=[['chromium-desktop','Desktop Chrome',1440,1000,8000],['firefox-tablet','Desktop Firefox',820,1180,8001],['webkit-mobile','iPhone 13',390,844,8002]];
-module.exports=defineConfig({testDir:'tests/browser',fullyParallel:false,workers:1,timeout:30000,globalTimeout:600000,retries:0,reporter:[['list'],['html',{open:'never'}]],use:{trace:'retain-on-failure',screenshot:'only-on-failure'},webServer:projects.map(([, , , ,port])=>({command:'python -m scripts.browser_server',env:{LABBILY_BROWSER_PORT:String(port)},url:'http://127.0.0.1:'+port+'/api/health',reuseExistingServer:false})),projects:projects.map(([name,device,width,height,port])=>({name,use:{...devices[device],viewport:{width,height},baseURL:'http://127.0.0.1:'+port,launchOptions:{args:name.startsWith('chromium')?['--no-sandbox']:[]}}}))});
+const {defineConfig, devices} = require('@playwright/test');
+
+const projects = [
+  ['chromium-desktop', 'Desktop Chrome', 1440, 1000],
+  ['firefox-tablet', 'Desktop Firefox', 820, 1180],
+  ['webkit-mobile', 'iPhone 13', 390, 844]
+];
+module.exports = defineConfig({
+  testDir: 'tests/browser',
+  fullyParallel: false,
+  workers: 1,
+  timeout: 30000,
+  globalTimeout: 18 * 60 * 1000,
+  retries: 0,
+  reporter: [['list'], ['html', {open:'never'}]],
+  use: {trace:'retain-on-failure', screenshot:'only-on-failure'},
+  projects: projects.map(([name, device, width, height]) => ({
+    name, use: {
+      ...devices[device],
+      viewport: {width, height},
+      launchOptions: {args: name.startsWith('chromium') ? ['--no-sandbox'] : []}
+    }
+  }))
+});

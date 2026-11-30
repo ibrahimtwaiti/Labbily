@@ -1,4 +1,4 @@
-const {test, expect} = require('@playwright/test');
+const {test, expect} = require('./fixture.cjs');
 
 test('theme survives login and navigation, and an expanded table keeps its actions', async ({page}) => {
   await page.emulateMedia({colorScheme:'dark'});

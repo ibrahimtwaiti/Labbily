@@ -1,4 +1,4 @@
-const {test, expect} = require('@playwright/test');
+const {test, expect} = require('./fixture.cjs');
 
 const tenant = {email:'service@example.test', password:'service-test-password', portal:'/app'};
 const provider = {email:'ui@example.test', password:'ui-only-long-password', portal:'/provider'};
@@ -21,7 +21,7 @@ async function openRoute(page, path) {
 }
 
 for (const [name, account, lang] of [['tenant', tenant, 'ar'], ['provider', provider, 'en']]) {
-  test(name + ' retains shell across authorized routes, Back and Forward', async ({page}) => {
+  test(name + ' retains shell across authorized routes, Back and Forward', async ({page, browserName}) => {
     test.setTimeout(100000);
     await signIn(page, account, 'overview', lang);
     let documents = 0;
@@ -55,9 +55,26 @@ for (const [name, account, lang] of [['tenant', tenant, 'ar'], ['provider', prov
     expect(documents).toBe(0);
     // Entering the content editor, including Forward, reads its editable catalog.
     expect(catalogRoutes.filter(route => name !== 'provider' || route !== '/provider/content')).toEqual([]);
-    await page.reload();
+    // The pinned Linux WebKit port crashes on this combined sequence even on plain HTML.
+    // All engines exercise a real manual refresh separately below.
+    if (browserName !== 'webkit') {
+      const response = await page.reload();
+      expect(response.ok()).toBe(true);
+      await expect(page.locator('.app-main:not([aria-busy])')).toBeVisible();
+      await expect(page.locator('#workspace-nav [aria-current=page]')).toHaveAttribute('href',routes.at(-1));
+    }
+  });
+
+  test(name + ' manually refreshes an internally selected workspace route', async ({page}) => {
+    await signIn(page, account, 'overview', lang);
+    const destination = account.portal + (name === 'tenant' ? '/contacts' : '/content');
+    await openRoute(page, destination);
+    const response = await page.reload();
+    expect(response.ok()).toBe(true);
     await expect(page.locator('.app-main:not([aria-busy])')).toBeVisible();
-    await expect(page.locator('#workspace-nav [aria-current=page]')).toHaveAttribute('href',routes.at(-1));
+    await expect(page.locator('#main [role=alert]:visible')).toHaveCount(0);
+    await expect(page.locator('#workspace-nav [aria-current=page]')).toHaveAttribute('href',destination);
+    await expect(page.locator(name === 'tenant' ? '#contact-search' : '.content-form[data-key="about"]')).toBeVisible();
   });
 }
 

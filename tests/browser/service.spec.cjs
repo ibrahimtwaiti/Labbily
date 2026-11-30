@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 for(const lang of ['ar','en']){
  test(`V2 ${lang}: ticket, note, conflict, channels and reports`,async({page},testInfo)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));

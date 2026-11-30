@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 test('sandbox plans are backed by API and never collect payments',async({page})=>{
  await page.goto('/provider/commerce?lang=en');await page.locator('[name=email]').fill('commerce@example.test');await page.locator('[name=password]').fill('ui-only-long-password');await page.locator('button[type=submit]').click();await page.waitForURL('**/provider/commerce?lang=en');
  await expect(page.locator('h1')).toHaveText('Sandbox plans');

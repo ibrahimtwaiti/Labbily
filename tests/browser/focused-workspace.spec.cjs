@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 for(const lang of ['ar','en']){
   test('focused workspace journey '+lang,async({page})=>{
     await page.goto('/login?lang='+lang);

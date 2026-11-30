@@ -21,3 +21,5 @@ Backend regression, database restore, keyboard interaction, role-aware navigatio
 ## Decision requested
 
 Review the staging experience and paired benchmark, accept or defer the operating gates, and approve the release order and rollback window separately. External sends, real collection and production changes require explicit owner direction. [Deployment and rollback](LABBILY_DEPLOYMENT_READINESS.md)
+
+Vercel also returned hosted observations. Over the first five hours per preview, #41 served 139 invocations using 3,991 ms total CPU and up to 227 MB. The #43 preview served 31 invocations using 947 ms and up to 226 MB. Mean CPU per invocation was 28.7 and 30.5 ms respectively. Different incidental workloads prevent attributing this difference to the code change. [Performance evidence](LABBILY_PERFORMANCE_COMPARISON.md)
