@@ -1,0 +1,23 @@
+# Workspace transformation release review
+
+## Result
+
+The candidate changes the authenticated tenant and provider workspaces from repeated document bootstraps to persistent same-origin navigation. It is available in draft PR #43, stacked on the reviewed V1.3 code. The independent V1.3 knowledge and reconciliation record remains in #42. The transformation uses the existing FastAPI application, browser JavaScript, Vercel, Neon and R2 subscriptions. No database migration was added to schema 18.
+
+| Before at V1.3 | Delivered change | Evidence |
+|---|---|---|
+| All workspaces arrived with the same eager scripts and navigation replaced the document | Persistent shell, replaceable outlet, direct links, Back/Forward, role-filtered routes, lazy features and intent-based asset prefetch. Provider entry has its own guarded route. | app.js, route-loader.js, static_assets.py, navigation and asset browser tests. |
+| Session bootstrap and reads were repeated on tab changes | Scoped and bounded in-memory reads, cancellation, mutation invalidation, cursor loading and rollback of a failed optimistic read receipt. | workspace-data.js, customer and inbox renderers, Node and browser regression suites. |
+| Ticket updates had weak lifecycle coupling to the route | Active ticket stream checks role and assignment, reconciles changes and closes when the route or authority changes. | service_api.py, service.js, stream boundary tests and native EventSource benchmark. |
+| Workspace visual patterns duplicated controls and symbols | Shared workspace tokens, semantic icons, reduced motion, localized pending/error states and a unified contact directory. Customer status is a filter. Provider administration has separate entry and navigation. | Design, icon and information architecture reports and bilingual mobile/desktop tests. |
+| Broad no-store responses and mutable static URLs | Fingerprinted public assets with immutable caching, conditional public catalog and branding, private response isolation and scoped query improvements. | HTTP validator tests, security audit and saved OpenAPI contract. |
+
+## Measured outcome
+
+Across 48 real internal clicks per revision, HTML reloads fell from 48 to zero and both original chrome elements survived all 48 candidate transitions. API requests fell from 216 to 96 and local database statements from 480 to 156. Mean cold decoded JavaScript fell from 380,190 to 144,978 bytes. Sequential local p75 transition time fell from 482 to 87.8 ms. Local app CPU fell from 1,184.9 to 514.5 ms across the measured transitions and peak RSS changed from 212.1 to 211.3 MiB. In a busier rehearsal, first-visit p75 reached 507.9 ms and exceeded the 500 ms target. Cost and capacity projections for hundreds of tenants require a representative hosted pilot. [Raw evidence and method](LABBILY_PERFORMANCE_COMPARISON.md)
+
+Backend regression, database restore, keyboard interaction, role-aware navigation, Arabic/English layout and synthetic workload evidence are recorded in the testing report. Commercial approval, real Meta and model-provider operations, field Web Vitals, assistive-technology acceptance and representative hosted cost remain open. Original private Work files and the raw Flovoo HAR/Wappalyzer exports were unavailable. [Testing report](LABBILY_TESTING_REPORT.md) · [Requirements and residual gaps](docs/project-knowledge/TRANSFORMATION_ACCEPTANCE.md)
+
+## Decision requested
+
+Review the staging experience and paired benchmark, accept or defer the operating gates, and approve the release order and rollback window separately. External sends, real collection and production changes require explicit owner direction. [Deployment and rollback](LABBILY_DEPLOYMENT_READINESS.md)
