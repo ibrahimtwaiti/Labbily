@@ -79,10 +79,19 @@ channelsView=async function(main){
  document.querySelector('#service-readiness').onclick=studioActions(main,async()=>{
   const r=await api('/v2/readiness');
   const yesNo=value=>value?sv('متوفر','Available'):sv('غير متوفر','Unavailable');
+  const mediaLabels={
+   LABBILY_MEDIA_ENDPOINT:sv('وجهة التخزين','Storage endpoint'),LABBILY_MEDIA_BUCKET:sv('حاوية التخزين','Storage bucket'),
+   LABBILY_MEDIA_ACCESS_KEY_ID:sv('معرّف مفتاح التخزين','Storage key ID'),LABBILY_MEDIA_SECRET_ACCESS_KEY:sv('مفتاح التخزين السري','Storage secret key'),
+   LABBILY_MEDIA_SCANNER_URL:sv('وجهة فحص الملفات','File scanner endpoint'),LABBILY_MEDIA_SCANNER_TOKEN:sv('اعتماد فحص الملفات','File scanner credential')
+  };
+
   dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('جاهزية الربط','Connection readiness')+'</h2>'+button('close-readiness',sv('إغلاق','Close'),'light')+'</div>'+
    '<p>'+sv('حالة اعتماد التشغيل في المنصة','Platform production approval')+' · '+yesNo(r.production_approved)+'</p>'+
    table([sv('الحساب','Account'),sv('توثيق الاعتماد','Approval record'),sv('دليل الوارد','Inbound observed'),sv('قبول الصادر','Outbound accepted')],
-    r.accounts.map(a=>`<tr><td>${esc(result.accounts.find(x=>x.id===a.id)?.label||a.channel)}</td><td>${yesNo(a.approval_documented)}</td><td>${yesNo(a.inbound_observed)}</td><td>${yesNo(a.outbound_accepted)}</td></tr>`));
+    r.accounts.map(a=>`<tr><td>${esc(result.accounts.find(x=>x.id===a.id)?.label||a.channel)}</td><td>${yesNo(a.approval_documented)}</td><td>${yesNo(a.inbound_observed)}</td><td>${yesNo(a.outbound_accepted)}</td></tr>`))+
+   disclosure(sv('جاهزية المرفقات','Attachment readiness'),'<dl class="operations-details">'+Object.entries(mediaLabels).map(([key,label])=>
+    '<dt>'+label+'</dt><dd>'+yesNo(r.media_configuration[key])+'</dd>').join('')+'</dl>');
+
   dialog.querySelector('#close-readiness').onclick=()=>dialog.close();dialog.showModal();
  });
  document.querySelector('#service-retention').onclick=async()=>{const r=await api('/v2/retention');modal(sv('سياسة احتفاظ المحتوى','Content retention policy'),`<p class="full">${sv('طلبات مؤهلة في المعاينة','Eligible tickets in preview')}: ${r.eligible_ticket_ids.length}. ${sv('تحفظ الهوية والموافقات والتدقيق، وتنتهي النسخ الاحتياطية وفق سياستها المنفصلة.','Identity, consent and audit are retained; backups follow their separate expiry policy.')}</p>`+field('days',sv('الأيام بعد إغلاق الطلب، الحد الأدنى 30','Days after closing, minimum 30'),'number',r.policy?.days||180)+area('evidence',sv('مرجع سياسة الاحتفاظ المعتمدة','Approved retention policy reference'),r.policy?.evidence||'')+select('enabled',sv('التفعيل','Enabled'),[['false',sv('معطل','Disabled')],['true',sv('مفعل','Enabled')]],String(Boolean(r.policy?.enabled)))+select('run',sv('تنفيذ','Run'),[['false',sv('حفظ السياسة فقط','Save policy only')],['true',sv('حفظ ثم تنقيح محتوى طلب مؤهل واحد','Save and redact one eligible ticket')]]),async d=>{await send('/v2/retention','PUT',{days:Number(d.days),evidence:d.evidence,enabled:d.enabled==='true'});if(d.run==='true')await send('/v2/retention/run','POST',{});await channelsView(main)})};

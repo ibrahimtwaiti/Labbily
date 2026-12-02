@@ -42,6 +42,7 @@ const settingIcons = Object.freeze({
   templates: 'file-text',
   library: 'book-open',
   costs: 'receipt',
+  'ai-costs': 'ai-assistant',
 });
 // Compatibility names used by the public marketing pages.
 const iconAliases = Object.freeze({grid:'dashboard', trend:'analytics', people:'team', layers:'workflow', link:'integrations'});

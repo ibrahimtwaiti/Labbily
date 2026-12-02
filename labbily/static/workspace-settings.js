@@ -14,7 +14,7 @@ const settingsGroups=[
  [sv('مدير واتساب','WhatsApp manager'),'integrations',[
   ['templates',sv('قوالب واتساب','WhatsApp templates'),sv('المسودات والقوالب المتزامنة مع Meta','Local drafts and templates synchronized from Meta')],
   ['library',sv('مكتبة القوالب','Template library'),sv('نماذج رسائل قابلة للتخصيص حسب النشاط','Industry-specific message starters')]]],
- [sv('التكاليف والاستهلاك','Costs and usage'),'reports',[
+ [sv('التكاليف والاستهلاك','Costs and usage'),'analytics',[
   ['costs',sv('استهلاك رسائل Meta','Meta messaging costs'),sv('حجم الرسائل وتكلفتها من حساب واتساب للأعمال','Volume and costs from the WhatsApp business account')],
   ['ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'),sv('الاستخدام المقاس وتقدير التكلفة لهذا الشهر','Metered usage and estimated costs for this month')]]]
 ];
@@ -76,7 +76,7 @@ async function workspaceSettings(main){
   }else link.removeAttribute('aria-current');
  }
  if(!match){
-  panel.innerHTML=settingsGroups.map(([group,symbol,items])=>'<section class="settings-group"><h2>'+group+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>'<a class="settings-tile" href="'+settingsHref(id)+'"><span class="tile-icon">'+icon(settingIcons[id]||symbol)+'</span><span><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('');return;
+  panel.innerHTML=settingsGroups.map(([group,symbol,items])=>'<section class="settings-group"><h2>'+group+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>'<a class="settings-tile" href="'+settingsHref(id)+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('');return;
  }
  if(key==='library'){
   await loadChunk('template-library');
