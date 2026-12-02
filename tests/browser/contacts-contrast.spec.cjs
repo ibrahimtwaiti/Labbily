@@ -54,3 +54,45 @@ for(const lang of ['ar','en']){
     expect(await art.text()).not.toContain('<text');
   });
 }
+
+test('Kanban uses readable theme colors and opens an authorized conversation from the profile',async({page,baseURL})=>{
+  const origin={Origin:baseURL};
+  expect((await page.request.post('/api/auth/login',{headers:origin,
+    data:{email:'service@example.test',password:'service-test-password'}})).ok()).toBe(true);
+  const me=await (await page.request.get('/api/me')).json();
+  const headers={...origin,'X-CSRF-Token':me.csrf};
+  const added=await page.request.post('/api/contacts',{headers,
+    data:{name:'Linked customer',phone:'+966511234567',tags:'Priority'}});
+  expect(added.status()).toBe(201);
+  const contact=(await added.json()).id;
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  expect((await page.request.post('/api/v2/identities/'+ticket.identity_id+'/crm',{headers,
+    data:{customer_id:contact,evidence:'Test fixture identity verified'}})).ok()).toBe(true);
+  await page.goto('/app/contacts?lang=en');
+  await page.locator('#contacts-board').click();
+  const card=page.locator('.contact-tile').filter({hasText:'Linked customer'});
+  await expect(card).toContainText('Priority');
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    await expect.poll(()=>card.evaluate(button=>{
+      function lum(color){
+        const channels=color.match(/[\d.]+/g).slice(0,3).map(Number).map(value=>value/255)
+          .map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
+        return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
+      }
+      const surface=lum(getComputedStyle(button).backgroundColor);
+      return Math.min(...['b','small'].map(selector=>{
+        const text=lum(getComputedStyle(button.querySelector(selector)).color);
+        return (Math.max(text,surface)+.05)/(Math.min(text,surface)+.05);
+      }));
+    })).toBeGreaterThanOrEqual(4.5);
+  }
+  await card.click();
+  const dialog=page.locator('#dialog');
+  await dialog.locator('details.contact-activity summary').click();
+  await dialog.locator('#crm-conversations a').click();
+  await expect(page).toHaveURL(new RegExp('ticket='+ticket.id));
+  await expect(page.locator('.service-messages .message')).toBeVisible();
+  await page.goBack();
+  await expect(card).toBeVisible();
+});

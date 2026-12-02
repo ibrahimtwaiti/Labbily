@@ -13586,6 +13586,69 @@
         ]
       }
     },
+    "/api/v2/crm/contacts/{ident}/conversations": {
+      "get": {
+        "summary": "Contact Conversations",
+        "operationId": "contact_conversations_api_v2_crm_contacts__ident__conversations_get",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v2/crm/contacts/{ident}": {
       "put": {
         "summary": "Update Profile",
@@ -15953,6 +16016,19 @@
             "type": "string",
             "maxLength": 30,
             "title": "Status",
+            "default": ""
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "",
+              "whatsapp",
+              "messenger",
+              "instagram",
+              "tiktok",
+              "snapchat"
+            ],
+            "title": "Channel",
             "default": ""
           },
           "order": {

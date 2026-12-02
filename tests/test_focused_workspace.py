@@ -61,6 +61,42 @@ class FocusedWorkspace(unittest.TestCase):
         self.login('admin-b')
         self.assertEqual(self.client.get(endpoint).json(),[])
 
+    def test_inbox_channel_filter_and_saved_view_scope(self):
+        self.seed_tickets()
+        endpoint='/api/v2/tickets'
+        self.assertEqual(len(self.client.get(endpoint,params={'channel':'whatsapp'}).json()),3)
+        self.assertEqual(self.client.get(endpoint,params={'channel':'instagram'}).json(),[])
+        views='/api/v2/inbox-views'
+        old=self.client.post(views,json={'name':'Old filters','criteria':{'scope':'mine'}})
+        self.assertEqual(old.status_code,201)
+        saved=self.client.post(views,json={'name':'WhatsApp','criteria':{'channel':'whatsapp'}})
+        self.assertEqual(saved.status_code,201)
+        self.assertEqual([v['criteria']['channel'] for v in self.client.get(views).json()],['','whatsapp'])
+        self.assertEqual(self.client.post(views,json={'name':'Unknown','criteria':{'channel':'unknown'}}).status_code,422)
+        self.login('sales-a')
+        self.assertEqual(self.client.get(views).json(),[])
+        self.assertEqual([t['id'] for t in self.client.get(endpoint,params={'channel':'whatsapp'}).json()],['t3'])
+        self.login('admin-b')
+        self.assertEqual(self.client.get(views).json(),[])
+        self.assertEqual(self.client.request('DELETE',views+'/'+saved.json()['id'],json={}).status_code,200)
+        self.assertEqual(self.client.get(endpoint+'/t3').status_code,404)
+        self.login()
+        self.assertIn(saved.json()['id'],[view['id'] for view in self.client.get(views).json()])
+
+    def test_contact_conversation_history_follows_inbox_assignment(self):
+        self.seed_tickets()
+        contact=self.client.post('/api/contacts',json={'name':'Linked customer','phone':'+966510000001'}).json()['id']
+        with transaction() as db:
+            db.execute("UPDATE service_identities SET customer_id=? WHERE id='person'",(contact,))
+        path=f'/api/v2/crm/contacts/{contact}/conversations'
+        history=self.client.get(path).json()
+        self.assertEqual([row['id'] for row in history],['t3','t2','t1'])
+        self.assertIsNotNone(history[0]['assignee'])
+        self.login('sales-a')
+        self.assertEqual([row['id'] for row in self.client.get(path).json()],['t3'])
+        self.login('admin-b')
+        self.assertEqual(self.client.get(path).status_code,404)
+
     def publish(self, steps, trigger='manual'):
         path='/api/v2/workflows'
         r=self.client.post(path,json={'name':'QA','trigger':trigger,'steps':steps});r.raise_for_status()

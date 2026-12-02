@@ -119,6 +119,25 @@ def history(ident: str, u=Depends(user)):
         return rows(db, 'SELECT stage,changed_at FROM contact_stage_history WHERE contact_id=? ORDER BY changed_at DESC,id DESC LIMIT 50', (ident,))
 
 
+@router.get('/api/v2/crm/contacts/{ident}/conversations')
+def contact_conversations(ident: str, u=Depends(user)):
+    permit(u, 'contacts')
+    permit(u, 'inbox')
+    with transaction() as db:
+        get(db, 'contacts', ident, u)
+        query = """SELECT t.id, t.updated_at, t.status, a.channel, m.name AS assignee
+                   FROM service_tickets t
+                   JOIN service_identities i ON i.id=t.identity_id AND i.tenant_id=t.tenant_id
+                   JOIN service_accounts a ON a.id=i.account_id AND a.tenant_id=t.tenant_id
+                   LEFT JOIN users m ON m.id=t.assignee_id AND m.tenant_id=t.tenant_id
+                   WHERE t.tenant_id=? AND i.customer_id=?"""
+        args = [u['tenant_id'], ident]
+        if u['role'] == 'sales':
+            query += ' AND t.assignee_id=?'
+            args.append(u['id'])
+        return rows(db, query + ' ORDER BY t.updated_at DESC,t.id DESC LIMIT 20', args)
+
+
 @router.put('/api/v2/crm/contacts/{ident}')
 def update_profile(ident: str, data: Profile, u=Depends(user)):
     permit(u, 'crm')

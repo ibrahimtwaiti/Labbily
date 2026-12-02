@@ -31,7 +31,7 @@ async function contactsView(main) {
     consent=main.querySelector('[name=consent]'), segment=main.querySelector('[name=segment]'),
     more=main.querySelector('#more-contacts'), grid=main.querySelector('#contacts-table');
   const feedback=main.querySelector('#contact-feedback');
-  let items=[], cursor=null, request=0, timer, pageRead;
+  let items=[], cursor=null, request=0, timer, pageRead, profileRead;
   const routeSignal=routeReads.signal;
   routeSignal.addEventListener('abort', () => clearTimeout(timer), {once:true});
   if(contactFilters){
@@ -88,25 +88,74 @@ async function contactsView(main) {
     for (const mode of ['list','board']) {
       main.querySelector('#contacts-'+mode).setAttribute('aria-pressed',String((mode==='board')===board));
     }
-    grid.innerHTML=board?'<div class="stage-board">'+stages.filter(([id])=>!stage.value||id===stage.value).map(([id,name])=>{
+    const focused=document.activeElement?.closest('#contacts-table [data-profile]')?.dataset.profile;
+    grid.innerHTML=board && items.length ?'<div class="stage-board">'+stages.filter(([id])=>!stage.value||id===stage.value).map(([id,name])=>{
       const matches=items.filter(c=>c.stage===id);
-      return '<section><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<button class="light contact-tile" data-profile="'+esc(c.id)+'"><b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small></button>').join('')+'</section>';
+      return '<section aria-label="'+esc(name)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<button class="light contact-tile" data-profile="'+esc(c.id)+'"><b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small>'+
+        (c.tags?'<small dir="auto">'+esc(c.tags)+'</small>':'')+'</button>').join('')+'</section>';
     }).join('')+'</div>':items.length ? table([sv('جهة الاتصال','Contact'),tr("رقم التواصل"),sv('المرحلة','Stage'),tr("الوسوم"),tr("موافقة التسويق"),''],items.map(c=>
       '<tr><td class="table-title">'+esc(c.name)+'<small>'+esc(c.email)+'</small></td><td dir="ltr">'+esc(c.phone)+'</td><td>'+esc(stageName(c.stage))+'</td><td>'+esc(c.tags||'—')+'</td><td>'+
       (c.marketing_consent?tr("موافق"):tr("غير موافق / منسحب"))+'</td><td><button class="small light" data-profile="'+esc(c.id)+'">'+sv('الملف','Profile')+'</button> <button class="small light" data-consent="'+esc(c.id)+'">'+tr("الموافقة")+'</button></td></tr>')) :
       empty(active?tr("لا توجد نتائج مطابقة"):tr("لا توجد جهات اتصال"),active?tr("جرّب اسمًا أو رقم هاتف آخر."):tr("أضف أول عميل. رقم الهاتف وحده لا يعني موافقة تسويقية."),'/static/labbily/contact-book.svg');
+    if(focused) grid.querySelector(`[data-profile="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
     wireRows('data-profile',async id=>{
-      const c=items.find(x=>x.id===id), history=await api('/v2/crm/contacts/'+id+'/history');
-      if(!grid.isConnected) return;
-      const timeline=history.length?'<ol class="full">'+history.map(h=>'<li>'+esc(stageName(h.stage))+' · '+esc(date(h.changed_at))+'</li>').join('')+'</ol>':'';
-      const attributes=await api('/v2/crm/contacts/'+id+'/fields');
-      const extra=attributes.map(a=>editable?field('custom_'+a.id,a.name,a.kind,a.value||'',false):'<p>'+esc(a.name)+' · '+esc(a.value||'—')+'</p>').join('');
+      profileRead?.abort();
+      const read=profileRead=new AbortController();
+      const c=items.find(x=>x.id===id),path='/v2/crm/contacts/'+encodeURIComponent(id);
+      let history,attributes;
+      try{
+        [history,attributes]=await Promise.all([api(path+'/history',{signal:read.signal}),api(path+'/fields',{signal:read.signal})]);
+      }catch(error){
+        if(error.name==='AbortError')return;
+        throw error;
+      }
+      if(read.signal.aborted || !grid.isConnected || !items.some(item=>item===c) || dialog.open) return;
+      const timeline='<section class="contact-activity"><h3>'+sv('سجل مراحل العميل','Stage activity')+'</h3>'+
+        (history.length ? '<ol>'+history.map(h=>'<li>'+esc(stageName(h.stage))+' · <time datetime="'+esc(h.changed_at)+'">'+
+          esc(date(h.changed_at))+'</time></li>').join('')+'</ol>' :
+          '<p>'+sv('لا توجد تغييرات في المرحلة بعد.','No stage changes yet.')+'</p>')+'</section>';
+      const summary='<p class="contact-profile-summary"><bdi>'+esc(c.phone||'—')+'</bdi><span>'+
+        esc(stageName(c.stage))+'</span><span>'+esc(c.tags||'—')+'</span></p>';
+      const extra=attributes.map(a=>editable?field('custom_'+a.id,a.name,a.kind,a.value||'',false):
+        '<p>'+esc(a.name)+' · <bdi>'+esc(a.value||'—')+'</bdi></p>').join('');
       if(!editable) {
-        modal(c.name,'<p>'+esc(stageName(c.stage))+' · '+esc(c.email||'—')+'</p>'+extra+timeline,async()=>{});
+        dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+esc(c.name)+'</h2>'+
+          button('close-contact-profile',tr("إغلاق"),'light')+'</div>'+summary+'<p><bdi>'+esc(c.email||'—')+'</bdi></p>'+extra+timeline;
+        dialog.querySelector('button').onclick=()=>dialog.close();
+        dialog.showModal();
         return;
       }
-      modal(c.name,select('stage',sv('مرحلة العميل','Lifecycle stage'),stages,c.stage)+field('email',sv('البريد','Email'),'email',c.email,false)+field('tags',tr("الوسوم"),'text',c.tags,false)+(me.role==='sales'?'':select('delivery',sv('الرسائل الصادرة','Outbound messages'),[['allow',sv('مسموحة','Allowed')],['block',sv('محظورة','Blocked')]],c.blocked?'block':'allow'))+extra+timeline,
-        ({delivery,stage,email,tags,...d})=>send('/v2/crm/contacts/'+id,'PUT',{stage,email,tags,custom:Object.fromEntries(attributes.map(a=>[a.id,d['custom_'+a.id]])),...(delivery?{blocked:delivery==='block'}:{}),revision:c.revision}));
+      const conversations=disclosure(sv('المحادثات المرتبطة','Linked conversations'),
+        '<div id="crm-conversations"></div>','contact-activity');
+      modal(c.name,summary+select('stage',sv('مرحلة العميل','Lifecycle stage'),stages,c.stage)+
+        field('email',sv('البريد','Email'),'email',c.email,false)+field('tags',tr("الوسوم"),'text',c.tags,false)+
+        (me.role==='sales'?'':select('delivery',sv('الرسائل الصادرة','Outbound messages'),[['allow',sv('مسموحة','Allowed')],
+          ['block',sv('محظورة','Blocked')]],c.blocked?'block':'allow'))+extra+timeline+conversations,
+        ({delivery,stage,email,tags,...d})=>send(path,'PUT',{stage,email,tags,
+          custom:Object.fromEntries(attributes.map(a=>[a.id,d['custom_'+a.id]])),...(delivery?{blocked:delivery==='block'}:{}),
+          revision:c.revision}));
+      const region=dialog.querySelector('#crm-conversations');
+      const details=region.closest('details');
+      let loading=false,loaded=false;
+      async function loadConversations(){
+        if(loading || loaded || !details.open) return;
+        loading=true;
+        region.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+        try{
+          const tickets=await api(path+'/conversations');
+          if(!region.isConnected)return;
+          region.innerHTML=tickets.length ? '<ul>'+tickets.map(ticket=>'<li><a href="/app/inbox?ticket='+
+            encodeURIComponent(ticket.id)+'">'+esc(ticket.channel)+' · '+ss(ticket.status)+'</a> · '+
+            esc(ticket.assignee||sv('غير مسند','Unassigned'))+' · <bdi>'+epoch(ticket.updated_at)+'</bdi></li>').join('')+'</ul>' :
+            '<p>'+sv('لا توجد محادثات مرتبطة ضمن صلاحياتك.','No linked conversations within your access.')+'</p>';
+          loaded=true;
+        }catch(error){
+          if(error.name==='AbortError' || !region.isConnected)return;
+          region.innerHTML=errorState(serviceError(error),button('retry-crm-conversations',tr("إعادة المحاولة"),'light'));
+          region.querySelector('button').onclick=loadConversations;
+        }finally{loading=false}
+      }
+      details.ontoggle=loadConversations;
     });
     wireRows('data-consent',id=>{
       const c=items.find(x=>x.id===id);
@@ -125,6 +174,7 @@ async function contactsView(main) {
     customers.setAttribute('aria-pressed',String(stage.value==='customer'));
     contactFilters={...filters(),segment:segment.value};
     pageRead?.abort();
+    profileRead?.abort();
     ++request; clearTimeout(timer); more.hidden=true; feedback.replaceChildren();
     timer=setTimeout(()=>load().catch(e=>toast(e.message)),delay);
   }

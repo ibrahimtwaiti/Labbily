@@ -46,3 +46,60 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
  .app-layout[data-view=inbox] .service-workspace:not(.thread-open) .service-thread{display:none}.app-layout[data-view=inbox] .thread-open .service-thread{height:auto;min-height:85%}.app-layout[data-view=inbox] .thread-open>.service-list{display:none}
 }
 [hidden],.channel-apps .service-accounts[hidden],.channel-apps>header[hidden],.channel-details section[hidden]{display:none!important}
+
+/* Conversation workspace and directory surfaces share the Workspace tokens. */
+.app-layout[data-view=inbox] .service-list .page-heading {
+  position:sticky;inset-block-start:0;z-index:2;background:var(--panel);
+}
+.app-layout[data-view=inbox] .service-list>.service-toolbar {margin-block:6px;gap:var(--space-2)}
+.app-layout[data-view=inbox] .service-list .inbox-options {flex-basis:100%}
+.app-layout[data-view=inbox] .service-list .inbox-options .inbox-filters {
+  position:static;width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-2);
+}
+.app-layout[data-view=inbox] .service-list .inbox-options .inbox-filters>* {min-width:0}
+.app-layout[data-view=inbox] .service-list .service-ticket {
+  color:var(--text);background:var(--panel);padding:12px;gap:5px;border-radius:var(--radius-control);
+}
+.app-layout[data-view=inbox] .service-list .service-ticket:is(:hover,.active) {
+  color:var(--text);background:var(--soft);
+}
+.app-layout[data-view=inbox] .service-list .service-ticket.active {
+  box-shadow:inset 0 0 0 2px var(--accent-text);
+}
+.app-layout[data-view=inbox] .service-ticket small,
+.app-layout[data-view=inbox] .service-ticket .service-channel {color:var(--secondary)}
+.app-layout[data-view=inbox] .service-ticket :is(bdi,small) {overflow-wrap:anywhere}
+.app-layout[data-view=inbox] .service-ticket .unread-count {
+  padding:2px 7px;border-radius:999px;color:var(--panel);background:var(--text);
+}
+.app-layout[data-view=inbox] .service-thread .service-messages {
+  flex:1 1 240px;min-height:145px;overflow-anchor:none;overscroll-behavior:contain;background:var(--panel);
+}
+.app-layout[data-view=inbox] .service-messages .message {overflow-wrap:anywhere}
+.app-layout[data-view=inbox] .service-messages .message:not(.note) small {color:var(--secondary)}
+.app-layout[data-view=inbox] .service-messages .message-state {font-weight:600;color:inherit}
+.app-layout[data-view=inbox] .service-thread .service-policy {margin-block:6px}
+.app-layout[data-view=inbox] .service-thread .thread-tools {border-block-start:1px solid var(--stroke);padding-block:8px}
+.app-layout[data-view=inbox] .service-thread .composer-options {margin-block:4px}
+.app-layout[data-view=inbox] .service-thread .composer {margin-block:6px}
+.app-layout[data-view=inbox] .service-thread .composer .service-toolbar {margin-block:6px}
+.app-layout[data-view=inbox] .service-thread .composer textarea {min-height:64px}
+.app-layout[data-view=inbox] #thread-feedback:empty,
+.app-layout[data-view=inbox] #inbox-list-feedback:empty {display:none}
+#contacts-table .stage-board {scroll-snap-type:inline proximity}
+#contacts-table .stage-board>section {scroll-snap-align:start;background:var(--panel-alt);border:1px solid var(--stroke)}
+#contacts-table .stage-board h3 {color:var(--text);overflow-wrap:anywhere}
+#contacts-table .contact-tile {background:var(--panel);color:var(--text);overflow-wrap:anywhere}
+#contacts-table .contact-tile :is(small,.contact-stage) {color:var(--secondary)}
+.contact-profile-summary,.contact-activity {grid-column:1/-1}
+.contact-profile-summary {display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--secondary)}
+.contact-activity li {padding-block:6px;border-block-end:1px solid var(--stroke)}
+.contact-activity time {color:var(--secondary)}
+@media(max-width:760px){
+  .app-layout[data-view=inbox] .service-thread .service-messages {flex:none;height:clamp(180px,37dvh,340px)}
+}
+@media(min-width:1250px){
+  .app-layout[data-view=inbox] .service-workspace:has(.customer-context:not([hidden])) {
+    grid-template-columns:var(--inbox-list,300px) minmax(0,1fr) var(--inbox-profile,195px);
+  }
+}
