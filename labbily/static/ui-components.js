@@ -129,6 +129,29 @@ const uiCard = (body, variant='') => `<article class="card ${esc(variant)}">${bo
 const uiBadge = (label, variant='') => `<span class="status ${esc(variant)}">${esc(label)}</span>`;
 const filterBar = (label, body, variant='') =>
   `<div class="service-toolbar ${esc(variant)}" role="group" aria-label="${esc(label)}">${body}</div>`;
+const searchField = (id,label) => `<label class="field">${esc(label)}<input type="search" class="search" id="${esc(id)}"></label>`;
+function wireTableFilters(root,searchId,label,facets=[]){
+  const input=root.querySelector('#'+searchId);
+  const body=root.querySelector('tbody');
+  if(!body)return;
+  const rows=[...body.rows];
+  const feedback=document.createElement('p');
+  feedback.setAttribute('role','status');
+  root.querySelector('.data-sheet').after(feedback);
+  const update=()=>{
+    const query=input.value.trim().toLocaleLowerCase();
+    let visible=0;
+    for(const row of rows){
+      row.hidden=!row.textContent.toLocaleLowerCase().includes(query)||facets.some(([control,key])=>control.value&&control.value!==row.dataset[key]);
+      if(!row.hidden)visible++;
+    }
+    feedback.hidden=visible>0;
+    feedback.textContent=visible?'':label;
+  };
+  input.addEventListener('input',update);
+  for(const [control] of facets)control.addEventListener('change',update);
+  update();
+}
 const disclosure = (label, body, variant='') =>
   `<details class="${esc(variant)}"><summary>${esc(label)}</summary>${body}</details>`;
 

@@ -37,7 +37,7 @@ channelsView=async function(main){
   const badge=document.createElement('span');badge.className='channel-mark '+key;badge.innerHTML=channelLogo(key);card.prepend(badge);
   const label=document.createElement('small');label.textContent=kind;title.after(label);
   if(selectors[key]){
-   const go=document.createElement('button');go.className='light';go.textContent=sv('إعداد الاتصال','Set up connection');card.append(go);
+   const go=document.createElement('button');go.className='light';go.textContent=sv('إعداد الاتصال','Set up connection');card.insertBefore(go,card.querySelector('.channel-account-summary'));
    go.dataset.connect=key;go.onclick=()=>openConnector(key);
   }
  }

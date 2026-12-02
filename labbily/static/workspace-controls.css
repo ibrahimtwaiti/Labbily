@@ -131,3 +131,15 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 #flow-run details{padding:.5rem;border-block-end:1px solid var(--stroke)}
 #flow-end{align-self:center;margin-top:1.5rem;padding:.2rem .65rem;border:1px solid var(--edge);border-radius:1rem;color:var(--secondary);background:var(--panel);font-size:.85rem}
 .app-main .flow-stack .flow-node[data-sequential=false]::before,.flow-stack #add-step::before{content:none}
+
+.report-bars{list-style:none;padding:0;display:grid;gap:var(--space-4,1rem)}
+.report-bars li{display:grid;grid-template-columns:minmax(8ch,1fr) repeat(2,minmax(0,3fr));align-items:center;gap:.75rem}
+.report-bars progress{display:block;width:100%;accent-color:var(--action)}
+.operations-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem 1rem;white-space:normal}
+.operations-details dd{margin:0;overflow-wrap:anywhere}
+.account-disclosure{min-inline-size:13rem;white-space:normal}
+.account-disclosure[open]{min-inline-size:min(28rem,65vw)}
+.account-disclosure summary{cursor:pointer}
+.channel-check-status:empty{display:none}
+#service-report-filters .error:not(:empty){margin-block:.5rem}
+@media(max-width:560px){.report-bars li{grid-template-columns:1fr 1fr}.report-bars strong{grid-column:1/-1}}

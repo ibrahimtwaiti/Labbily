@@ -39,7 +39,12 @@ def integer(data,key,lo,hi):
 def accounts(u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
-        data=rows(db,'SELECT * FROM service_accounts WHERE tenant_id=? ORDER BY created_at',(u['tenant_id'],))
+        data=rows(db,"""SELECT a.*,g.health token_health,g.checked_at token_checked_at,
+            COALESCE(w.subscription_state,p.subscription_state) webhook_state,w.registration_state
+            FROM service_accounts a LEFT JOIN meta_grants g ON g.account_id=a.id AND g.tenant_id=a.tenant_id
+            LEFT JOIN meta_connections w ON w.account_id=a.id AND w.tenant_id=a.tenant_id
+            LEFT JOIN meta_page_connections p ON p.account_id=a.id AND p.tenant_id=a.tenant_id
+            WHERE a.tenant_id=? ORDER BY a.created_at""",(u['tenant_id'],))
     for a in data:
         a['capabilities']=s.capabilities(a['channel']); a['credentials_configured']=bool(s.token(a))
         a['token_ref']='LABBILY_CHANNEL_'+a['id'].upper()+'_TOKEN'
@@ -402,7 +407,7 @@ def rating(ident:str,data:dict,u=Depends(user)):
 def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent:str='',category:str='',priority:str='',campaign:str='',u=Depends(user)):
     permit(u,'reports'); end=end or int(time.time()); start=start or end-30*86400
     if start<0 or end<=start or end-start>366*86400: raise HTTPException(422,'report_range_maximum_366_days')
-    sql='SELECT t.* FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND t.created_at>=? AND t.created_at<=?'; args=[u['tenant_id'],start,end]
+    sql='SELECT t.*,a.channel report_channel FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND t.created_at>=? AND t.created_at<=?'; args=[u['tenant_id'],start,end]
     for value,column in [(channel,'a.channel'),(team,'t.team'),(branch,'t.branch'),(agent,'t.assignee_id'),(category,'t.category'),(priority,'t.priority'),(campaign,'t.campaign')]:
         if value: sql+=' AND '+column+'=?'; args.append(value)
     with transaction() as db:
@@ -416,7 +421,12 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
     eligible=[t for t in data if t['first_human_at'] is not None or s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60]
     within=sum(s.business_seconds(t['created_at'],t['first_human_at'],config)<=config['sla_minutes']*60 for t in eligible if t['first_human_at'] is not None)
     accepted=[m for m in outgoing if m['provider_id']]
-    return {'timezone':'Asia/Riyadh','start':start,'end':end,'updated_at':now(),'coverage_start':coverage,'tickets':len(data),
+    channels={}
+    for ticket in data:
+        group=channels.setdefault(ticket['report_channel'],{'tickets':0,'backlog':0})
+        group['tickets']+=1
+        group['backlog']+=int(ticket['status'] not in {'closed','resolved'})
+    return {'timezone':'Asia/Riyadh','start':start,'end':end,'updated_at':now(),'coverage_start':coverage,'tickets':len(data),'channels':channels,
         'backlog':sum(t['status'] not in {'closed','resolved'} for t in data),'first_human_median_seconds':s.percentile(response,.5),'first_human_p90_seconds':s.percentile(response,.9),
         'business_response_median_seconds':s.percentile(business,.5),'resolution_median_seconds':s.percentile(resolved,.5),
         'sla_eligible':len(eligible),'sla_percent':round(within/len(eligible)*100,2) if eligible else None,

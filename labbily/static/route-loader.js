@@ -33,7 +33,7 @@ const routeScripts = Object.freeze({
   channels: ['studio-tools','service-channels','meta-sdk','meta-integrations','channel-directory'],
   metadata: ['meta-sdk','meta-data'],
   integrations: ['provider-console'],
-  reports: ['service-reports'],
+  reports: ['studio-tools','service-reports'],
   privacy: ['completion'],
   privacyops: ['completion'],
   commerce: ['commerce'],
