@@ -17,3 +17,7 @@ main; brand/labbily-project-names; docs/v1-r2-restore-verified; docs/v1-technica
 
 - Technical closure, 28 Nov. Product commit [d1a9ff8f](https://github.com/ibrahimtwaiti/Labbily/commit/d1a9ff8fc2f53abffa5b73eac680b33364ea1eca) adds the synchronized API snapshot, protects repeated generation, and updates the release notes. The independent #42 adds the accepted intake, test matrix and closure evidence. No merge or production migration.
 - Follow-up to the closure: the owner authorized a temporary preview health check; the exact candidate returned HTTP 200. See the readiness report for the separate runtime binding and journey evidence.
+
+## 2 December 2026 production rollout
+
+The owner approved the official merge, deployment and migrations 017–019. The [pre-release backup and isolated restore](https://github.com/ibrahimtwaiti/Labbily/actions/runs/46902117537) succeeded. A single transaction on the production wasla database advanced the registry from 15 to 18. The post-commit read confirmed all 18 registry entries, workspace_fields and campaign_images. PR #41 merged into main at c7d144a. The transformation release uses the application tree tested in PR #43.
