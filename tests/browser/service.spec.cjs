@@ -2,8 +2,11 @@ const {test,expect}=require('./fixture.cjs');
 for(const lang of ['ar','en']){
  test(`V2 ${lang}: ticket, note, conflict, channels and reports`,async({page},testInfo)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/login?lang='+lang);await page.locator('[name=email]').fill('service@example.test');await page.locator('[name=password]').fill('service-test-password');await page.locator('button[type=submit]').click();await page.waitForURL('**/app');
   await page.goto('/app/overview?lang='+lang);
+  await page.locator('[name=email]').fill('service@example.test');
+  await page.locator('[name=password]').fill('service-test-password');
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL(url=>url.pathname==='/app/overview');
   const tiles=page.locator('.overview-metric');
   await expect(tiles).toHaveCount(4);
   const reportResponse=await page.request.get('/api/v2/reports');
