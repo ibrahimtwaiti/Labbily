@@ -68,6 +68,9 @@ function mountProductDemo() {
     if (!playing || !visible || document.hidden || !root.isConnected || motion.matches) return;
     timer = setTimeout(() => {
       if (!root.isConnected || document.hidden || !visible || motion.matches) return;
+      // A scroll can move the player before IntersectionObserver delivers its next entry.
+      const bounds = player.getBoundingClientRect();
+      if (bounds.bottom <= 0 || bounds.top >= innerHeight || bounds.right <= 0 || bounds.left >= innerWidth) return;
       render(index+1);
       if (index===steps.length-1) setPlaying(false);
       else schedule();
@@ -94,8 +97,8 @@ function mountProductDemo() {
     setPlaying(false);
     if (motion.matches || !observer) play.textContent = sv('الخطوة التالية','Next step');
   }
-  const observer = window.IntersectionObserver && new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= .15;
+  const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
+    visible = entries[entries.length-1].intersectionRatio >= .15;
     schedule();
   }, {threshold:[0,.15]});
   observer?.observe(player);
