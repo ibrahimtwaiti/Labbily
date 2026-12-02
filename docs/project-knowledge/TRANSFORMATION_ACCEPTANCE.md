@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+Phase 07 delivers W02 and W03 at `1eb9f3c`. It reconciles messages in place after reconnect, adds channel filters, and opens linked tickets from a contact profile within existing inbox permissions. [Workspace contract and verification](../modernization/CUSTOMER_WORKSPACE.md)
+
 Phase 06 retains the settings layout, scopes short-lived task reads, cancels superseded searches and avoids synchronized read receipts. The local comparison covers both portals at `da7677f`. [Navigation architecture and measurements](../modernization/FRONTEND_ARCHITECTURE.md)
 
 Phase 05 adds verified-session workspace onboarding with scoped draft revisions and goal-based setup tasks at `d99f87d`. [Draft contract and verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-05)
