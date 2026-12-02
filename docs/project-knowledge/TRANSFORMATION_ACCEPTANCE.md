@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+Phase 04 composes the shared motion and UI libraries into the public product walkthrough, solution pages and trial pricing. The implementation revision is `e841230`. [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-04)
+
 Phase 03 adds the local motion runtime, original particle shaders, static fallbacks and lifecycle tests. The implementation and test revision is `a167245`. [Motion API](../modernization/MOTION_SYSTEM.md) · [Measurements](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-03)
 
 Phase 02 centralizes UI components, exercises them in the local browser gallery and adds recoverable contact search feedback. [Component inventory](../modernization/COMPONENT_INVENTORY.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md)
