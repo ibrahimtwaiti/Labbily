@@ -59,6 +59,10 @@ function uiSelect(name,label,options,value='') {
 }
 const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),illustration='/static/labbily/digital/light/empty.svg')=>
   `<div class="empty"><img class="state-art" src="${esc(illustration)}" width="96" height="80" alt=""><h3>${title}</h3><p>${body}</p></div>`;
+// Empty-state artwork is optional. Keep the message and actions in normal document flow.
+document.addEventListener('error', event => {
+  if (event.target instanceof HTMLImageElement && event.target.matches('.empty .state-art')) event.target.hidden = true;
+}, true);
 const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
 function button(id,label,cls='',{type='button',disabled=false,pressed}={}) {
   return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}>${label}</button>`;

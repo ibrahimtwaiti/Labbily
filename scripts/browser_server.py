@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
 
     @app.get('/__test__/components', include_in_schema=False)
     def component_gallery():
-        scripts = {'appearance.js', 'en.js', 'i18n.js', 'ui-components.js'}
+        scripts = {'appearance.js', 'motion.js', 'en.js', 'i18n.js', 'ui-components.js'}
         template = static_assets.template
         unused_urls = set(static_assets.versioned.values()) - {static_assets.versioned[name] for name in scripts}
         template = re.sub(r'<script src="([^"]+)"[^>]*></script>',

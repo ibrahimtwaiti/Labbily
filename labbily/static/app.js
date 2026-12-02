@@ -218,7 +218,9 @@ function solutionDirectory() {
     ['integrations', sv('الربط والتكامل', 'Channels and integrations')],
     ['governance', sv('الأمان والحوكمة', 'Security and governance')]
   ];
-  const buttons = groups.map(([key, name]) => `<button type="button" data-filter="${key}" aria-controls="service-grid" aria-pressed="${key === 'all'}">${name}</button>`).join('');
+  const total = catalog.services.length;
+  const count = new Intl.NumberFormat(LANG).format(total);
+  const buttons = groups.map(([key, name]) => `<button type="button" data-filter="${key}" ${key === 'all' ? `aria-label="${name} (${count})"` : ''} aria-controls="service-grid" aria-pressed="${key === 'all'}">${name}${key === 'all' ? ` <span class="solution-total" aria-hidden="true" data-motion-counter="${total}">${count}</span>` : ''}</button>`).join('');
   return `<div class="filters solution-filters" role="group" aria-label="${sv('تصنيف الحلول', 'Filter solutions')}">${buttons}</div>
     <div class="solution-grid" id="service-grid">${catalog.services.map(serviceTile).join('')}</div>`;
 }

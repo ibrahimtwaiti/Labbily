@@ -133,10 +133,6 @@ dialog .dialog-header h2 {font-size:21px}
 dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
 .sheet-dialog .table-scroll {max-height:67dvh}
 .sheet-dialog th {position:sticky;top:0}
-@media (prefers-reduced-motion:no-preference) {
-  dialog[open] {animation:dialog-arrive var(--motion-standard) var(--motion-ease)}
-  @keyframes dialog-arrive {from {opacity:.4;transform:perspective(900px) translateY(12px) rotateX(3deg)}to {opacity:1;transform:none}}
-}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   html[data-theme] :is(.app-main,dialog) :is(.button,button):not(:disabled,.service-ticket,.conversation-item,.agent-item):hover {transform:translateY(-1px);border-color:var(--accent-text)}
 }
