@@ -22,3 +22,5 @@ Main and production metadata point to `3390ab3d`. Candidate #41 is `d1a9ff8fc2f5
 ## Outstanding evidence
 
 The authorized GET /api/health on the exact preview returned 200 with status ok and version 2.0.0-rc.4. The dedicated staging database reports schema 18; Neon production is a separate project. Vercel variable scopes are distinct. The identity of the protected preview’s database connection, live provider operations, production data lifecycle and actual commercial readiness remain open. See the [acceptance matrix](V13_ACCEPTANCE_MATRIX_AR.md).
+
+**2 December 2026.** PR #43 reached authenticated staging acceptance for tenant and provider HTTP sessions at 1412771. Server-returned identities matched synthetic records on wasla_staging, both workspace entries loaded, and the tenant was denied provider access. Fixture logouts and deactivation were verified. Full browser-run evidence and any remaining mobile or external limitations are in the [testing report](../../LABBILY_TESTING_REPORT.md).

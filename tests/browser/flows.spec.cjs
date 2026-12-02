@@ -22,13 +22,21 @@ for(const lang of ['ar','en']){
  });
 }
 test('provider identity persists and protected UI is usable',async({page})=>{
- await page.goto('/login?lang=en');await page.locator('[name=email]').fill('ui@example.test');await page.locator('[name=password]').fill('ui-only-long-password');await page.locator('button[type=submit]').click();await page.waitForURL('**/app');
- await expect(page.locator('.app-layout')).toBeVisible();
- await expect(page.locator('#main h1')).toBeVisible();
- await page.goto('/app/content?lang=en');await expect(page.locator('#brand-form')).toBeVisible();
- await page.locator('#brand-form [name=primary]').fill('#7650cc');await page.locator('#brand-form button[type=submit]').click();await expect(page.locator('#toast')).toBeVisible();
- await page.reload();await expect(page.locator('#brand-form [name=primary]')).toHaveValue('#7650cc');
- await page.locator('#brand-form [name=primary]').fill('#2f5bff');await page.locator('#brand-form button[type=submit]').click();await expect(page.locator('#toast')).toBeVisible();
+ await page.goto('/provider/content?lang=en');
+ await page.locator('[name=email]').fill('ui@example.test');
+ await page.locator('[name=password]').fill('ui-only-long-password');
+ await page.locator('#login-form button[type=submit]').click();
+ await expect(page).toHaveURL(/\/provider\/content\?lang=en$/);
+ await expect(page.locator('.app-main:not([aria-busy]) #brand-form')).toBeVisible();
+ for (const color of ['#7650cc', '#2f5bff']) {
+   await page.locator('#brand-form [name=primary]').fill(color);
+   const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/admin/brand' && response.request().method() === 'PUT');
+   await page.locator('#brand-form button[type=submit]').click();
+   expect((await saved).ok()).toBe(true);
+   await expect(page.locator('#toast')).toContainText(/.+/);
+   await page.reload();
+   await expect(page.locator('#brand-form [name=primary]')).toHaveValue(color);
+ }
 });
 test('reduced motion leaves all sections visible',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await expect(page.locator('.brand-hero')).toBeVisible();expect(await page.locator('.reveal-ready').count()).toBe(0);

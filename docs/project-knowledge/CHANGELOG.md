@@ -8,7 +8,7 @@ Opened a dedicated transformation branch from #41 and carried forward the indepe
 
 - 12 Nov: V1 blueprint, base implementation, Neon/Vercel migration, branding and initial deploy documented.
 - 13 Nov: V1 governance, R2 restore/retention, alerts and operational exceptions documented.
-- 14–24 Nov: V2 service/API, provider console, Meta readiness, staging journey and commercial gates; #27 historical readiness. 
+- 14–24 Nov: V2 service/API, provider console, Meta readiness, staging journey and commercial gates; #27 historical readiness.
 - 24–26 Nov: Labbily identity and focused solutions, Agent Studio/inbox #35 (production history fe8f732a), naming #38 merged 3390ab3df2c4b54c37e21b2093306fac969a2d5c.
 - 27–28 Nov: focused workspace V1.3 #41 draft 87638defdcdc9b98385e66d2bc2a91351ed79c8d; CI acceptance/postgres/browser green at latest observed SHA; not production.
 ## Branch inventory (28 Nov, GitHub branches API)
