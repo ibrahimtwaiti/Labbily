@@ -29,7 +29,7 @@ def main():
             SELECT count(*) FILTER (WHERE status='pending'),
                    count(*) FILTER (WHERE status='dead'),
                    min(created_at) FILTER (WHERE status='pending')
-            FROM webhook_events
+            FROM webhook_events WHERE status IN ('pending','dead')
         """).fetchone()
         result = evaluate(pending, dead, oldest,
                           max_age=int(os.environ.get('QUEUE_MAX_AGE_SECONDS', '300')))

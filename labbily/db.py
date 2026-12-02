@@ -19,7 +19,24 @@ def path():
     return os.environ.get('LABBILY_DB', str(ROOT / ('data/wasla.sqlite3' if (ROOT / 'data/wasla.sqlite3').exists() else 'data/labbily.sqlite3')))
 
 def pg_url():
-    return os.environ.get('DATABASE_URL') or os.environ.get('LABBILY_DATABASE_URL')
+    url = os.environ.get('DATABASE_URL') or os.environ.get('LABBILY_DATABASE_URL')
+    if os.environ.get('VERCEL_ENV') == 'preview':
+        import psycopg
+        from psycopg.conninfo import conninfo_to_dict
+
+        try:
+            target = conninfo_to_dict(url) if url else {}
+        except (ValueError, psycopg.ProgrammingError):
+            target = {}
+        staging_hosts = {
+            'ep-holy-breeze-b98rfxye.c-7.eu-central-1.aws.neon.tech',
+            'ep-holy-breeze-b98rfxye-pooler.c-7.eu-central-1.aws.neon.tech',
+        }
+        if (target.get('host') not in staging_hosts or target.get('dbname') != 'wasla_staging'
+                or target.get('user') != 'labbily_preview_runtime'
+                or target.keys() & {'hostaddr', 'service'} or os.getenv('PGHOSTADDR') or os.getenv('PGSERVICE')):
+            raise RuntimeError('Vercel Preview requires the approved isolated staging database and runtime role')
+    return url
 
 def postgres():
     return bool(pg_url())
@@ -74,6 +91,8 @@ def transaction():
 
 def migrate():
     # Never migrate automatically inside Vercel requests.
+    if os.environ.get("VERCEL_ENV") == "preview":
+        raise RuntimeError("Database migrations require an operator environment")
     if not postgres():
         return initialize()
     import psycopg

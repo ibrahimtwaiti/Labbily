@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from scripts.backup_postgres import backup, database_env, r2_settings, upload_r2, failure_classification
+from scripts.backup_postgres import backup, database_env, r2_settings, upload_r2, failure_classification, verify_production_source
 
 SETTINGS = {
     'BACKUP_DATABASE_URL': 'postgresql://u:p@db.example.test/labbily?sslmode=require&channel_binding=require',
@@ -42,6 +42,15 @@ class BackupSafety(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 database_env(url)
+
+    def test_maintenance_targets_only_the_actual_production_database(self):
+        host = 'ep-dawn-mode-basxmcbr.c-8.eu-central-1.aws.neon.tech'
+        approved = 'postgresql://fixture:fixture@' + host + '/wasla'
+        verify_production_source(approved + '?sslmode=require&channel_binding=require')
+        for url in (approved + '_staging', approved.replace('/wasla', '/labbily'),
+                    approved.replace(host, 'staging.example.test'), approved + '?dbname=other'):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                verify_production_source(url)
 
     def test_failed_pg_dump_never_uploads(self):
         def fail_dump(args, **kwargs):

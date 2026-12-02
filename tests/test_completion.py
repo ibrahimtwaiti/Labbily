@@ -316,7 +316,7 @@ class Completion(unittest.TestCase):
     def test_hosted_sessions_and_health_identify_running_release(self):
         from labbily.main import app
         for env in ({'LABBILY_ENV':'staging'}, {'VERCEL_ENV':'preview'}):
-            with self.subTest(env=env),patch.dict(os.environ,env):
+            with self.subTest(env=env), patch.dict(os.environ,env), patch("labbily.db.pg_url", return_value=None):
                 self.client.headers['Origin']='https://testserver' if 'VERCEL_ENV' in env else 'http://localhost:8000'
                 r=self.client.post('/api/auth/login',json={'email':'admin-a@example.test','password':base.PASSWORD})
                 self.assertEqual(r.status_code,200)

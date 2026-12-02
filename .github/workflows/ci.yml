@@ -1,7 +1,11 @@
 name: Labbily checks
 on:
   push:
+    branches: [main]
   pull_request:
+concurrency:
+  group: labbily-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
