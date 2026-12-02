@@ -89,10 +89,19 @@ test('Kanban uses readable theme colors and opens an authorized conversation fro
   }
   await card.click();
   const dialog=page.locator('#dialog');
+  await dialog.locator('[name=stage]').selectOption('interested');
+  await dialog.locator('button[type=submit]').click();
+  const moved=page.locator('.stage-board section[aria-label="Interested"]').locator('.contact-tile');
+  await expect(moved).toHaveText(/Linked customer/);
+  await moved.click();
   await dialog.locator('details.contact-activity summary').click();
   await dialog.locator('#crm-conversations a').click();
   await expect(page).toHaveURL(new RegExp('ticket='+ticket.id));
   await expect(page.locator('.service-messages .message')).toBeVisible();
+  await page.locator('#ticket-manage').click();
+  await dialog.locator('[name=assignee_id]').selectOption({label:'Controls QA'});
+  await dialog.locator('button[type=submit]').click();
+  await expect(page.locator('#ticket-overview')).toContainText('Controls QA');
   await page.goBack();
-  await expect(card).toBeVisible();
+  await expect(moved).toBeVisible();
 });
