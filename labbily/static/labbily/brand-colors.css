@@ -45,33 +45,165 @@
   --accent-800: #66761D;
   --accent-900: #3B4511;
 }
-:root, [data-theme="light"] {
-  --ui-background: #FFFFFF;
-  --ui-surface: #F8F9FF;
-  --ui-border: #C7C8C9;
-  --ui-text: #0B0F14;
-  --ui-muted: #070A0E;
-  --ui-action: #2F5BFF;
-  --ui-onAction: #FFFFFF;
-  --ui-hover: #284DD9;
-  --ui-disabled: #E9E9EA;
-  --ui-onDisabled: #070A0E;
-  --ui-focus: #0B1A5C;
-  --ui-active: #D4F53C;
-  --ui-onActive: #0B0F14;
+/* Shared scales. Media queries mirror the breakpoint lengths because var()
+   cannot be used in a media query condition. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-input: 8px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-overlay: 20px;
+  --radius-feature: 24px;
+  --radius-pill: 999px;
+  --control-small: 36px;
+  --control-default: 40px;
+  --target-size: 44px;
+  --icon-small: 16px;
+  --icon-control: 18px;
+  --icon-default: 22px;
+  --focus-width: 3px;
+  --focus-offset: 3px;
+  --layer-header: 30;
+  --layer-menu: 35;
+  --layer-feedback: 1000;
+  --breakpoint-compact: 400px;
+  --breakpoint-mobile: 760px;
+  --breakpoint-content: 1000px;
+  --breakpoint-tablet: 1100px;
+  --layout-max: 1220px;
+  --motion-fast: 150ms;
+  --motion-standard: 200ms;
+  --motion-large: 280ms;
+  --motion-ease: cubic-bezier(.16, 1, .3, 1);
+  --channel-whatsapp: #25d366;
+  --on-channel-whatsapp: var(--brand-ink);
+  --on-action: var(--brand-white);
+  --on-feature: #f6f8ff;
+  --on-feature-muted: #dce3f9;
+  --focus-on-feature: var(--brand-accent);
+  --feature-border: #3e4b6c;
+  --feature-base: #101936;
+  --feature-gradient: radial-gradient(ellipse at 76% 40%, #19398c 0%, transparent 48%),
+    linear-gradient(128deg, #101b39 0%, #0c1630 52%, #12265e 100%);
+  --feature-chrome: linear-gradient(105deg, #101831, #101f46 67%, #101931);
+  --feature-accent: color-mix(in srgb, var(--accent, var(--brand-accent)) 25%, var(--brand-accent));
+  --on-feature-accent: var(--brand-ink);
+  --feature-shadow: 0 16px 42px -16px #0b1a5c53;
+  --sidebar: #202329;
+  --sidebar-text: #f0f1f3;
+  --sidebar-muted: #bfc5cf;
+  --sidebar-border: #424750;
+  --sidebar-hover: #323842;
 }
-[data-theme="dark"] {
-  --ui-background: #0B0F14;
-  --ui-surface: #0B1A5C;
-  --ui-border: #6D8CFF;
-  --ui-text: #FFFFFF;
-  --ui-muted: #C7C8C9;
-  --ui-action: #2F5BFF;
-  --ui-onAction: #FFFFFF;
-  --ui-hover: #284DD9;
-  --ui-disabled: #070A0E;
-  --ui-onDisabled: #C7C8C9;
-  --ui-focus: #D4F53C;
-  --ui-active: #D4F53C;
-  --ui-onActive: #0B0F14;
+
+/* Workspace is the base, including shared dialogs and loading surfaces. */
+:root {
+  color-scheme: light;
+  --canvas: #f5f6f8;
+  --panel: #fff;
+  --panel-alt: #f1f3f6;
+  --raised: #fff;
+  --text: #1c222b;
+  --secondary: #505a6b;
+  --stroke: #d9dee5;
+  --edge: #767f8d;
+  --accent-text: #2343a8;
+  --soft: #edf1fb;
+  --focus-ring: #2246b4;
+  --disabled: #e5e8ed;
+  --on-disabled: #515c6e;
+  --success-text: #195337;
+  --success-surface: #e3f5e9;
+  --warning-text: #65450e;
+  --warning-surface: #fff1cd;
+  --danger-text: #8e2934;
+  --danger-surface: #fff0ef;
+  --shine: #ffffffc9;
+  --shade: #14202f23;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --canvas: #141619;
+  --panel: #1d2025;
+  --panel-alt: #24282e;
+  --raised: #2b3037;
+  --text: #f0f2f6;
+  --secondary: #b6bfcc;
+  --stroke: #383f49;
+  --edge: #788392;
+  --accent-text: #bac9ff;
+  --soft: #283556;
+  --focus-ring: #b3c7ff;
+  --disabled: #30363f;
+  --on-disabled: #b2bcc9;
+  --success-text: #c4efcf;
+  --success-surface: #234334;
+  --warning-text: #f6d991;
+  --warning-surface: #493a22;
+  --danger-text: #ffd5d0;
+  --danger-surface: #40252a;
+  --shine: #ffffff0f;
+  --shade: #0007;
+  --sidebar: #1a1c21;
+}
+
+/* The public shell selects the Marketing theme. Shared overlays inherit it. */
+body:has(.public-site) {
+  --canvas: #f5f7fc;
+  --panel-alt: #f0f3fc;
+  --secondary: #47546b;
+  --stroke: #d7deee;
+  --edge: #737e94;
+  --accent-text: #2143b2;
+  --soft: #e9efff;
+  --focus-ring: #2045b5;
+  --shade: #142d5729;
+}
+:root[data-theme=dark] body:has(.public-site) {
+  --canvas: #0f1628;
+  --panel: #192338;
+  --panel-alt: #202d46;
+  --raised: #2a3954;
+  --text: #f1f5ff;
+  --secondary: #c0cbe0;
+  --stroke: #3d4a65;
+  --edge: #808da9;
+  --accent-text: #b9caff;
+  --soft: #283a67;
+  --focus-ring: #c0d0ff;
+  --shade: #0308138f;
+}
+
+/* Bound custom branding to contrast-safe action shades in both surfaces. */
+:root, body:has(.public-site) {
+  --action: color-mix(in srgb, var(--brand, var(--brand-primary)) 15%, #2446b4);
+  --action-hover: color-mix(in srgb, var(--action), #101d40 20%);
+  --lift: inset 0 1px var(--shine), 0 2px 0 var(--stroke), 0 6px 16px -9px var(--shade);
+  --float: 0 24px 62px -16px var(--shade), 0 4px 12px var(--shade);
+  --ui-disabled: var(--disabled);
+  --ui-onDisabled: var(--on-disabled);
+  --ui-focus: var(--focus-ring);
+}
+:root {
+  /* Legacy selectors and the provider stylesheet still use these values. */
+  --ui-background: var(--canvas);
+  --ui-border: var(--stroke);
+  --ui-text: var(--text);
+  --ui-action: var(--brand-primary);
+  --ui-hover: var(--primary-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-standard: 0ms;
+    --motion-large: 0ms;
+  }
 }

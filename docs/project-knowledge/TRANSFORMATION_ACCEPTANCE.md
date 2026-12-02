@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+The December 2 Design System V2 update adds shared tokens and distinct marketing and workspace themes. Its computed contrast, locale and viewport checks are recorded with the Phase 01 handover. [Design system](../modernization/DESIGN_SYSTEM_V2.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md)
+
 The review target is the candidate stacked on V1.3. A verified row identifies its exercised scope. The final test and deployment reports identify the exact revision and environment. The owner-accepted intake and V1.3 acceptance matrix remain the historical baseline. [PR #43](https://github.com/ibrahimtwaiti/Labbily/pull/43) · [V1.3 matrix](V13_ACCEPTANCE_MATRIX_AR.md)
 
 | Requirement | Status | Implementation, evidence and remaining boundary |

@@ -149,4 +149,10 @@
   <symbol id="sidebar" viewBox="0 0 24 24">
     <path d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2z M9 4v16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"/>
   </symbol>
+  <symbol id="moon" viewBox="0 0 24 24">
+    <path d="M20.4 14.2A8.6 8.6 0 0 1 9.8 3.6 8.8 8.8 0 1 0 20.4 14.2Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="sun" viewBox="0 0 24 24">
+    <path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
 </svg>

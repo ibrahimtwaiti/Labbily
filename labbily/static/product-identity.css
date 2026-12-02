@@ -7,12 +7,16 @@ label, nav a, .service-ticket strong { font-weight: 500; }
 button, .button, th, h3 { font-weight: 600; }
 input, select, textarea, button, dialog { font-family: inherit; }
 bdi, input:is([type=email], [type=url], [type=tel]), time { unicode-bidi: isolate; }
-svg.ui-icon { width: 22px; height: 22px; }
+input:is([type=email], [type=url], [type=tel]) { direction: ltr; text-align: start; }
+svg.ui-icon { width: var(--icon-default); height: var(--icon-default); }
+[dir=ltr] .ui-icon[data-icon=arrow] { transform: scaleX(-1); }
 p, small { overflow-wrap: break-word; }
-button:active:not(:disabled), .button:active { transform: translateY(1px); }
+@media (prefers-reduced-motion:no-preference) {
+  button:active:not(:disabled), .button:active { transform: translateY(1px); }
+}
 button:not(.light,.outline,.icon,.service-ticket,.conversation-item):active, .button:not(.accent,.light,.outline):active { background: var(--primary-700); }
 button:disabled, button:disabled:hover { background: var(--ui-disabled); color: var(--ui-onDisabled); opacity: 1; cursor: not-allowed; }
-:where(a, button, summary, input, textarea, select):focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+:where(a, button, summary, input, textarea, select):focus-visible { outline: var(--focus-width) solid var(--ui-focus); outline-offset: var(--focus-offset); }
 .field :is(input, select, textarea), .search, .service-toolbar > :is(input,select) { border: 1px solid #747a88; color: var(--ink); background: white; }
 .field :is(input,textarea)::placeholder, .service-toolbar input::placeholder { color: var(--neutral-400); }
 .field :user-invalid { border: 2px solid var(--danger); }
@@ -27,18 +31,18 @@ button:disabled, button:disabled:hover { background: var(--ui-disabled); color: 
 .brand-logo img.wordmark, .sidebar .brand-logo img.wordmark { width: 100%; height: auto; display: block; }
 .brand-logo img.brand-symbol { display: none; }
 .public-header { height: 78px; background: var(--brand-navy); border-color: transparent; color: white; }
-.header-actions .button, .brand-hero .button { background: var(--brand); color: white; }
-.header-actions .button:hover, .brand-hero .button:hover { background: var(--ui-hover); }
+.header-actions .button, .brand-hero .button { background: var(--action); color: var(--on-action); }
+.header-actions .button:hover, .brand-hero .button:hover { background: var(--action-hover); }
 .header-actions .button:active, .brand-hero .button:active { background: var(--primary-700); }
 .public-header :is(.nav a,.language-link,.login-link,.menu-toggle) { color: white; }
 .public-header :is(.nav a,.language-link,.login-link):hover, .hero-secondary:hover { color: var(--brand-accent); }
 .public-header .menu-toggle { border-color: var(--primary-300); }
-:is(.public-header,.brand-hero,.sidebar,.footer,.platform-section,.contact-banner) :focus-visible { outline-color: var(--brand-accent); }
+:is(.public-header,.brand-hero,.sidebar,.footer,.platform-section,.contact-banner) :focus-visible { outline-color: var(--focus-on-feature); }
 .public-header .header-inner { gap: clamp(8px, 1.5vw, 24px); }
 .brand-hero { padding: clamp(24px,4.5vw,68px); min-height: clamp(390px,40vw,565px);
   gap: clamp(18px,3vw,48px); grid-template-columns: 1.1fr .9fr; background: var(--brand-ink); }
 .brand-hero::before { content: none; }
-.hero-copy h1, html[dir=ltr] .brand-hero h1 { font-size: clamp(38px,4.15vw,64px); margin: 0 0 18px; line-height: 1.22; font-weight: 700; }
+.hero-copy h1, html[dir=ltr] .brand-hero h1 { font-size: var(--type-display); margin: 0 0 18px; line-height: var(--leading-display); font-weight: 700; }
 .hero-copy h1 em { color: var(--brand-white); }
 .hero-copy .lead { color: var(--neutral-200); max-width: 43ch; font-size: clamp(16px,1.3vw,19px); }
 .hero-secondary { color: white; text-decoration: underline; text-underline-offset: 5px; }
@@ -69,7 +73,7 @@ button:disabled, button:disabled:hover { background: var(--ui-disabled); color: 
 .sidebar-label, .sidebar-bottom { color: var(--primary-200); }
 .sidebar nav a { color: white; min-height: 42px; }
 .sidebar nav a:hover { background: var(--primary-800); color: white; }
-.sidebar nav a.active { background: var(--brand); color: white; }
+.sidebar nav a.active { background: var(--action); color: var(--on-action); }
 .sidebar .nav-symbol { display: grid; place-items: center; width: 24px; color: inherit; }
 .sidebar a:focus-visible { outline-offset: 0; }
 .sidebar-bottom a { color: white; }
@@ -145,21 +149,19 @@ th, td { text-align: start; padding-block: 12px; font-variant-numeric: tabular-n
 
 /* The public masthead and workspace overview share a layered conversation scene. */
 :root {
-  --night-base: #0a101e;
-  --night-panel: #131d39;
-  --night-line: #34405c;
-  --night-text: #f6f8ff;
-  --night-muted: #c4cce2;
+  --night-panel: var(--feature-base);
+  --night-line: var(--feature-border);
+  --night-text: var(--on-feature);
+  --night-muted: var(--on-feature-muted);
 }
 .public-header, .app-top {
-  background: #101831 linear-gradient(105deg,#101831,#101c40 65%,#101931);
-  border-bottom: 1px solid #303c58;
+  background: var(--feature-chrome) var(--feature-base);
+  border-bottom: 1px solid var(--feature-border);
 }
 .conversation-hero {
   direction: inherit; position: relative; isolation: isolate; overflow: hidden;
   display: grid; grid-template-columns: minmax(0,1.12fr) minmax(0,.88fr); align-items: center;
-  background: radial-gradient(ellipse at 74% 43%,#192e84 0,transparent 39%),
-    linear-gradient(124deg,#131e46 0%,#0a132e 49%,#111f51 100%) #101936;
+  background: var(--feature-gradient) var(--feature-base);
   color: var(--night-text); border: 1px solid var(--night-line);
 }
 .conversation-hero::after {
@@ -169,19 +171,20 @@ th, td { text-align: start; padding-block: 12px; font-variant-numeric: tabular-n
 [dir=rtl] .conversation-hero::after { transform:scaleX(-1); }
 .conversation-hero .hero-copy { min-width:0; position:relative; z-index:1; }
 .conversation-hero .hero-copy h1 { line-height:1.17; margin:0 0 18px; text-wrap:balance; }
-.conversation-hero .hero-copy h1 em { color:var(--brand-accent); font-style:normal; }
-.conversation-hero .hero-copy .lead { color:#dce3f9; max-width:41ch; line-height:1.65; }
+.conversation-hero .hero-copy h1 em { color:var(--feature-accent); font-style:normal; }
+.conversation-hero .hero-copy .lead { color:var(--on-feature-muted); max-width:41ch; line-height:1.65; }
 .conversation-hero .actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-block-start:26px; }
 .conversation-hero .actions .button, .conversation-hero .hero-secondary {
-  min-height:44px; padding:10px 24px; border-radius:999px; font-size:14px;
+  min-height:var(--target-size); padding:10px var(--space-6); border-radius:var(--radius-pill); font-size:var(--type-label);
   font-weight:600; line-height:1.5; display:inline-flex; align-items:center; justify-content:center; text-decoration:none;
 }
-.conversation-hero .actions .button { background:var(--brand-accent); color:#0b0f14; box-shadow:0 3px 18px #a5c51c22; }
-.conversation-hero .actions .button:hover { background:#e1f876; transform:translateY(-2px); }
-.conversation-hero .actions .button:active { background:#b4d033; transform:translateY(1px); }
+.conversation-hero .actions .button { background:var(--feature-accent); color:var(--on-feature-accent); box-shadow:var(--feature-shadow); }
+.conversation-hero .actions .button:hover { background:var(--accent-400); }
+.conversation-hero .actions .button:active { background:var(--accent-600); }
 .conversation-hero .hero-secondary { border:1px solid #d1daef; color:white; background:#101a36ad; }
 .conversation-hero .hero-secondary:hover { color:white; background:#263762; border-color:white; }
-.conversation-hero :focus-visible { outline:3px solid white; outline-offset:4px; }
+.conversation-hero .actions :focus-visible { outline:var(--focus-width) solid var(--on-feature); outline-offset:var(--focus-offset); }
+.inbox-showcase :focus-visible { outline:var(--focus-width) solid var(--focus-ring); outline-offset:var(--focus-offset); }
 .conversation-art, .scene-custom { min-width:0; display:grid; place-items:center; pointer-events:none; }
 .scene-custom img { width:100%; height:auto; max-height:360px; object-fit:contain; }
 .conversation-pair { width:min(100%,410px); aspect-ratio:1.32; position:relative; direction:ltr; perspective:720px; }
@@ -206,8 +209,13 @@ th, td { text-align: start; padding-block: 12px; font-variant-numeric: tabular-n
 .contact-banner { background:#111a3b linear-gradient(110deg,#111a3b,#172c78); }
 .contact-orbit { border:0; inset:0; width:auto; height:auto; border-radius:0; background:url('/static/labbily/flow-ribbon.svg') left center / cover no-repeat; opacity:.65; }
 .about-art { background:linear-gradient(130deg,#f8faff,#e4eaff); border:1px solid #d7dff2; }
-.solution-card { transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease; }
-@media (hover:hover) { .solution-card:hover { transform:translateY(-4px); box-shadow:0 12px 26px #12255711; } }
+.solution-card { transition:transform var(--motion-standard) var(--motion-ease),box-shadow var(--motion-standard),border-color var(--motion-standard); }
+@media (hover:hover) {
+  .solution-card:hover { box-shadow:var(--feature-shadow); }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .solution-card:hover { transform:translateY(-4px); }
+}
 .app-layout { background:#10182c; }
 .app-layout .sidebar {
   background:linear-gradient(155deg,#101626,#090f1b 78%); color:var(--night-text);
@@ -230,7 +238,7 @@ th, td { text-align: start; padding-block: 12px; font-variant-numeric: tabular-n
 #contacts-table > .empty { padding: clamp(32px, 6vw, 68px) 20px; border: 1px solid #dbe2f0; }
 .app-layout[data-view=contacts] .toolbar .outline { color: var(--night-text); background: var(--night-panel); border-color: #8998b7; }
 .app-layout[data-view=contacts] .toolbar .outline:hover { background: #263452; border-color: var(--night-text); }
-.app-layout[data-view=contacts] .toolbar .outline:focus-visible { outline-color: var(--brand-accent); }
+.app-layout[data-view=contacts] .toolbar .outline:focus-visible { outline-color: var(--focus-on-feature); }
 .app-layout[data-view=contacts] .search { max-inline-size: 100%; color: var(--brand-ink); }
 .app-layout[data-view=contacts] .search::placeholder { color: #526079; opacity: 1; }
 .app-main .toolbar > label, .app-main > .service-toolbar .field { color:var(--night-text); }
