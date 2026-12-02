@@ -1,4 +1,11 @@
-# Project Knowledge Base — 2026-11-28
+# Project Knowledge Base
+
+## 29 November workspace transformation
+
+Start with the current review branch and the requirement matrix. The historical documents below preserve the owner’s accepted 28 November handover and #41 readiness. The newer release record applies to #43, stacked on #41. [Transformation matrix](TRANSFORMATION_ACCEPTANCE.md) · [Final report](../../LABBILY_TRANSFORMATION_FINAL_REPORT.md) · [Deployment](../../LABBILY_DEPLOYMENT_READINESS.md)
+
+## Earlier record
+
 This is the entrypoint for Codex and future maintainers. Public-safe engineering synthesis, not an export of private chat or secrets. Snapshot: main 3390ab3df2c4b54c37e21b2093306fac969a2d5c; pending #41 d1a9ff8fc2f53abffa5b73eac680b33364ea1eca. Use the latest live Git evidence if these drift.
 | Document | Purpose |
 |---|---|

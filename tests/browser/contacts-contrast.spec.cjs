@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 
 for(const lang of ['ar','en']){
   test(`contacts empty state and search contrast in ${lang}`,async({page},testInfo)=>{
@@ -37,6 +37,8 @@ for(const lang of ['ar','en']){
       await page.keyboard.press('Shift');
     }else{
       await page.locator('#contact-search').focus();
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#contact-customers')).toBeFocused();
       await page.keyboard.press('Tab');
     }
     await expect(page.locator(exportSelector)).toBeFocused();

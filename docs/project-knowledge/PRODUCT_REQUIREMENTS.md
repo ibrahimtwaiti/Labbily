@@ -1,4 +1,11 @@
 # Requirements and acceptance map
+
+## 29 November workspace transformation
+
+The transformation adds explicit acceptance for persistent role-aware navigation, scoped caching, per-route assets, unified bilingual design, ticket streams and comparable benchmarks. The requirement matrix maps the current implementation and verification boundary for each. The earlier table below describes underlying product scope. [Transformation matrix](TRANSFORMATION_ACCEPTANCE.md) · [V1.3 matrix](V13_ACCEPTANCE_MATRIX_AR.md)
+
+## Earlier record
+
 Baseline requirements from original blueprint, AI agent brief, recent product instructions and repository docs. Required is not equivalent to delivered.
 | Area | Required behavior | Current evidence / work |
 |---|---|---|

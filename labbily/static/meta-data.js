@@ -1,6 +1,4 @@
 'use strict';
-menus.admin.push(['metadata',sv('الكتالوج والعملاء المحتملون والإعلانات','Catalogs, leads and ad reports'),'▦']);
-menus.provider.push(['metadata',sv('بيانات Meta للشركات','Workspace Meta data'),'▦']);
 let metaDataWorkspace='';
 const dataNames={catalogs:sv('كتالوجات Meta','Meta Catalogs'),leads:sv('عملاء Lead Ads','Lead Ads'),marketing:sv('تقارير الإعلانات','Ad reports')};
 async function metaDataView(main){

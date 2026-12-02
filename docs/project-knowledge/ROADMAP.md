@@ -1,4 +1,11 @@
 # Roadmap — proposed order, not approval to execute
+
+## 29 November workspace transformation
+
+Review #43 with the testing and performance reports. After approved base merges, reconcile #41 and #42 history, rerun the candidate checks, and use the release plan for staging and rollback. Prioritize any failed measured budget, real hosted CPU and concurrency measurements, accessibility review and approved external-provider journeys. [Current roadmap](../../LABBILY_IMPLEMENTATION_ROADMAP.md) · [Release gates](../../LABBILY_DEPLOYMENT_READINESS.md)
+
+## Earlier record
+
 ## P0 — candidate acceptance
 
 The accepted intake, synchronized API, drift regression, release notes, traceability matrix, isolated database upgrade/restore, and read-only confirmation of schema 18 in the dedicated staging project are complete.

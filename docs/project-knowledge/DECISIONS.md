@@ -1,4 +1,11 @@
 # Decision record
+
+## 29 November workspace transformation
+
+The owner authorized independent, evidence-based evolution of workspace identity, layout, navigation and architecture. Product behavior, data, Arabic and English, tenant boundaries and contractual compatibility remain requirements. The owner approved a branch-only staging binding for #43 with the existing restricted runtime role and a temporary Vercel share for isolated preview testing. These approvals apply to the dedicated preview. Production changes, merges, real sending, charging and added operational services remain owner decisions. [ADRs](../../LABBILY_TARGET_ARCHITECTURE.md) · [Implementation sequence](../../LABBILY_IMPLEMENTATION_ROADMAP.md)
+
+## Earlier record
+
 Status: owner decisions summarized from available instructions and historical repository records; not authority to take actions outside current task.
 | Decision | State |
 |---|---|

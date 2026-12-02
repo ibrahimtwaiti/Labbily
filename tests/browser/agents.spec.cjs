@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./fixture.cjs');
 test('workspace agent draft, source, simulation, publish and protected deployment',async({page},testInfo)=>{
  await page.goto('/login?lang=en');
  await page.locator('[name=email]').fill('service@example.test');

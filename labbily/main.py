@@ -13,9 +13,10 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from .static_assets import ApplicationAssets
 from .db import initialize, transaction, one, rows, audit, now, uid, postgres
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
@@ -39,8 +40,7 @@ async def lifespan(app):
 
 app=FastAPI(title='Labbily API',version='2.0.0-rc.4',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 
-@app.middleware('http')
-async def protect(request, call_next):
+async def validated_response(request, call_next):
     if request.method in {'POST','PATCH','PUT','DELETE'}:
         if len(await request.body())>(8*1024*1024 if request.url.path.startswith('/api/v2/tickets/') and request.url.path.endswith('/attachments') else 2200000 if request.url.path in ('/api/admin/brand','/api/v2/agent-knowledge/import') else 1500000 if request.url.path.startswith('/api/v2/campaigns') else 512000 if request.url.path.startswith('/api/v2/agents/') and request.method=='PUT' else 65536):
             return JSONResponse({'detail':'حجم الطلب أكبر من المسموح'},413)
@@ -50,15 +50,24 @@ async def protect(request, call_next):
                 return JSONResponse({'detail':'مصدر الطلب غير مسموح'},403)
             if 'application/json' not in request.headers.get('content-type',''):
                 return JSONResponse({'detail':'يجب إرسال JSON'},415)
-    response=await call_next(request)
+    return await call_next(request)
+
+
+@app.middleware('http')
+async def protect(request, call_next):
+    started = time.perf_counter()
+    response = await validated_response(request, call_next)
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['X-Frame-Options']='DENY'
     response.headers['Referrer-Policy']='same-origin'
     response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-    if request.url.path=='/app' or request.url.path.startswith('/app/'):
+    if request.url.path.split('/')[1] in {'app','provider'} and request.url.path.rstrip('/') != '/provider/login':
         response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://www.facebook.com https://graph.facebook.com; frame-src https://www.facebook.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     if request.url.path.startswith('/api/'):
-        response.headers['Cache-Control']='no-store'
+        response.headers['Server-Timing'] = f'app;dur={(time.perf_counter() - started) * 1000:.1f}'
+        public_styles_or_catalog = request.url.path in {'/api/catalog', '/api/brand.css'}
+        if not (public_styles_or_catalog and response.status_code in {200, 304}):
+            response.headers['Cache-Control']='no-store'
     if hosted_https(): response.headers['Strict-Transport-Security']='max-age=31536000'
     return response
 
@@ -97,23 +106,32 @@ def operation(request):
 SESSION_IDLE_SECONDS=30*60
 SESSION_ABSOLUTE_SECONDS=12*60*60
 
-async def user(request: Request):
-    token=request.cookies.get('labbily_session',request.cookies.get('wasla_session',''))
-    token_hash=digest(token)
-    timestamp=int(time.time())
+def session_hash(request):
+    token = request.cookies.get('labbily_session', request.cookies.get('wasla_session', ''))
+    return digest(token)
+
+
+def session_identity(db, token_hash, timestamp):
+    record = one(db, """SELECT u.*, s.csrf, a.issued_at, a.last_seen_at, t.status AS tenant_status
+        FROM sessions s JOIN session_activity a ON a.token_hash=s.token_hash
+        JOIN users u ON s.user_id=u.id LEFT JOIN tenants t ON t.id=u.tenant_id
+        WHERE s.token_hash=? AND s.expires_at>? AND u.active=1""", (token_hash, timestamp))
+    if not record:
+        raise HTTPException(401, 'يرجى تسجيل الدخول')
+    if (timestamp - record['last_seen_at'] >= SESSION_IDLE_SECONDS
+            or timestamp - record['issued_at'] >= SESSION_ABSOLUTE_SECONDS):
+        raise HTTPException(401, 'انتهت جلسة الدخول؛ سجّل الدخول مجددًا')
+    status = record.pop('tenant_status')
+    if record['tenant_id'] and status in {None, 'suspended'}:
+        raise HTTPException(403, 'اشتراك الشركة معلق؛ تواصل مع الإدارة')
+    return record
+
+
+def user(request: Request):
+    token_hash = session_hash(request)
+    timestamp = int(time.time())
     with transaction() as db:
-        record=one(db,'''SELECT u.*,s.csrf,a.issued_at,a.last_seen_at FROM sessions s
-            JOIN session_activity a ON a.token_hash=s.token_hash
-            JOIN users u ON s.user_id=u.id
-            WHERE s.token_hash=? AND s.expires_at>? AND u.active=1''',(token_hash,timestamp))
-        if not record: raise HTTPException(401,'يرجى تسجيل الدخول')
-        if (timestamp-record['last_seen_at']>=SESSION_IDLE_SECONDS
-                or timestamp-record['issued_at']>=SESSION_ABSOLUTE_SECONDS):
-            db.execute('DELETE FROM sessions WHERE token_hash=?',(token_hash,))
-            raise HTTPException(401,'انتهت جلسة الدخول؛ سجّل الدخول مجددًا')
-        if record['tenant_id']:
-            tenant=one(db,'SELECT status FROM tenants WHERE id=?',(record['tenant_id'],))
-            if not tenant or tenant['status']=='suspended': raise HTTPException(403,'اشتراك الشركة معلق؛ تواصل مع الإدارة')
+        record = session_identity(db, token_hash, timestamp)
         if request.method not in {'GET','HEAD'} and not hmac.compare_digest(request.headers.get('X-CSRF-Token',''),record['csrf']):
             raise HTTPException(403,'انتهت صلاحية النموذج؛ حدّث الصفحة')
         if timestamp-record['last_seen_at']>=60:
@@ -148,8 +166,20 @@ def health():
     with transaction() as db: db.execute('SELECT 1')
     return {'status':'ok','version':app.version}
 
-@app.get('/api/catalog')
-def catalog(lang: str = "ar"):
+# Both representations are anonymous and identical for signed-in/signed-out readers.
+# Revalidate every reuse so provider edits become visible immediately.
+def public_representation(request, response):
+    tag = '"' + hashlib.sha256(response.body).hexdigest() + '"'
+    headers = {'ETag': tag, 'Cache-Control': 'public, no-cache'}
+    candidates = [value.strip().removeprefix('W/') for value in request.headers.get('if-none-match', '').split(',')]
+    if tag in candidates or '*' in candidates:
+        return Response(status_code=304, headers=headers)
+    response.headers.update(headers)
+    return response
+
+
+@app.get('/api/catalog', responses={304: {'description': 'Public representation unchanged'}})
+def catalog(request: Request, lang: str = "ar"):
     with transaction() as db:
         content={r['key']:r['value'] for r in db.execute("SELECT * FROM content WHERE key != 'brand'")}
         original_content=content.copy()
@@ -159,12 +189,12 @@ def catalog(lang: str = "ar"):
         ready=bool(one(db,"SELECT id FROM users WHERE role='provider' AND active=1 LIMIT 1"))
     if lang=='en':
         content={**content,'about':content.get('about_en',''),'working_hours':content.get('working_hours_en',''),'privacy':content.get('privacy_en',''),'terms':content.get('terms_en','')}
-    return {'services':SERVICES_EN if lang=='en' else SERVICES,'consent':CONSENT_EN if lang=='en' else CONSENT,'content':content,'content_original':original_content,'brand':identity,'request_ready':ready}
+    return public_representation(request, JSONResponse({'services':SERVICES_EN if lang=='en' else SERVICES,'consent':CONSENT_EN if lang=='en' else CONSENT,'content':content,'content_original':original_content,'brand':identity,'request_ready':ready}))
 
-@app.get('/api/brand.css')
-def brand_styles():
+@app.get('/api/brand.css', responses={304: {'description': 'Public stylesheet unchanged'}})
+def brand_styles(request: Request):
     with transaction() as db: identity=brand.read(db)
-    return Response(brand.css(identity),media_type='text/css',headers={'Cache-Control':'no-store'})
+    return public_representation(request, Response(brand.css(identity), media_type='text/css'))
 
 @app.put('/api/admin/brand')
 def brand_update(data:dict,u=Depends(user)):
@@ -636,7 +666,7 @@ async def receive_webhook(request:Request):
 @app.get('/robots.txt',response_class=PlainTextResponse)
 def robots():
     origin=os.getenv('LABBILY_ORIGIN','').rstrip('/')
-    return 'User-agent: *\nDisallow: /app\nDisallow: /api/\nDisallow: /setup\nDisallow: /login\n'+('Sitemap: '+origin+'/sitemap.xml\n' if origin.startswith('https://') else '')
+    return 'User-agent: *\nDisallow: /app\nDisallow: /provider\nDisallow: /api/\nDisallow: /setup\nDisallow: /login\n'+('Sitemap: '+origin+'/sitemap.xml\n' if origin.startswith('https://') else '')
 
 @app.get('/sitemap.xml')
 def sitemap(request:Request):
@@ -650,13 +680,45 @@ from . import service_oauth, service_media, service_lifecycle, service_channels,
 from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls
 app.include_router(service_router)
 
-app.mount('/static' ,StaticFiles(directory=STATIC),name='static')
+static_assets = ApplicationAssets(STATIC)
+app.mount('/static', static_assets, name='static')
+
+def provider_entry(request: Request):
+    path = request.url.path.rstrip('/')
+    if path.split('/')[1:2] != ['provider'] or path == '/provider/login':
+        return None
+    try:
+        provider(user(request))
+    except HTTPException as error:
+        headers = {'Cache-Control':'no-store', 'Vary':'Cookie', 'X-Robots-Tag':'noindex,nofollow'}
+        if error.status_code == 401:
+            dest = path + ('?' + request.url.query if request.url.query else '')
+            params = {'next': dest}
+            if request.query_params.get('lang') in {'en', 'ar'}:
+                params['lang'] = request.query_params['lang']
+            return RedirectResponse('/provider/login?' + urlencode(params), status_code=303, headers=headers)
+        if error.status_code == 403:
+            en = request.query_params.get('lang', request.cookies.get('labbily_lang')) == 'en'
+            title = 'Provider access required' if en else 'الدخول مخصص لإدارة المنصة'
+            link = 'Open your workspace' if en else 'العودة إلى مساحة العمل'
+            body = f'<h1>{title}</h1><a href="/app">{link}</a>'
+            return HTMLResponse(f'<!doctype html><html lang="{"en" if en else "ar"}" dir="{"ltr" if en else "rtl"}">'
+                                f'<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+                                f'<title>{title} | Labbily</title><main>{body}</main></html>',
+                                status_code=403, headers=headers)
+        raise
+    return None
 
 @app.get('/{path:path}')
-def shell(path:str,request:Request):
+def shell(path:str,request:Request,restriction=Depends(provider_entry)):
+    if restriction is not None:
+        return restriction
     if path.startswith('api/'): raise HTTPException(404,'المسار غير موجود')
-    lang=request.query_params.get('lang',request.cookies.get('labbily_lang',request.cookies.get('wasla_lang','ar')))
-    en=lang=='en'; source=(STATIC/'index.html').read_text()
+    lang = request.query_params.get('lang')
+    if lang not in {'en', 'ar'}:
+        lang = request.cookies.get('labbily_lang', request.cookies.get('wasla_lang', 'ar'))
+    en = lang == 'en'
+    source = static_assets.template if en else static_assets.arabic_template
     public_origin = (os.getenv('LABBILY_ORIGIN') or str(request.base_url)).rstrip('/')
     image_path = '/static/labbily/digital/dark/open-graph.png'
     source = source.replace(f'content="{image_path}"', f'content="{html.escape(public_origin, quote=True)}{image_path}"')
@@ -682,8 +744,9 @@ def shell(path:str,request:Request):
                                  ('property="og:description"', description)]:
             source = re.sub(fr'<meta {attribute} content="[^"]*">', f'<meta {attribute} content="{value}">', source)
         source = source.replace('</head>', f'<link rel="canonical" href="{canonical}"></head>')
-    private=path.startswith('app') or path in {'login','setup'}
-    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','deletion-status'} or path.startswith('app/') or path=='app' or path in {'services/'+s['id'] for s in SERVICES}
+    workspace = path.split('/',1)[0] in {'app','provider'}
+    private=workspace or path in {'login','setup'}
+    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
     if private or not known: source=source.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     return HTMLResponse(source,status_code=410 if service_id in RETIRED_IDS else (200 if known else 404),headers={'Cache-Control':'no-store','Vary':'Cookie'})
 

@@ -1,14 +1,4 @@
 'use strict';
-for(const [key,label,symbol] of [
- ['setup',sv('قائمة الإعداد','Getting started'),'setup-checklist'],
- ['campaigns',sv('الحملات','Campaigns'),'campaigns'],
- ['settings',sv('الإعدادات','Settings'),'settings']
-]){
- workspaceIcons[key]=symbol;
- if(key==='setup')menus.admin.splice(1,0,[key,label,'']);else menus.admin.push([key,label,'']);
-}
-workspaceIcons.lifecycle='analytics';
-for(const role of ['admin','supervisor','reader'])menus[role].push(['lifecycle',sv('دورة حياة العميل','Contact lifecycle'),'']);
 async function workspaceSetup(main){
  const state=await api('/v2/workspace-setup'),steps=[
   ['channel','channels',sv('القناة','Channel'),sv('اربط أول قناة تواصل','Connect your first channel'),sv('اختر واتساب أو إنستغرام أو ماسنجر، ثم راجع جاهزية الحساب.','Select WhatsApp, Instagram or Messenger and review account readiness.')],

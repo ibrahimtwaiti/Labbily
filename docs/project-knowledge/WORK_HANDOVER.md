@@ -1,4 +1,11 @@
 # Work → Codex handover
+
+## 29 November workspace transformation
+
+For the continuing transformation inspect the live head of #43 and its base #41, the independent knowledge PR #42 and the current deployed revision. The original intake and #41 closure are preserved as dated records. Use the current evidence matrix to resume work at unresolved requirements and update the knowledge base whenever a stage or decision changes. [Current scope and evidence](TRANSFORMATION_ACCEPTANCE.md) · [Release report](../../LABBILY_TRANSFORMATION_FINAL_REPORT.md)
+
+## Earlier record
+
 Date 2026-11-28. GitHub [repository](https://github.com/ibrahimtwaiti/Labbily) is public; do not upload original private chat, customer records, credentials or private attachments.
 ## Original intake sequence at 87638def
 
