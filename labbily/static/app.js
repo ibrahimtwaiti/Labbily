@@ -243,8 +243,12 @@ function bindSolutionFilters() {
 }
 
 function services() {
-  publicShell(intro(esc(brandName()), sv('حلول ذكية لتواصل أفضل مع عملائك', 'Better conversations with your customers'),
-    sv('أدر محادثاتك، وأتمت التواصل، ونظّم فريقك وعلاقاتك مع العملاء.', 'Manage conversations, automate communication and organize your customer service team.')) + solutionDirectory());
+  publicShell(`<section class="marketing-masthead">${intro(esc(brandName()), sv(
+    'حلول ذكية لتواصل أفضل مع عملائك','Better conversations with your customers'), sv(
+    'أدر محادثاتك، وأتمت التواصل، ونظّم فريقك وعلاقاتك مع العملاء.',
+    'Manage conversations, automate communication and organize your customer service team.'))}
+    <div class="actions"><a class="button outline" href="/platform">${tr("استكشف المنصة")} ${icon('arrow')}</a></div>
+    </section><section class="section" aria-label="${sv('دليل الحلول','Solution directory')}">${solutionDirectory()}</section>`);
   bindSolutionFilters();
 }
 function serviceDetail(id) {
@@ -260,12 +264,15 @@ function serviceDetail(id) {
     : '';
   const related = s.related.map(key => catalog.services.find(item => item.id === key)).filter(Boolean);
   publicShell(`<nav class="solution-breadcrumb" aria-label="${sv('مسار التنقل', 'Breadcrumb')}"><a href="/services">${directory}</a> / <span aria-current="page">${esc(s.name)}</span></nav>
-    ${intro(solutionStatus(s), esc(s.name), esc(s.summary))}
-    <div class="two-col"><div class="stack">${features}
+    <section class="marketing-masthead solution-masthead">
+      ${intro(solutionStatus(s), esc(s.name), esc(s.summary))}
+      <div class="actions">${action}</div>
+    </section>
+    <div class="two-col solution-overview"><div class="stack">${features}
       <section class="card"><h2>${planned ? sv('سيناريو مخطط', 'Planned scenario') : sv('كيف يعمل؟', 'How it works')}</h2><p>${esc(s.use_case)}</p></section></div>
-      <aside class="card"><h2>${esc(s.subtitle)}</h2><p>${esc(s.scope)}</p>${action}</aside></div>
+      <aside class="card solution-scope reveal"><span class="tile-icon">${icon(s.icon)}</span><h2>${esc(s.subtitle)}</h2><p>${esc(s.scope)}</p>${action}</aside></div>
     <section class="section"><h2>${sv('حلول ذات صلة', 'Related solutions')}</h2><div class="solution-grid">${related.map(serviceTile).join('')}</div></section>
-    <div class="section-end">${action}</div>`);
+    `);
 }
 function requestPage(){if(!catalog.request_ready){publicShell(intro('Labbily',tr('استقبال الطلبات لم يُفعّل بعد؛ يرجى المحاولة لاحقًا'),'')+`<a class="button" href="/services">${tr('اكتشف الحلول')}</a>`);return}let key=sessionStorage.getItem('labbily.request.key')||crypto.randomUUID();sessionStorage.setItem('labbily.request.key',key);const selected=new URLSearchParams(location.search).get('service')||'unified-inbox';publicShell(intro(tr("ابدأ مع Labbily"),tr("لنتعرف على عملك."),tr("أرسل احتياجك لنراجع النطاق والخدمة المناسبة. ستحصل على رقم مرجعي بعد حفظ طلبك."))+`<div class="two-col"><form id="request-form" class="card">${errorBox}<div class="form-grid">${field('name',tr("الاسم"))}${field('company',tr("اسم الشركة"))}${field('phone',tr("رقم التواصل الدولي"),'tel')}${field('country',tr("الدولة"))}${field('activity',tr("نشاط الشركة"))}${field('email',tr("البريد الإلكتروني — اختياري"),'email','',false)}${select('service',tr("الخدمة المطلوبة"),catalog.services.filter(s=>s.status!=='planned').map(s=>[s.id,s.name]),selected)}${area('need',tr("صف احتياجك باختصار"))}</div><label class="check"><input type="checkbox" name="contact_consent" required><span>${esc(catalog.consent)} <a href="/privacy">${tr("تفاصيل الخصوصية")}</a></span></label><label class="check"><input type="checkbox" name="marketing_consent"><span>${tr("أرغب في استقبال أخبار وعروض تسويقية — اختياري، ويمكنني الانسحاب لاحقًا.")}</span></label><button type="submit">${tr("أرسل طلبك ←")}</button></form><aside class="card"><p class="eyebrow">${tr("ماذا يحدث بعد الإرسال؟")}</p><h3>${tr("طلب محفوظ. متابعة واضحة.")}</h3><p>${tr("١. نسجل طلبك برقم مرجعي.")}</p><p>${tr("٢. يراجع المسؤول الخدمة والاحتياج.")}</p><p>${tr("٣. نتواصل لاستكمال التفاصيل وإعداد العرض.")}</p><hr><p class="small-text">${tr("لا توجد أسعار أو رسوم تلقائية عند إرسال الطلب. تفاصيل الاتفاق تعتمد قبل التشغيل.")}</p></aside></div>`);const form=document.querySelector('#request-form');const saved=sessionStorage.getItem('labbily.request.draft');if(saved){try{const d=JSON.parse(saved);for(const [k,v] of Object.entries(d))if(form.elements[k]&&k!=='service')form.elements[k].value=v}catch{}}form.addEventListener('input',()=>{const d=formData(form);delete d.contact_consent;delete d.marketing_consent;sessionStorage.setItem('labbily.request.draft',JSON.stringify(d))});bindForm(form,async(d)=>{const result=await send('/requests','POST',{...d,contact_consent:!!d.contact_consent,marketing_consent:!!d.marketing_consent,source:new URLSearchParams(location.search).get('utm_source')||''},{'Idempotency-Key':key});sessionStorage.removeItem('labbily.request.draft');sessionStorage.removeItem('labbily.request.key');form.innerHTML=`<div class="success"><h2>${tr("تم حفظ طلبك بنجاح")}</h2><p>${tr("احتفظ برقم طلبك للمتابعة مع الفريق.")}</p><strong>${esc(result.reference)}</strong><div class="actions"><a class="button" href="/">${tr("العودة للرئيسية")}</a></div></div>`})}
 function workspaceLoginPath() {
@@ -312,13 +319,25 @@ const faqs = [
   [tr("كيف أعرف ما هو متاح؟"), tr("توضح كل بطاقة حالة الحل. وتعرض صفحة التفاصيل المزايا المتاحة وشروط تشغيلها.")],
   [tr("هل الربط بواتساب فوري؟"), tr("الربط يحتاج حسابًا مخولًا ومتطلبات المزود واختبارات فعلية؛ لا يُعد إدخال الرقم دليل اتصال.")],
   [tr("هل يمكن طلب عرض لحل محدد؟"), tr("افتح تفاصيل الحل المتاح واختر طلب عرض توضيحي. سيظهر اسم الحل في نموذج الطلب.")],
-  [tr("هل تُعرض بيانات شركة على شركة أخرى؟"), tr("تُفصل السجلات بحسب الشركة وتُفحص الصلاحيات في الخادم لكل عملية.")]
+  [tr("هل تُعرض بيانات شركة على شركة أخرى؟"), tr("تُفصل السجلات بحسب الشركة وتُفحص الصلاحيات في الخادم لكل عملية.")],
+  [sv('كيف أعرف السعر؟','How do I get pricing?'), sv('يعتمد العرض على حجم الفريق والقنوات والإعداد المطلوب. تعرض صفحة الأسعار باقات التجربة المنشورة عند توفرها.','A quote depends on your team size, channels and setup. Published trial plans appear on the pricing page when available.')],
+  [sv('هل يرسل العرض التفاعلي رسائل؟','Does the walkthrough send messages?'), sv('تعمل المعاينة ببيانات اصطناعية داخل متصفحك. يتطلب إرسال الرسائل من مساحة العمل قناة مفعلة ومصرحًا بها.','The walkthrough runs with sample data in your browser. Sending from the workspace requires an enabled, authorized channel.')]
 ];
-function informational(path){let body='';if(path==='/platform')body=intro(tr("المنصة"),tr("مساحة تنظم العلاقات والمتابعة."),sv('استكشف أدوات المحادثات وإدارة العملاء المتاحة لفريقك.', 'Explore the conversation and customer management tools available to your team.'))+`<div class="grid">${[[tr("العملاء"),tr("بيانات موحدة ووسوم وموافقة موثقة لكل شركة.")],[tr("فرص البيع"),tr("مراحل وقيم وعملات ومواعيد متابعة وأسباب إغلاق.")],[tr("المحادثات"),tr("استقبال نصوص بعد إعداد القناة والأحداث، وإسناد وملاحظات داخلية.")],[tr("الفريق والصلاحيات"),tr("أدوار محددة وإيقاف وصول وسجل تدقيق.")],[tr("مشروعات الخدمات"),tr("مراحل ومخرجات ومراجعة واعتماد التسليم.")],[tr("التقارير الأساسية"),tr("قراءة للفرص والمحادثات دون الخلط بين قيمة الفرصة والتحصيل.")]].map(([t,p])=>`<div class="card"><h3>${t}</h3><p>${p}</p></div>`).join('')}</div><div class="notice">${tr("تتطلب القنوات الخارجية تفويض الحساب والتحقق من الاتصال قبل التشغيل.")}</div><a class="button" href="/services">${tr("اكتشف الحلول")}</a>`;
+function informational(path){let body='';
+if(path==='/platform'){platformPage();return}
+if(path==='/pricing'){pricingPage();return}
 if(path==='/how-it-works')body=intro(tr("رحلة العمل"),tr("وضوح من الطلب إلى التسليم."),tr("كل مرحلة لها مسؤول ومخرج واعتماد، حتى تعرف ما تم وما الخطوة التالية."))+`<div class="grid">${[['01',tr("استكشاف الاحتياج"),tr("طلب خدمة محفوظ ثم مراجعة وجلسة لفهم الفريق والأهداف.")],['02',tr("عرض واتفاق"),tr("مخرجات ونطاق واستثناءات ورسوم ومتطلبات عميل واضحة.")],['03',tr("تجهيز وتنفيذ"),tr("مساحة شركة عند الحاجة، ومشروع بمراحل ومخرجات.")],['04',tr("اختبار واعتماد"),tr("مراجعة التسليم وطلب تعديل أو اعتماد النتيجة.")],['05',tr("تشغيل محدود"),tr("اختبار واقع العمل وحصر الملاحظات قبل التوسع.")],['06',tr("مراجعة وتحسين"),tr("متابعة مؤشرات متفق عليها وخطوات تطوير.")]].map(([n,t,p])=>`<article class="card"><span class="card-number">${n}</span><h3>${t}</h3><p>${p}</p></article>`).join('')}</div>`;
 if(path==='/about')body=intro(tr("عن Labbily"),tr("نصل التواصل بالعمل المنظّم."),esc(catalog.content.about||tr("يجمع فريقك المحادثات وبيانات العملاء في مساحة واحدة، مع توزيع الاستفسارات ومتابعة الردود.")))+`<div class="card policy"><h2>${tr("فكرتنا")}</h2><p>${tr("أن يكون لكل طلب مسؤول، ولكل فرصة خطوة تالية، ولكل خدمة مخرج يمكن مراجعته. بيانات الفريق وقصص النجاح ستُنشر بعد اعتمادها.")}</p><h3>${tr("تواصل معنا")}</h3>${catalog.content.contact_email?`<p>${esc(catalog.content.contact_email)}</p>`:''}${catalog.content.contact_phone?`<p dir="ltr">${esc(catalog.content.contact_phone)}</p>`:''}${catalog.content.working_hours?`<p>${esc(catalog.content.working_hours)}</p>`:''}<a class="button" href="/request">${tr("أرسل طلبك")}</a></div>`;
-if(path==='/faq')body=intro(tr("المعرفة والأسئلة"),tr("قبل أن تبدأ."),tr("إجابات عن الخدمات والربط وطريقة التعاقد."))+`<div class="faq">${faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
-if(path==='/pricing')body=intro(tr("عرض السعر"),tr("نطاق يناسب احتياجك."),tr("يتحدد النطاق وفق عدد المستخدمين والقنوات واحتياجات الربط."))+`<div class="card policy"><h2>${tr("ما الذي يحدد العرض؟")}</h2><ul class="clean"><li>${tr("عدد المستخدمين وأرقام القنوات والخدمات.")}</li><li>${tr("حجم المحادثات وساعات التشغيل المطلوبة.")}</li><li>${tr("إعداد الحسابات والتكاملات المطلوبة.")}</li></ul><a class="button" href="/request">${tr("طلب عرض سعر")}</a></div>`;
+if(path==='/faq')body=`<section class="marketing-masthead">${intro(tr("المعرفة والأسئلة"),tr("قبل أن تبدأ."),tr("إجابات عن الخدمات والربط وطريقة التعاقد."))}</section>
+  <div class="section faq-page">
+    <div class="faq">${faqs.map(([q,a])=>disclosure(q,`<p>${esc(a)}</p>`)).join('')}</div>
+    <aside class="card faq-help">
+      <h2>${sv('خطّط لتشغيل فريقك','Plan your setup')}</h2>
+      <p>${sv('راجع الأسعار أو أرسل احتياجك لفريق Labbily.','Review pricing or tell the Labbily team what you need.')}</p>
+      <div class="actions"><a class="button outline" href="/pricing">${sv('الأسعار','Pricing')}</a>
+      <a class="button" href="/request">${tr("أرسل طلبك")}</a></div>
+    </aside>
+  </div>`;
 if(path==='/privacy'||path==='/terms'){policyPage(path);return}
 publicShell(body||empty(tr("الصفحة غير موجودة")))}
 function notFound(){publicShell(intro('404',tr("لم نجد هذه الصفحة."),tr("يمكنك العودة للرئيسية أو استكشاف الخدمات."))+tMarkup("<a class=\"button\" href=\"/\">الرئيسية</a>"))}

@@ -200,12 +200,12 @@ test('bento diagrams and button press use local motion tokens', async ({page,bro
   const tile = page.locator('[data-motion-bento]').first();
   await tile.scrollIntoViewIfNeeded();
   await expect(tile).toHaveAttribute('data-motion-state','active');
-  await expect(tile.locator('svg')).toHaveAttribute('aria-hidden','true');
+  await expect(tile.locator('[data-motion-diagram]')).toHaveAttribute('aria-hidden','true');
   if (browserName === 'chromium') {
     const box = await tile.boundingBox();
     await page.mouse.move(box.x+box.width*.82,box.y+box.height*.60);
     await expect.poll(() => tile.evaluate(el => parseFloat(el.style.getPropertyValue('--motion-x')))).toBeGreaterThan(75);
-    await expect(tile.locator('svg')).not.toHaveCSS('transform','none');
+    await expect(tile.locator('[data-motion-diagram]')).not.toHaveCSS('transform','none');
     const button = page.locator('[data-example="0"]');
     await button.scrollIntoViewIfNeeded();
     await button.hover();
@@ -214,7 +214,7 @@ test('bento diagrams and button press use local motion tokens', async ({page,bro
     await page.mouse.up();
   }
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect(tile.locator('svg')).toHaveCSS('transform','none');
+  await expect(tile.locator('[data-motion-diagram]')).toHaveCSS('transform','none');
 });
 
 test('sustained slow frames retire the particle layer', async ({page,browserName}) => {

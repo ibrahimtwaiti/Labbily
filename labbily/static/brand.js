@@ -30,8 +30,8 @@ function benefitGraphic(type) {
 }
 function inboxShowcase() {
   const examples = [
-    [sv('ليان','Layan'),sv('الطلبات','Orders'),sv('هل يمكنني تعديل موعد التوصيل؟','Can I change my delivery date?'),sv('أكيد، أي يوم يناسبك؟','Of course. Which day works for you?')],
-    [sv('سالم','Salem'),sv('الحجوزات','Bookings'),sv('هل يتوفر موعد مساء الخميس؟','Is Thursday evening available?'),sv('يتوفر موعد الساعة السادسة. هل أحجزه لك؟','Six o’clock is available. Shall I book it for you?')]
+    [sv('ليان','Layan'),sv('واتساب','WhatsApp'),sv('هل يمكنني تعديل موعد التوصيل؟','Can I change my delivery date?'),sv('أكيد، أي يوم يناسبك؟','Of course. Which day works for you?')],
+    [sv('سالم','Salem'),sv('إنستغرام','Instagram'),sv('هل يتوفر موعد مساء الخميس؟','Is Thursday evening available?'),sv('يتوفر موعد الساعة السادسة. هل أحجزه لك؟','Six o’clock is available. Shall I book it for you?')]
   ];
   return `<figure class="inbox-showcase" data-motion-layer><figcaption>${icon('messages')} ${sv('صندوق المحادثات','Team inbox')}<small>${sv('معاينة تفاعلية','Interactive preview')}</small></figcaption>
     <div class="showcase-choices">${examples.map(([name,topic],i)=>`<button type="button" class="showcase-tab" data-example="${i}" aria-pressed="${i===0}"><b>${name}</b><small>${topic}</small></button>`).join('')}</div>
@@ -39,8 +39,80 @@ function inboxShowcase() {
     </figure>`;
 }
 
-function mountBrand(){document.documentElement.dataset.icons=identity().icon_style||'outline';document.documentElement.dataset.logoPosition=identity().logo_position||'start';document.title=(document.querySelector('h1')?.textContent||tr("حلول المبيعات والتواصل"))+' | '+brandName();document.querySelector('meta[name="theme-color"]').content=identity().primary||'#2F5BFF';const toggler=document.querySelector('#menu-toggle'),nav=document.querySelector('#public-nav');if(toggler){const close=()=>{nav.classList.remove('is-open');toggler.setAttribute('aria-expanded','false')};toggler.onclick=()=>{const open=nav.classList.toggle('is-open');toggler.setAttribute('aria-expanded',String(open))};nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});document.onkeydown=e=>{if(e.key==='Escape'){close();toggler.focus()}}}}
-publicShell=function(body){const b=identity(),c=catalog.content;app.innerHTML=`<div class="public-site"><header class="public-header"><div class="header-inner wrap">${brandLogo(true)}<button id="menu-toggle" class="menu-toggle outline" type="button" aria-expanded="false" aria-controls="public-nav" aria-label="${tr("فتح قائمة التنقل")}">☰</button><nav id="public-nav" class="nav" aria-label="${tr("التنقل الرئيسي")}"><a href="/services">${tr("حلولنا")}</a><a href="/platform">${tr("المنصة")}</a><a href="/pricing">${sv("الأسعار","Pricing")}</a><a href="${b.sections.includes('about')?'/#about':'/about'}">${tr("عن ")}${esc(brandName())}</a><a href="${b.sections.includes('process')?'/#process':'/how-it-works'}">${tr("كيف نعمل")}</a><a href="${b.sections.includes('contact')?'/#contact':'/request'}">${tr("تواصل معنا")}</a></nav><div class="header-actions">${themeControl()}${languageLink()}<a class="login-link" href="/login">${tr("تسجيل الدخول")}</a><a class="button small" href="/request">${tr("ابدأ الآن ")}${icon('arrow')}</a></div></div></header><main id="main" class="wrap">${body}</main><footer class="footer wrap"><div class="footer-main"><div>${brandLogo(true)}<p>${tr("محادثات أقرب. علاقات أقوى. فرص أوضح.")}</p></div><div><h3>${tr("اكتشف ")}${esc(brandName())}</h3><div class="footer-links"><a href="/services">${tr("الحلول والخدمات")}</a><a href="/platform">${tr("مساحة العمل")}</a><a href="/how-it-works">${tr("طريقة العمل")}</a><a href="/faq">${tr("الأسئلة الشائعة")}</a></div></div><div><h3>${tr("لنبدأ التواصل")}</h3><div class="footer-links"><a href="/request">${tr("اطلب عرضًا")}</a>${c.contact_email?`<a href="mailto:${esc(c.contact_email)}"><bdi dir="ltr">${esc(c.contact_email)}</bdi></a>`:''}${c.contact_phone?`<a href="tel:${esc(c.contact_phone)}" dir="ltr">${esc(c.contact_phone)}</a>`:''}${[['social_instagram','Instagram'],['social_linkedin','LinkedIn'],['social_x','X']].filter(([k])=>b[k]).map(([k,n])=>`<a href="${esc(b[k])}" target="_blank" rel="noopener noreferrer">${n} ↗</a>`).join('')}</div></div></div><div class="copyright"><span>© ${new Date().getFullYear()} ${esc(brandName())}. ${tr("جميع الحقوق محفوظة.")}</span><div><a href="/privacy">${tr("سياسة الخصوصية")}</a><a href="/terms">${tr("الشروط والأحكام")}</a></div></div></footer></div>`;mountBrand()};
+function mountBrand() {
+  const root = document.documentElement;
+  root.dataset.icons = identity().icon_style || 'outline';
+  root.dataset.logoPosition = identity().logo_position || 'start';
+  const heading = app.querySelector('h1');
+  document.title = (heading?.innerText.replace(/\s+/g,' ').trim() || tr("حلول المبيعات والتواصل")) + ' | ' + brandName();
+  document.querySelector('meta[name="theme-color"]').content = identity().primary || '#2F5BFF';
+  const toggle = app.querySelector('#menu-toggle');
+  const nav = app.querySelector('#public-nav');
+  function setOpen(open) {
+    nav.classList.toggle('is-open',open);
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  toggle.onclick = () => setOpen(toggle.getAttribute('aria-expanded') !== 'true');
+  nav.addEventListener('click', event => { if (event.target.closest('a')) setOpen(false); });
+  app.querySelector('.public-header').addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+    setOpen(false);
+    toggle.focus();
+  });
+}
+
+function publicLinks(items, markCurrent=false) {
+  const path = location.pathname.replace(/\/$/,'') || '/';
+  return items.map(([href, label]) =>
+    `<a href="${href}"${markCurrent && path===href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+}
+
+publicShell = function (body) {
+  const b = identity(), c = catalog.content;
+  const nav = [
+    ['/platform',tr("المنصة")], ['/services',tr("حلولنا")], ['/pricing',sv('الأسعار','Pricing')],
+    ['/faq',tr("الأسئلة الشائعة")]
+  ];
+  const company = [
+    ['/about',tr("عن Labbily")], ['/how-it-works',tr("طريقة العمل")], ['/request',tr("تواصل معنا")]
+  ];
+  const social = [['social_instagram','Instagram'],['social_linkedin','LinkedIn'],['social_x','X']];
+  app.innerHTML = `<div class="public-site">
+    <header class="public-header">
+      <div class="header-inner wrap">
+        ${brandLogo(true)}
+        <button id="menu-toggle" class="menu-toggle outline" type="button" aria-expanded="false"
+          aria-controls="public-nav" aria-label="${tr("فتح قائمة التنقل")}">☰</button>
+        <nav id="public-nav" class="nav" aria-label="${tr("التنقل الرئيسي")}">
+          ${publicLinks(nav,true)}
+          <a class="mobile-signin" href="/login">${tr("تسجيل الدخول")}</a>
+        </nav>
+        <div class="header-actions">${themeControl()}${languageLink()}
+          <a class="login-link" href="/login">${tr("تسجيل الدخول")}</a>
+          <a class="button small" href="/request">${tr("ابدأ الآن ")}${icon('arrow')}</a>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap">${body}</main>
+    <footer class="footer wrap">
+      <div class="footer-main">
+        <div>${brandLogo(true)}<p>${tr("محادثات أقرب. علاقات أقوى. فرص أوضح.")}</p></div>
+        <div><h3>${tr("المنصة")}</h3><div class="footer-links">${publicLinks(nav)}</div></div>
+        <div><h3>${tr("لنبدأ التواصل")}</h3><div class="footer-links">
+          ${publicLinks(company)}
+          ${c.contact_email ? `<a href="mailto:${esc(c.contact_email)}"><bdi dir="ltr">${esc(c.contact_email)}</bdi></a>` : ''}
+          ${c.contact_phone ? `<a href="tel:${esc(c.contact_phone)}" dir="ltr">${esc(c.contact_phone)}</a>` : ''}
+          ${social.filter(([key]) => b[key]).map(([key,name]) =>
+            `<a href="${esc(b[key])}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join('')}
+        </div></div>
+      </div>
+      <div class="copyright"><span>© ${new Date().getFullYear()} ${esc(brandName())}. ${tr("جميع الحقوق محفوظة.")}</span>
+        <div>${publicLinks([['/privacy',tr("سياسة الخصوصية")],['/terms',tr("الشروط والأحكام")]])}</div>
+      </div>
+    </footer>
+  </div>`;
+  mountBrand();
+};
 function serviceTile(s) {
   return `<article class="solution-card" data-group="${s.group}">
     <div class="solution-card-top"><span class="tile-icon">${icon(s.icon)}</span>${solutionStatus(s)}</div>
@@ -52,16 +124,23 @@ function sectionTitle(kicker,title,body){return `<div class="section-heading"><p
 home=function(){const b=identity(),c=catalog.content;const sections={
 services:`<section class="section" id="services">${sectionTitle(tr("حلولنا"),sv("حلول ذكية لتواصل أفضل مع عملائك","Better conversations with your customers"),sv("استكشف الحلول بحسب ما يحتاجه فريقك اليوم.","Explore solutions by what your team needs today."))}${solutionDirectory()}</section>`,
 about:`<section class="about-section section" id="about"><div class="about-art reveal" aria-hidden="true"><img class="about-symbol" src="/static/labbily/logos/symbol.svg" alt=""><div class="connection-node node-one">${icon('people')} ${tr("فريقك")}</div><div class="connection-node node-two">${icon('chat')} ${tr("عملاؤك")}</div><div class="connection-node node-three">${icon('trend')} ${tr("فرصك")}</div><p>${tr("كل اتصال، بداية جديدة.")}</p></div><div class="reveal"><p class="eyebrow">${tr("عن ")}${esc(brandName())}</p><h2>${tr("نصل الأشخاص.")}<br>${tr("ونقرّب ")}<span>${tr("الفرص.")}</span></h2><p class="lead">${esc(c.about||tr("يجمع فريقك المحادثات وبيانات العملاء في مساحة واحدة، مع توزيع الاستفسارات ومتابعة الردود."))}</p><a class="card-link" href="/about">${tr("تعرّف علينا أكثر ")}${icon('arrow')}</a><div class="about-values"><span>${icon('check')} ${tr("نطاق واضح")}</span><span>${icon('check')} ${tr("تنفيذ على مراحل")}</span><span>${icon('check')} ${tr("متابعة مستمرة")}</span></div></div></section>`,
-benefits:`<section class="platform-section section" id="benefits"><div class="reveal"><p class="eyebrow">${tr("مساحة عمل ")}${esc(brandName())}</p><h2>${tr("فريق واحد.")}<br>${tr("صورة ")}<span>${tr("أوضح.")}</span></h2><p>${tr("حين تكون بيانات العميل ومهام الفريق وفرص البيع مترابطة، تصبح الخطوة التالية أسهل.")}</p><a class="button accent" href="/platform">${tr("استكشف المنصة ")}${icon('arrow')}</a></div><div class="benefit-grid">${[['people',tr("اعرف عميلك"),tr("بيانات ووسوم وسجل يساعدك على فهم العلاقة.")],['trend',tr("تابع كل فرصة"),tr("مراحل واضحة ومسؤول محدد وموعد متابعة.")],['chat',tr("اجمع السياق"),tr("استقبال محادثات وملاحظات داخلية بعد تفعيل القناة.")],['layers',tr("نظّم عمل الفريق"),tr("مساحات شركات مستقلة وصلاحيات حسب الدور.")]].map(([i,t,d])=>`<article class="benefit reveal" data-motion-bento>${benefitGraphic(i)}<h3>${t}</h3><p>${d}</p></article>`).join('')}</div></section>`,
+benefits:`<section class="section platform-section marketing-features" id="benefits">
+  ${sectionTitle(tr("مساحة عمل ")+esc(brandName()),sv('أدوات الفريق حول كل محادثة','The tools your team needs around every conversation'),
+    sv('استكشف وظائف المنصة وحالة إتاحة كل حل.','Explore what the workspace does and see each solution’s availability.'))}
+  ${marketingBento()}<div class="actions">${marketingAction('/platform',tr("استكشف المنصة"),'accent')}</div></section>`,
 process:`<section class="section" id="process">${sectionTitle(tr("خطوات بسيطة. وجهة واضحة."),tr("من الفكرة، إلى منظومة تعمل."),tr("نتفق على التفاصيل أولًا، ثم نبني خطوة بخطوة."))}<div class="process-grid">${[['01',tr("نستمع ونفهم"),tr("نتعرّف على نشاطك وفريقك وتحدياتك الحالية.")],['02',tr("نصمّم ونجهّز"),tr("نحدد الحل والمخرجات والمسؤوليات ضمن عرض واضح.")],['03',tr("نشغّل ونتابع"),tr("نختبر ونسلّم، ثم نراجع فرص التحسين وفق الاتفاق.")]].map(([n,t,d])=>`<article class="process-card reveal"><span>${n}</span><h3>${t}</h3><p>${d}</p></article>`).join('')}</div></section>`,
-faq:`<section class="faq-section section" id="faq"><div><p class="eyebrow">${tr("قبل أن نبدأ")}</p><h2>${tr("أسئلة في بالك؟")}<br><span>${tr("خلّنا نوضح.")}</span></h2><a href="/faq" class="card-link">${tr("جميع الأسئلة ")}${icon('arrow')}</a></div><div class="faq">${faqs.slice(0,4).map(([q,a])=>`<details><summary>${q}<span aria-hidden="true">+</span></summary><p>${a}</p></details>`).join('')}</div></section>`,
+faq:`<section class="faq-section section" id="faq"><div><p class="eyebrow">${tr("قبل أن نبدأ")}</p><h2>${tr("أسئلة في بالك؟")}<br><span>${tr("خلّنا نوضح.")}</span></h2><a href="/faq" class="card-link">${tr("جميع الأسئلة ")}${icon('arrow')}</a></div><div class="faq">${faqs.slice(0,4).map(([q,a])=>disclosure(q,`<p>${esc(a)}</p>`)).join('')}</div></section>`,
 contact:`<section class="contact-banner reveal" id="contact"><span class="contact-orbit" aria-hidden="true"></span><div><p class="eyebrow">${tr("خطوتك القادمة تبدأ هنا")}</p><h2>${tr("خلّنا نوصل أعمالك")}<br>${tr("بفرصها القادمة.")}</h2><p>${tr("أخبرنا عن احتياجك، ونرتب معك نقطة البداية.")}</p><a class="button accent" href="/request">${tr("ابدأ رحلتك مع ")}${esc(brandName())} ${icon('arrow')}</a>${c.working_hours?`<p class="micro">${esc(c.working_hours)}</p>`:''}</div><span class="contact-mark" aria-hidden="true">↗</span></section>`};
 publicShell(`<section class="brand-hero conversation-hero" data-motion-hero><div class="hero-copy">
   <h1>${sv('أتمت محادثات عملائك<br><em>مع Labbily.</em>', 'Automate customer<br>conversations <em>with Labbily.</em>')}</h1>
   <p class="lead">${sv('اجمع قنواتك في صندوق واحد، ووجّه الرسائل إلى فريقك، وتابع جودة الرد من أول محادثة.', 'Bring your channels into one inbox, route messages to your team and track the quality of every reply.')}</p>
-  <div class="actions"><a class="button" href="/request">${tr("اطلب عرضًا توضيحيًا")} ${icon('arrow')}</a><a class="hero-secondary" href="/services">${tr("اكتشف الحلول")}</a></div></div>
+  <div class="actions"><a class="button" href="/request">${tr("اطلب عرضًا توضيحيًا")} ${icon('arrow')}</a><a class="hero-secondary" href="#product-demo">${sv('شاهد رحلة المنتج','Explore the walkthrough')}</a></div></div>
   ${b.hero_image?conversationArtwork(b.hero_image):inboxShowcase()}</section>
+  ${productDemo()}
   ${(b.sections||Object.keys(sections)).map(k=>sections[k]||'').join('')}`);bindSolutionFilters();
+ mountProductDemo();
+ const journey = app.querySelector('#product-demo');
+ if (location.hash==='#product-demo') journey.scrollIntoView();
  const example=app.querySelector('.inbox-showcase');
  if(example) example.onclick=event=>{
    const choice=event.target.closest('[data-example]');

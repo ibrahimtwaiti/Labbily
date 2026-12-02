@@ -40,6 +40,7 @@ const routeScripts = Object.freeze({
   billing: ['commerce']
 });
 const publicScripts = Object.freeze({
+  '/': ['marketing'], '/platform': ['marketing'], '/pricing': ['marketing'],
   '/signup': ['commerce'], '/verify-email': ['completion'], '/deletion-status': ['completion'],
   '/privacy': ['policies'], '/terms': ['policies']
 });
