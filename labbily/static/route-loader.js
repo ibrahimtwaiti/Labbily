@@ -23,7 +23,7 @@ const routeScripts = Object.freeze({
   settings: ['studio-tools','template-library','workspace-settings'],
   contacts: ['studio-tools','customers'],
   tasks: ['calendar'],
-  setup: ['studio-tools','workspace-operations'],
+  setup: ['studio-tools','onboarding','workspace-operations'],
   campaigns: ['studio-tools','workspace-operations'],
   lifecycle: ['studio-tools','workspace-operations'],
   inbox: ['studio-tools','agents','service'],

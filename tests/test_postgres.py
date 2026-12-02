@@ -36,6 +36,37 @@ class PostgreSQLAcceptance(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         os.environ.clear(); os.environ.update(cls.old)
+    def test_onboarding_draft_is_scoped_and_rejects_concurrent_overwrite(self):
+        path = '/api/v2/workspace-setup/draft'
+        origin = 'http://localhost:8000'
+        def login(client, email):
+            client.headers['Origin'] = origin
+            self.assertEqual(client.post('/api/auth/login', json={'email':email,'password':self.password}).status_code, 200)
+            client.headers['X-CSRF-Token'] = client.get('/api/me').json()['csrf']
+
+        with TestClient(app) as first, TestClient(app) as second, TestClient(app) as other:
+            self.assertEqual(first.get(path).status_code, 401)
+            login(first, self.email_a)
+            login(second, self.email_a)
+            login(other, self.email_b)
+            original = first.get(path).json()['draft']
+            self.assertEqual(original['revision'], 0)
+            self.assertEqual(first.put(path, json={**original,'step':6}).status_code, 422)
+            self.assertEqual(first.put(path, json={**original,'tenant_id':self.b}).status_code, 422)
+            self.assertEqual(first.put(path, json=original, headers={'X-CSRF-Token':'invalid'}).status_code, 403)
+            def write(item):
+                client, country = item
+                return client.put(path, json={**original,'country':country,'step':1})
+            attempts = [(first,'Saudi Arabia'),(second,'Egypt')]
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(write, attempts))
+            self.assertEqual(sorted(response.status_code for response in results), [200,409])
+            winner = next(i for i,result in enumerate(results) if result.status_code == 200)
+            saved = results[winner].json()
+            self.assertEqual(write(attempts[winner]).json(), saved)
+            self.assertEqual(second.get(path).json()['draft'], saved)
+            self.assertEqual(other.get(path).json()['draft'], original)
+
     def test_agent_usage_cap_with_concurrent_workers(self):
         from labbily.agent_engine import month, reserve
         def attempt(_):

@@ -39,3 +39,15 @@ html[dir=ltr] .brand-hero .hero-copy{min-width:0}
 @media (max-width: 600px) { .solution-grid { grid-template-columns: minmax(0, 1fr); } }
 
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {.public-site .button:hover{transform:translateY(-2px)}}
+
+.public-site .auth-entry {
+  max-inline-size:960px;margin-inline:auto;display:grid;align-items:start;
+  grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(20px,5vw,64px);
+}
+.auth-entry .conversation-art {margin-block-start:var(--space-6)}
+.auth-entry .conversation-pair {width:min(94%,270px)}
+.auth-entry .card .field {margin-block-end:var(--space-3)}
+@media (max-width:760px) {
+  .public-site .auth-entry {grid-template-columns:minmax(0,1fr)}
+  .auth-entry .conversation-art {display:none}
+}

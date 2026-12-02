@@ -1,18 +1,40 @@
 'use strict';
 async function workspaceSetup(main){
- const state=await api('/v2/workspace-setup'),steps=[
+ const [state,account]=await Promise.all([api('/v2/workspace-setup'),api(onboardingDraftPath)]);
+ const steps=[
   ['channel','channels',sv('القناة','Channel'),sv('اربط أول قناة تواصل','Connect your first channel'),sv('اختر واتساب أو إنستغرام أو ماسنجر، ثم راجع جاهزية الحساب.','Select WhatsApp, Instagram or Messenger and review account readiness.')],
   ['team','settings?section=members',sv('الفريق','Team'),sv('أضف أول عضو في الفريق','Add your first teammate'),sv('حدّد دور العضو والصلاحيات التي يحتاجها.','Choose the member’s role and access.')],
-  ['stages','contacts',sv('المراحل','Stages'),sv('خصّص مراحل جهات الاتصال','Customize contact stages'),sv('أضف مرحلة تعبّر عن مسار العميل في مؤسستك.','Create a stage that reflects your customer journey.')],
+  ['stages','settings?section=stages',sv('المراحل','Stages'),sv('خصّص مراحل جهات الاتصال','Customize contact stages'),sv('أضف مرحلة تعبّر عن مسار العميل في مؤسستك.','Create a stage that reflects your customer journey.')],
   ['conversation','inbox',sv('المحادثة','Conversation'),sv('استقبل أول محادثة','Receive a conversation'),sv('تظهر المحادثة عند استقبال حدث من قناة مهيّأة.','Conversations appear when a configured channel receives an event.')],
-  ['agent','agents',sv('الوكيل الذكي','AI agent'),sv('جهّز أول وكيل وانشره','Set up and publish an agent'),sv('اختر نموذجًا واختبر إجاباته من المعرفة المعتمدة قبل النشر.','Choose a template and test its answers against approved knowledge before publication.')]
+  ['agent','agents',sv('الوكيل الذكي','AI agent'),sv('جهّز أول وكيل وانشره','Set up and publish an agent'),sv('راجع صلاحيات الوكيل واختبره قبل النشر.','Review the agent’s permissions and test it before publishing.')],
+  ['knowledge','agents',sv('المعرفة','Knowledge'),sv('اعتمد أول مصدر معرفة','Approve your first knowledge source'),sv('راجع المحتوى ثم اعتمده في مكتبة المعرفة.','Review the content and approve it in the knowledge library.')],
+  ['workflow','workflows',sv('الأتمتة','Automation'),sv('انشر مسار أتمتة','Publish an automation flow'),sv('راجع قواعد المسار ونتيجة اختباره قبل النشر.','Review your flow rules and test result before publishing.')]
  ];
- const done=steps.filter(([k])=>state[k]).length,next=steps.find(([k])=>!state[k])?.[0];
+ const goals={
+   support:['channel','team','conversation'], crm:['stages','team'],
+   ai:['knowledge','agent'], automation:['workflow','channel']
+ };
  main.innerHTML=heading(sv('قائمة الإعداد','Getting started'),sv('إعداد مساحة العمل','Workspace setup'))+
- '<div class="setup-wrap"><section class="setup-hero"><small>Labbily</small><h2>'+sv('مرحبًا بك في مساحة العمل','Welcome to your workspace')+'</h2><p>'+sv('اربط قنواتك وجهّز فريقك لاستقبال العملاء.','Connect your channels and prepare your team to welcome customers.')+'</p><nav>'+
- steps.map(([key,route,label])=>'<a href="/app/'+route+'"><span>'+icon(state[key]?'check':(key==='team'?'team':workspaceIcons[route]))+'</span>'+label+'</a>').join('')+'</nav><footer>'+sv('الخطوات المكتملة','Completed steps')+' <bdi>'+done+' / 5</bdi></footer></section>'+
- '<section class="setup-checklist">'+steps.map(([key,route,label,title,desc])=>'<details '+(key===next?'open':'')+'><summary><span class="tile-icon">'+icon(state[key]?'check':(key==='team'?'team':workspaceIcons[route]))+'</span><strong>'+title+'</strong><small>'+ (state[key]?sv('مكتملة','Complete'):key===next?sv('الخطوة التالية','Next step'):'')+'</small></summary><p>'+desc+'</p><a class="button light" href="/app/'+route+'">'+sv('فتح','Open')+' '+label+'</a></details>').join('')+'</section></div>';
+  '<div id="onboarding-wizard" class="card"></div><section class="setup-checklist" aria-labelledby="checklist-title"></section>';
+ const checklist=main.querySelector('.setup-checklist');
+ function renderChecklist(draft) {
+   const priorities=[...new Set(draft.goals.flatMap(key=>goals[key]))];
+   const ordered=[...priorities.map(key=>steps.find(step=>step[0]===key)),
+     ...steps.filter(([key])=>!priorities.includes(key))];
+   const next=ordered.find(([key])=>!state[key])?.[0];
+   const done=steps.filter(([key])=>state[key]).length;
+   checklist.innerHTML=`<h2 id="checklist-title">${sv('مهام البدء','Setup tasks')}</h2>
+     <label class="field">${sv('المهام المكتملة','Completed tasks')}
+       <bdi>${done} / ${steps.length}</bdi><progress max="${steps.length}" value="${done}"></progress></label>`+
+     ordered.map(([key,route,label,title,desc])=>`<details ${key===next?'open':''}><summary>
+       <span class="tile-icon">${icon(state[key]?'check':workspaceIcons[route.split('?')[0]])}</span>
+       <strong>${title}</strong><small>${state[key]?sv('مكتملة','Complete'):key===next?sv('الخطوة التالية','Next step'):''}</small></summary>
+       <p>${desc}</p><a class="button light" href="/app/${route}">${sv('فتح','Open')} ${label}</a></details>`).join('');
+ }
+ renderChecklist(account.draft);
+ mountOnboarding(main.querySelector('#onboarding-wizard'),account,renderChecklist);
 }
+
 async function lifecycleReport(main){
  const data=await api('/v2/lifecycle-report');
  const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...data.stages.map(s=>[s.id,s.name])],labels=new Map(stages);

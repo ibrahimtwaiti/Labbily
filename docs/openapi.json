@@ -14205,6 +14205,113 @@
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
       }
     },
+    "/api/v2/workspace-setup/draft": {
+      "get": {
+        "summary": "Onboarding Draft",
+        "operationId": "onboarding_draft_api_v2_workspace_setup_draft_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Save Onboarding Draft",
+        "operationId": "save_onboarding_draft_api_v2_workspace_setup_draft_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
     "/api/v2/workspace-setup": {
       "get": {
         "summary": "Setup",
@@ -16213,6 +16320,84 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Limits"
+      },
+      "OnboardingDraft": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          },
+          "step": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Step",
+            "default": 0
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Country",
+            "default": ""
+          },
+          "activity": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Activity",
+            "default": ""
+          },
+          "team_size": {
+            "type": "string",
+            "enum": [
+              "",
+              "1",
+              "2-10",
+              "11-50",
+              "51+"
+            ],
+            "title": "Team Size",
+            "default": ""
+          },
+          "channels": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "whatsapp",
+                "instagram",
+                "messenger",
+                "later"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Channels"
+          },
+          "goals": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "support",
+                "crm",
+                "ai",
+                "automation"
+              ]
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Goals"
+          },
+          "job_title": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Job Title",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OnboardingDraft"
       },
       "Organization": {
         "properties": {
