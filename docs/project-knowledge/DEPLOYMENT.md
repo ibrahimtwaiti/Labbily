@@ -19,3 +19,5 @@ Documentation-only PR based on main; one branch-scoped vercel.json setting to pr
 The [technical readiness report](V13_TECHNICAL_READINESS_AR.md) records the order #42 then #41, the separate production deployment decision, the isolated upgrade/restore rehearsal, and how to handle pending sends during rollback.
 
 See the [infrastructure cost audit](../INFRASTRUCTURE_COST_OPTIMIZATION_REPORT.md) for current Neon compute settings, worker and monitoring inventory, preview database restrictions, and billing evidence. Maintain dedicated staging credentials and name the target explicitly in any maintenance job.
+
+The [local-first and on-demand preview runbook](../ZERO_IDLE_DEVELOPMENT.md) documents the development launcher, PostgreSQL gate, read-only health probes, and approval required for preview and scheduler changes.
