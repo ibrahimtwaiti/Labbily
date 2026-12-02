@@ -199,3 +199,70 @@ class FocusedWorkspace(unittest.TestCase):
         self.login()
         self.assertEqual(self.client.get(url).json()['items'],[])
         self.assertEqual(self.client.put(url+'/'+campaign,json=edit).status_code,404)
+
+    def test_trigger_gate_branch_limits_and_isolated_effects(self):
+        self.seed_tickets()
+        path='/api/v2/workflows'
+        data={'name':'Route','trigger':'manual','gate':{'match':'all','conditions':[
+            {'field':'channel','value':'whatsapp'},{'field':'priority','value':'high'}]},
+            'steps':[{'action':'condition','field':'language','value':'en','match':'any',
+                      'conditions':[{'field':'team','value':'support'}],'otherwise':3},
+                     {'action':'assign','value':'support'},{'action':'close','value':'complete'}]}
+        flow=path+'/'+self.client.post(path,json=data).json()['id']
+        self.assertFalse(self.client.post(flow+'/simulate',json={'revision':1}).json()['matched'])
+        self.assertEqual(self.client.post(flow+'/publish',json={'revision':1}).status_code,409)
+        result=self.client.post(flow+'/simulate',json={'revision':1,'priority':'high','team':'sales'}).json()
+        self.assertEqual([x['action'] for x in result['trace']],['condition','close'])
+        self.assertEqual([c['actual'] for c in result['effects'][0]['checks']],['ar','sales'])
+        self.client.post(flow+'/publish',json={'revision':1}).raise_for_status()
+        headers={'Idempotency-Key':'gate-test-00000001'}
+        self.assertEqual(self.client.post(flow+'/tickets/t1',json={},headers=headers).json()['detail'],'trigger_conditions_unmatched')
+        with transaction() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM workspace_flow_runs').fetchone()[0],0)
+            db.execute("UPDATE service_tickets SET priority='high',team='sales' WHERE id='t1'")
+        self.client.post(flow+'/tickets/t1',json={},headers=headers).raise_for_status()
+        self.assertTrue(flows.process_flow());self.assertTrue(flows.process_flow())
+        with transaction() as db:self.assertEqual(db.execute("SELECT status FROM service_tickets WHERE id='t1'").fetchone()[0],'closed')
+        for invalid in ([{'action':'condition','field':'language','value':'en','otherwise':1}],
+                        [{'action':'condition','field':'language','value':'en','otherwise':3}],
+                        [{'action':'close','value':'done'},{'action':'wait','value':'1'}],
+                        [{'action':'message','value':'{{not.available}}'}],
+                        [{'action':'wait','value':'10081'}],[{'action':'wait','value':'1'}]*13):
+            self.assertEqual(self.client.post(path,json={**data,'steps':invalid}).status_code,422)
+
+    def test_rate_limited_question_and_uncertain_delivery(self):
+        self.seed_tickets()
+        base=self.publish([{'action':'question','value':'Hello {{customer.first_name}}'},{'action':'close','value':'done'}])
+        self.client.post(base+'/tickets/t1',json={},headers={'Idempotency-Key':'retry-test-0000001'}).raise_for_status()
+        with patch.object(service,'token',return_value='test'),patch.object(service,'provider_request',
+              side_effect=[httpx.Response(429,headers={'Retry-After':'30'}),httpx.ReadTimeout('fixture')]) as provider:
+            self.assertTrue(flows.process_flow())
+            self.assertTrue(service.send_outbox())
+            self.assertFalse(service.send_outbox())
+            self.assertTrue(flows.process_flow())
+            with transaction() as db:
+                self.assertEqual(db.execute("SELECT body FROM service_messages WHERE direction='out'").fetchone()[0],'Hello Test')
+                db.execute("UPDATE service_outbox SET next_attempt=0")
+            self.assertTrue(service.send_outbox())
+            self.assertFalse(service.send_outbox())
+            with transaction() as db:db.execute('UPDATE workspace_flow_runs SET due_at=0')
+            self.assertTrue(flows.process_flow())
+            self.assertFalse(flows.process_flow())
+            self.assertEqual(provider.call_count,2)
+        run=self.client.get(base).json()['runs'][0]
+        self.assertEqual((run['state'],run['detail']),('blocked','dispatch_outcome_unknown'))
+        with transaction() as db:self.assertEqual(db.execute('SELECT count(*) FROM service_outbox').fetchone()[0],1)
+
+    def test_reply_received_while_question_acknowledgement_is_in_flight(self):
+        self.seed_tickets()
+        path=self.publish([{'action':'question','value':'Which team?'},{'action':'assign','value':'support'}])
+        self.client.post(path+'/tickets/t1',headers={'Idempotency-Key':'early-answer-0000001'},json={}).raise_for_status()
+        def accept(*args,**kwargs):
+            with transaction() as db:flows.on_inbound(db,'a','t1','fixture-early','Support',False)
+            return httpx.Response(200,json={'messages':[{'id':'confirmed-question'}]})
+        with patch.object(service,'token',return_value='fixture'),patch.object(service,'provider_request',side_effect=accept):
+            self.assertTrue(flows.process_flow());self.assertTrue(service.send_outbox())
+        self.assertTrue(flows.process_flow())
+        with transaction() as db:
+            run=db.execute('SELECT state,inbound_id FROM workspace_flow_runs').fetchone()
+            self.assertEqual(tuple(run),('done','fixture-early'))

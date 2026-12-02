@@ -312,3 +312,28 @@ class PostgreSQLCompletion(unittest.TestCase):
                 return 200
             except HTTPException as e:return e.status_code
         with ThreadPoolExecutor(2) as pool:self.assertEqual(sorted(pool.map(connect,['messenger','leads'])),[200,409])
+
+    def test_workflow_concurrent_trigger_claim_and_durable_wait(self):
+        from labbily.flow_runtime import process_flow,trigger
+        from labbily.db import one
+        aid,identity,ticket,flow=[uid() for _ in range(4)]
+        steps=json.dumps([{'action':'wait','value':'1'},{'action':'assign','value':'support'}])
+        with transaction() as db:
+            db.execute("INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,created_at) VALUES(?,?,'whatsapp',?,'QA','v27.0',?)",(aid,self.tid,uid(),now()))
+            db.execute("INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,'QA',?)",(identity,self.tid,aid,uid(),now()))
+            db.execute("INSERT INTO service_tickets(id,tenant_id,identity_id,created_at,updated_at) VALUES(?,?,?,1,1)",(ticket,self.tid,identity))
+            db.execute("INSERT INTO workspace_flows(id,tenant_id,name,trigger_type,draft,published,active_trigger,published_revision) VALUES(?,?,'QA','manual',?,?,'manual',1)",(flow,self.tid,steps,steps))
+        def start(_):
+            with transaction() as db:return trigger(db,self.tid,ticket,'manual','same-event',flow)
+        with ThreadPoolExecutor(4) as pool:
+            self.assertEqual(len(set(pool.map(start,range(4)))),1)
+            self.assertEqual(sum(pool.map(lambda _:process_flow(),range(4))),1)
+        with transaction() as db:
+            run=one(db,'SELECT * FROM workspace_flow_runs WHERE flow_id=?',(flow,))
+            self.assertEqual((run['position'],run['state']),(1,'queued'))
+            db.execute('UPDATE workspace_flow_runs SET due_at=0 WHERE id=?',(run['id'],))
+        with ThreadPoolExecutor(4) as pool:self.assertEqual(sum(pool.map(lambda _:process_flow(),range(4))),1)
+        with transaction() as db:
+            run=one(db,'SELECT * FROM workspace_flow_runs WHERE flow_id=?',(flow,))
+            self.assertEqual(run['state'],'done')
+            self.assertEqual([item['step'] for item in json.loads(run['trace'])],[1,2])

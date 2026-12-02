@@ -316,3 +316,73 @@ class AgentStudio(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM agent_jobs').fetchone()[0],0)
 
 
+
+    def test_workflow_owns_question_then_delegates_one_reply_to_deployed_agent(self):
+        import httpx
+        from labbily.flow_runtime import process_flow
+        base=self.prepare_channel('auto')
+        agent=base.rsplit('/',1)[1]
+        config={'name':'Question then agent','trigger':'opened','gate':{'conditions':[{'field':'channel','value':'whatsapp'}]},
+                'steps':[{'action':'question','value':'Hello {{customer.first_name}}'},
+                         {'action':'condition','field':'inbound_text','value':'ساعات العمل','otherwise':4},
+                         {'action':'agent','value':agent},{'action':'assign','value':'support'}]}
+        url='/api/v2/workflows'
+        flow=url+'/'+self.client.post(url,json=config).json()['id']
+        trace=self.client.post(flow+'/simulate',json={'revision':1,'inbound_text':'ساعات العمل'}).json()
+        self.assertEqual([s['action'] for s in trace['trace']],['question','condition','agent'])
+        self.assertEqual(trace['effects'][0]['value'],'Hello Sam')
+        with transaction() as db:
+            for table in ('workspace_flow_runs','agent_usage','agent_runs','service_messages','service_outbox'):
+                self.assertEqual(db.execute('SELECT count(*) FROM '+table).fetchone()[0],0)
+        self.client.post(flow+'/publish',json={'revision':1}).raise_for_status()
+        initial=self.inbound('Hello')
+        with patch.object(service,'token',return_value='fixture'),patch.object(service,'provider_request',
+                side_effect=[httpx.Response(200,json={'messages':[{'id':'question'}]}),httpx.Response(200,json={'messages':[{'id':'agent'}]})]) as sender:
+            self.assertTrue(process_flow())
+            self.assertTrue(service.send_outbox())
+            self.assertFalse(process_flow())
+            self.assertEqual(self.client.get(flow).json()['runs'][0]['state'],'answer')
+            reply=self.inbound('ساعات العمل')
+            for event in (initial,reply):service.persist_events('whatsapp',event)
+            self.assertFalse(service.process_event())
+            self.assertTrue(process_flow())
+            self.assertTrue(process_flow())
+            self.assertTrue(service.send_outbox())
+            self.assertFalse(service.send_outbox())
+            self.assertEqual(sender.call_count,2)
+        result=self.client.get(flow).json()['runs'][0]
+        self.assertEqual(result['state'],'done')
+        self.assertEqual([e['action'] for e in result['trace']],['question','condition','agent'])
+        self.assertTrue(result['trace'][1]['matched'])
+        self.assertEqual(result['trace'][2]['agent_result'],'auto_queued')
+        with transaction() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM agent_runs').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT runs FROM agent_usage').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT count(*) FROM service_outbox').fetchone()[0],2)
+        self.login('admin-b')
+        self.assertEqual(self.client.post(url,json=config).status_code,422)
+        self.assertEqual(self.client.get(flow).status_code,404)
+
+    def test_workflow_cannot_delegate_an_inbound_it_already_answered(self):
+        import httpx
+        from labbily.flow_runtime import process_flow
+        agent=self.prepare_channel('auto').rsplit('/',1)[1]
+        steps=[{'action':'condition','field':'language','value':'ar','otherwise':3},
+               {'action':'message','value':'Welcome'},{'action':'agent','value':agent}]
+        flow='/api/v2/workflows/'+self.client.post('/api/v2/workflows',json={'name':'Handoff guard','trigger':'opened','steps':steps}).json()['id']
+        preview=self.client.post(flow+'/simulate',json={'revision':1}).json()
+        self.assertFalse(preview['completed'])
+        self.assertEqual(preview['effects'][-1]['blocked'],'workflow_already_replied')
+        self.assertEqual(self.client.post(flow+'/publish',json={'revision':1}).status_code,409)
+        self.client.post(flow+'/simulate',json={'revision':1,'language':'en'}).raise_for_status()
+        self.client.post(flow+'/publish',json={'revision':1}).raise_for_status()
+        self.inbound('ساعات العمل')
+        with patch.object(service,'token',return_value='fixture'),patch.object(service,'provider_request',return_value=httpx.Response(200,json={'messages':[{'id':'single'}]})):
+            self.assertTrue(process_flow())
+            self.assertTrue(process_flow())
+            self.assertTrue(service.send_outbox())
+            self.assertTrue(process_flow())
+        self.assertEqual(self.client.get(flow).json()['runs'][0]['detail'],'workflow_already_replied')
+        with transaction() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM agent_runs').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT count(*) FROM service_outbox').fetchone()[0],1)

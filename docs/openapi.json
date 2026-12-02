@@ -15982,6 +15982,30 @@
         ],
         "title": "CompleteSignup"
       },
+      "Conditions": {
+        "properties": {
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "title": "Match",
+            "default": "all"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/Predicate"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Conditions"
+      },
       "Connection": {
         "properties": {
           "endpoint": {
@@ -16241,6 +16265,9 @@
               "contact_created"
             ],
             "title": "Trigger"
+          },
+          "gate": {
+            "$ref": "#/components/schemas/Conditions"
           },
           "steps": {
             "items": {
@@ -16703,6 +16730,29 @@
           "confirmation"
         ],
         "title": "Post"
+      },
+      "Predicate": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Field"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Value"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "value"
+        ],
+        "title": "Predicate"
       },
       "Preferences": {
         "properties": {
@@ -17183,6 +17233,12 @@
             "title": "Channel",
             "default": "whatsapp"
           },
+          "inbound_text": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Inbound Text",
+            "default": ""
+          },
           "team": {
             "type": "string",
             "title": "Team",
@@ -17271,6 +17327,23 @@
       },
       "Step": {
         "properties": {
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "title": "Match",
+            "default": "all"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/Predicate"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Conditions"
+          },
           "action": {
             "type": "string",
             "enum": [
@@ -17281,7 +17354,8 @@
               "tag",
               "stage",
               "wait",
-              "close"
+              "close",
+              "agent"
             ],
             "title": "Action"
           },

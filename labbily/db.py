@@ -157,11 +157,14 @@ def migrate():
             if conn.execute('SELECT version FROM schema_migrations WHERE version=19').fetchone() is None:
                 for statement in (ROOT / 'migrations/020_onboarding.sql').read_text().split(';'):
                     if statement.strip(): conn.execute(statement)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=20').fetchone() is None:
+                for statement in (ROOT / 'migrations/021_workflow_execution.sql').read_text().split(';'):
+                    if statement.strip(): conn.execute(statement)
 
 def initialize():
     if postgres():
         with transaction() as db:
-            required = set(range(1, 20))
+            required = set(range(1, 21))
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
             missing = required - applied
             if missing:
@@ -230,6 +233,8 @@ def initialize():
 
         if not db.execute('SELECT version FROM schema_migrations WHERE version=19').fetchone():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/020_onboarding.sql').read_text() + 'COMMIT;')
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=20').fetchone():
+            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/021_workflow_execution.sql').read_text() + 'COMMIT;')
 
 def audit(db, user, action, entity, detail=''):
     db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)',

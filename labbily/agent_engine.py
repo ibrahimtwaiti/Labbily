@@ -109,6 +109,9 @@ def render_variables(db,t,account,answer):
             'company.name':company['name'],'conversation.channel':account['channel'],'assigned_agent.name':(owner or {}).get('name',''),
             'company.business_hours':str(hours['start_hour'])+':00–'+str(hours['end_hour'])+':00 '+hours['timezone'],
             'current_datetime':now()}
+    return expand_variables(answer,values)
+
+def expand_variables(answer,values):
     def substitute(m):
         value=values.get(m.group(1).strip())
         if not value:raise ValueError('variable_unavailable')
@@ -132,11 +135,11 @@ def dispatch_allowed(db,ticket,account,payload):
             and ticket['snoozed_until']<=int(time.time()) and not ticket['automation_paused'] and not ticket['assignee_id']
             and limits(db,ticket['tenant_id'])['live_enabled'])
 
-def handle_inbound(db,account,ticket_id,message_id,body,stamp):
+def handle_inbound(db,account,ticket_id,message_id,body,stamp,expected_agent=None):
     started=time.monotonic()
     tid=account['tenant_id']
     d=deployment(db,tid,account['id'])
-    if not d or not limits(db,tid)['live_enabled']:
+    if not d or (expected_agent and d['id']!=expected_agent) or not limits(db,tid)['live_enabled']:
         return
     t=one(db,'SELECT * FROM service_tickets WHERE tenant_id=? AND id=?',(tid,ticket_id))
     if (t['snoozed_until']>int(time.time()) or t['automation_paused'] or t['assignee_id'] or stamp<t['last_customer_at']

@@ -21,6 +21,7 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await expect(page.locator('.campaign-thumb')).toBeVisible();await page.reload();
  await page.locator('tr').filter({hasText:'Image campaign'}).locator('button').click();
  await expect(dialog.locator('.campaign-picture img')).toBeVisible();await dialog.locator('#remove-picture').click();await dialog.locator('[name=body]').fill('Text version');await dialog.locator('[type=submit]').click();await expect(page.locator('.campaign-thumb')).toHaveCount(0);
+ await expect(page.locator('#campaign-list tr').filter({hasText:'Image campaign'}).locator('button')).toBeVisible();
  await page.goto('/app/workflows?lang=en');await page.locator('#flow-templates').click();await page.locator('[data-template="3"]').click();
  const viewport=page.locator('.flow-scroll');await viewport.scrollIntoViewIfNeeded();
  const initial=await viewport.evaluate(el=>[el.scrollLeft,el.scrollTop]);
@@ -32,5 +33,7 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await page.locator('#drag-step-0').dragTo(step.nth(1).locator('summary'));
  await expect(step.first().locator('summary strong')).toHaveText('Add tag');
  await page.locator('#flow-undo').click();await expect(step.first().locator('summary strong')).toHaveText('Ask and await reply');
+ await page.locator('#move-down-0').focus();await page.keyboard.press('Enter');
+ await expect(step.nth(1).locator('summary')).toBeFocused();await expect(step.first().locator('summary strong')).toHaveText('Add tag');
 });
 

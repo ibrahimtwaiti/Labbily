@@ -178,12 +178,19 @@ def process_event():
                 if e.get('media'):
                     db.execute('INSERT INTO service_media_jobs(id,tenant_id,message_id,account_id,descriptor) VALUES(?,?,?,?,?)',(uid(),tid,message_id,aid,json.dumps(e['media'])))
                     db.execute("UPDATE service_messages SET body='[مرفق قيد الجلب والفحص]' WHERE id=?",(message_id,))
-                if e['kind']=='text' and not e.get('media'):
-                    from .agent_engine import handle_inbound
-                    handle_inbound(db,a,ticket_id,message_id,str(e['body'])[:4000],stamp)
-                from .flow_runtime import on_inbound
+                from .agent_engine import handle_inbound
+                from .flow_runtime import on_inbound, requests_human
+                body=str(e['body'])[:4000]
+                text_event=e['kind']=='text' and not e.get('media')
+                human=text_event and requests_human(body)
+                if human:
+                    handle_inbound(db,a,ticket_id,message_id,body,stamp)
+                claimed=False
                 if not ticket or stamp>=ticket['last_customer_at']:
-                    on_inbound(db,tid,ticket_id,message_id,str(e['body']),not ticket or (ticket['status'] in ('closed','resolved') and new_state=='new'))
+                    opened=not ticket or (ticket['status'] in ('closed','resolved') and new_state=='new')
+                    claimed=on_inbound(db,tid,ticket_id,message_id,body,opened)
+                if text_event and not human and not claimed:
+                    handle_inbound(db,a,ticket_id,message_id,body,stamp)
                 db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
             db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
         return True
@@ -280,6 +287,8 @@ def send_outbox():
                     return True
 
         else: body={'recipient':{'id':identity['provider_user_id']},'message':{'text':m['body']}}
+        if p.get('flow_question'):
+            db.execute('UPDATE workspace_flow_runs SET early_answer_id=NULL WHERE id=?',(p['flow_run_id'],))
         db.execute('UPDATE service_messages SET occurred_at=? WHERE id=?',(clock,m['id']))
         db.execute("UPDATE service_outbox SET state='sending',claimed_at=?,attempts=attempts+1 WHERE id=?",(clock,o['id']))
     state='unknown'; error='dispatch_outcome_unknown'; pid=None; retry=0; reauth=False
@@ -307,7 +316,9 @@ def send_outbox():
         if pid:
             db.execute('UPDATE service_accounts SET last_outbound_at=? WHERE id=?',(now(),a['id']))
             if 'flow_run_id' in p:
-                db.execute("UPDATE workspace_flow_runs SET state=?,due_at=0 WHERE id=? AND state='dispatch'",('answer' if p['flow_question'] else 'queued',p['flow_run_id']))
+                db.execute("""UPDATE workspace_flow_runs SET state=CASE WHEN ?=1 AND early_answer_id IS NULL THEN 'answer' ELSE 'queued' END,
+                              inbound_id=COALESCE(early_answer_id,inbound_id),early_answer_id=NULL,due_at=0 WHERE id=? AND state='dispatch'""",
+                           (int(p['flow_question']),p['flow_run_id']))
             if 'agent_id' not in p and 'flow_run_id' not in p: db.execute('UPDATE service_tickets SET first_human_at=COALESCE(first_human_at,?) WHERE id=?',(int(time.time()),t['id']))
             for event in rows(db,'SELECT * FROM service_status_history WHERE account_id=? AND provider_id=? ORDER BY occurred_at',(a['id'],pid)):
                 apply_status(db,a['id'],pid,event['status'],event['occurred_at'])

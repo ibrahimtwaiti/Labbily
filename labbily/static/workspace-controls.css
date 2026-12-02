@@ -122,3 +122,12 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 @media(max-width:900px){
   .agent-playground {grid-template-columns:minmax(0,1fr)}
 }
+
+.flow-steps{position:relative}
+.flow-stack .flow-edge{position:absolute;grid-column:1;inset-inline-start:calc(0px - var(--edge-lane));width:var(--edge-lane);top:1rem;bottom:calc(-28px - 1rem);border:2px solid var(--accent-text);border-inline-end:0;border-radius:4px;pointer-events:none}
+.flow-links,.flow-rule{display:flex;flex-wrap:wrap;align-items:end;gap:.4rem}
+.flow-links{margin-block-start:.4rem}.flow-rule .field{flex:1;min-width:7em}
+.flow-stack fieldset{min-width:0;border:1px solid var(--edge);border-radius:8px;padding:.5rem;display:grid;gap:.4rem}
+#flow-run details{padding:.5rem;border-block-end:1px solid var(--stroke)}
+#flow-end{align-self:center;margin-top:1.5rem;padding:.2rem .65rem;border:1px solid var(--edge);border-radius:1rem;color:var(--secondary);background:var(--panel);font-size:.85rem}
+.app-main .flow-stack .flow-node[data-sequential=false]::before,.flow-stack #add-step::before{content:none}
