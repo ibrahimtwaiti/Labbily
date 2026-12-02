@@ -1,8 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
-      "docs/codex-handover-20261128": false,
-      "release/modernization-qa": false
+      "docs/codex-handover-20261128": false
     }
   }
 }
