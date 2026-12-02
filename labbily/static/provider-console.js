@@ -118,10 +118,12 @@ async function providerWorkspaceSettings(){
  }catch(e){toast(e.message)}
 }
 async function providerDiagnostics(){
- const path=providerScope();if(!path)return;
+ const path=providerScope();
+ const panel=document.querySelector('#integration-diagnostics-panel');
+ if(!path||!panel)return;
  try{
  const [ops,ready]=await Promise.all([api(path+'/integration-operations'),api(path+'/integration-readiness')]);
- const panel=document.querySelector('#integration-diagnostics-panel');if(!panel)return;
+ if(!panel.isConnected||path!=='/admin/workspaces/'+providerWorkspace)return;
  const yes=b=>b?sv('متوفر','Available'):sv('غير مثبت','Not established');
  const recovery=(kind,id,label)=>`<button type="button" class="small light" data-recovery="${kind}" data-id="${esc(id)}">${label}</button>`;
  const rowsOrEmpty=(headers,items)=>items.length?table(headers,items):`<p>${sv('لا توجد عناصر تحتاج إجراءً.','No items require action.')}</p>`;
@@ -139,8 +141,8 @@ async function providerDiagnostics(){
  const fields=kind==='reconcile'?select('action',sv('نتيجة التحقق','Verified outcome'),[['cancel',sv('إلغاء نية الإرسال محليًا','Cancel local send intent')],['accepted',sv('قبول مثبت لدى المنصة','Confirmed platform acceptance')]])+field('provider_id',sv('معرف رسالة المنصة عند إثبات القبول','Platform message ID for acceptance'),'text','',false)+area('evidence',sv('دليل التحقق: عشرة أحرف على الأقل، دون أسرار','Verification evidence: at least ten characters; no secrets')):`<p class="full">${sv('سيعود العنصر إلى الطابور مع بقاء التحقق وإزالة التكرار وفحص الملفات فعالة.','The item will return to the queue with validation, deduplication and file scanning enforced.')}</p>`;
  modal(sv('مراجعة إجراء التشغيل','Review recovery action'),fields,async d=>{await send(path+'/integration-operations/'+kind+'/'+ident,'POST',d)});
  });
- panel.scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){toast(e.message)}
+ panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+ }catch(error){if(panel.isConnected&&error.name!=='AbortError')toast(serviceError(error))}
 }
 
 function providerLink(view,label,params={}){
