@@ -15,7 +15,7 @@ function onboardingChoices(name, label, choices, selected, multiple=false) {
   return `<fieldset class="onboarding-options"><legend>${label}</legend><div>
     ${choices.map(([value,text]) => `<label class="card onboarding-choice">
       <input type="${multiple?'checkbox':'radio'}" name="${name}" value="${value}" ${values.includes(value)?'checked':''}
-        ${multiple?'':'required'}><span>${text}</span></label>`).join('')}
+        ${multiple?'':'required'}><bdi dir="${/^\d/.test(text)?'ltr':'auto'}">${text}</bdi></label>`).join('')}
   </div></fieldset>`;
 }
 
