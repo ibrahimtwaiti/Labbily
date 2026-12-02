@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+Phase 06 retains the settings layout, scopes short-lived task reads, cancels superseded searches and avoids synchronized read receipts. The local comparison covers both portals at `da7677f`. [Navigation architecture and measurements](../modernization/FRONTEND_ARCHITECTURE.md)
+
 Phase 05 adds verified-session workspace onboarding with scoped draft revisions and goal-based setup tasks at `d99f87d`. [Draft contract and verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-05)
 
 Phase 04 composes the shared motion and UI libraries into the public product walkthrough, solution pages and trial pricing. The implementation revision is `e841230`. [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-04)
