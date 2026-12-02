@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+W05 at `13671bd` adds trigger gates, compound branches, variable previews and a terminal call to the deployed channel agent. Disposable PostgreSQL and API tests cover replay, concurrent workers, handoff and schema 19 → 20. [Workflow contract](../modernization/WORKFLOW_ENGINE.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w05)
+
 W04 at `de96646` validates the agent draft revision and knowledge snapshot, improves isolated scenario testing and live run reports, and checks delayed work against the current workspace allowance. [Agent Studio contract](../AGENT_STUDIO_AR.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w04)
 
 Phase 07 delivers W02 and W03 at `1eb9f3c`. It reconciles messages in place after reconnect, adds channel filters, and opens linked tickets from a contact profile within existing inbox permissions. [Workspace contract and verification](../modernization/CUSTOMER_WORKSPACE.md)
