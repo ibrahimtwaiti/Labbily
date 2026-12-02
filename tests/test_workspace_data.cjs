@@ -62,6 +62,10 @@ test('per-model expiry revalidates in place, isolates unrelated tags and bounds 
   }
   assert.deepEqual(dirtyWorkspaceModels('/v2/tickets/12/messages'), ['tickets']);
   assert.equal(dirtyWorkspaceModels('/unknown'), null);
+  const [taskTag] = workspaceReadModels.get('/tasks');
+  for (const path of ['/tasks', '/tasks/1', '/team/2']) {
+    assert.ok(dirtyWorkspaceModels(path).includes(taskTag));
+  }
 });
 
 function streamFixture(verifyAccess) {

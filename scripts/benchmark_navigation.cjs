@@ -154,6 +154,13 @@ async function runJourney(browser, screen, role) {
     });
     const counters=async()=> (await context.request.get(origin+'/__bench__/counters')).json();
     const cacheCounters=()=>page.evaluate(()=>window.workspaceDataMetrics?.() ?? null);
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('Performance.enable');
+    const browserCounters = async () => {
+      const {metrics} = await devtools.send('Performance.getMetrics');
+      return Object.fromEntries(metrics.map(({name,value}) => [name,value]));
+    };
+    const browserBefore = await browserCounters();
     const before=await counters();
     const cacheBefore=await cacheCounters();
     const transitions=[];
@@ -193,17 +200,20 @@ async function runJourney(browser, screen, role) {
         if(t.responseEnd>=t.requestStart && t.requestStart>=0) apiMs.push(t.responseEnd-t.requestStart);
       }
       const documents=activity.filter(r=>r.isNavigationRequest()&&r.resourceType()==='document').length;
-      transitions.push({...sample,route,documents, apiRequests:api.length,apiTtfb,apiMs,
+      transitions.push({...sample,route,documents, requests:activity.length, apiRequests:api.length,apiTtfb,apiMs,
         activityIndicator:sample.documentMetrics.activityIndicator,
         external:activity.filter(r=>new URL(r.url()).origin!==origin).length,
         startupLoading:sample.documentMetrics.bootLoader});
     }
     const after=await counters();
+    const browserAfter = await browserCounters();
     const cacheAfter=await cacheCounters();
     const cacheDelta=cacheAfter && cacheBefore ? Object.fromEntries(Object.keys(cacheAfter).map(k=>[k,cacheAfter[k]-cacheBefore[k]])) : null;
     const streamMs=role.name==='tenant' ? await measureStream(page) : null;
     if(browserErrors.length) throw new Error('Browser exception: '+browserErrors[0]);
     return {screen:screen.name,role:role.name,cold,transitions,cacheDelta,streamMs,
+      browserTaskMs:(browserAfter.TaskDuration-browserBefore.TaskDuration)*1000,
+      browserHeapBytes:browserAfter.JSHeapUsedSize,
       sql:after.sql-before.sql,serverCpuMs:after.cpu_ms-before.cpu_ms,peakRssKiB:after.peak_rss_kib};
   } finally {await context.close()}
 }

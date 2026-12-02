@@ -44,15 +44,43 @@ async function workspaceSettings(main){
  const key=new URLSearchParams(location.search).get('section')||'home';
  const match=settingsGroups.flatMap(g=>g[2]).find(i=>i[0]===key);
  const home=sv('إعدادات مساحة العمل','Workspace settings');
- main.innerHTML='<div class="settings-shell"><aside id="settings-navigation" class="settings-nav"><h2>'+sv('الإعدادات','Settings')+'</h2>'+settingLink('home',sv('الرئيسية','Settings home'))+settingsGroups.map(([label,symbol,items])=>'<details '+(items.some(i=>i[0]===key)?'open':'')+'><summary>'+icon(symbol)+label+'</summary>'+items.map(([id,title])=>'<a href="'+settingsHref(id)+'" '+(id===key?'aria-current="page"':'')+'>'+title+'</a>').join('')+'</details>').join('')+'</aside><section class="settings-content"><header><button id="settings-toggle" aria-controls="settings-navigation" type="button" class="light" aria-label="'+sv('تبديل الشريط الجانبي الفرعي','Toggle settings sidebar')+'">'+icon('sidebar')+'</button><h1>'+esc(match?.[1]||home)+'</h1></header><section id="settings-panel"></section></section></div>';
- const shell=main.firstElementChild,panel=main.querySelector('#settings-panel'),toggle=main.querySelector('#settings-toggle');
- let collapsed=sessionStorage.getItem('labbily.settings.collapsed')==='1'||(matchMedia('(max-width:760px)').matches&&!!match);
- function paint(){shell.classList.toggle('settings-collapsed',collapsed);toggle.setAttribute('aria-expanded',String(!collapsed))}
- toggle.onclick=()=>{collapsed=!collapsed;sessionStorage.setItem('labbily.settings.collapsed',collapsed?'1':'0');paint()};paint();
+ let shell=main.querySelector('.settings-shell');
+ if(!shell){
+  main.innerHTML='<div class="settings-shell"><aside id="settings-navigation" class="settings-nav"><h2>'+sv('الإعدادات','Settings')+'</h2>'+settingLink('home',sv('الرئيسية','Settings home'))+
+   settingsGroups.map(([label,symbol,items])=>'<details><summary>'+icon(symbol)+label+'</summary>'+items.map(([id,title])=>settingLink(id,title)).join('')+'</details>').join('')+
+   '</aside><section class="settings-content"><header><button id="settings-toggle" aria-controls="settings-navigation" type="button" class="light" aria-label="'+sv('تبديل الشريط الجانبي الفرعي','Toggle settings sidebar')+'">'+icon('sidebar')+'</button><h1></h1></header><section id="settings-panel"></section></section></div>';
+  shell=main.firstElementChild;
+  const toggle=shell.querySelector('#settings-toggle');
+  function collapse(value){
+   shell.classList.toggle('settings-collapsed',value);
+   toggle.setAttribute('aria-expanded',String(!value));
+  }
+  const preference=sessionStorage.getItem('labbily.settings.collapsed');
+  collapse(preference===null ? matchMedia('(max-width:760px)').matches && !!match : preference==='1');
+  toggle.onclick=()=>{
+   const collapsed=!shell.classList.contains('settings-collapsed');
+   collapse(collapsed);
+   sessionStorage.setItem('labbily.settings.collapsed',collapsed?'1':'0');
+  };
+ }
+ const panel=shell.querySelector('#settings-panel');
+ shell.querySelector('header h1').textContent=match?.[1]||home;
+ const current=settingsHref(match ? key : 'home');
+ for(const link of shell.querySelectorAll('#settings-navigation a')){
+  if(link.getAttribute('href')===current){
+   link.setAttribute('aria-current','page');
+   const group=link.closest('details');
+   if(group) group.open=true;
+  }else link.removeAttribute('aria-current');
+ }
  if(!match){
   panel.innerHTML=settingsGroups.map(([group,symbol,items])=>'<section class="settings-group"><h2>'+group+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>'<a class="settings-tile" href="'+settingsHref(id)+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('');return;
  }
- if(key==='library'){templateLibrary(panel);return}
+ if(key==='library'){
+  await loadChunk('template-library');
+  if(panel.isConnected) templateLibrary(panel);
+  return;
+ }
  if(key==='members'){await teamView(panel);return}
  const save=sv('حفظ التغييرات','Save changes');
  function action(id,fn){panel.querySelector('#'+id).onclick=studioActions(panel,fn)}
@@ -104,7 +132,7 @@ async function workspaceSettings(main){
    const draft=drafts.find(d=>d.id===b.dataset.review),params=[...new Set(draft.body.match(/\{\{\d+\}\}/g)||[])].sort((a,b)=>Number(a.slice(2,-2))-Number(b.slice(2,-2)));
    modal(sv('إرسال القالب إلى Meta للمراجعة','Submit template to Meta for review'),select('account_id',sv('الحساب','Account'),connections.map(c=>[c.account_id,c.label]))+messagePreview(draft.body)+params.map((v,i)=>field('sample'+i,sv('مثال للمتغير','Example for')+' '+v)).join(''),async d=>{const out=await send('/v2/workspace/template-drafts/'+draft.id+'/submit','POST',{account_id:d.account_id,examples:params.map((_,i)=>d['sample'+i])});toast(esc(out.status))});
   });
-  if(form)bindForm(form,async d=>{const r=await send('/v2/accounts/'+d.account+'/templates/sync','POST',{business_account_id:d.business_account_id});toast(sv('تمت مزامنة القوالب','Templates synchronized')+' · '+r.count);await workspaceSettings(main)});
+  if(form)bindForm(form,async d=>{const r=await send('/v2/accounts/'+d.account+'/templates/sync','POST',{business_account_id:d.business_account_id});toast(sv('تمت مزامنة القوالب','Templates synchronized')+' · '+r.count);if(panel.isConnected) await renderDashboard('settings')});
   panel.querySelectorAll('[data-draft]').forEach(b=>b.onclick=()=>templateEditor(drafts.find(d=>d.id===b.dataset.draft),true));return;
  }
  if(key==='costs'){

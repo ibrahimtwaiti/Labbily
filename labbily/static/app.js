@@ -554,7 +554,10 @@ async function renderDashboard(view, {focus=false}={}) {
   beginWorkspaceRoute();
   if (dialog.open) dialog.close();
   dashboardShell(view);
-  const previous = app.querySelector('#main');
+  // A mounted settings layout owns a child outlet. Sibling sections keep its navigation.
+  const root = app.querySelector('#main');
+  const child = view === 'settings' && root.querySelector('#settings-panel');
+  const previous = child || root;
   const main = previous.cloneNode(false);
   main.tabIndex = -1;
   main.setAttribute('aria-busy','true');
@@ -566,6 +569,8 @@ async function renderDashboard(view, {focus=false}={}) {
     main.append(title);
   } else main.append(loading);
   previous.replaceWith(main);
+  const activeRoot = child ? root : main;
+  activeRoot.setAttribute('aria-busy','true');
   const pending = setTimeout(() => {
     if (main.isConnected && main.hasAttribute('aria-busy') && main.childElementCount === 1 && main.firstElementChild.tagName === 'H1') main.append(loading);
   }, 120);
@@ -580,7 +585,7 @@ async function renderDashboard(view, {focus=false}={}) {
     }
     await loadRouteAssets(view);
     if (version !== routeVersion) return;
-    await workspaceRenderers[view](main);
+    await workspaceRenderers[view](activeRoot);
     if (version !== routeVersion || !main.isConnected) return;
     if (providerPortal()) {
       main.querySelectorAll('a[href^="/app/"]').forEach(link => {
@@ -588,16 +593,20 @@ async function renderDashboard(view, {focus=false}={}) {
         link.href = '/provider/' + target.pathname.slice(5) + target.search + target.hash;
       });
     }
-    document.title = (main.querySelector('h1')?.textContent || app.querySelector('.workspace-location b').textContent) + ' | ' + brandName();
+    document.title = (activeRoot.querySelector('h1')?.textContent || app.querySelector('.workspace-location b').textContent) + ' | ' + brandName();
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { redirectToWorkspaceLogin(); return; }
-    main.innerHTML = errorState(error.message,button('retry',tr("إعادة المحاولة")));
-    main.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
+    const boundary = view === 'settings' && activeRoot.querySelector('#settings-panel') || main;
+    boundary.innerHTML = errorState(error.message,button('retry',tr("إعادة المحاولة")));
+    boundary.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
   } finally {
     clearTimeout(pending);
     loading.remove();
-    main.removeAttribute('aria-busy');
+    if (version === routeVersion) {
+      main.removeAttribute('aria-busy');
+      activeRoot.removeAttribute('aria-busy');
+    }
   }
 }
 

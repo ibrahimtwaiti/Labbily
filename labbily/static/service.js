@@ -28,17 +28,34 @@ inboxView=async function(main){
   main.querySelectorAll('.service-kpis strong').forEach((el,i)=>{el.textContent=counts[i]});
   main.querySelector('#more-tickets').hidden=!hasMore;
   main.querySelector('#service-list').innerHTML=data.map(t=>`<button class="service-ticket ${serviceSelection===t.id?'active':''}" data-ticket="${t.id}" aria-pressed="${serviceSelection===t.id}"><span class="service-channel">${esc(t.channel)} · ${esc(t.account_label)}</span><strong><bdi>${esc(t.name)}</bdi>${t.unread_count>0?' <b class="unread-count">'+Number(t.unread_count)+'</b>':''}</strong><small>${esc((t.last_message||'').slice(0,90))}</small>${t.agent_name&&!t.automation_paused&&!t.assignee_id?'<small>✦ '+esc(t.agent_name)+'</small>':''}<span>${ss(t.status)} · ${esc(t.team)}</span><small><bdi>${epoch(t.updated_at)}</bdi></small></button>`).join('')||(empty(sv('لا توجد محادثات بعد','No conversations yet'))+(me.role==='admin'?'<a class="button light" href="/app/channels">'+sv('إضافة قناة','Add channel')+'</a>':''));wireRows('data-ticket',open)}
- async function open(id){const attempt=++ticketRequest;stopTicketUpdates();serviceSelection=id;list();const t=await api('/v2/tickets/'+id);if(attempt!==ticketRequest || serviceSelection!==id || !main.isConnected)return;renderCustomerContext(main,t);inboxTicketActions(main,t);// A read marker is safe to preview after the authorized detail has loaded.
- // Keep the list DTO unchanged until the server accepts this exact ticket version.
- const badge=main.querySelector('.service-ticket.active .unread-count');
- if(badge) badge.hidden=true;
- send('/v2/tickets/'+id+'/seen','POST',{version:t.version}).then(result=>{
-   if(!result.recorded || attempt!==ticketRequest || !main.isConnected) return;
-   const row=data.find(item=>item.id===id);
-   if(row) row.unread_count=0;
-   if(main.querySelector('[name=scope]')?.value==='unread') change();
-   else list();
- }).catch(()=>{}).finally(()=>{if(badge?.isConnected) badge.hidden=false});
+ let detailRead;
+ async function open(id){
+  const attempt=++ticketRequest;
+  detailRead?.abort();
+  detailRead=new AbortController();
+  stopTicketUpdates();serviceSelection=id;list();
+  let t;
+  try {
+   t=await api('/v2/tickets/'+id,{signal:detailRead.signal});
+  } catch(error){
+   if(error.name==='AbortError') return;
+   throw error;
+  }
+  if(attempt!==ticketRequest || serviceSelection!==id || !main.isConnected)return;
+  renderCustomerContext(main,t);
+  inboxTicketActions(main,t);
+  const row=data.find(item=>item.id===id);
+  // A synchronized zero count already covers this version for the authenticated reader.
+  if(!row || row.version!==t.version || row.unread_count!==0){
+   const badge=main.querySelector('.service-ticket.active .unread-count');
+   if(badge) badge.hidden=true;
+   send('/v2/tickets/'+id+'/seen','POST',{version:t.version}).then(result=>{
+    if(!result.recorded || attempt!==ticketRequest || !main.isConnected) return;
+    if(row) row.unread_count=0;
+    if(main.querySelector('[name=scope]')?.value==='unread') change();
+    else list();
+   }).catch(()=>{}).finally(()=>{if(badge?.isConnected) badge.hidden=false});
+  }
  const workspace=main.querySelector('.service-workspace');
  workspace.classList.add('thread-open');
  document.querySelector('#service-thread').innerHTML=`<button type="button" id="back-to-tickets" class="light small">${sv('قائمة المحادثات','Conversation list')}</button><header class="service-thread-head"><div><h2><bdi>${esc(t.identity.name)}</bdi></h2><p>${esc(t.account.channel)} · ${ss(t.status)}</p></div>${button('ticket-manage',sv('إدارة الطلب','Manage ticket'),'light small')}</header><div class="thread-status"><span id="stream-status" role="status"></span>${t.automation_paused == null ? '' : `<span>${icon('automation')} ${t.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled')}</span>`}</div><div class="service-policy ${t.reply_window_open?'':'expired'}">${t.reply_window_open?sv('نافذة الرد مفتوحة؛ يُعاد فحصها عند الإرسال.','Reply window open; checked again before dispatch.'):sv('نافذة الرد مغلقة؛ الرد النصي غير متاح.','Reply window closed; free-form reply unavailable.')} · ${ss(t.account.state)}</div><div class="messages service-messages">${t.messages.map(m=>messageBubble({
@@ -145,6 +162,6 @@ inboxView=async function(main){
  pane.prepend(title,main.querySelector('.service-toolbar'),main.querySelector('.service-kpis'));
  list();
  const linked=new URLSearchParams(location.search).get('ticket');
- if(!serviceSelection && linked && /^[a-zA-Z0-9-]{1,64}$/.test(linked))await open(linked);
+ if(linked && /^[a-zA-Z0-9-]{1,64}$/.test(linked))await open(linked);
  else if(serviceSelection&&data.some(t=>t.id===serviceSelection))await open(serviceSelection);
 };

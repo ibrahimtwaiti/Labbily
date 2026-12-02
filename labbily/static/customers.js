@@ -1,5 +1,9 @@
 'use strict';
 
+// Search terms can identify customers. Keep this state only for the active identity in memory.
+let contactFilters;
+addEventListener('labbily:identitychange', () => {contactFilters = null});
+
 async function contactsView(main) {
   const settings = await api('/v2/crm/settings');
   const stages = [
@@ -27,7 +31,16 @@ async function contactsView(main) {
     consent=main.querySelector('[name=consent]'), segment=main.querySelector('[name=segment]'),
     more=main.querySelector('#more-contacts'), grid=main.querySelector('#contacts-table');
   const feedback=main.querySelector('#contact-feedback');
-  let items=[], cursor=null, request=0, timer;
+  let items=[], cursor=null, request=0, timer, pageRead;
+  const routeSignal=routeReads.signal;
+  routeSignal.addEventListener('abort', () => clearTimeout(timer), {once:true});
+  if(contactFilters){
+    search.value=contactFilters.q;
+    for(const control of [stage,consent,segment]){
+      const value=contactFilters[control.name];
+      control.value=Array.from(control.options).some(option=>option.value===value) ? value : '';
+    }
+  }
   const currentBoard=()=>sessionStorage.getItem('labbily.contacts.view')==='board';
   main.querySelector('#contact-view-switch').replaceWith(viewSwitch(sv('طريقة العرض','Contact view'),
     [['list',sv('قائمة','List')],['board',sv('لوحة المراحل','Stage board')]].map(([mode,text])=>({
@@ -36,6 +49,9 @@ async function contactsView(main) {
     }))));
   const filters=()=>({q:search.value.trim(),stage:stage.value,consent:consent.value});
   async function load(append=false) {
+    if(routeSignal.aborted) return;
+    pageRead?.abort();
+    pageRead=new AbortController();
     const current=++request, criteria=filters(), params=new URLSearchParams(criteria);
     if(append && cursor) params.set('before',cursor);
     more.disabled=true;
@@ -50,7 +66,7 @@ async function contactsView(main) {
         more.hidden=!cursor;
         draw();
       };
-      const page=await api('/v2/crm/contacts?'+params,append ? {} : {onUpdate:show});
+      const page=await api('/v2/crm/contacts?'+params,{signal:pageRead.signal, onUpdate:append ? undefined : show});
       show(page);
     } catch (error) {
       if(current!==request || !grid.isConnected || error.name==='AbortError') return;
@@ -99,6 +115,7 @@ async function contactsView(main) {
     });
   }
   const customers=main.querySelector('#contact-customers');
+  customers.setAttribute('aria-pressed',String(stage.value==='customer'));
   customers.onclick=()=>{
     stage.value=stage.value==='customer'?'':'customer';
     segment.value='';
@@ -106,6 +123,8 @@ async function contactsView(main) {
   };
   function change(delay=0) {
     customers.setAttribute('aria-pressed',String(stage.value==='customer'));
+    contactFilters={...filters(),segment:segment.value};
+    pageRead?.abort();
     ++request; clearTimeout(timer); more.hidden=true; feedback.replaceChildren();
     timer=setTimeout(()=>load().catch(e=>toast(e.message)),delay);
   }

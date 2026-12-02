@@ -81,6 +81,13 @@ test('unread count rolls back when a pending read receipt fails and disappears o
   if (await back.isVisible()) await back.click();
   await first.click();
   await expect(badge).toHaveCount(0);
+  // Reopening the same synchronized ticket reads its detail, without writing a third marker.
+  if (await back.isVisible()) await back.click();
+  const detail=page.waitForResponse(r=>r.request().method()==='GET' && /\/api\/v2\/tickets\/[^/]+$/.test(r.url()));
+  await first.click();
+  await detail;
+  await expect(page.locator('#stream-status')).toHaveAttribute('data-online','true');
+  expect(attempt).toBe(2);
 });
 
 test('contact search keeps the workspace during local loading and retries a failed read', async ({page}) => {
