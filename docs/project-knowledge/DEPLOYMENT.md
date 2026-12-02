@@ -17,3 +17,5 @@ Branch -> PR -> review diff and CI for exact SHA -> isolated staging with separa
 Documentation-only PR based on main; one branch-scoped vercel.json setting to prevent automatic deployment of this branch (no change to dashboard or other branches). See [Vercel git configuration](https://vercel.com/docs/project-configuration/git-configuration). No direct deployment/merge/DB modifications. Review the guard separately before merging; it is scoped only to the handover branch. GitHub checks may run from PR automatically.
 
 The [technical readiness report](V13_TECHNICAL_READINESS_AR.md) records the order #42 then #41, the separate production deployment decision, the isolated upgrade/restore rehearsal, and how to handle pending sends during rollback.
+
+See the [infrastructure cost audit](../INFRASTRUCTURE_COST_OPTIMIZATION_REPORT.md) for current Neon compute settings, worker and monitoring inventory, preview database restrictions, and billing evidence. Maintain dedicated staging credentials and name the target explicitly in any maintenance job.
