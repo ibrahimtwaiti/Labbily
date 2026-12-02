@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+V01 and V02 at `73cf52f` unify provider navigation, scoped workspace member access, sandbox billing, runtime launch controls, AI estimates, and persisted queue and webhook monitoring. Isolated verification covers provider authorization, CSRF, encrypted credential handling, and concurrent protection of the last active workspace administrator. [Provider operations](../modernization/PROVIDER_CONSOLE.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-v01-وv02)
+
 W06 and W07 at `2089418` expose channel checks and recorded permissions, account template sync timestamps, filtered conversation and campaign metrics, and distinct Meta, AI and subscription cost views. Verification used disposable workspaces and synthetic provider responses. [Handover](../modernization/HANDOVER.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w06-وw07)
 
 W05 at `13671bd` adds trigger gates, compound branches, variable previews and a terminal call to the deployed channel agent. Disposable PostgreSQL and API tests cover replay, concurrent workers, handoff and schema 19 → 20. [Workflow contract](../modernization/WORKFLOW_ENGINE.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w05)
