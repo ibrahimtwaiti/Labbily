@@ -95,7 +95,7 @@ def configure(data:dict,u=Depends(user)):
         if k in PRICE_KEYS and (not re.fullmatch(r'[0-9]{1,9}(\.[0-9]{1,8})?',v) or Decimal(v)>1000000):
             raise HTTPException(422,'invalid_openai_price')
         if k=='LABBILY_EMAIL_MODE' and v not in {'disabled','smtp','local'}:raise HTTPException(422,'invalid_email_mode')
-        if k=='LABBILY_SMTP_PORT' and (not v.isdigit() or not 1<=int(v)<=65535):raise HTTPException(422,'invalid_smtp_port')
+        if k=='LABBILY_SMTP_PORT' and (not re.fullmatch(r'[0-9]{1,5}',v) or not 1<=int(v)<=65535):raise HTTPException(422,'invalid_smtp_port')
         if k in {'META_SIGNUP_MODE','LABBILY_SELF_SIGNUP_MODE'} and v not in {'disabled','test','enabled'}:raise HTTPException(422,'invalid_signup_mode')
         if k=='META_APPROVED_SERVICES':
             from .launch import META_SERVICES
@@ -105,7 +105,11 @@ def configure(data:dict,u=Depends(user)):
         if k=='META_GRAPH_VERSION' and v not in {'v25.0','v26.0'}:raise HTTPException(422,'review_supported_graph_version')
         if k in {'META_APP_ID','META_SIGNUP_CONFIG_ID','META_FACEBOOK_CONFIG_ID','META_CATALOG_CONFIG_ID','META_LEADS_CONFIG_ID','META_MARKETING_CONFIG_ID'} and not re.fullmatch(r'[0-9]{1,40}',v):raise HTTPException(422,'numeric_meta_id_required')
         if FIELDS[k][1]=='url':
-            parsed=urlparse(v)
+            try:
+                parsed=urlparse(v)
+                _ = parsed.port  # Validate the port before storing the URL.
+            except ValueError:
+                raise HTTPException(422,'https_url_required') from None
             if parsed.scheme!='https' or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:raise HTTPException(422,'https_url_required')
             if k=='LABBILY_OAUTH_ORIGIN' and (parsed.path not in ('','/') or parsed.query):raise HTTPException(422,'origin_only_required')
             if k=='LABBILY_MEDIA_ENDPOINT' and not parsed.hostname.endswith('.r2.cloudflarestorage.com'):raise HTTPException(422,'r2_endpoint_required')

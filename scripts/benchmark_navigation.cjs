@@ -27,7 +27,7 @@ const roles = [
   {name:'tenant', email:'service@example.test', password:'service-test-password',
    routes:['contacts','tasks'], ready:['#contacts-table > *','.cal-cell']},
   {name:'provider', email:'ui@example.test', password:'ui-only-long-password',
-   routes:['tenants','operations'], ready:['#add-tenant','#main .stats']}
+   routes:['tenants','operations'], ready:['#add-tenant','#main .stats, #refresh-provider-health']}
 ];
 const percentile = (values, fraction) => {
   if (!values.length) return null;

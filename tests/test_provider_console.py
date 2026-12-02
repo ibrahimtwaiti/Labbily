@@ -49,6 +49,10 @@ class ProviderConsole(unittest.TestCase):
         with transaction() as db:self.assertNotIn('new-app-secret',one(db,"SELECT ciphertext FROM provider_configuration WHERE key='META_APP_SECRET'")['ciphertext'])
         self.assertEqual(self.client.get('/api/webhooks/v2/whatsapp?hub.mode=subscribe&hub.verify_token=new-verify&hub.challenge=123').text,'123')
         self.client.put('/api/admin/integrations/configuration',json={'values':{'META_APP_SECRET':''}});self.assertEqual(value('META_APP_SECRET'),'new-app-secret')
+        for key, invalid in [('LABBILY_SMTP_PORT','²'),('LABBILY_SMTP_PORT','0'),('LABBILY_OAUTH_ORIGIN','https://example.test:bad')]:
+            with self.subTest(field=key,value=invalid):
+                response=self.client.put('/api/admin/integrations/configuration',json={'values':{key:invalid}})
+                self.assertEqual(response.status_code,422)
         self.assertEqual(self.client.put('/api/admin/integrations/configuration',json={'values':{'DATABASE_URL':'no'}}).status_code,422)
         self.assertEqual(self.client.put('/api/admin/integrations/configuration',json={'values':{'LABBILY_OAUTH_ORIGIN':'http://unsafe.test'}}).status_code,422)
 
