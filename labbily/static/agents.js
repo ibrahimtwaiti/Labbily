@@ -55,7 +55,8 @@ async function agentPolicyView(main){
   root.append(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
   const current=()=>version===request && root.isConnected;
   try{
-   const effective=await api('/admin/workspaces/'+encodeURIComponent(tid)+'/agent-policy');
+   const base='/admin/workspaces/'+encodeURIComponent(tid);
+   const effective=await api(base+'/agent-policy');
    if(!current())return;
    const p=effective.configured_limits;
    const flags=(k,label)=>select(k,label,[['0',sv('معطل','Off')],['1',sv('متاح','On')]],String(p[k]));
@@ -66,6 +67,21 @@ async function agentPolicyView(main){
     field('monthly_runs',sv('عمليات شهرية','Monthly operations'),'number',p.monthly_runs)+
     flags('live_enabled',sv('تشغيل على القنوات','Live channel operation'))+
     flags('external_enabled',sv('السماح بمعالجة النص عبر OpenAI','Allow text processing by OpenAI')),tr('حفظ التغييرات'));
+   const usage=document.createElement('section');usage.className='card';
+   root.append(usage);
+   async function loadCosts(){
+    usage.replaceChildren(loadingStatus(sv('جارٍ تحميل الاستهلاك المقاس','Loading metered usage'),'loading-inline'));
+    try{
+     const costs=await api(base+'/agent-costs');
+     if(current())usage.innerHTML='<h2>'+sv('استهلاك الذكاء الاصطناعي لهذا الشهر (UTC)','AI usage this month (UTC)')+'</h2><p>'+
+      sv('تقديرات الاستخدام بالدولار وفق أسعار المنصة المسجلة وقت القياس.','USD estimates use the configured platform rates at metering time.')+'</p>'+agentCostTable(costs);
+    }catch(error){
+     if(!current()||error.name==='AbortError')return;
+     usage.innerHTML=errorState(serviceError(error),button('',sv('إعادة المحاولة','Retry'),'light'));
+     usage.querySelector('button').onclick=loadCosts;
+    }
+   }
+   loadCosts();
    const form=root.querySelector('form');
    form.elements.max_agents.min=form.elements.monthly_runs.min=0;
    form.elements.max_agents.max=100;
@@ -84,6 +100,8 @@ async function agentPolicyView(main){
   }
  }
  workspace.onchange=loadPolicy;
+ const requested=new URLSearchParams(location.search).get('workspace');
+ if(companies.some(company=>company.id===requested)){workspace.value=requested;await loadPolicy()}
 }
 const agentPresets={
    reception:{name:sv('وكيل الاستقبال','Reception agent'),tone:'friendly',

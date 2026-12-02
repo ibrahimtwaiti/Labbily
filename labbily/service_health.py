@@ -32,3 +32,23 @@ def queue_health(tenant_id, clock=None, max_age=300):
         is_paused=name=='outbound' and paused
         result[name]={'pending':len(pending),'due':len(due),'oldest_due_seconds':age,'needs_review':review,'stuck_sending':stuck,'paused':is_paused,'healthy':review==0 and stuck==0 and (is_paused or age<=max_age)}
     return {'queues':result,'healthy':all(q['healthy'] for q in result.values()),'threshold_seconds':max_age,'measured_at':clock,'note':'Queue state is not a worker heartbeat or proof of platform delivery.'}
+
+
+def platform_queue_counts(db):
+    """Aggregate persisted work without reading job payloads or credentials."""
+    sources=(
+        ('inbound','service_events','state'),('outbound','service_outbox','state'),
+        ('media','service_media_jobs','state'),('email','email_jobs','state'),
+        ('deletions','deletion_jobs','state'),('leads','meta_lead_events','state'),
+        ('page_posts','meta_page_posts','state'),('agents','agent_jobs','state'),
+        ('knowledge','agent_documents','index_state'),('workflows','workspace_flow_runs','state'),
+        ('legacy_inbound','webhook_events','status')
+    )
+    query=' UNION ALL '.join(
+        f"SELECT '{name}' AS queue,{column} AS state,count(*) AS count FROM {table} GROUP BY {column}"
+        for name,table,column in sources
+    )
+    counts={name:{} for name,_,_ in sources}
+    for item in rows(db,query):
+        counts[item['queue']][item['state']]=item['count']
+    return counts

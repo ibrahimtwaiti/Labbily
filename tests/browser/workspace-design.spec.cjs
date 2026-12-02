@@ -65,9 +65,9 @@ for (const lang of ['ar','en']) {
     const links = await inspectMenu(page);
     expect(await links.evaluateAll(nodes => nodes.every(n => n.pathname.startsWith('/provider/')))).toBeTruthy();
     await links.filter({has: page.locator('svg[data-icon=dashboard]')}).click();
-    await expect(page.locator('.workspace-summary h1')).toBeVisible();
-    await expect(page.locator('dl.workspace-metrics dt')).toHaveCount(4);
-    await expect(page.locator('dl.workspace-metrics dd')).toHaveCount(4);
+    await expect(page.locator('#main h1')).toHaveText(lang==='ar'?'مركز إدارة المنصة':'Provider console');
+    await expect(page.locator('.provider-section-card')).toHaveCount(8);
+    await expect(page.locator('#main .service-kpis > div')).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1)).toBeTruthy();
   });
 }

@@ -2,10 +2,11 @@
 import json
 import re
 import time
+from decimal import Decimal
 from urllib.parse import urlparse
 from fastapi import Depends, HTTPException, Request
 from .db import transaction, one, rows, audit, now
-from .main import user, provider, text
+from .main import user, provider, text, team, team_create, team_update
 from .service_api import router, get
 from . import service_api as api, service as s
 from .service_oauth import cipher
@@ -46,6 +47,10 @@ FIELDS={
  'LABBILY_MEDIA_SCANNER_TOKEN':('File scanner token','secret'),
 }
 
+MODEL_KEYS={'LABBILY_OPENAI_MODEL','LABBILY_EMBEDDING_MODEL'}
+PRICE_KEYS={'LABBILY_OPENAI_INPUT_USD','LABBILY_OPENAI_OUTPUT_USD','LABBILY_EMBEDDING_INPUT_USD'}
+
+
 def scoped_provider(tenant_id,u):
     provider(u)
     with transaction() as db:t=one(db,'SELECT * FROM tenants WHERE id=?',(tenant_id,))
@@ -68,19 +73,27 @@ def overview(u=Depends(user)):
         a.pop('token_ref',None)
     configs=[]
     for k,(label,kind) in FIELDS.items():
-        try:configured=bool(value(k))
-        except HTTPException:configured=False
-        configs.append({'key':k,'label':label,'type':kind,'configured':configured,'value':value(k) if kind!='secret' and configured else ''})
+        try:setting=value(k)
+        except HTTPException:setting=''
+        configs.append({'key':k,'label':label,'type':kind,'configured':bool(setting),'value':setting if kind!='secret' else ''})
     return {'accounts':accounts,'configuration':configs,'vault_ready':vault,'audit':events}
 
 @router.put('/api/admin/integrations/configuration')
 def configure(data:dict,u=Depends(user)):
     provider(u);fields=data.get('values')
-    if not isinstance(fields,dict) or not fields or set(fields)-set(FIELDS):raise HTTPException(422,'invalid_configuration_fields')
+    if not isinstance(fields,dict) or set(fields)-set(FIELDS):raise HTTPException(422,'invalid_configuration_fields')
+    clear=data.get('clear_prices',[])
+    if not isinstance(clear,list) or any(not isinstance(k,str) or k not in PRICE_KEYS or fields.get(k) for k in clear):
+        raise HTTPException(422,'invalid_price_clear')
+    if not fields and not clear:raise HTTPException(422,'invalid_configuration_fields')
     encrypted={};crypt=cipher()
     for k,v in fields.items():
         if not isinstance(v,str) or len(v)>8192:raise HTTPException(422,'invalid_configuration_value')
         if not v:continue # Empty fields preserve current values.
+        if k in MODEL_KEYS and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,179}',v):
+            raise HTTPException(422,'invalid_openai_model')
+        if k in PRICE_KEYS and (not re.fullmatch(r'[0-9]{1,9}(\.[0-9]{1,8})?',v) or Decimal(v)>1000000):
+            raise HTTPException(422,'invalid_openai_price')
         if k=='LABBILY_EMAIL_MODE' and v not in {'disabled','smtp','local'}:raise HTTPException(422,'invalid_email_mode')
         if k=='LABBILY_SMTP_PORT' and (not v.isdigit() or not 1<=int(v)<=65535):raise HTTPException(422,'invalid_smtp_port')
         if k in {'META_SIGNUP_MODE','LABBILY_SELF_SIGNUP_MODE'} and v not in {'disabled','test','enabled'}:raise HTTPException(422,'invalid_signup_mode')
@@ -97,10 +110,41 @@ def configure(data:dict,u=Depends(user)):
             if k=='LABBILY_OAUTH_ORIGIN' and (parsed.path not in ('','/') or parsed.query):raise HTTPException(422,'origin_only_required')
             if k=='LABBILY_MEDIA_ENDPOINT' and not parsed.hostname.endswith('.r2.cloudflarestorage.com'):raise HTTPException(422,'r2_endpoint_required')
         encrypted[k]=crypt.encrypt(v.encode()).decode()
+    for k in clear:encrypted[k]=crypt.encrypt(b'').decode()
     with transaction() as db:
         for k,v in encrypted.items():db.execute('INSERT INTO provider_configuration VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET ciphertext=excluded.ciphertext,updated_at=excluded.updated_at',(k,v,now()))
         audit(db,u,'provider.integration.configuration_saved','platform',','.join(sorted(encrypted)))
     return {'ok':True,'updated':list(encrypted)}
+
+@router.get('/api/admin/workspaces/{tenant_id}/members')
+def workspace_members(tenant_id:str,u=Depends(user)):
+    return team(scoped_provider(tenant_id,u))
+
+
+@router.post('/api/admin/workspaces/{tenant_id}/members',status_code=201)
+def add_workspace_member(tenant_id:str,data:dict,u=Depends(user)):
+    return team_create(data,scoped_provider(tenant_id,u))
+
+
+@router.patch('/api/admin/workspaces/{tenant_id}/members/{ident}')
+def update_workspace_member(tenant_id:str,ident:str,data:dict,u=Depends(user)):
+    if type(data.get('active')) is not bool:
+        provider(u)
+        raise HTTPException(422,'member_active_required')
+    return team_update(ident,data,scoped_provider(tenant_id,u))
+
+
+@router.get('/api/admin/workspaces/{tenant_id}/billing')
+def workspace_billing(tenant_id:str,u=Depends(user)):
+    from .saas import billing
+    return billing(scoped_provider(tenant_id,u))
+
+
+@router.get('/api/admin/workspaces/{tenant_id}/agent-costs')
+def workspace_agent_costs(tenant_id:str,u=Depends(user)):
+    from .agent_retrieval import costs
+    return costs(scoped_provider(tenant_id,u))
+
 
 @router.post('/api/admin/workspaces/{tenant_id}/integrations',status_code=201)
 def create(tenant_id:str,data:dict,u=Depends(user)):

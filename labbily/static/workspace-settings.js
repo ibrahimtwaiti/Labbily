@@ -126,9 +126,7 @@ async function workspaceSettings(main){
   const costs=await api('/v2/agent-costs');
   panel.innerHTML=costLinks()+uiCard('<h2>'+sv('الاستهلاك المسجّل منذ بداية الشهر (UTC)','Metered usage since the start of the month (UTC)')+'</h2>'+
    '<p>'+sv('التقدير بالدولار يعتمد على الأسعار التي ضبطها المزود. تظهر القيمة عند توفر سعر لكل عملية في الصف.','Estimated USD uses provider-configured rates. A row shows an amount when every call has a recorded price.')+'</p>'+
-   (costs.length?table([sv('النموذج','Model'),sv('العملية','Operation'),sv('الاستدعاءات','Calls'),sv('رموز الإدخال','Input tokens'),sv('رموز الإخراج','Output tokens'),sv('تقدير USD','Estimated USD')],
-    costs.map(c=>`<tr><td>${esc(c.model)}</td><td>${esc(c.operation)}</td><td>${c.calls}</td><td>${c.inputs}</td><td>${c.outputs}</td><td>${Number(c.priced)===Number(c.calls)&&c.cost!=null?Number(c.cost).toFixed(6):sv('غير متاح','Unavailable')}</td></tr>`)):
-    empty(sv('لا يوجد استهلاك مقاس لهذا الشهر','No metered usage this month'))));
+   agentCostTable(costs));
   return;
  }
  const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp'&&a.state!=='disconnected');

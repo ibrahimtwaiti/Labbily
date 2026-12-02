@@ -414,6 +414,9 @@ def team_update(ident:str,data:dict,u=Depends(user)):
         lock_tenant(db,u['tenant_id'])
         target=scoped(db,'users',ident,u)
         if active and not target['active']:capacity(db,u['tenant_id'],'seat')
+        if target['active'] and target['role']=='admin' and (not active or role!='admin'):
+            remaining=one(db,"SELECT id FROM users WHERE tenant_id=? AND id<>? AND role='admin' AND active=1 LIMIT 1",(u['tenant_id'],ident))
+            if not remaining:raise HTTPException(409,'last_workspace_admin_required')
         db.execute('UPDATE users SET role=?,active=? WHERE id=?',(role,int(active),target['id']))
         db.execute('DELETE FROM sessions WHERE user_id=?',(ident,)); audit(db,u,'user.updated',ident,role)
     return {'ok':True}
@@ -554,22 +557,28 @@ def reports(u=Depends(user)):
 @app.get('/api/audit')
 def audit_list(u=Depends(user)):
     if u['role'] not in {'admin','provider'}: raise HTTPException(403,'غير مسموح')
-    with transaction() as db: return rows(db,'SELECT a.*,u.name actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor_id WHERE a.tenant_id IS ? ORDER BY a.created_at DESC LIMIT 200',(u['tenant_id'],))
+    with transaction() as db: return rows(db,'SELECT a.*,u.name actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor_id WHERE (a.tenant_id IS ? OR (? = 1 AND a.actor_id=?)) ORDER BY a.created_at DESC LIMIT 200',(u['tenant_id'],int(u['role']=='provider'),u['id']))
 
 @app.get('/api/admin/operations')
 def operations(u=Depends(user)):
     provider(u)
     with transaction() as db:
-        return {'webhook_counts':rows(db,'SELECT status,count(*) count FROM webhook_events GROUP BY status'),
+        from .service_health import platform_queue_counts
+        return {'system':{'database':'reachable','version':app.version,'checked_at':now()},
+            'queues':platform_queue_counts(db),
+            'webhooks':rows(db,"""SELECT a.channel,e.state,count(*) count,max(e.received_at) last_received_at
+                FROM service_events e JOIN service_accounts a ON a.id=e.account_id
+                GROUP BY a.channel,e.state ORDER BY a.channel,e.state"""),
+            'webhook_counts':rows(db,'SELECT status,count(*) count FROM webhook_events GROUP BY status'),
             'failed_events':rows(db,"SELECT id,status,attempts,error,created_at FROM webhook_events WHERE status='dead' ORDER BY created_at DESC LIMIT 100")}
 
 @app.post('/api/admin/operations/{ident}/retry')
 def retry_event(ident:str,u=Depends(user)):
     provider(u)
     with transaction() as db:
-        r=one(db,"SELECT id FROM webhook_events WHERE id=? AND status='dead'",(ident,))
-        if not r: raise HTTPException(404,'الحدث غير موجود في قائمة المراجعة')
-        db.execute("UPDATE webhook_events SET status='pending',attempts=0,error=''"+(",next_attempt_at=0" if postgres() else "")+" WHERE id=?",(ident,))
+        updated=db.execute("UPDATE webhook_events SET status='pending',attempts=0,error=''"+
+                           (",next_attempt_at=0" if postgres() else "")+" WHERE id=? AND status='dead'",(ident,))
+        if not updated.rowcount:raise HTTPException(404,'الحدث غير موجود في قائمة المراجعة')
         audit(db,u,'webhook.retry',ident)
     return {'ok':True}
 
@@ -750,11 +759,13 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
     if private or not known: source=source.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     return HTMLResponse(source,status_code=410 if service_id in RETIRED_IDS else (200 if known else 404),headers={'Cache-Control':'no-store','Vary':'Cookie'})
 
-# Never reflect OAuth codes or registration PINs in Pydantic error payloads.
+# Never reflect provider credentials, OAuth codes or registration PINs in validation errors.
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 @app.exception_handler(RequestValidationError)
 async def safe_validation(request,exc):
+    if request.url.path.startswith('/api/admin/'):
+        return JSONResponse({'detail':'invalid_admin_request'},status_code=422)
     if request.url.path.startswith('/api/v2/agent-connections/') or request.url.path.startswith('/api/v2/meta/') or '/meta-data/' in request.url.path or request.url.path.startswith('/api/auth/') or request.url.path.startswith('/api/v2/privacy'):
         return JSONResponse({'detail':'invalid_meta_request'},status_code=422)
     return await request_validation_exception_handler(request,exc)

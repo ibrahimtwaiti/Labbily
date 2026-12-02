@@ -33,6 +33,8 @@ const routeScripts = Object.freeze({
   channels: ['studio-tools','service-channels','meta-sdk','meta-integrations','channel-directory'],
   metadata: ['meta-sdk','meta-data'],
   integrations: ['provider-console'],
+  tenants: ['provider-console'],
+  operations: ['provider-console'],
   reports: ['studio-tools','service-reports'],
   privacy: ['completion'],
   privacyops: ['completion'],
@@ -91,6 +93,7 @@ async function loadScripts(files) {
 }
 
 function loadRouteAssets(view) {
+  if(view==='overview'&&me.role==='provider')return loadScripts(['provider-console']);
   return loadScripts(Object.hasOwn(routeScripts,view) ? routeScripts[view] : []);
 }
 

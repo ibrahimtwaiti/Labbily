@@ -71,6 +71,6 @@ test('provider can update the workspace limit and keep model configuration in it
  await expect(form.locator('[name=monthly_runs]')).toHaveValue('500');
  await form.locator('[name=monthly_runs]').fill('12');
  await form.locator('button[type=submit]').click();
- await expect(page.locator('#agent-limits p')).toContainText('0 / 12');
+ await expect(page.locator('#agent-limits .agent-simulation-note')).toContainText('0 / 12');
  await expect(page.getByRole('link',{name:'Platform model settings'})).toHaveAttribute('href','/provider/integrations');
 });

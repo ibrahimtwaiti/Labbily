@@ -337,3 +337,32 @@ class PostgreSQLCompletion(unittest.TestCase):
             run=one(db,'SELECT * FROM workspace_flow_runs WHERE flow_id=?',(flow,))
             self.assertEqual(run['state'],'done')
             self.assertEqual([item['step'] for item in json.loads(run['trace'])],[1,2])
+
+    def test_provider_member_updates_preserve_an_active_admin_under_concurrency(self):
+        from fastapi import HTTPException
+        from labbily.db import one
+        from labbily.provider_console import update_workspace_member
+        from labbily.service_health import platform_queue_counts
+
+        second=uid()
+        with transaction() as db:
+            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',
+                       (second,self.tid,uid()+'@example.test','Second admin','unused','admin',now()))
+            existing=one(db,"SELECT id FROM users WHERE role='provider'")
+            provider_id=existing['id'] if existing else uid()
+            if not existing:
+                db.execute('INSERT INTO users VALUES(?,NULL,?,?,?,?,1,?)',
+                           (provider_id,uid()+'@example.test','Provider fixture','unused','provider',now()))
+        def disable(member):
+            try:
+                update_workspace_member(self.tid,member,{'role':'reader','active':False},
+                                        {'id':provider_id,'role':'provider','tenant_id':None})
+                return 200
+            except HTTPException as error:
+                return error.status_code
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(disable,[self.user,second])),[200,409])
+        with transaction() as db:
+            count=one(db,"SELECT count(*) AS total FROM users WHERE tenant_id=? AND role='admin' AND active=1",(self.tid,))
+            self.assertEqual(count['total'],1)
+            self.assertIn('workflows',platform_queue_counts(db))

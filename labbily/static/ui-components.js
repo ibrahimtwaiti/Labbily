@@ -209,3 +209,12 @@ function viewSwitch(label,choices,variant='switcher') {
   });
   return group;
 }
+
+function agentCostTable(costs){
+ if(!costs.length)return empty(sv('لا يوجد استهلاك مقاس لهذا الشهر','No metered usage this month'));
+ const headers=[sv('النموذج','Model'),sv('العملية','Operation'),sv('الاستدعاءات','Calls'),sv('رموز الإدخال','Input tokens'),sv('رموز الإخراج','Output tokens'),sv('تقدير USD','Estimated USD')];
+ return table(headers,costs.map(item=>{
+  const cost=Number(item.priced)===Number(item.calls)&&item.cost!=null?Number(item.cost).toFixed(6):sv('غير متاح','Unavailable');
+  return `<tr><td>${esc(item.model)}</td><td>${esc(item.operation)}</td><td>${esc(item.calls)}</td><td>${esc(item.inputs)}</td><td>${esc(item.outputs)}</td><td>${esc(cost)}</td></tr>`;
+ }));
+}
