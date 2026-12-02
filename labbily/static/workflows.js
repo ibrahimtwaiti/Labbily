@@ -30,8 +30,8 @@ async function workflowsView(main, ident=null, preset=null) {
     '<span class="flow-state">'+(flow?.active_trigger?sv('نشط','Active'):aw('draft'))+'</span>'+
     '<button type="submit">'+sv('حفظ كمسودة','Save draft')+'</button></header>'+
     '<div class="flow-paper"><div class="flow-controls">'+
-    studioButton('zoom-in','＋')+'<output id="flow-scale">100%</output>'+studioButton('zoom-out','−')+studioButton('zoom-reset','⊙')+
-    studioButton('flow-undo','↶')+studioButton('flow-redo','↷')+'</div><div class="flow-scroll" tabindex="0"><div class="flow-world"><div class="flow-stack">'+
+    studioIconButton('zoom-in','plus',sv('تكبير','Zoom in'))+'<output id="flow-scale">100%</output>'+studioIconButton('zoom-out','minus',sv('تصغير','Zoom out'))+studioIconButton('zoom-reset','center',sv('إعادة ضبط التكبير','Reset zoom'))+
+    studioIconButton('flow-undo','undo',sv('تراجع','Undo'))+studioIconButton('flow-redo','redo',sv('إعادة','Redo'))+'</div><div class="flow-scroll" tabindex="0"><div class="flow-world"><div class="flow-stack">'+
     '<details class="flow-trigger" open><summary><span class="node-icon">'+icon('automation')+'</span><span><small>'+sv('المحفّز','Trigger')+'</small><strong id="trigger-title"></strong></span></summary><div>'+
     select('trigger',sv('عند حدوث','When this happens'),Object.entries(flowTriggers),flow?.trigger_type||'contact_created')+
     (flow?'':select('template',sv('قالب البداية','Starting template'),[['',blank],...flowTemplates.map(([name],i)=>[String(i),name])]))+
@@ -185,7 +185,7 @@ async function workflowsView(main, ident=null, preset=null) {
         config.append(picker);
       }
       const tools=document.createElement('div');tools.className='node-order';
-      tools.innerHTML=studioButton('move-up-'+i,'↑')+studioButton('drag-step-'+i,'⠿')+studioButton('move-down-'+i,'↓');
+      tools.innerHTML=studioIconButton('move-up-'+i,'arrow-up',sv('تحريك للأعلى','Move earlier'))+studioIconButton('drag-step-'+i,'grip',sv('اسحب لإعادة ترتيب الخطوة','Drag to reorder step'))+studioIconButton('move-down-'+i,'arrow-down',sv('تحريك للأسفل','Move later'));
       const [up,handle,down]=tools.children;up.disabled=i===0;down.disabled=i===steps.length-1;
       up.title=sv('تحريك للأعلى','Move earlier');down.title=sv('تحريك للأسفل','Move later');handle.title=sv('اسحب لإعادة ترتيب الخطوة','Drag to reorder step');
       for(const b of tools.children)b.setAttribute('aria-label',b.title);

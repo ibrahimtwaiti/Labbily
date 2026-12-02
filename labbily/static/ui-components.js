@@ -65,10 +65,10 @@ document.addEventListener('error', event => {
   if (event.target instanceof HTMLImageElement && event.target.matches('.empty .state-art')) event.target.hidden = true;
 }, true);
 const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
-function button(id,label,cls='',{type='button',disabled=false,pressed}={}) {
-  return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}>${label}</button>`;
+function button(id,label,cls='',{type='button',disabled=false,pressed,ariaLabel}={}) {
+  return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}${ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ''}>${label}</button>`;
 }
-const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${sv('توسيع الجدول','Expand table')} <span aria-hidden="true">⛶</span></button></div><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
+const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${icon('expand')} ${sv('توسيع الجدول','Expand table')}</button></div><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
 const errorBox='<div class="error" role="alert"></div>';
 let toastTimer;
 function toast(message) {
@@ -176,7 +176,7 @@ const errorState = (message,action='') =>
 
 function openFormDialog(dialog,title,body,onSubmit) {
   dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2>
-    <button class="icon" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">×</button></div>
+    <button class="icon" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></div>
     <form>${errorBox}<div class="form-grid">${body}</div><div class="actions">
       ${button('',tr("حفظ التغييرات"),'',{type:'submit'})}
       ${button('cancel-dialog',tr("إلغاء"),'outline')}</div></form>`;

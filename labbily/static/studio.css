@@ -88,3 +88,4 @@ html[data-theme] .app-main .flow-bar #publish-flow{margin-inline-start:0}
  .app-layout>div:has(>.app-top){align-self:stretch;width:100%;min-height:100dvh}
  .cal-scroll{max-width:100%}
 }
+.flow-controls .ui-icon,.node-order .ui-icon { width:18px; height:18px; }

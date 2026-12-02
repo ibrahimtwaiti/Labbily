@@ -10,6 +10,7 @@ const aw=k=>agentWords[k]?sv(...agentWords[k]):k;
 function agentResultLabel(k){return esc(aw(k))}
 const agentOpts=keys=>keys.map(k=>[k,aw(k)]);
 const studioButton=(id,label,secondary=true)=>button(id,esc(label),secondary?'light':'');
+const studioIconButton=(id,symbol,label,secondary=true)=>button(id,icon(symbol),secondary?'light':'',{ariaLabel:label});
 const studioSubmit=label=>button('',esc(label),'',{type:'submit'});
 const studioForm=(id,content,label)=>`<form class="agent-form" id="${id}">${errorBox}${content}${studioSubmit(label)}</form>`;
 const studioActions=(parent,fn)=>async event=>{const el=event.currentTarget;el.disabled=true;try{await fn()}catch(e){toast(serviceError(e))}finally{if(parent.contains(el))el.disabled=false}};

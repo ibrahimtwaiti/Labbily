@@ -306,3 +306,4 @@ html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
 .onboarding-choice input {inline-size:18px;block-size:18px;accent-color:var(--action);flex:none}
 .onboarding-choice:has(input:checked) {border-color:var(--action);background:var(--soft);color:var(--accent-text)}
 .onboarding-choice:focus-within {outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+.service-ticket small .ui-icon { width:14px; height:14px; vertical-align:middle; }

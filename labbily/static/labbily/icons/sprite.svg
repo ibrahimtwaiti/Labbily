@@ -155,4 +155,14 @@
   <symbol id="sun" viewBox="0 0 24 24">
     <path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
   </symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M8 4H4V8M16 4H20V8M20 16V20H16M8 20H4V16M4 4L9 9M20 4L15 9M20 20L15 15M4 20L9 15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4V20M4 12H20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12H20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></symbol>
+  <symbol id="center" viewBox="0 0 24 24"><path d="M12 3V7M12 17V21M3 12H7M17 12H21M12 8A4 4 0 1 0 12 16A4 4 0 0 0 12 8Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 7L4 12L9 17M5 12H14A6 6 0 0 1 20 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+  <symbol id="redo" viewBox="0 0 24 24"><path d="M15 7L20 12L15 17M19 12H10A6 6 0 0 0 4 18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+  <symbol id="grip" viewBox="0 0 24 24"><path d="M9 6H9.01M15 6H15.01M9 12H9.01M15 12H15.01M9 18H9.01M15 18H15.01" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></symbol>
+  <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M12 20V4M5 11L12 4L19 11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+  <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 4V20M5 13L12 20L19 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 </svg>
