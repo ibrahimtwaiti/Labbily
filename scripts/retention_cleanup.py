@@ -9,11 +9,8 @@ import argparse
 import calendar
 import os
 from datetime import datetime, timezone, timedelta
-from .backup_postgres import database_env
+from .backup_postgres import verify_production_source
 from labbily.db import transaction, postgres
-
-SOURCE_HOST = 'ep-dawn-mode-basxmcbr.c-8.eu-central-1.aws.neon.tech'
-SOURCE_DATABASE = 'labbily'
 
 
 def subtract_months(at, months):
@@ -91,14 +88,15 @@ def main():
     if not postgres():
         raise SystemExit('This automated job requires the dedicated PostgreSQL production environment')
     url = os.environ.get('DATABASE_URL','')
-    env=database_env(url)
-    if env['PGHOST']!=SOURCE_HOST or env['PGDATABASE']!=SOURCE_DATABASE:
-        raise SystemExit('Refusing retention outside the approved Labbily production source')
+    verify_production_source(url)
     if args.apply and os.environ.get('LABBILY_RETENTION_APPLY')!='YES':
         raise SystemExit('Set LABBILY_RETENTION_APPLY=YES to authorize retention mutation')
     with transaction() as db:
         db.execute("SELECT pg_advisory_xact_lock(hashtext('labbily-retention-v1'))")
         report=execute(db,datetime.now(timezone.utc),apply=args.apply)
+    if not args.apply and os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+            print('due=' + str(any(report['counts'].values())).lower(), file=output)
     print('Labbily retention mode:',report['mode'])
     for key,count in report['counts'].items():
         print(key+':', count, 'candidate rows within bounded batch')

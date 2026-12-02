@@ -16,18 +16,27 @@ def tick(max_jobs=20,max_seconds=18):
     tasks=[('workflows',process_flow),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post)]
     cleanup_expired_security_metadata()
     result={name:0 for name,_ in tasks};end=time.monotonic()+max_seconds;empty=0
-    for _ in range(max_jobs+len(tasks)):
+    # Rotate the starting queue once per tick. Queue claims still use their own
+    # transactional locks, including when scheduled invocations overlap.
+    with transaction() as db:
+        start=db.execute("INSERT INTO worker_cursors VALUES('durable_jobs',1) ON CONFLICT(name) DO UPDATE SET position=worker_cursors.position+1 RETURNING position").fetchone()[0]-1
+    next_position = start + 1
+    for offset in range(max_jobs+len(tasks)):
         # Reserve a complete provider timeout before beginning another operation.
         if sum(result.values()) and (sum(result.values())>=max_jobs or end-time.monotonic()<15):break
-        with transaction() as db:
-            index=db.execute("INSERT INTO worker_cursors VALUES('durable_jobs',1) ON CONFLICT(name) DO UPDATE SET position=worker_cursors.position+1 RETURNING position").fetchone()[0]-1
-        name,fn=tasks[index%len(tasks)]
+        name,fn=tasks[(start+offset)%len(tasks)]
         if fn():
             result[name]+=1;empty=0
+            next_position = start + offset + 1
             if name in {'email','deletions','media','agents','knowledge'}:break # Multipart network work uses its own bounded timeouts.
         else:
             empty+=1
             if empty>=len(tasks):break
+    if next_position != start + 1:
+        with transaction() as db:
+            # Leave any newer overlapping tick's reservation intact.
+            db.execute("UPDATE worker_cursors SET position=? WHERE name='durable_jobs' AND position=?",
+                       (next_position,start+1))
     return {'processed':sum(result.values()),'queues':result}
 
 def cleanup_expired_security_metadata():

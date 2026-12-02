@@ -27,13 +27,15 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install database driver
-        run: pip install -r requirements.txt
+        run: pip install "psycopg[binary]>=3.2.10,<4"
       - name: Report due deletions without exposing customer data
+        id: retention_plan
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           LABBILY_ENV: production
         run: python -m scripts.retention_cleanup
       - name: Enforce approved bounded retention rules
+        if: vars.LABBILY_RETENTION_APPLY == 'YES' && steps.retention_plan.outputs.due == 'true'
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
           LABBILY_ENV: production

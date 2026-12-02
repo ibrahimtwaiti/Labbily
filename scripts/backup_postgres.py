@@ -70,6 +70,20 @@ def database_env(url):
     return env
 
 
+PRODUCTION_HOST = 'ep-dawn-mode-basxmcbr.c-8.eu-central-1.aws.neon.tech'
+PRODUCTION_DATABASE = 'wasla'
+
+
+def verify_production_source(url):
+    env = database_env(url)
+    if (env['PGHOST'], env['PGDATABASE']) != (PRODUCTION_HOST, PRODUCTION_DATABASE):
+        raise ValueError('Refusing maintenance outside the approved Labbily production source')
+    # psycopg also interprets query parameters as connection settings. Disallow
+    # overrides of the host or database verified above.
+    if set(parse_qs(urlsplit(url).query)) - {'sslmode', 'channel_binding'}:
+        raise ValueError('Unexpected maintenance connection parameter')
+
+
 def r2_settings():
     endpoint = os.environ['R2_ENDPOINT_URL'].rstrip('/')
     if not re.fullmatch(r'https://[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com', endpoint):
