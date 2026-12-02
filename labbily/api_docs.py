@@ -1,12 +1,14 @@
 """OpenAPI generated from executable routes, with the actual auth boundaries."""
+from copy import deepcopy
+
 from fastapi import Depends
-from fastapi.openapi.utils import get_openapi
 from .main import app,user
 from .security import permit
 from .service_api import router
 
 def schema():
-    data=app.openapi()
+    # FastAPI shares its cached schema across requests. Decorate a private copy.
+    data=deepcopy(app.openapi())
     data['info']['title']='Labbily V2 API'
     data['paths']={k:v for k,v in data['paths'].items() if k.startswith('/api/')}
     data.setdefault('components',{})['securitySchemes']={
