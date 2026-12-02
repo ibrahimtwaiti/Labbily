@@ -167,3 +167,23 @@ test('contact filters survive Back in memory and a superseded debounce sends no 
   await expect(page.locator('#main:not([aria-busy])')).toBeVisible();
   expect(reads).toEqual(['Synthetic lookup']);
 });
+
+test('a changed tenant session discards prior search state before returning to contacts', async ({page, request, baseURL}) => {
+  const headers={Origin:baseURL};
+  const second={email:'second-tenant@example.test', password:'disposable-only-password'};
+  expect((await request.post('/api/auth/login',{headers,data:{email:provider.email,password:provider.password}})).ok()).toBe(true);
+  const operator=await (await request.get('/api/me')).json();
+  const created=await request.post('/api/admin/tenants',{
+    headers:{...headers,'X-CSRF-Token':operator.csrf},
+    data:{name:'Second tenant',owner:'Second administrator',...second}
+  });
+  expect(created.status()).toBe(201);
+  await signIn(page,tenant,'contacts','en');
+  await page.locator('#contact-search').fill('First tenant search');
+  await openRoute(page,'/app/tasks');
+  // Replace the cookie independently of this document's in-memory identity.
+  expect((await page.request.post('/api/auth/login',{headers,data:second})).ok()).toBe(true);
+  await openRoute(page,'/app/contacts');
+  await expect(page.locator('.profile-name b')).toHaveText('Second administrator');
+  await expect(page.locator('#contact-search')).toHaveValue('');
+});
