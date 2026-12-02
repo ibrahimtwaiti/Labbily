@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+Phase 05 adds verified-session workspace onboarding with scoped draft revisions and goal-based setup tasks at `d99f87d`. [Draft contract and verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-05)
+
 Phase 04 composes the shared motion and UI libraries into the public product walkthrough, solution pages and trial pricing. The implementation revision is `e841230`. [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-04)
 
 Phase 03 adds the local motion runtime, original particle shaders, static fallbacks and lifecycle tests. The implementation and test revision is `a167245`. [Motion API](../modernization/MOTION_SYSTEM.md) · [Measurements](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-03)
