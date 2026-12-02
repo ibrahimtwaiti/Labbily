@@ -6,7 +6,7 @@ on:
     paths:
       - .github/workflows/queue-monitor.yml
   schedule:
-    - cron: '11,26,41,56 * * * *'
+    - cron: '11 */6 * * *'
 permissions:
   contents: read
 concurrency:
