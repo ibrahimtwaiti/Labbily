@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+W04 at `de96646` validates the agent draft revision and knowledge snapshot, improves isolated scenario testing and live run reports, and checks delayed work against the current workspace allowance. [Agent Studio contract](../AGENT_STUDIO_AR.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w04)
+
 Phase 07 delivers W02 and W03 at `1eb9f3c`. It reconciles messages in place after reconnect, adds channel filters, and opens linked tickets from a contact profile within existing inbox permissions. [Workspace contract and verification](../modernization/CUSTOMER_WORKSPACE.md)
 
 Phase 06 retains the settings layout, scopes short-lived task reads, cancels superseded searches and avoids synchronized read receipts. The local comparison covers both portals at `da7677f`. [Navigation architecture and measurements](../modernization/FRONTEND_ARCHITECTURE.md)
