@@ -98,7 +98,9 @@ async function agentStudioView(main,selected=null,tab='build'){
   const index=side.querySelector('#agent-index');
   function draw(){
     const q=side.querySelector('input').value.toLowerCase().trim(),items=list.agents.filter(x=>x.name.toLowerCase().includes(q));
-    index.innerHTML=items.map(x=>'<article class="catalog-card"><div class="card-line"><span class="tile-icon violet">'+icon('ai-assistant')+'</span><small>'+aw(x.state)+'</small></div><h2>'+esc(x.name)+'</h2><p>'+sv('إصدار المسودة','Draft revision')+' '+x.revision+'</p><button class="light" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></article>').join('')||'<p class="directory-empty">'+(q?sv('لا توجد نتائج','No results'):sv('ابدأ بأحد النماذج أدناه لإنشاء وكيلك الأول.','Choose a template below to create your first agent.'))+'</p>';
+    index.innerHTML=items.map(x=>uiCard(`<div class="card-line"><span class="tile-icon violet">${icon('ai-assistant')}</span>${uiBadge(aw(x.state),x.state)}</div>
+      <h2>${esc(x.name)}</h2><p>${sv('إصدار المسودة','Draft revision')} ${x.revision}</p>
+      <button type="button" class="light" data-agent="${esc(x.id)}">${sv('فتح الوكيل','Open agent')}</button>`,'catalog-card')).join('')||'<p class="directory-empty">'+(q?sv('لا توجد نتائج','No results'):sv('ابدأ بأحد النماذج أدناه لإنشاء وكيلك الأول.','Choose a template below to create your first agent.'))+'</p>';
     index.querySelectorAll('[data-agent]').forEach(b=>b.onclick=studioActions(main,()=>refresh(b.dataset.agent)));
   }
   side.querySelector('input').oninput=draw;draw();
@@ -107,10 +109,13 @@ async function agentStudioView(main,selected=null,tab='build'){
   return;
  }
  root.before(Object.assign(document.createElement('h2'),{textContent:a.name}));
- const tabs=document.createElement('nav');tabs.className='agent-tabs';tabs.setAttribute('aria-label',studioLabel);root.before(tabs);
- for(const k of ['build','knowledge','actions','rules','playground','deploy','analytics']){
-  const btn=document.createElement('button');btn.type='button';btn.textContent=aw(k);btn.setAttribute('aria-pressed',String(k===tab));btn.onclick=studioActions(main,()=>refresh(selected,k));tabs.append(btn)
- }
+ const tabs=['build','knowledge','actions','rules','playground','deploy','analytics'];
+ root.before(viewSwitch(studioLabel,tabs.map(key=>({
+  text:aw(key),selected:key===tab,choose:studioActions(main,async ()=>{
+   await refresh(selected,key);
+   if (document.activeElement===document.body) main.querySelector('.agent-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+  })
+ })),'agent-tabs'));
  const base='/v2/agents/'+a.id,cfg=a.draft;
  const save=async value=>{await send(base,'PUT',{revision:a.revision,config:value});await refresh()};
  if(tab==='build'){

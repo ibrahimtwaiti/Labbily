@@ -40,6 +40,32 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
     from labbily import email_verification,privacy
     from labbily.service_oauth import cipher
     import json
+    import re
+    from pathlib import Path
+    from fastapi.responses import HTMLResponse, FileResponse
+    from labbily.main import static_assets
+
+    @app.get('/__test__/components', include_in_schema=False)
+    def component_gallery():
+        scripts = {'appearance.js', 'en.js', 'i18n.js', 'ui-components.js'}
+        template = static_assets.template
+        unused_urls = set(static_assets.versioned.values()) - {static_assets.versioned[name] for name in scripts}
+        template = re.sub(r'<script src="([^"]+)"[^>]*></script>',
+                          lambda match: '' if match[1] in unused_urls else match[0], template)
+        template = template.replace('</head>', '<script src="/__test__/component-gallery.js" defer></script></head>')
+        template = template.replace('<main id="main">', '<main id="main" class="app-main wrap">')
+        return HTMLResponse(template, headers={'Cache-Control': 'no-store'})
+
+    @app.get('/__test__/component-gallery.js', include_in_schema=False)
+    def component_gallery_script():
+        return FileResponse(Path(__file__).resolve().parents[1] / 'tests/browser/assets/component-gallery.js',
+                            media_type='application/javascript', headers={'Cache-Control': 'no-store'})
+
+    # Put the fixture pages before the application's final HTML catch-all.
+    routes = app.router.routes
+    fallback = next(index for index, route in enumerate(routes) if getattr(route, 'path', None) == '/{path:path}')
+    routes[fallback:fallback] = routes[-2:]
+    del routes[-2:]
     @app.post('/api/__test__/verification')
     def test_verification(data:dict,u=Depends(user)):
         provider(u);email_verification.process_email()

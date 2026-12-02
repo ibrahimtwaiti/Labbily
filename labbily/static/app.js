@@ -4,9 +4,8 @@ let me=null,catalog=null,currentView='',selectedConversation=null;
 let pageLeaving=false;
 addEventListener('pagehide',()=>{pageLeaving=true});
 addEventListener('pageshow',()=>{pageLeaving=false});
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={new:tr("جديد"),review:tr("قيد المراجعة"),information:tr("يحتاج معلومات"),quoted:tr("تم إعداد عرض"),accepted:tr("مقبول"),rejected:tr("مرفوض"),closed:tr("مغلق"),qualified:tr("مؤهلة"),meeting:tr("اجتماع"),proposal:tr("عرض"),negotiation:tr("تفاوض"),won:tr("رابحة"),lost:tr("خاسرة"),setup:tr("قيد التجهيز"),active:tr("نشط"),suspended:tr("معلق"),requirements:tr("المتطلبات"),testing:tr("قيد الاختبار"),ready:tr("جاهز"),blocked:tr("متعثر"),complete:tr("مكتمل"),pending:tr("بانتظار التنفيذ"),submitted:tr("تم التسليم"),approved:tr("معتمد"),revision:tr("مطلوب تعديل"),open:tr("مفتوح"),waiting:tr("انتظار العميل"),done:tr("مكتملة"),unverified:tr("بانتظار اختبار الربط"),disconnected:tr("غير متصل"),provider:tr("مدير مقدم الخدمة"),admin:tr("مدير الشركة"),supervisor:tr("مشرف الفريق"),sales:tr("موظف المبيعات"),marketing:tr("مسؤول التسويق"),services:tr("مسؤول الخدمات"),reader:tr("قارئ التقارير"),internal:tr("ملاحظة داخلية"),received:tr("واردة"),processed:tr("تمت المعالجة"),dead:tr("تحتاج مراجعة")};
-const status=s=>`<span class="status ${esc(s)}">${esc(labels[s]||s)}</span>`;
+const status=s=>uiBadge(labels[s]||s,s);
 const date=s=>s?new Intl.DateTimeFormat(LANG==='en'?'en-GB':'ar-SA',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(s)):'—';
 const logo=()=>brandLogo();
 // Retired identifiers remain readable on existing provider requests.
@@ -53,16 +52,8 @@ const previousServiceNames = {
   ]
 };
 const serviceName = id => catalog.services.find(s => s.id === id)?.name || previousServiceNames[id]?.[LANG === 'en' ? 1 : 0] || id;
-const field=(name,label,type='text',value='',required=true)=>`<label class="field">${esc(label)}<input name="${esc(name)}" ${['url','email'].includes(type)?'dir="ltr"':''} type="${type}" value="${esc(value)}" ${required?'required':''} ${type==='password'?'minlength="12" maxlength="128" autocomplete="new-password"':''} ${type==='tel'?'dir="ltr" placeholder="+966…"':''} ${type==='number'?'step="0.01" min="0"':''} ${type!=='password'?'maxlength="400"':''}></label>`;
-const area=(name,label,value='',required=true)=>`<label class="field full">${esc(label)}<textarea dir="auto" name="${esc(name)}" ${required?'required':''} maxlength="4000">${esc(value)}</textarea></label>`;
-const select=(name,label,options,value='')=>`<label class="field">${esc(label)}<select name="${name}">${options.map(o=>{const [v,t]=Array.isArray(o)?o:[o,labels[o]||o];return `<option value="${esc(v)}" ${v===value?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
-const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),illustration='/static/labbily/digital/light/empty.svg')=>
-  `<div class="empty"><img class="state-art" src="${illustration}" width="96" height="80" alt=""><h3>${title}</h3><p>${body}</p></div>`;
-const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
-const button=(id,label,cls='')=>`<button id="${id}" class="${cls}">${label}</button>`;
-const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${sv('توسيع الجدول','Expand table')} <span aria-hidden="true">⛶</span></button></div><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
-const errorBox='<div class="error" role="alert"></div>';
-function toast(message){const el=document.querySelector('#toast');el.textContent=message;el.classList.add('visible');setTimeout(()=>el.classList.remove('visible'),4500)}
+const select=(name,label,options,value='')=>uiSelect(name,label,options.map(option=>
+  Array.isArray(option) ? option : [option,labels[option]||option]),value);
 // Requests can overlap when a provider dashboard loads several panels together.
 let pendingRequests=0, activityTimer, activityIndicator;
 function placeActivity(){
@@ -197,9 +188,14 @@ async function requestJson(path,options){
  return data;
 }
 const send=(path,method,data,headers={})=>api(path,{method,body:JSON.stringify(data),headers});
-const formData=f=>Object.fromEntries(new FormData(f));
-function bindForm(form,handler){form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button[type=submit]'),err=form.querySelector('.error');if(err)err.textContent='';if(submit)submit.disabled=true;try{await handler(formData(form),form)}catch(error){if(err)err.textContent=error.message;else toast(error.message)}finally{if(submit)submit.disabled=false}})}
-function modal(title,html,onSubmit){dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="icon" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">×</button></div><form>${errorBox}<div class="form-grid">${html}</div><div class="actions"><button type="submit">${tr("حفظ التغييرات")}</button><button class="outline" type="button" id="cancel-dialog">${tr("إلغاء")}</button></div></form>`;dialog.querySelector('#close-dialog').onclick=()=>dialog.close();dialog.querySelector('#cancel-dialog').onclick=()=>dialog.close();bindForm(dialog.querySelector('form'),async(d,f)=>{await onSubmit(d,f);dialog.close();toast(tr("تم الحفظ بنجاح"));await renderDashboard(currentView)});dialog.showModal()}
+function modal(title,html,onSubmit){
+  openFormDialog(dialog,title,html,async (data,form)=>{
+    await onSubmit(data,form);
+    dialog.close();
+    toast(tr("تم الحفظ بنجاح"));
+    await renderDashboard(currentView);
+  });
+}
 function publicShell(body){app.innerHTML=`<div class="wrap"><header class="public-header">${logo()}<nav class="nav" aria-label="${tr("التنقل الرئيسي")}"><a href="/services">${tr("الحلول والخدمات")}</a><a href="/platform">${tr("المنصة")}</a><a href="/how-it-works">${tr("كيف نعمل")}</a><a href="/about">${tr("عن Labbily")}</a></nav><a class="button small" href="/request">${tr("ابدأ مع Labbily ")}<span>←</span></a></header><main id="main">${body}</main><footer class="footer"><div class="footer-main"><div>${logo()}<p class="small-text">${tr("نصل المحادثة بالفرصة، والفريق بالنتيجة.")}</p></div><div class="footer-links"><a href="/request">${tr("طلب عرض")}</a><a href="/faq">${tr("الأسئلة الشائعة")}</a><a href="/privacy">${tr("الخصوصية")}</a><a href="/terms">${tr("الشروط")}</a><a href="/login">${tr("تسجيل الدخول")}</a></div></div><div class="copyright">© ${new Date().getFullYear()} ${tr("Labbily ")}<span> — ${tr("حلول المبيعات والتواصل")}</span></div></footer></div>`}
 
 let home;
@@ -409,29 +405,6 @@ function dashboardShell(view) {
     try { await send('/auth/logout','POST',{}); sessionStorage.removeItem('labbily.login.next'); location.replace(workspaceLoginPath()); } catch(e) { toast(e.message); }
   };
 }
-// Move the live table so row actions and their keyboard bindings stay intact.
-document.addEventListener('click', event => {
-  const trigger = event.target.closest('.expand-sheet');
-  if (!trigger) return;
-  const sheet = trigger.closest('.data-sheet');
-  const grid = sheet.querySelector('.table-scroll');
-  const title = sheet.closest('dialog')?.querySelector('h2')?.textContent ||
-    sheet.closest('.card')?.querySelector('h3,h2')?.textContent ||
-    document.querySelector('.page-heading h1,.workspace-location b')?.textContent || sv('الجدول','Table');
-  const viewer = document.createElement('dialog');
-  viewer.className = 'sheet-dialog';
-  viewer.setAttribute('aria-label', title);
-  viewer.innerHTML = `<div class="dialog-header"><h2>${esc(title)}</h2><button type="button" class="outline small">${tr("إغلاق")}</button></div>`;
-  sheet.append(viewer);
-  viewer.append(grid);
-  viewer.querySelector('button').onclick = () => viewer.close();
-  viewer.addEventListener('close', () => {
-    if (viewer.contains(grid)) sheet.append(grid);
-    viewer.remove();
-    if (trigger.isConnected) trigger.focus();
-  }, {once:true});
-  viewer.showModal();
-});
 function wireRows(attr,callback){document.querySelectorAll(`[${attr}]`).forEach(el=>el.onclick=()=>{Promise.resolve(callback(el.getAttribute(attr))).catch(e=>toast(e.message))})}
 function overviewHero(title,accent,description,actions,metrics,period='') {
   const links = actions.map(([label,url],i) =>
@@ -565,10 +538,7 @@ async function renderDashboard(view, {focus=false}={}) {
   main.tabIndex = -1;
   main.setAttribute('aria-busy','true');
   // Draw the destination immediately without exposing data from the previous view.
-  const loading = document.createElement('p');
-  loading.setAttribute('role','status');
-  loading.className = initial ? 'loading' : 'route-pending';
-  loading.textContent = tr("جارٍ تحميل البيانات…");
+  const loading = loadingStatus(tr("جارٍ تحميل البيانات…"),initial ? 'loading' : 'route-pending');
   if (!initial) {
     const title = document.createElement('h1');
     title.textContent = app.querySelector('.workspace-location b').textContent;
@@ -601,7 +571,7 @@ async function renderDashboard(view, {focus=false}={}) {
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { redirectToWorkspaceLogin(); return; }
-    main.innerHTML = `<div class="error" role="alert">${esc(error.message)}</div><button id="retry">${tr("إعادة المحاولة")}</button>`;
+    main.innerHTML = errorState(error.message,button('retry',tr("إعادة المحاولة")));
     main.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
   } finally {
     clearTimeout(pending);

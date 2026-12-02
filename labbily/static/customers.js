@@ -14,23 +14,34 @@ async function contactsView(main) {
     sv('سجل الأشخاص الذين يتواصل معهم فريقك. يشمل العملاء الحاليين والمهتمين بخدماتك.','Manage prospects and current customers in one directory.'),
     button('add-contact', sv('إضافة جهة اتصال','Add contact'))) +
     '<div class="toolbar"><input class="search" id="contact-search" maxlength="100" aria-label="'+tr("بحث العملاء")+'" placeholder="'+sv('ابحث بالاسم أو الرقم أو الوسم أو البريد','Search name, phone, tag or email')+'">'+
-    '<button type="button" id="contact-customers" class="light small" aria-pressed="false">'+icon('customers')+sv('العملاء الحاليون','Current customers')+'</button>'+
+    button('contact-customers',icon('customers')+sv('العملاء الحاليون','Current customers'),'light small',{pressed:false})+
     (admin ? '<a class="button outline small" href="/api/contacts/export">'+sv('تصدير CSV','Export CSV')+'</a>' + button('import-csv',sv('استيراد CSV','Import CSV'),'light small') : '') +
-    '</div><div class="service-toolbar">'+ select('stage',sv('مرحلة العميل','Lifecycle stage'),[all,...stages])+
+    '</div>'+filterBar(sv('فلاتر جهات الاتصال','Contact filters'),select('stage',sv('مرحلة العميل','Lifecycle stage'),[all,...stages])+
     select('consent',tr("موافقة التسويق"),[all,['yes',tr("موافق")],['no',tr("غير موافق / منسحب")]])+
     select('segment',sv('الشريحة المحفوظة','Saved segment'),[all,...settings.segments.map(s=>[s.id,s.name])])+
     (editable ? button('save-segment',sv('حفظ الشريحة','Save segment'),'light small') : '')+
     (admin ? button('add-stage',sv('إضافة مرحلة','Add stage'),'light small') : '')+
-    '<div class="switcher">'+studioButton('contacts-list',sv('قائمة','List'))+studioButton('contacts-board',sv('لوحة المراحل','Stage board'))+'</div></div><div id="contacts-table"></div><button id="more-contacts" data-cursor-more class="light" hidden>'+sv('تحميل المزيد','Load more')+'</button>';
+    '<div id="contact-view-switch"></div>')+
+    '<div id="contact-feedback"></div><div id="contacts-table" tabindex="-1"></div><button id="more-contacts" data-cursor-more class="light" hidden>'+sv('تحميل المزيد','Load more')+'</button>';
   const search=main.querySelector('#contact-search'), stage=main.querySelector('[name=stage]'),
     consent=main.querySelector('[name=consent]'), segment=main.querySelector('[name=segment]'),
     more=main.querySelector('#more-contacts'), grid=main.querySelector('#contacts-table');
+  const feedback=main.querySelector('#contact-feedback');
   let items=[], cursor=null, request=0, timer;
+  const currentBoard=()=>sessionStorage.getItem('labbily.contacts.view')==='board';
+  main.querySelector('#contact-view-switch').replaceWith(viewSwitch(sv('طريقة العرض','Contact view'),
+    [['list',sv('قائمة','List')],['board',sv('لوحة المراحل','Stage board')]].map(([mode,text])=>({
+      id:'contacts-'+mode,text,selected:(mode==='board')===currentBoard(),
+      choose:()=>{sessionStorage.setItem('labbily.contacts.view',mode);draw()}
+    }))));
   const filters=()=>({q:search.value.trim(),stage:stage.value,consent:consent.value});
   async function load(append=false) {
     const current=++request, criteria=filters(), params=new URLSearchParams(criteria);
     if(append && cursor) params.set('before',cursor);
     more.disabled=true;
+    grid.setAttribute('aria-busy','true');
+    const pending=loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline');
+    feedback.replaceChildren(pending);
     try {
       const show=page=>{
         if(current!==request || !grid.isConnected) return;
@@ -41,11 +52,23 @@ async function contactsView(main) {
       };
       const page=await api('/v2/crm/contacts?'+params,append ? {} : {onUpdate:show});
       show(page);
-    } finally { if(current===request) more.disabled=false; }
+    } catch (error) {
+      if(current!==request || !grid.isConnected || error.name==='AbortError') return;
+      feedback.innerHTML=errorState(error.message,button('contacts-retry',tr("إعادة المحاولة"),'light'));
+      feedback.querySelector('button').onclick=()=>load(append).then(()=>{
+        if(!feedback.querySelector('button') && grid.isConnected) grid.focus({preventScroll:true});
+      });
+    } finally {
+      if(current===request) {
+        pending.remove();
+        grid.removeAttribute('aria-busy');
+        more.disabled=false;
+      }
+    }
   }
   function draw() {
     const active=Object.values(filters()).some(Boolean);
-    const board=sessionStorage.getItem('labbily.contacts.view')==='board';
+    const board=currentBoard();
     for (const mode of ['list','board']) {
       main.querySelector('#contacts-'+mode).setAttribute('aria-pressed',String((mode==='board')===board));
     }
@@ -75,12 +98,6 @@ async function contactsView(main) {
         area('consent_source',tr("نص الموافقة ومصدر إثباتها"),c.consent_source,false),d=>send('/contacts/'+id+'/consent','PATCH',{...d,marketing_consent:d.marketing_consent==='yes'}));
     });
   }
-  for (const mode of ['list','board']) {
-    main.querySelector('#contacts-'+mode).onclick=()=>{
-      sessionStorage.setItem('labbily.contacts.view',mode);
-      draw();
-    };
-  }
   const customers=main.querySelector('#contact-customers');
   customers.onclick=()=>{
     stage.value=stage.value==='customer'?'':'customer';
@@ -89,7 +106,7 @@ async function contactsView(main) {
   };
   function change(delay=0) {
     customers.setAttribute('aria-pressed',String(stage.value==='customer'));
-    ++request; clearTimeout(timer); more.hidden=true;
+    ++request; clearTimeout(timer); more.hidden=true; feedback.replaceChildren();
     timer=setTimeout(()=>load().catch(e=>toast(e.message)),delay);
   }
   search.oninput=()=>{segment.value='';change(180)};

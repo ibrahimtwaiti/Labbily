@@ -59,7 +59,7 @@ html[data-theme] body {
 .app-main .empty {padding:var(--space-8) var(--space-4);border-radius:var(--radius-card)}
 .app-main > .empty,.app-layout[data-view=contacts] #contacts-table>.empty {background:var(--panel);color:var(--text);border:1px solid var(--stroke);box-shadow:var(--lift)}
 .app-main :is(.service-kpis strong,.table-title,.message-sender), .app-main .toolbar>label,.app-main>.service-toolbar .field {color:var(--text)}
-:where(.app-layout,dialog,.public-site) .field :is(select,input,textarea),
+:where(.app-layout,.app-main,dialog,.public-site) .field :is(select,input,textarea),
 html[data-theme] :is(.service-toolbar input,.service-toolbar select,.toolbar .search,.composer textarea) {
   color:var(--text);background:var(--panel-alt);border:1px solid var(--edge);border-radius:var(--radius-input)
 }
@@ -274,4 +274,28 @@ html[data-theme] .app-layout #contact-customers[aria-pressed=true] {
   :is(.public-site, .app-layout, dialog) :is(button, .button, .solution-card):is(:hover, :active) {
     transform:none
   }
+}
+
+.ui-feedback {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--space-2) var(--space-3);
+  margin-block:var(--space-3);
+}
+.ui-feedback .error {
+  overflow-wrap:anywhere;
+}
+#contact-feedback:empty {
+  display:none;
+}
+#contact-feedback > .loading-inline {
+  margin-block:var(--space-3);
+}
+
+html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
+  background:var(--disabled);
+  color:var(--on-disabled);
+  border-color:var(--edge);
+  box-shadow:none;
 }

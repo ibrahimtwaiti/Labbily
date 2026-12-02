@@ -82,3 +82,31 @@ test('unread count rolls back when a pending read receipt fails and disappears o
   await first.click();
   await expect(badge).toHaveCount(0);
 });
+
+test('contact search keeps the workspace during local loading and retries a failed read', async ({page}) => {
+  let fail=false;
+  let release;
+  const hold=new Promise(resolve=>{release=resolve});
+  await page.route(url=>url.pathname==='/api/v2/crm/contacts',async route=>{
+    if (!fail) return route.fulfill({json:{items:[],next:null}});
+    await hold;
+    return route.fulfill({status:503,json:{detail:'Temporary failure'}});
+  });
+  await openWorkspace(page,'contacts');
+  const sidebar=await page.locator('#workspace-nav').elementHandle();
+  fail=true;
+  await page.locator('#contact-search').fill('Example');
+  try {
+    await expect(page.locator('#contact-feedback [role=status]')).toBeVisible();
+    await expect(page.locator('#contacts-table')).toHaveAttribute('aria-busy','true');
+  } finally {
+    release();
+  }
+  await expect(page.locator('#contact-feedback [role=alert]')).toHaveText('Temporary failure');
+  fail=false;
+  await page.locator('#contacts-retry').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#contact-feedback')).toBeEmpty();
+  await expect(page.locator('#contacts-table')).toBeFocused();
+  expect(await sidebar.evaluate(node=>node.isConnected)).toBeTruthy();
+});
