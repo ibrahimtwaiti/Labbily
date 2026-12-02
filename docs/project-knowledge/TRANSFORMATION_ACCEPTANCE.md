@@ -1,5 +1,7 @@
 # Workspace transformation acceptance matrix
 
+Phase 03 adds the local motion runtime, original particle shaders, static fallbacks and lifecycle tests. The implementation and test revision is `a167245`. [Motion API](../modernization/MOTION_SYSTEM.md) · [Measurements](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-03)
+
 Phase 02 centralizes UI components, exercises them in the local browser gallery and adds recoverable contact search feedback. [Component inventory](../modernization/COMPONENT_INVENTORY.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md)
 
 The December 2 Design System V2 update adds shared tokens and distinct marketing and workspace themes. Its computed contrast, locale and viewport checks are recorded with the Phase 01 handover. [Design system](../modernization/DESIGN_SYSTEM_V2.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md)
