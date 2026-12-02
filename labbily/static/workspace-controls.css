@@ -103,3 +103,22 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
     grid-template-columns:var(--inbox-list,300px) minmax(0,1fr) var(--inbox-profile,195px);
   }
 }
+
+/* Agent release, simulation and live-operation views use the workspace surfaces. */
+.agent-release {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-block:8px 16px;color:var(--secondary)}
+.agent-release [data-agent-release] {font-weight:600;color:var(--text)}
+.agent-simulation-note {color:var(--secondary)}
+.agent-playground {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3);align-items:start}
+.agent-playground .agent-form {margin:0}
+.agent-playground .agent-preview {margin-block:14px;padding:var(--space-3);background:var(--panel-alt);color:var(--text);border:1px solid var(--stroke)}
+.agent-playground .agent-preview h3 {margin-block-start:0}
+.agent-playground .agent-preview .message {max-width:100%;background:var(--panel);color:var(--text);margin-block:8px}
+.agent-playground .agent-preview .message small {color:var(--secondary)}
+.agent-scenarios {margin-block-start:var(--space-3)}
+.agent-usage {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:var(--space-2)}
+.agent-usage>div {background:var(--panel-alt);border:1px solid var(--stroke);padding:var(--space-3);border-radius:var(--radius-control)}
+.agent-usage dt {color:var(--secondary)}
+.agent-usage dd {margin:0;color:var(--text);font-weight:600}
+@media(max-width:900px){
+  .agent-playground {grid-template-columns:minmax(0,1fr)}
+}

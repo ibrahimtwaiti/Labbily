@@ -1,16 +1,16 @@
 const {test,expect}=require('./fixture.cjs');
 test('workspace agent draft, source, simulation, publish and protected deployment',async({page},testInfo)=>{
- await page.goto('/login?lang=en');
+ await page.goto('/app/agents?lang=en');
  await page.locator('[name=email]').fill('service@example.test');
  await page.locator('[name=password]').fill('service-test-password');
  await page.locator('button[type=submit]').click();
- await page.waitForURL('**/app');
- await page.goto('/app/agents?lang=en');
  await page.locator('#agent-new').click();
  const name='Review '+Date.now();
  await page.locator('#create-agent [name=name]').fill(name);
  await page.locator('#create-agent button[type=submit]').click();
  await expect(page.locator('.agent-board h2')).toHaveText(name);
+ await page.locator('#agent-build [name=instructions]').fill('Use only approved answers.');
+ await page.locator('#agent-build [name=tone]').selectOption('friendly');
  await page.getByRole('button',{name:'Knowledge',exact:true}).click();
  await page.locator('#agent-source [name=title]').fill('Opening hours');
  await page.locator('#agent-source [name=answer]').fill('Open from nine to five.');
@@ -25,5 +25,52 @@ test('workspace agent draft, source, simulation, publish and protected deploymen
  await page.getByRole('button',{name:'Deploy',exact:true}).click();
  await page.locator('#agent-publish').click();
  await expect(page.locator('.agent-board')).toContainText('1 · Published');
+ await page.getByRole('button',{name:'Playbook',exact:true}).click();
+ await expect(page.locator('#agent-build [name=instructions]')).toHaveValue('Use only approved answers.');
+ await expect(page.locator('#agent-build [name=tone]')).toHaveValue('friendly');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});
+
+test('Arabic Playground explains human handoff and keeps publishing and channel controls explicit',async({page})=>{
+ await page.goto('/app/agents?lang=ar');
+ await page.locator('[name=email]').fill('service@example.test');
+ await page.locator('[name=password]').fill('service-test-password');
+ await page.locator('#login-form button[type=submit]').click();
+ await page.locator('[data-preset=support]').click();
+ await page.locator('#create-agent button[type=submit]').click();
+ await expect(page.locator('.agent-board h2')).toHaveText('وكيل الدعم');
+ await page.getByRole('button',{name:'النشر',exact:true}).click();
+ await expect(page.locator('#agent-publish')).toBeDisabled();
+ await expect(page.locator('#agent-route')).toHaveCount(0);
+ await page.getByRole('button',{name:'المحاكاة',exact:true}).click();
+ await expect(page.locator('#agent-play [name=language]')).toHaveValue('ar');
+ await page.locator('#agent-play [name=question]').fill('أحتاج التحدث إلى موظف');
+ await page.locator('#agent-play [name=expected]').selectOption('handover');
+ await page.locator('#agent-play button[type=submit]').click();
+ await expect(page.locator('.agent-preview')).toContainText('سيحوّل المحادثة إلى موظف');
+ await expect(page.locator('.agent-preview')).toContainText('1 / 1');
+ await expect(page.locator('.agent-scenarios tbody')).toContainText('أحتاج التحدث إلى موظف');
+ await page.getByRole('button',{name:'النشر',exact:true}).click();
+ await expect(page.locator('#agent-publish')).toBeEnabled();
+ await expect(page.locator('.agent-board')).toContainText('— · مسودة');
+ await page.locator('#agent-publish').click();
+ await expect(page.locator('.agent-board')).toContainText('1 · منشور');
+ await expect(page.locator('#agent-route')).toHaveCount(0);
+ await page.getByRole('button',{name:'النشاط والأداء',exact:true}).click();
+ await expect(page.locator('.agent-usage')).toContainText('0 / 500');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});
+
+test('provider can update the workspace limit and keep model configuration in its console',async({page})=>{
+ await page.goto('/provider/agentpolicy?lang=en');
+ await page.locator('[name=email]').fill('ui@example.test');
+ await page.locator('[name=password]').fill('ui-only-long-password');
+ await page.locator('#login-form button[type=submit]').click();
+ await page.locator('[name=workspace]').selectOption('ui-service');
+ const form=page.locator('#policy-form');
+ await expect(form.locator('[name=monthly_runs]')).toHaveValue('500');
+ await form.locator('[name=monthly_runs]').fill('12');
+ await form.locator('button[type=submit]').click();
+ await expect(page.locator('#agent-limits p')).toContainText('0 / 12');
+ await expect(page.getByRole('link',{name:'Platform model settings'})).toHaveAttribute('href','/provider/integrations');
 });

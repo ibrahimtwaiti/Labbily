@@ -47,6 +47,7 @@ class Edit(Input):
 
 class Question(Input):
     question:Body
+    revision:int|None=Field(default=None,ge=1)
     expected:Literal['answer','review','handover','followup','availability','order','webhook']|None=None
     save:bool=False
     channel:Literal['whatsapp','messenger','instagram']='whatsapp'
@@ -92,7 +93,8 @@ def read_policy(tid:str,u=Depends(user)):
     provider(u)
     with transaction() as db:
         if not one(db,'SELECT id FROM tenants WHERE id=?',(tid,)): raise HTTPException(404,'workspace_not_found')
-        return engine.limits(db,tid)
+        policy=engine.workspace_policy(db,tid)
+        return {**engine.limits(db,tid,policy),'configured_limits':policy,'usage':engine.monthly_usage(db,tid)}
 
 @router.put('/api/admin/workspaces/{tid}/agent-policy')
 def write_policy(tid:str,data:Policy,u=Depends(user)):
@@ -113,7 +115,7 @@ def agent_list(u=Depends(user)):
         tid=u['tenant_id']
         return {'agents':rows(db,'SELECT id,name,state,published,revision,updated_at FROM ai_agents WHERE tenant_id=? ORDER BY updated_at DESC,id',(tid,)),
                 'accounts':rows(db,"SELECT id,label,channel FROM service_accounts WHERE tenant_id=? AND state='verified' AND channel IN ('whatsapp','instagram','messenger') ORDER BY label",(tid,)),
-                'policy':engine.limits(db,tid),'usage':one(db,'SELECT runs,input_tokens,output_tokens FROM agent_usage WHERE tenant_id=? AND month=?',(tid,engine.month())) or {'runs':0,'input_tokens':0,'output_tokens':0}}
+                'policy':engine.limits(db,tid),'usage':engine.monthly_usage(db,tid)}
 
 @router.post('/api/v2/agents',status_code=201)
 def create_agent(data:Playbook,u=Depends(user)):
@@ -133,14 +135,27 @@ def agent_detail(ident:str,u=Depends(user)):
     manager(u)
     with transaction() as db:
         a=get(db,'ai_agents',ident,u)
-        a['draft']=json.loads(a['draft'])
         a['versions']=rows(db,'SELECT version,created_at FROM agent_versions WHERE agent_id=? ORDER BY version DESC',(ident,))
         a['deployments']=rows(db,'SELECT d.account_id,d.mode,s.label FROM agent_deployments d JOIN service_accounts s ON s.id=d.account_id WHERE d.agent_id=?',(ident,))
         a['scenarios']=rows(db,'SELECT id,question,expected FROM agent_scenarios WHERE agent_id=? ORDER BY id',(ident,))
         for item in a['scenarios']:
             item['question']=engine.case_data(item['question'])['question']
         a['metrics']=rows(db,'SELECT result,COUNT(*) AS count,AVG(elapsed_ms) AS mean_ms FROM agent_runs WHERE agent_id=? GROUP BY result',(ident,))
-        a['activity']=rows(db,'SELECT result,version,created_at,elapsed_ms FROM agent_runs WHERE agent_id=? ORDER BY created_at DESC LIMIT 30',(ident,))
+        a['activity']=rows(db,'''SELECT result,version,created_at,elapsed_ms,source_title,ticket_id
+                                  FROM agent_runs WHERE agent_id=? AND tenant_id=?
+                                  ORDER BY created_at DESC,id DESC LIMIT 30''',(ident,u['tenant_id']))
+        a['publish_status']='test_current_draft_first'
+        if a['state']=='archived':
+            a['publish_status']='agent_archived'
+        elif a['tested_revision']==a['revision']:
+            from .agent_knowledge import verify_test_snapshot
+            try:
+                verify_test_snapshot(db,a)
+            except HTTPException as error:
+                a['publish_status']=error.detail
+            else:
+                a['publish_status']='ready'
+        a['draft']=json.loads(a['draft'])
         return a
 
 @router.put('/api/v2/agents/{ident}')
@@ -159,6 +174,8 @@ def playground(ident:str,data:Question,u=Depends(user)):
     manager(u)
     with transaction() as db:
         a=get(db,'ai_agents',ident,u,True)
+        if data.revision is not None:
+            check_revision(a,data.revision)
         limit(db,'agent-play:'+u['tenant_id'],120,60)
         start=time.monotonic()
         from .agent_knowledge import snapshot
@@ -171,11 +188,13 @@ def playground(ident:str,data:Question,u=Depends(user)):
             if db.execute('SELECT count(*) FROM agent_scenarios WHERE agent_id=?',(ident,)).fetchone()[0]>=50: raise HTTPException(409,'scenario_limit')
             db.execute('INSERT INTO agent_scenarios VALUES(?,?,?,?,?)',(uid(),u['tenant_id'],ident,dump({'question':data.question,**context}),expected))
         checks=rows(db,'SELECT question,expected FROM agent_scenarios WHERE agent_id=?',(ident,))
-        passed=bool(checks) and all(engine.run_case(cfg,c['question'])['kind']==c['expected'] for c in checks)
+        passed_count=sum(engine.run_case(cfg,c['question'])['kind']==c['expected'] for c in checks)
+        passed=bool(checks) and passed_count==len(checks)
         from .agent_knowledge import digest_snapshot
         db.execute('UPDATE ai_agents SET tested_revision=?,tested_snapshot=? WHERE id=?',(a['revision'] if passed else 0,digest_snapshot(cfg) if passed else '',ident))
         return {**decision,'simulation':True,'engine':'approved-knowledge','elapsed_ms':int((time.monotonic()-start)*1000),
-                'scenarios_passed':passed,'scenarios':len(checks),'tokens':0}
+                'scenarios_passed':passed,'scenarios':len(checks),'passed_count':passed_count,
+                'revision':a['revision'],'tokens':0}
 
 @router.delete('/api/v2/agents/{ident}/scenarios/{case}')
 def delete_scenario(ident:str,case:str,u=Depends(user)):

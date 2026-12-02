@@ -16819,6 +16819,18 @@
             "minLength": 1,
             "title": "Question"
           },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
           "expected": {
             "anyOf": [
               {

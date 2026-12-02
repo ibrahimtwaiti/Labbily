@@ -42,6 +42,76 @@ class AgentStudio(unittest.TestCase):
         self.assertEqual(self.client.get('/api/v2/agents').status_code,403)
         self.assertEqual(self.client.get('/api/admin/workspaces/a/agent-policy').status_code,403)
 
+    def test_playground_revision_and_readiness_preserve_published_state(self):
+        base,cfg=self.build()
+        self.assertEqual(self.client.get(base).json()['publish_status'],'test_current_draft_first')
+        self.publish(base)
+        live=self.client.get(base).json()
+        self.assertEqual(live['publish_status'],'ready')
+        cfg['instructions']='Synthetic updated draft'
+        self.client.put(base,json={'revision':1,'config':cfg}).raise_for_status()
+        question={'question':'I need a human agent','expected':'handover','save':True}
+        self.assertEqual(self.client.post(base+'/playground',json={**question,'revision':1}).status_code,409)
+        with patch('labbily.agent_api.httpx.post') as external:
+            result=self.client.post(base+'/playground',json={**question,'revision':2})
+            result.raise_for_status()
+            external.assert_not_called()
+        self.assertEqual(result.json()['passed_count'],2)
+        self.assertEqual(result.json()['tokens'],0)
+        after=self.client.get(base).json()
+        self.assertEqual(after['publish_status'],'ready')
+        self.assertEqual(after['published'],live['published'])
+        self.assertEqual(after['versions'],live['versions'])
+        self.assertEqual(after['deployments'],live['deployments'])
+        self.assertEqual(after['activity'],[])
+        self.assertEqual(self.client.get('/api/v2/agent-costs').json(),[])
+
+    def test_provider_policy_exposes_configured_cap_separately_from_plan(self):
+        self.login('provider')
+        plan=self.client.post('/api/admin/commerce/plans',json={
+            'name':'Small plan','currency':'SAR','monthly_amount_minor':0,'message_limit':10,
+            'limits':{'max_agents':1,'monthly_runs':2}
+        })
+        plan.raise_for_status()
+        self.client.put('/api/admin/commerce/subscriptions/a',
+                        json={'plan_id':plan.json()['id'],'status':'trial'}).raise_for_status()
+        path='/api/admin/workspaces/a/agent-policy'
+        self.client.put(path,json={
+            'max_agents':3,'monthly_runs':20,'live_enabled':True,'external_enabled':False
+        }).raise_for_status()
+        limits=self.client.get(path).json()
+        self.assertEqual(limits['max_agents'],1)
+        self.assertEqual(limits['monthly_runs'],2)
+        self.assertEqual(limits['configured_limits']['monthly_runs'],20)
+        self.assertEqual(limits['usage']['runs'],0)
+        self.login()
+        self.assertEqual(self.client.get(path).status_code,403)
+        self.assertNotIn('configured_limits',self.client.get('/api/v2/agents').json()['policy'])
+
+    def test_queued_model_respects_reduced_limit_and_current_month(self):
+        from labbily.agent_jobs import process_job
+        base=self.prepare_channel('auto')
+        cfg=self.client.get(base).json()['draft']
+        cfg['model_routing']=True
+        self.client.put(base,json={'revision':1,'config':cfg}).raise_for_status()
+        self.client.post(base+'/playground',json={'question':'ساعات العمل'}).raise_for_status()
+        self.client.post(base+'/publish',json={'revision':2}).raise_for_status()
+        with transaction() as db:
+            db.execute("UPDATE agent_limits SET external_enabled=1 WHERE tenant_id='a'")
+        self.inbound('A question without an approved source')
+        with transaction() as db:
+            db.execute("UPDATE agent_jobs SET created_at='2020-01-01T00:00:00Z'")
+            db.execute("UPDATE agent_limits SET monthly_runs=0 WHERE tenant_id='a'")
+        with patch('labbily.agent_jobs.select_source') as model, patch('labbily.agent_retrieval.semantic') as retrieval:
+            self.assertTrue(process_job())
+            model.assert_not_called()
+            retrieval.assert_not_called()
+        activity=self.client.get(base).json()['activity']
+        self.assertEqual(activity[0]['result'],'handover')
+        with transaction() as db:
+            self.assertEqual(one(db,'SELECT error FROM agent_jobs')['error'],'usage_limit')
+            self.assertEqual(db.execute('SELECT count(*) FROM service_outbox').fetchone()[0],0)
+
     def test_knowledge_approval_snapshot_and_permissions(self):
         base,cfg=self.build()
         doc=self.client.post('/api/v2/agent-knowledge/import',json={'title':'Policy','text':'Visits require a confirmed appointment.'}).json()['id']
@@ -53,6 +123,10 @@ class AgentStudio(unittest.TestCase):
         result=self.client.post(base+'/playground',json={'question':'confirmed appointment','expected':'review','save':True}).json()
         self.assertEqual(result['source'],'Policy')
         self.assertEqual(self.client.post(base+'/publish',json={'revision':2}).status_code,200)
+        with transaction() as db:
+            db.execute("UPDATE agent_documents SET checksum='different-content' WHERE id=?",(doc,))
+        self.assertEqual(self.client.get(base).json()['publish_status'],'knowledge_changed_retest_required')
+        self.assertEqual(self.client.post(base+'/publish',json={'revision':2}).status_code,409)
         self.login('admin-b')
         self.assertEqual(self.client.get('/api/v2/agent-knowledge/'+doc).status_code,404)
         self.assertEqual(self.client.post('/api/v2/agent-knowledge/import',json={'title':'Bad host','url':'https://127.0.0.1/'}).status_code,422)
@@ -78,7 +152,7 @@ class AgentStudio(unittest.TestCase):
         return event
 
     def test_suggest_handover_and_duplicate(self):
-        self.prepare_channel()
+        base=self.prepare_channel()
         event=self.inbound('ساعات العمل')
         service.persist_events('whatsapp',event)
         self.assertFalse(service.process_event())
@@ -90,6 +164,11 @@ class AgentStudio(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM tasks').fetchone()[0],1)
             self.assertEqual(one(db,'SELECT automation_paused FROM service_tickets')['automation_paused'],1)
             self.assertEqual(db.execute('SELECT runs FROM agent_usage').fetchone()[0],2)
+
+        activity=self.client.get(base).json()['activity']
+        self.assertEqual(len(activity),2)
+        self.assertTrue(all(row['ticket_id'] and row['version']==1 for row in activity))
+        self.assertIn('ساعات العمل',[row['source_title'] for row in activity])
 
     def test_customer_timeline_visibility(self):
         self.prepare_channel()

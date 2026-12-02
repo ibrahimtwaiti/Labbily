@@ -12,8 +12,11 @@ MODES = {'suggest', 'internal', 'auto', 'hybrid'}
 HUMAN = ('talk to a human','speak to a human','speak to an agent','human agent','موظف','تصعيد','شكوى','بشري')
 FOLLOW = ('follow up','follow-up','متابعة','تابع طلبي')
 
-def limits(db, tid):
-    policy=one(db,'SELECT * FROM agent_limits WHERE tenant_id=?',(tid,)) or dict(DEFAULT_LIMITS)
+def workspace_policy(db, tid):
+    return one(db,'SELECT * FROM agent_limits WHERE tenant_id=?',(tid,)) or dict(DEFAULT_LIMITS)
+
+def limits(db, tid, policy=None):
+    policy=dict(policy) if policy is not None else workspace_policy(db,tid)
     policy['knowledge_documents']=100
     sub=one(db,'SELECT status,snapshot FROM service_subscriptions WHERE tenant_id=?',(tid,))
     if sub:
@@ -26,6 +29,10 @@ def limits(db, tid):
 
 def month():
     return datetime.now(timezone.utc).strftime('%Y-%m')
+
+def monthly_usage(db, tid):
+    return one(db,'SELECT runs,input_tokens,output_tokens FROM agent_usage WHERE tenant_id=? AND month=?',(tid,month())) or {
+        'runs':0,'input_tokens':0,'output_tokens':0}
 
 def reserve(db, tid, ceiling):
     if ceiling <= 0:
