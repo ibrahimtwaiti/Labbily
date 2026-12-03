@@ -19,3 +19,16 @@ class PreviewDatabaseTests(unittest.TestCase):
             with self.subTest(url=url), patch.dict(os.environ, {'VERCEL_ENV': 'preview', 'DATABASE_URL': url}, clear=True):
                 with self.assertRaisesRegex(RuntimeError, 'isolated staging'):
                     pg_url()
+
+    def test_modernization_qa_requires_exact_branch_database_and_role(self):
+        base = 'postgresql://labbily_release_qa_runtime@ep-holy-breeze-b98rfxye-pooler.c-7.eu-central-1.aws.neon.tech/labbily_release_qa?sslmode=require'
+        for branch in ('release/modernization-qa', 'release/modernization-infra-integration'):
+            with patch.dict(os.environ, {'VERCEL_ENV': 'preview', 'VERCEL_GIT_COMMIT_REF': branch, 'DATABASE_URL': base}, clear=True):
+                self.assertEqual(pg_url(), base)
+        for branch, url in (('', base), ('feature/unrelated', base),
+                            ('release/modernization-infra-integration', base.replace('labbily_release_qa_runtime', 'owner')),
+                            ('release/modernization-infra-integration', base.replace('/labbily_release_qa?', '/wasla_staging?')),
+                            ('release/modernization-infra-integration', base + '&hostaddr=127.0.0.1')):
+            with self.subTest(branch=branch), patch.dict(os.environ, {'VERCEL_ENV': 'preview', 'VERCEL_GIT_COMMIT_REF': branch, 'DATABASE_URL': url}, clear=True):
+                with self.assertRaisesRegex(RuntimeError, 'isolated staging'):
+                    pg_url()

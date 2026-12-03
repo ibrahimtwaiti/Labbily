@@ -36,6 +36,8 @@ class StaticCacheTests(unittest.TestCase):
         assets = ShellAssets(response.text)
         self.assertIn(assets.manifest['en'], assets.scripts)
         self.assertIn(assets.manifest['route-loader'], assets.scripts)
+        self.assertLess(assets.scripts.index(assets.manifest['ui-components']),
+                        assets.scripts.index(assets.manifest['app']))
         for name, url in assets.manifest.items():
             with self.subTest(asset=name):
                 result = self.client.get(url)
@@ -49,6 +51,13 @@ class StaticCacheTests(unittest.TestCase):
         self.client.cookies.set('labbily_lang', 'en')
         fallback = ShellAssets(self.client.get('/login?lang=invalid').text)
         self.assertIn(assets.manifest['en'], fallback.scripts)
+
+    def test_component_gallery_is_exclusive_to_the_browser_fixture(self):
+        for path in ('/__test__/components', '/__test__/component-gallery.js', '/static/component-gallery.js'):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 404)
+                self.assertNotIn('src="/__test__/component-gallery.js"', response.text)
 
     def test_conditional_request_and_unversioned_compatibility(self):
         assets = ShellAssets(self.client.get('/login').text)

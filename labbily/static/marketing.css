@@ -1,0 +1,107 @@
+/* Marketing layouts compose the shared cards, motion hooks and brand artwork. */
+.public-site .header-inner {gap:var(--space-4)}
+.public-site #public-nav a[aria-current=page] {text-decoration:underline;text-underline-offset:.45em}
+.public-site #public-nav .mobile-signin {display:none}
+.public-site .hero-copy h1 {text-wrap:balance}
+.public-site .conversation-hero .hero-copy .lead {max-inline-size:46ch}
+.public-site .section-heading {max-inline-size:70ch}
+.public-site .section-heading h2, .journey-intro h2, .marketing-masthead h1 {text-wrap:balance}
+.public-site #product-demo {scroll-margin-block-start:0}
+
+.product-journey, .platform-masthead {
+  display:grid; grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);
+  gap:clamp(16px,4vw,56px); align-items:center;
+}
+.journey-intro p {max-inline-size:55ch}
+.journey-intro .conversation-art {margin-block:var(--space-6)}
+.journey-intro .conversation-pair {width:min(75%,270px)}
+.journey-player {
+  padding:clamp(16px,3vw,32px); display:grid; gap:var(--space-4);
+  border:1px solid var(--edge); box-shadow:var(--float);
+}
+.journey-tabs, .journey-controls {
+  display:flex; flex-wrap:wrap; gap:var(--space-2);
+}
+.journey-tabs button {
+  flex:1 1 auto; min-block-size:var(--control-default); padding:7px 10px; font-size:var(--type-label);
+}
+.journey-tabs button[aria-pressed=true] {
+  color:var(--accent-text); background:var(--soft); border-color:var(--accent-text);
+}
+.journey-result {
+  display:grid; align-content:center; min-block-size:180px; padding:var(--space-4);
+  background:var(--panel-alt); border:1px solid var(--stroke); border-radius:var(--radius-card);
+}
+.journey-result h3 {display:flex;align-items:center;gap:var(--space-2);margin-block:0 var(--space-3)}
+.journey-result h3 svg {flex:none;color:var(--accent-text)}
+.journey-result .message {
+  inline-size:100%; max-inline-size:100%; white-space:normal;
+  color:var(--text); background:var(--panel); border:1px solid var(--stroke);
+}
+.journey-result .message-sender {display:block;margin-block-end:var(--space-1);color:var(--accent-text)}
+
+.public-site .marketing-features {
+  display:block; padding:clamp(20px,5vw,60px); color:var(--on-feature);
+  background:var(--feature-gradient) var(--feature-base);
+}
+.marketing-features .section-heading {text-align:start;margin:0 0 var(--space-6)}
+.marketing-features .section-heading p:not(.eyebrow) {color:var(--on-feature-muted)}
+.marketing-features .section-heading .eyebrow {color:var(--feature-accent)}
+.public-site .marketing-bento {gap:var(--space-3);margin-block:var(--space-6)}
+.marketing-bento .benefit {background:var(--panel);color:var(--text);border-color:var(--stroke)}
+.public-site .marketing-bento .benefit p {color:var(--secondary)}
+.marketing-bento .benefit h3 a {display:inline-flex;align-items:center;gap:var(--space-2);color:inherit}
+.marketing-bento .benefit h3 a:hover {text-decoration:underline}
+.marketing-bento .benefit h3 svg {flex:none;color:var(--accent-text)}
+.marketing-bento .bento-art {
+  display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--space-2);
+  padding:12px; border-radius:var(--radius-control); background:var(--panel-alt); margin-block-end:var(--space-4);
+}
+.marketing-bento .benefit-diagram {margin:0;color:var(--accent-text)}
+.public-site .marketing-features .benefit a:focus-visible {outline-color:var(--focus-ring)}
+
+.marketing-masthead {
+  margin-block-start:var(--space-5); padding:clamp(24px,5vw,64px);
+  background:var(--panel); border:1px solid var(--stroke); border-radius:var(--radius-feature); box-shadow:var(--lift);
+}
+.marketing-masthead .page-intro {padding:0;margin:0;max-inline-size:56ch}
+.marketing-masthead .actions {margin-block-start:var(--space-5)}
+.platform-masthead {grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);row-gap:0}
+.platform-masthead .conversation-art {grid-column:2; grid-row:1 / span 2}
+.marketing-scope {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:var(--space-4)}
+.marketing-scope .card > svg {color:var(--accent-text)}
+.pricing-plans #published-plans {min-block-size:110px}
+.pricing-plans #published-plans > .button {margin-block-start:var(--space-4)}
+.plan-price {font-size:clamp(20px,2.5vw,30px);font-weight:700}
+.plan-price small {display:block;font-size:var(--type-label);font-weight:400}
+.public-site .faq summary::after {
+  content:""; flex:none; inline-size:8px; block-size:8px; margin-inline-end:4px;
+  border:solid var(--accent-text); border-width:0 2px 2px 0; rotate:45deg;
+  transition:rotate var(--motion-fast) var(--motion-ease);
+}
+.public-site .faq details[open] summary::after {rotate:225deg}
+.solution-scope .tile-icon {display:inline-grid;margin-block-end:var(--space-3)}
+
+@media (min-width:761px) {
+  .public-site .marketing-bento {grid-template-columns:repeat(6,minmax(0,1fr))}
+  .marketing-bento .benefit:nth-child(n) {grid-column:span 2}
+  .marketing-bento .benefit:is(:first-child,:nth-child(2)) {grid-column:span 3}
+}
+@media (max-width:760px) {
+  .public-site #public-nav .mobile-signin {display:block}
+  .product-journey, .platform-masthead {grid-template-columns:minmax(0,1fr);gap:var(--space-3)}
+  .platform-masthead .conversation-art {grid-column:auto;grid-row:auto;max-inline-size:220px}
+  .journey-intro .conversation-art {display:none}
+}
+@media (max-width:430px) {
+  .public-site .marketing-bento {grid-template-columns:minmax(0,1fr)}
+}
+
+.solution-overview {margin-block-start:var(--space-4)}
+.solution-masthead .solution-status {letter-spacing:normal}
+.faq-page {display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.45fr);align-items:start;gap:var(--space-6)}
+.faq-page .faq {background:var(--panel);padding-inline:var(--space-5);border:1px solid var(--stroke);border-radius:var(--radius-card)}
+.faq-help .actions {flex-wrap:wrap}
+@media (max-width:760px) {
+  .faq-page {grid-template-columns:minmax(0,1fr)}
+}

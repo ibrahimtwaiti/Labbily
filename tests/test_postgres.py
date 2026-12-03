@@ -36,6 +36,37 @@ class PostgreSQLAcceptance(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         os.environ.clear(); os.environ.update(cls.old)
+    def test_onboarding_draft_is_scoped_and_rejects_concurrent_overwrite(self):
+        path = '/api/v2/workspace-setup/draft'
+        origin = 'http://localhost:8000'
+        def login(client, email):
+            client.headers['Origin'] = origin
+            self.assertEqual(client.post('/api/auth/login', json={'email':email,'password':self.password}).status_code, 200)
+            client.headers['X-CSRF-Token'] = client.get('/api/me').json()['csrf']
+
+        with TestClient(app) as first, TestClient(app) as second, TestClient(app) as other:
+            self.assertEqual(first.get(path).status_code, 401)
+            login(first, self.email_a)
+            login(second, self.email_a)
+            login(other, self.email_b)
+            original = first.get(path).json()['draft']
+            self.assertEqual(original['revision'], 0)
+            self.assertEqual(first.put(path, json={**original,'step':6}).status_code, 422)
+            self.assertEqual(first.put(path, json={**original,'tenant_id':self.b}).status_code, 422)
+            self.assertEqual(first.put(path, json=original, headers={'X-CSRF-Token':'invalid'}).status_code, 403)
+            def write(item):
+                client, country = item
+                return client.put(path, json={**original,'country':country,'step':1})
+            attempts = [(first,'Saudi Arabia'),(second,'Egypt')]
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(write, attempts))
+            self.assertEqual(sorted(response.status_code for response in results), [200,409])
+            winner = next(i for i,result in enumerate(results) if result.status_code == 200)
+            saved = results[winner].json()
+            self.assertEqual(write(attempts[winner]).json(), saved)
+            self.assertEqual(second.get(path).json()['draft'], saved)
+            self.assertEqual(other.get(path).json()['draft'], original)
+
     def test_agent_usage_cap_with_concurrent_workers(self):
         from labbily.agent_engine import month, reserve
         def attempt(_):
@@ -281,3 +312,57 @@ class PostgreSQLCompletion(unittest.TestCase):
                 return 200
             except HTTPException as e:return e.status_code
         with ThreadPoolExecutor(2) as pool:self.assertEqual(sorted(pool.map(connect,['messenger','leads'])),[200,409])
+
+    def test_workflow_concurrent_trigger_claim_and_durable_wait(self):
+        from labbily.flow_runtime import process_flow,trigger
+        from labbily.db import one
+        aid,identity,ticket,flow=[uid() for _ in range(4)]
+        steps=json.dumps([{'action':'wait','value':'1'},{'action':'assign','value':'support'}])
+        with transaction() as db:
+            db.execute("INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,created_at) VALUES(?,?,'whatsapp',?,'QA','v27.0',?)",(aid,self.tid,uid(),now()))
+            db.execute("INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,'QA',?)",(identity,self.tid,aid,uid(),now()))
+            db.execute("INSERT INTO service_tickets(id,tenant_id,identity_id,created_at,updated_at) VALUES(?,?,?,1,1)",(ticket,self.tid,identity))
+            db.execute("INSERT INTO workspace_flows(id,tenant_id,name,trigger_type,draft,published,active_trigger,published_revision) VALUES(?,?,'QA','manual',?,?,'manual',1)",(flow,self.tid,steps,steps))
+        def start(_):
+            with transaction() as db:return trigger(db,self.tid,ticket,'manual','same-event',flow)
+        with ThreadPoolExecutor(4) as pool:
+            self.assertEqual(len(set(pool.map(start,range(4)))),1)
+            self.assertEqual(sum(pool.map(lambda _:process_flow(),range(4))),1)
+        with transaction() as db:
+            run=one(db,'SELECT * FROM workspace_flow_runs WHERE flow_id=?',(flow,))
+            self.assertEqual((run['position'],run['state']),(1,'queued'))
+            db.execute('UPDATE workspace_flow_runs SET due_at=0 WHERE id=?',(run['id'],))
+        with ThreadPoolExecutor(4) as pool:self.assertEqual(sum(pool.map(lambda _:process_flow(),range(4))),1)
+        with transaction() as db:
+            run=one(db,'SELECT * FROM workspace_flow_runs WHERE flow_id=?',(flow,))
+            self.assertEqual(run['state'],'done')
+            self.assertEqual([item['step'] for item in json.loads(run['trace'])],[1,2])
+
+    def test_provider_member_updates_preserve_an_active_admin_under_concurrency(self):
+        from fastapi import HTTPException
+        from labbily.db import one
+        from labbily.provider_console import update_workspace_member
+        from labbily.service_health import platform_queue_counts
+
+        second=uid()
+        with transaction() as db:
+            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',
+                       (second,self.tid,uid()+'@example.test','Second admin','unused','admin',now()))
+            existing=one(db,"SELECT id FROM users WHERE role='provider'")
+            provider_id=existing['id'] if existing else uid()
+            if not existing:
+                db.execute('INSERT INTO users VALUES(?,NULL,?,?,?,?,1,?)',
+                           (provider_id,uid()+'@example.test','Provider fixture','unused','provider',now()))
+        def disable(member):
+            try:
+                update_workspace_member(self.tid,member,{'role':'reader','active':False},
+                                        {'id':provider_id,'role':'provider','tenant_id':None})
+                return 200
+            except HTTPException as error:
+                return error.status_code
+        with ThreadPoolExecutor(2) as pool:
+            self.assertEqual(sorted(pool.map(disable,[self.user,second])),[200,409])
+        with transaction() as db:
+            count=one(db,"SELECT count(*) AS total FROM users WHERE tenant_id=? AND role='admin' AND active=1",(self.tid,))
+            self.assertEqual(count['total'],1)
+            self.assertIn('workflows',platform_queue_counts(db))

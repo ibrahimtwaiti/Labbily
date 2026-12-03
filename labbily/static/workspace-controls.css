@@ -46,3 +46,100 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
  .app-layout[data-view=inbox] .service-workspace:not(.thread-open) .service-thread{display:none}.app-layout[data-view=inbox] .thread-open .service-thread{height:auto;min-height:85%}.app-layout[data-view=inbox] .thread-open>.service-list{display:none}
 }
 [hidden],.channel-apps .service-accounts[hidden],.channel-apps>header[hidden],.channel-details section[hidden]{display:none!important}
+
+/* Conversation workspace and directory surfaces share the Workspace tokens. */
+.app-layout[data-view=inbox] .service-list .page-heading {
+  position:sticky;inset-block-start:0;z-index:2;background:var(--panel);
+}
+.app-layout[data-view=inbox] .service-list>.service-toolbar {margin-block:6px;gap:var(--space-2)}
+.app-layout[data-view=inbox] .service-list .inbox-options {flex-basis:100%}
+.app-layout[data-view=inbox] .service-list .inbox-options .inbox-filters {
+  position:static;width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-2);
+}
+.app-layout[data-view=inbox] .service-list .inbox-options .inbox-filters>* {min-width:0}
+.app-layout[data-view=inbox] .service-list .service-ticket {
+  color:var(--text);background:var(--panel);padding:12px;gap:5px;border-radius:var(--radius-control);
+}
+.app-layout[data-view=inbox] .service-list .service-ticket:is(:hover,.active) {
+  color:var(--text);background:var(--soft);
+}
+.app-layout[data-view=inbox] .service-list .service-ticket.active {
+  box-shadow:inset 0 0 0 2px var(--accent-text);
+}
+.app-layout[data-view=inbox] .service-ticket small,
+.app-layout[data-view=inbox] .service-ticket .service-channel {color:var(--secondary)}
+.app-layout[data-view=inbox] .service-ticket :is(bdi,small) {overflow-wrap:anywhere}
+.app-layout[data-view=inbox] .service-ticket .unread-count {
+  padding:2px 7px;border-radius:999px;color:var(--panel);background:var(--text);
+}
+.app-layout[data-view=inbox] .service-thread .service-messages {
+  flex:1 1 240px;min-height:145px;overflow-anchor:none;overscroll-behavior:contain;background:var(--panel);
+}
+.app-layout[data-view=inbox] .service-messages .message {overflow-wrap:anywhere}
+.app-layout[data-view=inbox] .service-messages .message:not(.note) small {color:var(--secondary)}
+.app-layout[data-view=inbox] .service-messages .message-state {font-weight:600;color:inherit}
+.app-layout[data-view=inbox] .service-thread .service-policy {margin-block:6px}
+.app-layout[data-view=inbox] .service-thread .thread-tools {border-block-start:1px solid var(--stroke);padding-block:8px}
+.app-layout[data-view=inbox] .service-thread .composer-options {margin-block:4px}
+.app-layout[data-view=inbox] .service-thread .composer {margin-block:6px}
+.app-layout[data-view=inbox] .service-thread .composer .service-toolbar {margin-block:6px}
+.app-layout[data-view=inbox] .service-thread .composer textarea {min-height:64px}
+.app-layout[data-view=inbox] #thread-feedback:empty,
+.app-layout[data-view=inbox] #inbox-list-feedback:empty {display:none}
+#contacts-table .stage-board {scroll-snap-type:inline proximity}
+#contacts-table .stage-board>section {scroll-snap-align:start;background:var(--panel-alt);border:1px solid var(--stroke)}
+#contacts-table .stage-board h3 {color:var(--text);overflow-wrap:anywhere}
+#contacts-table .contact-tile {background:var(--panel);color:var(--text);overflow-wrap:anywhere}
+#contacts-table .contact-tile :is(small,.contact-stage) {color:var(--secondary)}
+.contact-profile-summary,.contact-activity {grid-column:1/-1}
+.contact-profile-summary {display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--secondary)}
+.contact-activity li {padding-block:6px;border-block-end:1px solid var(--stroke)}
+.contact-activity time {color:var(--secondary)}
+@media(max-width:760px){
+  .app-layout[data-view=inbox] .service-thread .service-messages {flex:none;height:clamp(180px,37dvh,340px)}
+}
+@media(min-width:1250px){
+  .app-layout[data-view=inbox] .service-workspace:has(.customer-context:not([hidden])) {
+    grid-template-columns:var(--inbox-list,300px) minmax(0,1fr) var(--inbox-profile,195px);
+  }
+}
+
+/* Agent release, simulation and live-operation views use the workspace surfaces. */
+.agent-release {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-block:8px 16px;color:var(--secondary)}
+.agent-release [data-agent-release] {font-weight:600;color:var(--text)}
+.agent-simulation-note {color:var(--secondary)}
+.agent-playground {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-3);align-items:start}
+.agent-playground .agent-form {margin:0}
+.agent-playground .agent-preview {margin-block:14px;padding:var(--space-3);background:var(--panel-alt);color:var(--text);border:1px solid var(--stroke)}
+.agent-playground .agent-preview h3 {margin-block-start:0}
+.agent-playground .agent-preview .message {max-width:100%;background:var(--panel);color:var(--text);margin-block:8px}
+.agent-playground .agent-preview .message small {color:var(--secondary)}
+.agent-scenarios {margin-block-start:var(--space-3)}
+.agent-usage {display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:var(--space-2)}
+.agent-usage>div {background:var(--panel-alt);border:1px solid var(--stroke);padding:var(--space-3);border-radius:var(--radius-control)}
+.agent-usage dt {color:var(--secondary)}
+.agent-usage dd {margin:0;color:var(--text);font-weight:600}
+@media(max-width:900px){
+  .agent-playground {grid-template-columns:minmax(0,1fr)}
+}
+
+.flow-steps{position:relative}
+.flow-stack .flow-edge{position:absolute;grid-column:1;inset-inline-start:calc(0px - var(--edge-lane));width:var(--edge-lane);top:1rem;bottom:calc(-28px - 1rem);border:2px solid var(--accent-text);border-inline-end:0;border-radius:4px;pointer-events:none}
+.flow-links,.flow-rule{display:flex;flex-wrap:wrap;align-items:end;gap:.4rem}
+.flow-links{margin-block-start:.4rem}.flow-rule .field{flex:1;min-width:7em}
+.flow-stack fieldset{min-width:0;border:1px solid var(--edge);border-radius:8px;padding:.5rem;display:grid;gap:.4rem}
+#flow-run details{padding:.5rem;border-block-end:1px solid var(--stroke)}
+#flow-end{align-self:center;margin-top:1.5rem;padding:.2rem .65rem;border:1px solid var(--edge);border-radius:1rem;color:var(--secondary);background:var(--panel);font-size:.85rem}
+.app-main .flow-stack .flow-node[data-sequential=false]::before,.flow-stack #add-step::before{content:none}
+
+.report-bars{list-style:none;padding:0;display:grid;gap:var(--space-4,1rem)}
+.report-bars li{display:grid;grid-template-columns:minmax(8ch,1fr) repeat(2,minmax(0,3fr));align-items:center;gap:.75rem}
+.report-bars progress{display:block;width:100%;accent-color:var(--action)}
+.operations-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem 1rem;white-space:normal}
+.operations-details dd{margin:0;overflow-wrap:anywhere}
+.account-disclosure{min-inline-size:13rem;white-space:normal}
+.account-disclosure[open]{min-inline-size:min(28rem,65vw)}
+.account-disclosure summary{cursor:pointer}
+.channel-check-status:empty{display:none}
+#service-report-filters .error:not(:empty){margin-block:.5rem}
+@media(max-width:560px){.report-bars li{grid-template-columns:1fr 1fr}.report-bars strong{grid-column:1/-1}}

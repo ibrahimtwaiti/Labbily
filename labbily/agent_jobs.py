@@ -185,12 +185,20 @@ def process_job():
             db.execute("UPDATE agent_jobs SET state='canceled' WHERE id=?",(job['id'],))
             db.execute("UPDATE agent_runs SET result='canceled' WHERE id=?",(job['run_id'],))
             return True
+        period=e.month()
+        ceiling=info[-1]['monthly_runs']
+        usage=one(db,'SELECT runs FROM agent_usage WHERE tenant_id=? AND month=?',(job['tenant_id'],period))
+        if job['created_at'][:7]!=period or job['attempts']:
+            allowed=job['attempts']<2 and e.reserve(db,job['tenant_id'],ceiling)
+        else:
+            allowed=ceiling>0 and usage is not None and usage['runs']<=ceiling
         db.execute("UPDATE agent_jobs SET state='running',attempts=attempts+1,claimed_at=? WHERE id=?",(clock,job['id']))
     t,a,d,cfg,conn,customer,question,policy=info
     answer='';source='';reason='no_reliable_source';usage={};excerpt=False;started=time.monotonic()
     try:
-        if job['attempts']>=2:raise ValueError('attempt_limit')
-        if job['job_type']=='model':
+        if not allowed:
+            reason='usage_limit'
+        elif job['job_type']=='model':
             if not cfg.get('model_routing') or not policy['external_enabled']:raise ValueError('model_not_approved')
             from .agent_retrieval import semantic
             candidate=semantic(t['tenant_id'],cfg,question)
@@ -209,7 +217,7 @@ def process_job():
         info=bundle(db,job,lock=True)
         if usage:
             from .agent_retrieval import meter
-            meter(db,job['tenant_id'],'route',configured('LABBILY_OPENAI_MODEL'),usage,job['created_at'][:7])
+            meter(db,job['tenant_id'],'route',configured('LABBILY_OPENAI_MODEL'),usage,period)
         if not info:
             db.execute("UPDATE agent_jobs SET state='canceled' WHERE id=?",(job['id'],))
             db.execute("UPDATE agent_runs SET result='canceled' WHERE id=?",(job['run_id'],));return True

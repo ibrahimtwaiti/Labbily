@@ -122,3 +122,68 @@ test('revoking an active session clears the private outlet on the next navigatio
   await expect(page.locator('#login-form')).toBeVisible();
   await expect(page.locator('#workspace-sidebar, #contact-search')).toHaveCount(0);
 });
+
+test('settings siblings keep their layout through history and a failed lazy child', async ({page}) => {
+  await signIn(page,tenant,'settings','en');
+  const shell = await page.locator('.settings-shell').elementHandle();
+  const navigation = await page.locator('#settings-navigation').elementHandle();
+  const libraryScript = page.locator('script[src*="/template-library."]');
+  await expect(libraryScript).toHaveCount(0);
+  let documents=0;
+  page.on('request', req=>{if(req.isNavigationRequest()) documents++});
+  await page.route('**/static/template-library.*.js', route=>route.abort(), {times:1});
+  await page.locator('.settings-tile[href*="section=library"]').press('Enter');
+  await expect(page.locator('#settings-panel #retry')).toBeVisible();
+  await page.locator('#retry').press('Enter');
+  await expect(page.locator('#template-search')).toBeVisible();
+  await expect(libraryScript).toHaveCount(1);
+  await expect(page.locator('#settings-navigation [aria-current=page]')).toHaveAttribute('href',/section=library/);
+  await page.goBack();
+  await expect(page.locator('.settings-tile').first()).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#template-search')).toBeVisible();
+  expect(await shell.evaluate(node=>node===document.querySelector('.settings-shell'))).toBe(true);
+  expect(await navigation.evaluate(node=>node===document.querySelector('#settings-navigation'))).toBe(true);
+  expect(documents).toBe(0);
+});
+
+test('contact filters survive Back in memory and a superseded debounce sends no read', async ({page}) => {
+  await signIn(page,tenant,'contacts','en');
+  const search=page.locator('#contact-search');
+  const reads=[];
+  page.on('request',req=>{
+    const url=new URL(req.url());
+    if(url.pathname==='/api/v2/crm/contacts') reads.push(url.searchParams.get('q'));
+  });
+  // Switch in the same task, before the debounce can issue a request for the old outlet.
+  await search.evaluate(input=>{
+    input.value='Synthetic lookup';
+    input.dispatchEvent(new Event('input',{bubbles:true}));
+    document.querySelector('#workspace-nav a[href="/app/tasks"]').click();
+  });
+  await expect(page.locator('.cal-cell').first()).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue('Synthetic lookup');
+  await expect(page.locator('#main:not([aria-busy])')).toBeVisible();
+  expect(reads).toEqual(['Synthetic lookup']);
+});
+
+test('a changed tenant session discards prior search state before returning to contacts', async ({page, request, baseURL}) => {
+  const headers={Origin:baseURL};
+  const second={email:'second-tenant@example.test', password:'disposable-only-password'};
+  expect((await request.post('/api/auth/login',{headers,data:{email:provider.email,password:provider.password}})).ok()).toBe(true);
+  const operator=await (await request.get('/api/me')).json();
+  const created=await request.post('/api/admin/tenants',{
+    headers:{...headers,'X-CSRF-Token':operator.csrf},
+    data:{name:'Second tenant',owner:'Second administrator',...second}
+  });
+  expect(created.status()).toBe(201);
+  await signIn(page,tenant,'contacts','en');
+  await page.locator('#contact-search').fill('First tenant search');
+  await openRoute(page,'/app/tasks');
+  // Replace the cookie independently of this document's in-memory identity.
+  expect((await page.request.post('/api/auth/login',{headers,data:second})).ok()).toBe(true);
+  await openRoute(page,'/app/contacts');
+  await expect(page.locator('.profile-name b')).toHaveText('Second administrator');
+  await expect(page.locator('#contact-search')).toHaveValue('');
+});

@@ -12,7 +12,7 @@ The bounded generator makes five observations spaced three seconds apart and rel
 
 `TicketUpdates` ignores duplicate snapshots and older ticket versions. After a disconnect, it closes the previous source and uses exponential backoff from one to 30 seconds plus up to 300 ms of jitter. After a failed initial handshake an ordinary authorized detail read distinguishes a transient failure from denied access. A new connection emits the current snapshot and the client reconciles any missed change from the detail API. This is snapshot recovery. It has no durable event cursor or per-message delivery guarantee.
 
-When a change arrives, the client invalidates ticket summaries. If the editor is idle it refreshes the affected ticket. When a reply is in progress or a dialog is open, an explicit refresh preserves the draft. Denied access clears private thread state and rechecks the inbox. The client exposes aggregate connection, reconnection and change counts for measurement.
+When a change arrives, the client invalidates ticket summaries and coalesces authorized detail reads for the open ticket. It reconciles message nodes by ID, patches delivery status in place, and keeps the reply editor mounted. A reader at the end follows the latest message. A reader reviewing older messages keeps the visible message anchored. Denied access clears the affected private draft and rechecks the inbox. [Phase 07 lifecycle and browser coverage](docs/modernization/CUSTOMER_WORKSPACE.md)
 
 ## Verification and operating limits
 

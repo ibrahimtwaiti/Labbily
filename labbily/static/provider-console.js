@@ -4,6 +4,7 @@ const integrationLabels={
  LABBILY_EMAIL_MODE:['وسيلة البريد: disabled أو smtp أو local للاختبار','Email: disabled, smtp or local for development'],LABBILY_EMAIL_ORIGIN:['عنوان روابط التحقق بالبريد','Verification link origin'],LABBILY_SMTP_HOST:['خادم SMTP','SMTP host'],LABBILY_SMTP_PORT:['منفذ SMTP','SMTP port'],LABBILY_SMTP_FROM:['عنوان مرسل البريد','Sender email'],LABBILY_SMTP_USER:['مستخدم SMTP','SMTP user'],LABBILY_SMTP_PASSWORD:['كلمة مرور SMTP','SMTP password'],META_CATALOG_CONFIG_ID:['معرف تفويض الكتالوج','Catalog configuration ID'],META_LEADS_CONFIG_ID:['معرف تفويض Lead Ads','Lead Ads configuration ID'],META_MARKETING_CONFIG_ID:['معرف تفويض التقارير الإعلانية','Marketing configuration ID'],META_MARKETING_API_VERSION:['إصدار Marketing API: v25.0','Marketing API version: v25.0'],
  LABBILY_SELF_SIGNUP_MODE:["التسجيل الذاتي: disabled أو test أو enabled بعد الاعتماد","Self signup: disabled, test or enabled after review"],META_FACEBOOK_CONFIG_ID:["معرف إعداد Facebook Login for Business","Facebook Login for Business configuration ID"],
  META_APP_ID:["معرف تطبيق Meta","Meta app ID"],META_SIGNUP_CONFIG_ID:["معرف إعداد Embedded Signup","Embedded Signup configuration ID"],META_GRAPH_VERSION:["إصدار Graph المراجع: v25.0 أو v26.0","Reviewed Graph version: v25.0 or v26.0"],META_SIGNUP_MODE:["وضع الربط: disabled أو test أو enabled بعد الاعتماد","Signup mode: disabled, test or enabled after review"],META_TEST_TENANTS:["معرفات شركات الاختبار مفصولة بفاصلة","Test workspace IDs, comma separated"],META_SYSTEM_USER_TOKEN:["رمز مستخدم النظام لفحص التفويض","System user token for authorization inspection"],
+ LABBILY_EMBEDDING_MODEL:['نموذج تضمين المعرفة المعتمد','Approved embeddings model'],LABBILY_OPENAI_INPUT_USD:['سعر الإدخال لكل مليون رمز USD','Input USD per million tokens'],LABBILY_OPENAI_OUTPUT_USD:['سعر الإخراج لكل مليون رمز USD','Output USD per million tokens'],LABBILY_EMBEDDING_INPUT_USD:['سعر التضمين لكل مليون رمز USD','Embedding USD per million tokens'],
  LABBILY_OPENAI_KEY:['مفتاح OpenAI للمؤسسات المصرح لها','OpenAI key for approved workspaces'],LABBILY_OPENAI_MODEL:['نموذج الردود المعتمد','Approved Responses model'],
  META_APP_SECRET:['سر تطبيق واتساب','WhatsApp app secret'],META_VERIFY_TOKEN:['رمز التحقق من استقبال الأحداث','Webhook verification token'],
  INSTAGRAM_APP_ID:['معرف تطبيق إنستغرام','Instagram app ID'],INSTAGRAM_APP_SECRET:['سر تطبيق إنستغرام','Instagram app secret'],
@@ -11,10 +12,24 @@ const integrationLabels={
  LABBILY_MEDIA_ENDPOINT:['عنوان مخزن الملفات الخاص','Private storage endpoint'],LABBILY_MEDIA_BUCKET:['اسم مخزن الملفات','Media bucket name'],
  LABBILY_MEDIA_ACCESS_KEY_ID:['مفتاح الوصول إلى مخزن الملفات','Storage access key'],LABBILY_MEDIA_SECRET_ACCESS_KEY:['سر مخزن الملفات','Storage secret key'],
  LABBILY_MEDIA_SCANNER_URL:['عنوان خدمة فحص الملفات','File scanner URL'],LABBILY_MEDIA_SCANNER_TOKEN:['رمز خدمة فحص الملفات','Scanner token']};
+const providerLaunchFields=new Set(['LABBILY_SELF_SIGNUP_MODE','LABBILY_SIGNUP_APPROVAL_REFERENCE','LABBILY_SIGNUP_TERMS_VERSION','META_SIGNUP_MODE','META_TEST_TENANTS','META_APPROVAL_REFERENCE','META_APPROVED_SERVICES']);
+const providerConfigGroups={
+ launch:[sv('إعدادات الإطلاق وإتاحة الميزات','Launch settings and feature flags'),key=>providerLaunchFields.has(key)],
+ ai:[sv('نماذج OpenAI والتسعير','OpenAI models and rates'),key=>key.startsWith('LABBILY_OPENAI_')||key.startsWith('LABBILY_EMBEDDING_')],
+ email:[sv('إعدادات البريد','Email settings'),key=>key.startsWith('LABBILY_EMAIL_')||key.startsWith('LABBILY_SMTP_')],
+ storage:[sv('الملفات والفحص','Storage and scanning'),key=>key.startsWith('LABBILY_MEDIA_')],
+ apps:[sv('تطبيقات المنصات','Platform applications'),key=>key.startsWith('INSTAGRAM_')||key==='LABBILY_OAUTH_ORIGIN'||(key.startsWith('META_')&&!providerLaunchFields.has(key))]
+};
+const providerModeOptions=[['disabled',sv('معطل','Disabled')],['test',sv('اختبار','Test')],['enabled',sv('بعد الاعتماد','After approval')]];
 let providerWorkspace='';
+
 async function providerIntegrationsView(main){
  const [r,tenants]=await Promise.all([api('/admin/integrations'),api('/admin/tenants')]);
+ const query=new URLSearchParams(location.search);
+ const workspace=query.get('workspace');
+ providerWorkspace=tenants.some(t=>t.id===workspace)?workspace:'';
  renderProviderIntegrations(main,r,tenants);
+ if(providerWorkspace&&query.get('section')==='diagnostics')await providerDiagnostics();
 }
 function renderProviderIntegrations(main,r,tenants){
  const list=r.accounts.filter(a=>!providerWorkspace||a.tenant_id===providerWorkspace);
@@ -22,19 +37,59 @@ function renderProviderIntegrations(main,r,tenants){
  main.innerHTML=heading(sv('مركز الربط والمنصات','Integrations center'),sv('أضف الحسابات، اربطها بالشركات، واختبر اتصالها من مكان واحد.','Add accounts, assign workspaces and check connections in one place.'),button('integration-add',sv('إضافة حساب منصة','Add platform account')))+
  `<div class="service-kpis"><div><strong>${r.accounts.length}</strong><span>${sv('الحسابات المسجلة','Registered accounts')}</span></div><div><strong>${verified}</strong><span>${sv('اجتازت فحص الوصول','Access verified')}</span></div><div><strong>${r.accounts.length-verified}</strong><span>${sv('تحتاج إعدادًا أو مراجعة','Need setup or review')}</span></div></div>
  ${!r.vault_ready?`<div class="notice">${sv('خزنة الأسرار لم تُهيأ بعد. لن تُحفظ أي مفاتيح دون تشفير.','Secret vault is not initialized. Credentials will not be stored without encryption.')}</div>`:''}
- <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',sv('الملفات والفحص','Storage and scanning'),'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
+ <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',providerConfigGroups.storage[0],'light')}${button('integration-ai',providerConfigGroups.ai[0],'light')}${button('integration-email',providerConfigGroups.email[0],'light')}${button('integration-launch',providerConfigGroups.launch[0],'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
  <div class="service-accounts">${['whatsapp','instagram','messenger','tiktok','snapchat'].map(c=>`<article class="card"><span class="service-channel">${c}</span><h2>${r.accounts.filter(a=>a.channel===c).length} ${sv('حساب','accounts')}</h2><p>${c==='tiktok'?sv('التفعيل مشروط باعتماد Business Messaging.','Requires Business Messaging approval.'):c==='snapchat'?sv('ملف عام وإحصاءات؛ لا رسائل دعم خاصة.','Public profile and metrics; no customer DMs.'):sv('بيانات اعتماد، فحص وصول، ثم اختبار حي.','Credentials, access check, then live verification.')}</p></article>`).join('')}</div>
  ${list.length?table([sv('الحساب والشركة','Account and workspace'),sv('الحالة','Status'),sv('بيانات الاعتماد','Credentials'),sv('آخر نشاط','Last activity'),sv('الإدارة','Manage')],list.map(a=>`<tr><td><b>${esc(a.label)}</b><small>${esc(a.workspace_name)} · ${esc(a.channel)}</small></td><td>${ss(a.state)}</td><td>${a.credentials_configured?sv('محفوظة ومشفرة','Stored encrypted'):sv('تحتاج ربطًا','Setup required')}</td><td><small>${sv('وارد','Inbound')}: ${a.last_inbound_at?date(a.last_inbound_at):'—'}</small><small>${sv('صادر','Outbound')}: ${a.last_outbound_at?date(a.last_outbound_at):'—'}</small></td><td><button class="light small" data-integration="${a.id}">${sv('إدارة الربط','Manage connection')}</button></td></tr>`)):empty(sv('لا توجد حسابات في هذا العرض','No accounts in this view'),sv('أنشئ مساحة الشركة ثم أضف حساب المنصة واربطه بها.','Create a workspace, then add its platform account.'))}
  <section class="card"><h2>${sv('كيف يعمل الربط؟','Connection steps')}</h2><ol><li>${sv('اضبط تطبيقات المنصات مرة واحدة، واحفظ أسرارها داخل اللوحة.','Configure platform applications once and save their credentials here.')}</li><li>${sv('أضف حسابًا وحدد الشركة المالكة له.','Add an account and choose its owning workspace.')}</li><li>${sv('احفظ رمز الوصول أو ابدأ تفويض إنستغرام، ثم افحص الاتصال.','Save an access token or authorize Instagram, then check access.')}</li><li>${sv('أكمل موافقة المنصة واشتراك الأحداث، ثم تحقق من الوارد والصادر.','Complete platform approval and event subscriptions, then verify inbound and outbound traffic.')}</li></ol><p class="micro">${sv('حفظ الإعدادات يطبقها على الخادم مباشرة. تبقى موافقات Meta وTikTok وSnap في بواباتها الرسمية.','Saved settings apply on the server immediately. Platform approvals remain in the official Meta, TikTok and Snap portals.')}</p></section>
  <section id="integration-diagnostics-panel" aria-live="polite"></section><h2>${sv('آخر عمليات الإدارة','Recent administration activity')}</h2>${r.audit.length?table([sv('الإجراء','Action'),sv('التاريخ','Date')],r.audit.map(e=>`<tr><td>${esc(e.action.replace('provider.integration.',''))}</td><td>${date(e.created_at)}</td></tr>`)):empty(sv('لا توجد عمليات مسجلة بعد','No activity yet'))}`;
- main.querySelector('[name=workspace_filter]').onchange=e=>{providerWorkspace=e.target.value;renderProviderIntegrations(main,r,tenants)};
+ main.querySelector('[name=workspace_filter]').onchange=e=>{
+  providerWorkspace=e.target.value;
+  const url=new URL(location.href);
+  if(providerWorkspace)url.searchParams.set('workspace',providerWorkspace);
+  else url.searchParams.delete('workspace');
+  url.searchParams.delete('section');
+  history.replaceState(history.state,'',url);
+  renderProviderIntegrations(main,r,tenants);
+  main.querySelector('[name=workspace_filter]').focus();
+ };
  main.querySelector('#integration-refresh').onclick=()=>withLoading(()=>providerIntegrationsView(main));
  main.querySelector('#integration-workspace').onclick=()=>providerWorkspaceSettings();
  main.querySelector('#integration-diagnostics').onclick=()=>providerDiagnostics();
- const config=storage=>{const fields=r.configuration.filter(f=>f.key.startsWith('LABBILY_MEDIA_')===storage);modal(storage?sv('الملفات والفحص','Storage and scanning'):sv('تطبيقات المنصات','Platform applications'),`<p class="full">${sv('القيم السرية لا تُعرض بعد حفظها. الحقول الفارغة لا تغيّر الإعداد الحالي.','Saved secrets are never displayed. Empty fields preserve current settings.')}</p>`+fields.map(f=>{const label=sv(...(integrationLabels[f.key]||[f.label,f.label]))+' · '+(f.configured?sv('مُعد','Configured'):sv('غير مُعد','Not configured'));return f.type==='secret'?secretField(f.key,label):field(f.key,label,'text',f.value||'',false)}).join(''),d=>send('/admin/integrations/configuration','PUT',{values:d}));};
- main.querySelector('#integration-apps').onclick=()=>config(false);main.querySelector('#integration-storage').onclick=()=>config(true);
+ for(const [group,[title,include]] of Object.entries(providerConfigGroups)){
+  main.querySelector('#integration-'+group).onclick=()=>editProviderConfiguration(title,r.configuration.filter(f=>include(f.key)),group);
+ }
  main.querySelector('#integration-add').onclick=()=>{if(!tenants.length){toast(sv('أنشئ مساحة شركة من قسم الشركات أولًا.','Create a customer workspace first.'));return}modal(sv('إضافة حساب منصة','Add platform account'),select('tenant_id',sv('الشركة المالكة','Owning workspace'),tenants.map(t=>[t.id,t.name]))+select('channel',sv('المنصة','Platform'),['whatsapp','instagram','tiktok','snapchat'])+field('label',sv('اسم الحساب','Account name'))+field('provider_id',sv('معرف الحساب الرسمي لدى المنصة','Official platform account ID'))+field('api_version',sv('إصدار الربط المعتمد لحسابك','API version approved for your account'))+secretField('access_token',sv('رمز الوصول، أو اتركه لتفويض إنستغرام','Access token, or leave for Instagram authorization')),async d=>{const a=await send('/admin/workspaces/'+d.tenant_id+'/integrations','POST',d);if(d.access_token)await send('/admin/workspaces/'+d.tenant_id+'/integrations/'+a.id,'PATCH',d)})};
  wireRows('data-integration',id=>{const a=r.accounts.find(a=>a.id===id);const path='/admin/workspaces/'+a.tenant_id+'/integrations/'+id;modal(sv('إدارة الربط','Manage connection')+' · '+a.label,`<p class="full">${esc(a.workspace_name)} · ${esc(a.channel)} · ${esc(a.provider_id)}<br>${sv('عنوان استقبال الأحداث','Event callback')}: <span class="service-code">${esc(location.origin+'/api/webhooks/v2/'+a.channel)}</span></p>`+field('label',sv('اسم الحساب','Account name'),'text',a.label)+field('api_version',sv('إصدار الربط','API version'),'text',a.api_version)+select('ai_paused',sv('تشغيل الذكاء لهذه القناة','AI on this channel'),[['false',sv('حسب سياسة الشركة','Use workspace policy')],['true',sv('إيقاف إجباري','Force pause')]],String(Boolean(a.ai_paused)))+secretField('access_token',sv('استبدال رمز الوصول','Replace access token'))+select('action',sv('الإجراء','Action'),[['save',sv('حفظ الإعدادات','Save settings')],['check',sv('حفظ وفحص الاتصال','Save and check access')],...(a.channel==='instagram'?[['authorize',sv('تفويض الحساب رسميًا','Authorize account')],['refresh',sv('تجديد التفويض','Refresh authorization')]]:[]),...(a.channel==='whatsapp'?[['templates',sv('مزامنة القوالب','Sync templates')]]:[]),...(a.channel==='snapchat'?[['snap-sync',sv('مزامنة الملف والإحصاءات','Sync profile and metrics')]]:[]),['approval',sv('توثيق موافقة المنصة','Record platform approval')],['disconnect',sv('فصل الحساب وإزالة الرمز','Disconnect and remove token')]])+field('business_account_id',sv('معرف حساب أعمال واتساب لمزامنة القوالب','WhatsApp business account ID for templates'),'text','',false)+area('reference',sv('مرجع موافقة المنصة دون أسرار','Platform approval evidence, no secrets'),a.approval_reference||'',false),async d=>{await send(path,'PATCH',{...d,ai_paused:d.ai_paused==='true'});if(d.action!=='save'){const result=await send(path+'/'+d.action,'POST',d);if(result.authorization_url){location.assign(result.authorization_url);return}if(result.asset_verified)toast(sv('اجتاز الحساب فحص الوصول. يلزم إثبات المراسلة الحية.','Account access verified. Live messaging evidence is still required.'))}})});
+}
+
+function editProviderConfiguration(title,fields,group){
+ const retain=sv('احتفظ بالإعداد الحالي','Keep current setting');
+ const clearable=key=>key.endsWith('_USD');
+ const intro=sv('حقول المفاتيح تقبل الاستبدال. ترك الحقل فارغًا يحفظ القيمة المخزنة.','Key fields accept replacements. A blank field preserves the stored value.');
+ const notes=group==='ai'?sv('أدخل سعرًا بالدولار لكل مليون رمز. مسح السعر يجعل تقديرات الاستخدام اللاحق غير متاحة.','Enter USD per million tokens. Clearing a rate makes future estimates unavailable.'):
+  group==='launch'?sv('تطبق المنصة أوضاع الإطلاق وفق متطلبات الاعتماد وقائمة شركات الاختبار.','Launch modes use the existing approval requirements and test workspace list.'):'';
+ const controls=fields.map(f=>{
+  const label=sv(...(integrationLabels[f.key]||[f.label,f.label]))+' · '+(f.configured?sv('مُعد','Configured'):sv('غير مُعد','Not configured'));
+  if(f.type==='secret')return secretField(f.key,label);
+  if(f.key==='META_SIGNUP_MODE'||f.key==='LABBILY_SELF_SIGNUP_MODE')
+   return select(f.key,label,[['',retain],...providerModeOptions],f.value);
+  if(f.key==='LABBILY_EMAIL_MODE')
+   return select(f.key,label,[['',retain],['disabled',sv('معطل','Disabled')],['smtp','SMTP'],['local',sv('محلي للتطوير','Local development')]],f.value);
+  return field(f.key,label,'text',f.value,false);
+ }).join('');
+ const savedRates=fields.filter(f=>f.configured&&clearable(f.key));
+ const rates=group==='ai'&&savedRates.length?disclosure(sv('إزالة الأسعار المخزنة','Remove stored rates'),
+  savedRates.map(f=>select('clear_'+f.key,sv(...integrationLabels[f.key]),
+   [['keep',retain],['clear',sv('مسح السعر عند الحفظ','Clear rate on save')]],'keep')).join(''),'full'):'';
+ modal(title,'<p class="full">'+intro+'</p>'+(notes?'<p class="full">'+notes+'</p>':'')+controls+rates,async d=>{
+  const clear_prices=savedRates.filter(f=>d['clear_'+f.key]==='clear').map(f=>f.key);
+  const values=Object.fromEntries(fields.filter(f=>d[f.key]&&d[f.key]!==f.value&&!clear_prices.includes(f.key))
+   .map(f=>[f.key,d[f.key]]));
+  if(Object.keys(values).length||clear_prices.length){
+   try{await send('/admin/integrations/configuration','PUT',{values,clear_prices})}
+   catch(error){throw Error(serviceError(error))}
+  }
+ });
 }
 
 function providerScope(){
@@ -63,10 +118,12 @@ async function providerWorkspaceSettings(){
  }catch(e){toast(e.message)}
 }
 async function providerDiagnostics(){
- const path=providerScope();if(!path)return;
+ const path=providerScope();
+ const panel=document.querySelector('#integration-diagnostics-panel');
+ if(!path||!panel)return;
  try{
  const [ops,ready]=await Promise.all([api(path+'/integration-operations'),api(path+'/integration-readiness')]);
- const panel=document.querySelector('#integration-diagnostics-panel');if(!panel)return;
+ if(!panel.isConnected||path!=='/admin/workspaces/'+providerWorkspace)return;
  const yes=b=>b?sv('متوفر','Available'):sv('غير مثبت','Not established');
  const recovery=(kind,id,label)=>`<button type="button" class="small light" data-recovery="${kind}" data-id="${esc(id)}">${label}</button>`;
  const rowsOrEmpty=(headers,items)=>items.length?table(headers,items):`<p>${sv('لا توجد عناصر تحتاج إجراءً.','No items require action.')}</p>`;
@@ -84,6 +141,121 @@ async function providerDiagnostics(){
  const fields=kind==='reconcile'?select('action',sv('نتيجة التحقق','Verified outcome'),[['cancel',sv('إلغاء نية الإرسال محليًا','Cancel local send intent')],['accepted',sv('قبول مثبت لدى المنصة','Confirmed platform acceptance')]])+field('provider_id',sv('معرف رسالة المنصة عند إثبات القبول','Platform message ID for acceptance'),'text','',false)+area('evidence',sv('دليل التحقق: عشرة أحرف على الأقل، دون أسرار','Verification evidence: at least ten characters; no secrets')):`<p class="full">${sv('سيعود العنصر إلى الطابور مع بقاء التحقق وإزالة التكرار وفحص الملفات فعالة.','The item will return to the queue with validation, deduplication and file scanning enforced.')}</p>`;
  modal(sv('مراجعة إجراء التشغيل','Review recovery action'),fields,async d=>{await send(path+'/integration-operations/'+kind+'/'+ident,'POST',d)});
  });
- panel.scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){toast(e.message)}
+ panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+ }catch(error){if(panel.isConnected&&error.name!=='AbortError')toast(serviceError(error))}
+}
+
+function providerLink(view,label,params={}){
+ const query=new URLSearchParams({lang:LANG,...params});
+ return '<a class="button light" href="/provider/'+esc(view)+'?'+esc(query.toString())+'">'+esc(label)+'</a>';
+}
+
+async function providerOverview(main){
+ const [companies,ops]=await Promise.all([api('/admin/tenants'),api('/admin/operations')]);
+ const companiesActive=companies.filter(t=>t.status==='active').length;
+ const queuesNeedingReview=Object.values(ops.queues).reduce((sum,queue)=>sum+
+  ['dead','unknown','failed','blocked','blocked_hold','rejected'].reduce((total,key)=>total+(queue[key]||0),0),0);
+ const actions=[
+  ['tenants',sv('الشركات والمستخدمون','Companies and users'),sv('حالة الشركة والأعضاء والأدوار','Workspace status, members and roles')],
+  ['commerce',sv('الباقات والفوترة','Plans and billing'),sv('الباقات والاشتراكات ومسودات الفواتير','Plans, subscriptions and invoice drafts')],
+  ['integrations',sv('القنوات والمزودون','Channels and providers'),sv('الربط، مفاتيح الاعتماد وإعدادات الإطلاق','Connections, credentials and launch controls')],
+  ['agentpolicy',sv('سياسات الذكاء الاصطناعي','AI policies'),sv('التشغيل والحصص وتقديرات الاستخدام','Availability, quotas and usage estimates')],
+  ['operations',sv('صحة التشغيل','System operations'),sv('الطوابير والأحداث والإخفاقات','Queues, webhooks and failures')],
+  ['audit',sv('سجل التدقيق','Audit log'),sv('التغييرات التي أجراها مدير المنصة','Platform administrator activity')],
+  ['requests',sv('طلبات الخدمات','Service requests'),sv('الطلبات الواردة للخدمات المعتمدة','Intake for approved services')],
+  ['content',sv('محتوى الموقع','Site content'),sv('تحرير المحتوى المنشور من بوابة الإدارة','Edit published content from the provider portal')]
+ ];
+ main.innerHTML=heading(sv('مركز إدارة المنصة','Provider console'),sv('شركات Labbily وخدماتها وتشغيلها','Labbily workspaces, services and operations'))+
+  '<div class="service-kpis">'+[[companiesActive,sv('شركات نشطة','Active workspaces')],[queuesNeedingReview,sv('عناصر تحتاج مراجعة','Items needing review')],
+  [ops.system.database==='reachable'?sv('متاحة','Reachable'):sv('غير متاحة','Unavailable'),sv('قاعدة البيانات','Database')]].map(([value,label])=>
+   '<div><strong>'+esc(value)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
+  '<div class="catalog-grid">'+actions.map(([view,label,desc])=>uiCard('<span class="tile-icon">'+icon(workspaceIcons[view])+'</span><h2>'+label+'</h2><p>'+desc+'</p>'+providerLink(view,sv('فتح','Open')+' '+label),'provider-section-card')).join('')+'</div>'+
+  uiCard(disclosure(sv('دليل الخدمات المعتمد','Approved service catalog'),
+   table([sv('الخدمة','Service'),sv('الإتاحة','Availability')],catalog.services.map(service=>
+    `<tr><td>${esc(service.name)}</td><td>${solutionStatus(service)}</td></tr>`))));
+}
+
+async function providerTenantsView(main){
+ await tenantsView(main);
+ const sheet=main.querySelector('.data-sheet');
+ if(!sheet)return;
+ const actions=tableRow=>{
+  const control=tableRow.querySelector('[data-tenant]');
+  const id=control.dataset.tenant;
+  const cell=control.parentElement;
+  cell.insertAdjacentHTML('beforeend',' <button type="button" class="light small" data-provider-members>'+sv('المستخدمون','Users')+'</button>'+
+   ' '+providerLink('commerce',sv('الفوترة','Billing'),{workspace:id})+
+   ' '+providerLink('agentpolicy',sv('حدود الذكاء','AI limits'),{workspace:id}));
+  cell.querySelector('[data-provider-members]').onclick=()=>providerMembers(main,id,tableRow.cells[0].textContent);
+ };
+ sheet.querySelectorAll('tbody tr').forEach(actions);
+ sheet.insertAdjacentHTML('beforebegin',filterBar(sv('فلاتر الشركات','Workspace filters'),searchField('provider-workspace-search',sv('بحث في الشركات','Search workspaces'))));
+ wireTableFilters(main,'provider-workspace-search',sv('لا توجد شركات مطابقة','No matching workspaces'));
+}
+async function providerMembers(main,id,name){
+ const path='/admin/workspaces/'+encodeURIComponent(id)+'/members';
+ try{
+  const users=await api(path);
+  if(!main.isConnected)return;
+  const rights=Object.entries(labels).filter(([key])=>['admin','supervisor','sales','marketing','services','reader'].includes(key));
+  const edit=(member)=>{
+   const fields=select('role',sv('الدور','Role'),rights,member?.role||'reader');
+   modal(member?sv('تعديل صلاحيات المستخدم','Edit user access'):sv('إضافة مستخدم للشركة','Add workspace user'),
+    '<p class="full">'+esc(name)+'</p>'+fields+
+    (member?select('active',sv('حالة الدخول','Sign-in access'),[['true',sv('نشط','Active')],['false',sv('موقوف','Disabled')]],String(Boolean(member.active))):
+     field('name',tr("الاسم"))+field('email',tr("البريد الإلكتروني"),'email')+field('password',sv('كلمة مرور أولية من 16 حرفًا على الأقل','Initial password, at least 16 characters'),'password')),
+    async data=>{
+     try{
+      if(member)await send(path+'/'+encodeURIComponent(member.id),'PATCH',{role:data.role,active:data.active==='true'});
+      else await send(path,'POST',data);
+     }catch(error){throw Error(serviceError(error))}
+    });
+  };
+  dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('مستخدمو الشركة','Workspace users')+' · '+esc(name)+'</h2>'+
+   button('close-members',sv('إغلاق','Close'),'light')+'</div>'+
+   filterBar(sv('فلاتر المستخدمين','User filters'),searchField('provider-member-search',sv('بحث بالاسم أو البريد','Search by name or email'))+
+    button('add-provider-member',sv('إضافة مستخدم','Add user')))+
+   table([tr("الاسم"),tr("البريد"),sv('الدور','Role'),sv('حالة الدخول','Sign-in access'),''],users.map(member=>
+    `<tr><td>${esc(member.name)}</td><td>${esc(member.email)}</td><td>${esc(labels[member.role]||member.role)}</td><td>${member.active?sv('نشط','Active'):sv('موقوف','Disabled')}</td><td><button class="light small" type="button" data-provider-member="${esc(member.id)}">${sv('تعديل','Edit')}</button></td></tr>`));
+  dialog.querySelector('#close-members').onclick=()=>dialog.close();
+  const openEditor=member=>{dialog.close();edit(member)};
+  dialog.querySelector('#add-provider-member').onclick=()=>openEditor(null);
+  dialog.querySelectorAll('[data-provider-member]').forEach(control=>control.onclick=()=>openEditor(users.find(member=>member.id===control.dataset.providerMember)));
+  wireTableFilters(dialog,'provider-member-search',sv('لا يوجد مستخدمون مطابقون','No matching users'));
+  dialog.showModal();
+ }catch(error){if(error.name!=='AbortError')toast(serviceError(error))}
+}
+
+const providerQueueLabels={
+ inbound:['أحداث القنوات','Channel events'],legacy_inbound:['أحداث WhatsApp القديمة','Legacy WhatsApp events'],
+ outbound:['صندوق الإرسال','Outbound'],media:['المرفقات','Attachments'],email:['البريد','Email'],deletions:['الحذف','Deletion'],
+ leads:['العملاء المحتملون','Leads'],page_posts:['منشورات الصفحات','Page posts'],agents:['الوكلاء','AI agents'],
+ knowledge:['فهرسة المعرفة','Knowledge indexing'],workflows:['مسارات الأتمتة','Workflows']
+};
+async function providerOperationsView(main){
+ const [r,tenants]=await Promise.all([api('/admin/operations'),api('/admin/tenants')]);
+ main.innerHTML=heading(sv('صحة التشغيل','System operations'),sv('حالات الطوابير والأحداث المسجلة','Persisted queue and webhook states'),
+  button('refresh-provider-health',sv('تحديث','Refresh'),'light'))+
+  uiCard('<h2>'+sv('حالة المنصة','System health')+'</h2><p>'+
+   sv('قاعدة البيانات متاحة','Database reachable')+' · '+esc(r.system.version)+' · '+esc(date(r.system.checked_at))+'</p>')+
+  uiCard('<h2>'+sv('طوابير العامل','Worker queues')+'</h2><p>'+
+   sv('هذه لقطة للمهام المسجلة. صحة الاتصال الخارجي ونبض العامل لهما فحوص منفصلة.','This snapshot shows stored jobs. External connectivity and worker heartbeat have separate checks.')+'</p>'+
+   table([sv('الطابور','Queue'),sv('الحالات والأعداد','States and counts')],Object.entries(r.queues).map(([key,states])=>
+   `<tr><td>${sv(...providerQueueLabels[key])}</td><td>${Object.entries(states).map(([state,count])=>ss(state)+' · '+count).join('<br>')||sv('لا توجد سجلات','No records')}</td></tr>`)))+
+  uiCard('<h2>'+sv('أحداث Webhook حسب القناة','Webhook events by channel')+'</h2>'+
+   (r.webhooks.length?table([sv('القناة','Channel'),sv('الحالة','State'),sv('العدد','Count'),sv('آخر حدث في الحالة','Last event in state')],r.webhooks.map(row=>
+    `<tr><td>${esc(row.channel)}</td><td>${ss(row.state)}</td><td>${row.count}</td><td>${epoch(row.last_received_at)}</td></tr>`)):
+    empty(sv('لا توجد أحداث قناة مسجلة','No recorded channel events'))))+
+  uiCard('<h2>'+sv('تشخيص شركة محددة','Workspace diagnostics')+'</h2>'+
+   filterBar(sv('الشركة','Workspace'),select('diagnostics_workspace',sv('الشركة','Workspace'),[['',sv('اختر شركة','Select a workspace')],...tenants.map(t=>[t.id,t.name])])+
+   '<span id="workspace-diagnostics-link"></span>'))+
+  uiCard('<h2>'+sv('أخطاء الاستقبال القديم','Legacy inbound failures')+'</h2>'+
+   (r.failed_events.length?table([sv('الحدث','Event'),sv('المحاولات','Attempts'),sv('السبب','Reason'),sv('الوقت','Time'),''],r.failed_events.map(row=>
+    `<tr><td>${esc(row.id)}</td><td>${row.attempts}</td><td>${esc(row.error)}</td><td>${date(row.created_at)}</td><td><button class="light small" type="button" data-legacy-retry="${esc(row.id)}">${sv('إعادة المعالجة','Reprocess')}</button></td></tr>`)):
+    empty(sv('لا توجد أخطاء مستنفدة','No exhausted failures'))));
+ const workspace=main.querySelector('[name=diagnostics_workspace]');
+ workspace.onchange=()=>{main.querySelector('#workspace-diagnostics-link').innerHTML=workspace.value?
+  providerLink('integrations',sv('فتح التشخيص','Open diagnostics'),{workspace:workspace.value,section:'diagnostics'}):''};
+ main.querySelector('#refresh-provider-health').onclick=()=>renderDashboard('operations');
+ wireRows('data-legacy-retry',async id=>{await send('/admin/operations/'+encodeURIComponent(id)+'/retry','POST',{});await renderDashboard('operations')});
 }
