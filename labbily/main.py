@@ -716,7 +716,7 @@ def sitemap(request:Request):
 
 from .service_api import router as service_router
 from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
-from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls
+from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members
 app.include_router(service_router)
 
 static_assets = ApplicationAssets(STATIC)
@@ -784,8 +784,8 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
             source = re.sub(fr'<meta {attribute} content="[^"]*">', f'<meta {attribute} content="{value}">', source)
         source = source.replace('</head>', f'<link rel="canonical" href="{canonical}"></head>')
     workspace = path.split('/',1)[0] in {'app','provider'}
-    private=workspace or path in {'login','setup'}
-    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
+    private=workspace or path in {'login','setup','accept-invite'}
+    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','accept-invite','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
     if private or not known: source=source.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     return HTMLResponse(source,status_code=410 if service_id in RETIRED_IDS else (200 if known else 404),headers={'Cache-Control':'no-store','Vary':'Cookie'})
 

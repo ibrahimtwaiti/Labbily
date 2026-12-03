@@ -1,3 +1,12 @@
+async function invitationPage(){
+ let token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);
+ const reason=sv('الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب من مدير مساحة العمل رابطًا جديدًا.','This link is invalid, expired or already used. Ask your workspace administrator for a new one.');
+ let info=null;
+ if(token){try{info=await send('/auth/invitations/inspect','POST',{token})}catch(error){info=null}}
+ publicShell(`<section class="section auth-entry"><div><h1>${sv('الانضمام إلى مساحة العمل','Join a workspace')}</h1><p>${sv('اختر اسمك وكلمة مرورك. الرابط يُستخدم مرة واحدة فقط.','Choose your name and password. The link works only once.')}</p>${conversationArtwork()}</div><div class="stack">${info?`<form id="invite-form" class="card">${errorBox}<p>${sv('دعوة إلى','Invitation to')} <b>${esc(info.workspace)}</b> · ${esc(labels[info.role]||info.role)}</p><p class="small-text">${sv('البريد','Email')}: <bdi dir="ltr">${esc(info.email)}</bdi></p>${field('name',sv('الاسم','Name'))}${field('password',sv('كلمة المرور: 16 حرفًا على الأقل','Password: at least 16 characters'),'password')}<button type="submit">${sv('قبول الدعوة والدخول','Accept and sign in')}</button></form>`:`<div class="card" role="alert"><p>${reason}</p><a href="/login">${sv('تسجيل الدخول','Sign in')}</a></div>`}</div></section>`);
+ const form=document.querySelector('#invite-form');
+ if(form){form.elements.password.autocomplete='new-password';form.elements.password.minLength=16;form.elements.name.autocomplete='name';bindForm(form,async d=>{try{const r=await send('/auth/invitations/accept','POST',{token,name:d.name,password:d.password});token='';location.assign(r.next||'/app')}catch(error){if(error.status===404||error.status===409){const e=new Error(reason);e.status=error.status;throw e}throw error}})}
+}
 'use strict';
 async function verificationPage(){
  let token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);

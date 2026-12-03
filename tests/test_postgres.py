@@ -263,6 +263,23 @@ class PostgreSQLCompletion(unittest.TestCase):
         def verify(_):
             with TestClient(app) as client:return client.post('/api/auth/verification/complete',json={'token':token},headers={'Origin':'http://localhost:8000'}).status_code
         with ThreadPoolExecutor(4) as pool:self.assertEqual(sorted(pool.map(verify,range(4))),[200,409,409,409])
+    def test_invitation_accept_is_single_use_under_concurrency(self):
+        import secrets as _secrets
+        from labbily.security import digest
+        from labbily.db import one
+        from time import time
+        token=_secrets.token_urlsafe(32);address='invite-'+uid()+'@example.test'
+        with transaction() as db:
+            inviter=self.user
+            db.execute("INSERT INTO workspace_invitations(id,tenant_id,email,role,token_hash,invited_by,expires_at,created_at,updated_at) VALUES(?,?,?,'sales',?,?,?,?,?)",
+                       (uid(),self.tid,address,digest(token),inviter,int(time())+600,int(time()),int(time())))
+        def accept(index):
+            with TestClient(app) as client:
+                return client.post('/api/auth/invitations/accept',json={'token':token,'name':'Racer '+str(index),'password':'invited-postgres-password'},headers={'Origin':'http://localhost:8000'}).status_code
+        with ThreadPoolExecutor(4) as pool:self.assertEqual(sorted(pool.map(accept,range(4))),[200,404,404,404])
+        with transaction() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM users WHERE email=?',(address,)).fetchone()[0],1)
+            self.assertEqual(one(db,'SELECT status FROM workspace_invitations WHERE email=?',(address,))['status'],'accepted')
     def test_lead_dedup_and_exclusive_worker(self):
         from labbily import meta_data
         from labbily.db import one

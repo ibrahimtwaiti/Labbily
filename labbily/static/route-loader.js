@@ -43,7 +43,7 @@ const routeScripts = Object.freeze({
 });
 const publicScripts = Object.freeze({
   '/': ['marketing'], '/platform': ['marketing'], '/pricing': ['marketing'],
-  '/signup': ['commerce'], '/verify-email': ['completion'], '/deletion-status': ['completion'],
+  '/signup': ['commerce'], '/verify-email': ['completion'], '/accept-invite': ['completion'], '/deletion-status': ['completion'],
   '/privacy': ['policies'], '/terms': ['policies']
 });
 const chunkFiles = JSON.parse(document.currentScript.dataset.assets);
