@@ -22,3 +22,6 @@ Review the live #43 head and its base #41 when resuming transformation work. Kee
 - Reuse workspace tokens and the shared semantic icon registry. Check keyboard control, responsive layout, Arabic RTL and English LTR. Keep customer-stage filters in the contact directory and provider operations in their protected portal.
 - Run the Python suite, dedicated PostgreSQL job, Node tests and Playwright suite when relevant. Compare equivalent instrumented journeys on both revisions for performance claims. Separate local CPU and SQL counters from Vercel billing, Neon utilization and field Web Vitals.
 - Restrict preview overrides and temporary shares to the authorized staging branch and scope. Keep temporary access URLs and synthetic credentials out of this repository and test artifacts. The owner retains production migration, merge and release decisions.
+
+## Blueprint V1.0
+For authenticated-workspace work, follow `docs/blueprint/v1.0/` (00-MASTER, codex/WORKPACKS and codex/AGENTS-ADDENDUM). Resume from `docs/blueprint/v1.0/STATE.md` after checking it against git, and update it after each workpack.
