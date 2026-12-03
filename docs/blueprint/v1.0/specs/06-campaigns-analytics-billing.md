@@ -1,0 +1,28 @@
+# 06 | Campaigns, Analytics, Billing & platform services
+R: S1 pp79–97, 121–124, 239–274; S2 broadcasts and filters. P: Labbily design below. All platform plans, fees, commissions and paid providers remain owner decisions, not copies of competitor terms.
+
+| ID | Feature | Functional behavior | Acceptance |
+|---|---|---|---|
+| CA-01 | Campaign list | search/filter status/channel/date; name, type, progress, recipient counts, details | real metrics; tenant/channel grant |
+| CA-02 | Create single campaign | name, WhatsApp channel, approved template/language/variables/media; preview; select saved segment or filtered audience with manual additions; estimate recipient count & cost if known | validate no empty audience, consent/blocked/channel policy; snapshot at confirmation, show unknown costs honestly |
+| CA-03 | Schedule/launch | draft, review, send now or schedule in TZ; confirmation; throttled durable send tasks | no unapproved launch; dedupe recipient & send IDs; latest opt-out/eligibility rechecked |
+| CA-04 | Sequence | ordered steps with waits; quick reply inside service window or approved template outside; optional stop-on-reply (default proposed true); schedule per recipient | response cancels remaining steps atomically; provider errors don't erase wait spacing; no retry for prohibited send |
+| CA-05 | Status & reporting | draft/scheduled/processing/completed/partial/failed/cancelled; per-recipient queued/sent/delivered/read/failed/skipped; breakdown & error code | derive from durable recipient state, not simulated counters; terminal counts reconcile |
+| CA-06 | Cancel/retry | cancellation stops unsent tasks only; retry eligible failed recipient preserving idempotency; delete/archive rules | in-flight receipt reconciliation, visible partial outcomes |
+| RP-01 | Analytics | date range/tz/channel/team/member; message volume, inbound/outbound, conversations, response time, missed, delivery/read, AI handoff, campaign performance | definitions documented, filters apply identically; role-aware aggregate; no fabricated data |
+| RP-02 | SLA | configurable first reply threshold and business hours; missed if unanswered beyond threshold; distinct from unread | timezone tests; define response clock start and reset; background event/job or computed indexed projection not perpetual poll |
+| RP-03 | Attribution | source/campaign/ad and contact stage conversion where actual events exist | missing data shown as unknown; no claimed revenue/ROI without observed values |
+| RP-04 | Operations | automation success/fail/latency per version; AI tokens/cost, errors, quota, response time; provider health | correlated execution IDs, scoped exports, retained per policy |
+| BL-01 | Plan view | current plan/status/renewal, entitlements & limits, usage and addons; trial and upgrade route if configured | server validates entitlement; no UI-only lock; don't lock users out of export without approved policy |
+| BL-02 | Usage ledger | active contacts/channels/team seats/teams/workflows/agents/AI responses/calls/tokens/cost/concurrency/knowledge/storage | immutable usage entries with idempotency; reserve/settle atomically; reconcile vendor usage |
+| BL-03 | Provider admin | configure plans, feature flags, models, node types, usage caps, add-ons, trial length; customer-specific overrides with audit | no hardcoded plan changes in code; change preview; no retroactive surprise charges |
+| BL-04 | Payment adapter | invoice list/download, payment method tokenized by approved provider, status/renewal/failed payment; signed callbacks | no card storage; if no gateway approved show honest unavailable state; no paid integration without G |
+| BL-05 | Cost categories | platform subscription vs Meta fees vs OpenAI provider cost vs automation/infrastructure costs | distinct totals and currency, usage ledger trace; no double billing on retry |
+| BL-06 | Referral | application/review, unique referral link, tracked conversion, commission accrual & payout if business rules approved | fraud/replay/self-referral controls; amounts and eligibility configured only after commercial approval |
+| SU-01 | Support & notifications | link to help articles, tickets and notifications as WS-11/12; event delivery preference | permission/tenant check, channel disconnected alert; no sensitive payload in push |
+
+## Metrics definitions (P)
+Conversations opened = distinct conversation IDs first opened in interval; inbound events deduped, outbound sent counted at provider acceptance, delivered/read only observed receipts (denominator and unavailable channels explicit). First response time = first eligible outbound after a new inbound session, minus elapsed according to selected SLA/business calendar; missed = eligible unanswered threshold crossing. AI automated resolution definition requires explicit product decision; don't equate AI message count with resolved. Success rate = succeeded terminal runs / terminal runs excluding cancellation unless reported separately. Costs provider-reconciled vs estimate distinctly labeled. UTC stored; report by workspace TZ. Incrementally update projections on events; repair via bounded reconciliation.
+
+## Campaign safety
+Use consent records, opt-out, template policies and provider throughput constraints; no mass sends outside eligibility. For a retryable issue honor provider Retry-After and deadline, not a generic daily retry for every error. Reference S1 describes sequences with stop on reply and bounded retry; concrete timing controlled by Labbily policy. Cost estimate is not a charge and cannot guarantee Meta prices. Campaign audience cannot combine segment with arbitrary filters unless Labbily contract explicitly supports it; public reference S2 uses mutually exclusive shapes.

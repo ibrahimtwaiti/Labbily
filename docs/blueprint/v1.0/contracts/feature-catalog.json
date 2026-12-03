@@ -1,0 +1,798 @@
+{
+  "version": "1.0",
+  "status": "proposed",
+  "features": [
+    {
+      "id": "WS-01",
+      "title": "App shell",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "شريط تنقل بحسب الدور، workspace switcher، profile menu، اللغة والمظهر وتسجيل الخروج؛ state محفوظ عند التنقل",
+      "acceptance": "لا full reload داخلي غير لازم؛ منع deep link غير مصرح",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-02",
+      "title": "Sign-up/login",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "بريد/كلمة مرور؛ تحقق 6 أرقام كمرجع؛ OAuth Google إن معتمد؛ reset قصير العمر ومرة واحدة؛ secure session",
+      "acceptance": "منع enumeration؛ token expiry/replay، linking آمن بعد تحقق البريد؛ لا اشتراط Workspace من دون سبب",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-03",
+      "title": "Onboarding",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "اسم المؤسسة، النوع، الحجم، القنوات المرغوبة، أهداف الاستخدام، profile؛ resume progress؛ invite bypass إنشاء مؤسسة",
+      "acceptance": "لا duplicate org عند retry؛ الدعوة لمؤسسة صحيحة فقط",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-04",
+      "title": "Checklist",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "ربط أول قناة، دعوة عضو، تخصيص مراحل، أول رسالة، أول وكيل؛ مؤشر مشتق من أحداث فعلية",
+      "acceptance": "تحديث عند تحقق الفعل لا مجرد ضغط الزر",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-05",
+      "title": "Organizations",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "إعدادات الاسم/المنطقة الزمنية/التفضيلات/اللغة؛ تبديل المؤسسة؛ تحقق membership عند كل طلب",
+      "acceptance": "clear cache/realtime عند switch؛ منع تسرب بيانات المؤسسة السابقة",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-06",
+      "title": "Members",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "دعوة، إعادة إرسال/إلغاء، قبول، تغيير دور، تعطيل، نقل المسؤولية، إزالة",
+      "acceptance": "last owner protected؛ revoke sessions/grants عند الإزالة؛ لا orphaned assignment",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-07",
+      "title": "Teams",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "إنشاء/تعديل فريق، مدير وأعضاء، accept chats availability، توزيع بالتناوب/الأقل حملًا",
+      "acceptance": "المدير يرى فريقه لا فرق أخرى، eligibility atomic، fallback unassigned",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-08",
+      "title": "Channel grants",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "اختيار قنوات لكل عضو/فريق بحسب السياسة",
+      "acceptance": "لا الوصول من API/WS/البحث لقناة ممنوعة",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-09",
+      "title": "Activity log",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "actor/action/resource/time/outcome/correlation، بحث وفلترة، بيانات حساسة منقحة",
+      "acceptance": "محاولات غير مصرح بها لا تغير السجل التجاري؛ audit append-only",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-10",
+      "title": "Quick replies & tags",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "إدارة الردود السريعة/تصنيفها، إدراجها في composer؛ tags per tenant، ترتيب/بحث وإدارة",
+      "acceptance": "حذف الوسم لا يمحو بيانات أخرى؛ key collisions handled",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-11",
+      "title": "Notifications",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "إشعارات وصول رسالة وإسناد وتنبيه/مهمة/حالة قناة؛ read/unread، mute، schedule quiet hours",
+      "acceptance": "dedupe، respects role/channel، mute لا يلغي عداد الرسائل",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-12",
+      "title": "Support",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "فتح مركز مساعدة Labbily، تذكرة مشكلة/تحسين/ميزة، مرفق آمن، تتبع الحالة؛ عرض التحديثات",
+      "acceptance": "لا توجيه المستخدم إلى حساب منافس؛ لا بيانات حقيقية في fixture",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "WS-13",
+      "title": "Provider admin",
+      "spec": "specs/01-workspace-foundation.md",
+      "behavior": "إعداد باقات وحدود ومزودي خدمة وصلاحيات تشغيل؛ فصل عن client scope؛ لا مفاتيح في browser",
+      "acceptance": "جميع الإعدادات الممكنة من اللوحة، change audit، ليس admin عالمي متاح للعميل",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-01",
+      "title": "Inbox ثلاثي",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "قائمة المحادثات، نافذة الرسائل، تفاصيل جهة الاتصال؛ tabs Chats/Groups",
+      "acceptance": "تغيير المحادثة يحفظ المسودة ولا يعيد تحميل shell",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-02",
+      "title": "List/filter",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "آخر رسالة تنازليًا مع channel/icon/time/unread؛ All/My/Unassigned؛ بحث اسم/هاتف؛ quick filters unread/not replied/AI/human/missed",
+      "acceptance": "cursor مستقر، تغير المسؤول يزيل/يضيف item، احترام القناة والدور",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-03",
+      "title": "Advanced filters",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "tags/stage/segment/assignee/channel/country/source/date/custom field/campaign/ad attribution",
+      "acceptance": "AND/OR typed حسب المعتمد؛ نفس النتائج بين count/list/export؛ لا تسريب",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-04",
+      "title": "Timeline",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "رسائل زمنية، scroll older مع anchor؛ نص/صورة/فيديو/وثيقة/صوت/قالب/unsupported placeholder",
+      "acceptance": "pagination لا تكرر أو تقفز الرسائل عند arrival جديد",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-05",
+      "title": "Compose",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "Enter/Shift+Enter، drafts per tenant/user/conversation، drag/drop، preview متعدد/إلغاء رفع، captions حسب القناة",
+      "acceptance": "draft isolation، إلغاء لا يرسل، verify file size/type",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-06",
+      "title": "Audio",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "record/pause/resume/playback/preview/confirm؛ mic permission",
+      "acceptance": "لا auto-send، فشل الميكروفون يعطي بديل مرفق",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-07",
+      "title": "Message states",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "queued/sending/sent/delivered/read/failed/unknown؛ retry آمن؛ status event monotonic",
+      "acceptance": "duplicate receipt لا يرجع read إلى sent؛ timeout ambiguous يطلب reconcile قبل retry",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-08",
+      "title": "Message actions",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "reply/quote jump+highlight، copy، reaction replace/remove، edit/delete own if provider supports",
+      "acceptance": "لا edit/delete محلي يدعي remote success؛ حد 15m مرجع فقط حسب القدرة الحالية",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-09",
+      "title": "Conversation lifecycle",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "active/archived، blocked مستقل؛ archive contact affects linked chats، incoming reopens archived unless blocked؛ outbound لا يعيد فتح تلقائيًا",
+      "acceptance": "unblock restores archive flag؛ inbound blocked لا يرسل notification/AI/campaign",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-10",
+      "title": "Assignment",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "contact-level assignee، assign me/member/team/agent/unassigned؛ team routing eligibility؛ AI takeover",
+      "acceptance": "concurrent claim يمنح واحدًا؛ revoke access فورًا؛ فصل assignee من controller",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-11",
+      "title": "Bulk actions",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "tags add/remove/stage/assignee/read؛ selection capped (100 مرجع)، destructive delete confirmation+permission",
+      "acceptance": "dedupe contact IDs؛ per-item report؛ no silent deletion",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-12",
+      "title": "New conversation",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "ابحث/أنشئ contact، اختر قناة connected، افتح موجودة دون تكرار، check template window",
+      "acceptance": "uniqueness tenant/channel/identity؛ disconnected disabled",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-13",
+      "title": "CRM sidebar",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "تعديل اسم/هاتف/بريد/مسؤول/مرحلة/tags/custom fields؛ linked channel identities؛ open related chats",
+      "acceptance": "التعديل ينعكس في CRM والفلاتر دون reload",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-14",
+      "title": "Real-time",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "message/contact/assignment/read state events، reconnect/replay or targeted refetch",
+      "acceptance": "حدث خارج tenant مرفوض؛ بعد disconnect state صحيح دون duplicates",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-15",
+      "title": "WhatsApp groups",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "أهلية مسبقة، invite consent، pending/joined، team members منفصلون عن participants، group messaging and recipient costing",
+      "acceptance": "غير مؤهل/Coexistence لا ينشئ؛ قيود العدد والقوالب من Meta الحالي؛ لا edit/delete إذا غير مدعوم",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-16",
+      "title": "Human AI handoff",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "اقتراح مسودة أو رد تلقائي حسب التعيين؛ Take over؛ notification/summary",
+      "acceptance": "human ownership stops outgoing AI by fencing check؛ لا إرسال draft دون confirmation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "IN-17",
+      "title": "Media",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "conversation gallery، authorized short-lived download، attachment quarantine",
+      "acceptance": "non-member URL denied؛ storage tenant prefix and access validation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-01",
+      "title": "Contacts",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "table/Kanban، create/edit/search/filter/export؛ dedup by channel identity/verified normalized phone",
+      "acceptance": "no merge on unverified cross-channel identity؛ drag stage safe rollback",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-02",
+      "title": "Custom fields",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "typed fields، create/edit/archive/restore، select options، usage validation",
+      "acceptance": "archive preserves value؛ type change requires migration/validation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-03",
+      "title": "Stages",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "ordered pipeline، default stage، add/edit/reorder/delete with reassignment",
+      "acceptance": "no dangling contacts، shared ordering persisted",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-04",
+      "title": "Tags/segments",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "tenant tags، filters as saved segment، dynamic reevaluation",
+      "acceptance": "preview matches run; distinguish live segment from campaign snapshot",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-05",
+      "title": "Import",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "XLSX/CSV upload; map columns+values, Name/Phone required in reference; preview add/update/skip; first duplicate wins; default stage/unassigned if absent",
+      "acceptance": "per-row validation, first duplicate, resumable job, counts sum; no uncontrolled overwrite",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-06",
+      "title": "Export",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "scoped CSV/XLSX job, current filters, chosen fields, expiring download",
+      "acceptance": "CSV injection escape، audit export، permission checks",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-07",
+      "title": "Notes",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "internal notes/comments، optional one-level replies (S2)، author/time",
+      "acceptance": "never delivered to external customer؛ tenant isolation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-08",
+      "title": "Tasks",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "list/by contact؛ due date/assignee/status، completion/cancel/delete distinguish، reminders؛ Google Calendar optional",
+      "acceptance": "no double sync؛ cancel preserves audit، due timezone handled",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CRM-09",
+      "title": "Ad attribution",
+      "spec": "specs/02-inbox-crm.md",
+      "behavior": "source/campaign/ad metadata when delivered by Meta، no inferred identity",
+      "acceptance": "missing attribution shown unknown؛ not fabricated",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-01",
+      "title": "Channel directory",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "list connected/disconnected/limited/pending; connect/manage, health/quality/last sync/diagnostics; role-filtered",
+      "acceptance": "disconnect revokes tokens/grants/jobs safely, preserves history unless explicit purge",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-02",
+      "title": "Meta Embedded Signup",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "auth state nonce/expiry, exact redirect, exchange server-side, capture business/WABA/phone IDs and permissions; subscribe webhooks; verify connectivity",
+      "acceptance": "tampered state denied; retry idempotent; no token in frontend/log; test sandbox and review gates",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-03",
+      "title": "WhatsApp API/Coexistence",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "eligible phone setup vs existing app; separate capability flags; history/contacts sync only approved, progress/errors; contact sync controls",
+      "acceptance": "no assumption groups supported on coexistence; initial/imported duplicates handled; opt-in for data sync",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-04",
+      "title": "Account health",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "WABA verification, display name/quality, messaging limits, payment state, restriction notices",
+      "acceptance": "display provider state+timestamp, unknown not green; no fake verified badge",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-05",
+      "title": "Templates",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "list/library/create/edit/submit/preview, language/category/components/variables, approval/quality/status sync; only usable approved version sent",
+      "acceptance": "wrong parameter count/locale/template state rejected before send; Meta decides approval",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-06",
+      "title": "Policy engine",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "free-form window 24h from last inbound where applicable; outside uses valid template; consent, business/marketing limits, group capability, attachment types",
+      "acceptance": "server enforcement for human, AI, workflow, campaign, API; test expiry boundary; template alone does not open freeform window",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-07",
+      "title": "Messenger/Instagram",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "OAuth account/page/professional eligibility, channel grants, webhooks, messages/attachments/comments if eligible",
+      "acceptance": "provider-specific identities/time windows/permissions; no WhatsApp rules blindly imposed",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-08",
+      "title": "Website widget",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "create/configure style/greeting/domain/launcher and install snippet; visitor sessions, chat inbox, offline notice; WhatsApp link/button settings",
+      "acceptance": "domain allowlist, public endpoint anti-abuse, no provider admin token in snippet; do not alter Labbily marketing site",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-09",
+      "title": "Social comments",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "eligible Meta post comments, reply rules/private reply only permitted, attribution",
+      "acceptance": "suppress duplicate callbacks, validate ownership+permissions",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-10",
+      "title": "API keys",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "name, scopes, create/reveal once, revoke/rotate, last-used audit",
+      "acceptance": "org derived from auth not body; least privilege; key hash or secure vault, never reveal again",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-11",
+      "title": "Webhooks",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "subscriptions/event list/HTTPS target, secret once, signature timestamp, replay check, delivery log, bounded retries/deactivation policy",
+      "acceptance": "egress allowlist/SSRF check + DNS revalidation; secret rotation and duplicate test",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-12",
+      "title": "Integrations",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "n8n via public API/webhooks; Google Calendar tasks OAuth; external registry",
+      "acceptance": "no need n8n SaaS dependency for core; credentials scoped; revoke removes access; loop prevention",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-13",
+      "title": "Ads",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "CTWA attribution and connected ad accounts as approved",
+      "acceptance": "store raw provider identifiers safely, no scraping or unapproved data",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CH-14",
+      "title": "Meta errors",
+      "spec": "specs/03-channels-meta.md",
+      "behavior": "map codes 131051/131060/131026/131031/131042/131049/130472 from S1 to user-friendly categories; transient vs permanent/policy",
+      "acceptance": "permanent errors not retried blindly; unknown status reconcile; show actionable hint and request ID",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-01",
+      "title": "Overview / All Agents",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "list/name/avatar/status/type/version/channel usage/remaining quota, search/create from blank/template/duplicate/archive",
+      "acceptance": "duplicate makes draft only; tenant filter; no auto activation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-02",
+      "title": "Identity",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "name/description/avatar/icon/type (sales/service/support/booking/complaints/follow-up/lead/custom); Arabic/Latin identity; language primary+supported",
+      "acceptance": "schema validation; localization fallback",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-03",
+      "title": "Model",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "allowlisted model ID, supported parameters only, routing/fallback, output/context budget, cost/call caps",
+      "acceptance": "unsupported param rejected; fallback only approved, logged and budgeted",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-04",
+      "title": "Instructions",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "system instructions, goals, intro, business rules, prohibited topics/actions, unknown handling, human handoff",
+      "acceptance": "prompt cannot grant additional tool permission; unknown uses safe fallback",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-05",
+      "title": "Behavior",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "role/personality, tone, response length, emoji, avoided phrases, locale/dialect, response style/pacing, honesty about AI",
+      "acceptance": "deterministic formatting tests; no invented fact; response delay durable not HTTP wait",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-06",
+      "title": "Advanced",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "permitted domains/URLs; unsupported media handling; rules for links/attachments; channel-specific capabilities",
+      "acceptance": "links outside allowlist rejected; reference doesn't prove multimodal support; only enable approved model capability",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-07",
+      "title": "Knowledge",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "reusable KBs; file (PDF/DOCX/XLSX/CSV/TXT/MD), authorized website URL/sitemap/crawl, text, Q&A, product/service/company records; source status, update/remove/reindex",
+      "acceptance": "authorized sources only; private retrieval isolated; version pinned, errors surfaced",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-08",
+      "title": "Facts",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "fact card reviewed/edited by user; provenance, verified date, override retained on reindex",
+      "acceptance": "old version serves until new index atomically published; stale label and explicit refresh",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-09",
+      "title": "Context & memory",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "current convo, permitted history/customer fields, summary, limits, retention and opt-out, per-agent scope",
+      "acceptance": "no cross-tenant or unauthorized conversation; erase propagates to embeddings and summaries per policy",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-10",
+      "title": "Tools",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "knowledge/read customer/update customer/product lookup/stock/order/booking/ticket/handoff/run workflow/external integration; config scope/input/output/approval/limits",
+      "acceptance": "schema validation server-side; unauthorized tool unavailable; sensitive side effects wait for explicit approval",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-11",
+      "title": "CRM auto-actions",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "update missing name/email, append notes, add existing tags, optional creation of tags, move stage; individually switchable",
+      "acceptance": "never overwrite human-entered values or remove human tags by default; audit every mutation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-12",
+      "title": "Channels",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "default agent/channel binding, mode suggestion/auto, conditions, schedule/timezone, activate/pause",
+      "acceptance": "published version only, no conflict with human/workflow, respects channel grant",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-13",
+      "title": "Human handoff",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "request person/unknown/prohibited/custom rule; prior member or routing eligible; notification+summary; take over; resume timer optional",
+      "acceptance": "single handoff message, no late AI send after ownership epoch changes, resume only if eligible/no human response",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-14",
+      "title": "Playground",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "simulate with saved/draft version, example prompts, retrieved sources, tool/automation trace, latency, tokens, cost, errors; reset session",
+      "acceptance": "test sandbox, simulated tools by default, no real customer writes; test cost tracked internally even if not customer quota",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-15",
+      "title": "Versioning",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "draft -> validate -> publish immutable config/knowledge version/tool permission snapshot; pause/archive; rollback creates activated pointer",
+      "acceptance": "existing run pinned; revoke permission rechecked live, invalid config cannot publish",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AI-16",
+      "title": "Analytics",
+      "spec": "specs/04-ai-agents-knowledge.md",
+      "behavior": "counts/usage/latency/hand-offs/outcomes/errors by channel/version, detail traces redacted",
+      "acceptance": "metrics from real usage, no fictional chart, export scoped",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-01",
+      "title": "Overview/List",
+      "spec": "specs/05-automation.md",
+      "behavior": "list/search/filter by active/draft/paused, name, trigger, priority, versions, recent run metrics; reorder priority; create/edit/duplicate/archive",
+      "acceptance": "stable priority, no active execution mutation",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-02",
+      "title": "Canvas",
+      "spec": "specs/05-automation.md",
+      "behavior": "node library/search/category, drag/drop, connect typed ports, insert between nodes, delete edge/node, multi-select, copy/paste, undo/redo, auto layout, pan/zoom/minimap/fit, keyboard",
+      "acceptance": "undo returns exact graph; invalid edge refused; RTL keyboard accessible; no lost changes",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-03",
+      "title": "Node inspector",
+      "spec": "specs/05-automation.md",
+      "behavior": "typed config controls, variables, input/output, required fields, example test input, per-node timeout/error policy",
+      "acceptance": "registry drives validation both UI/server; no config secrets in client",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-04",
+      "title": "Conditions",
+      "spec": "specs/05-automation.md",
+      "behavior": "field picker, comparators by type, AND/OR nested groups, optional else/switch default, conditions added during construction",
+      "acceptance": "type errors before publish; missing/null semantics explicit",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-05",
+      "title": "Expressions",
+      "spec": "specs/05-automation.md",
+      "behavior": "variables from trigger/contact/conversation/prior nodes, typed output previews, read-only evaluation, lint",
+      "acceptance": "prohibit eval, dynamic code, unsafe object access, secret reading; no side effects",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-06",
+      "title": "Drafts",
+      "spec": "specs/05-automation.md",
+      "behavior": "debounce autosave on dirty, revision/ETag, conflict resolution, local unsaved recovery",
+      "acceptance": "concurrent edit conflict no silent loss; no autosave poll idle",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-07",
+      "title": "Versions",
+      "spec": "specs/05-automation.md",
+      "behavior": "validate/publish immutable graph+config+schema versions, pause, rollback new pointer, archive; existing runs pinned",
+      "acceptance": "invalid graph cannot publish, rollout doesn't mutate running graph",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-08",
+      "title": "Templates",
+      "spec": "specs/05-automation.md",
+      "behavior": "Labbily-native examples: welcome, round robin, follow-up, lead routing, booking/handoff; import/export versioned JSON without credentials",
+      "acceptance": "validate all refs and entitlement; import new draft; no cross-tenant IDs or secrets",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-09",
+      "title": "Test",
+      "spec": "specs/05-automation.md",
+      "behavior": "node-only, full dry-run, fixtures, execution overlay, input/output/error, path highlighting",
+      "acceptance": "no live side effects by default; explicit authorized live test only",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-10",
+      "title": "Runs",
+      "spec": "specs/05-automation.md",
+      "behavior": "list/detail statuses, node timeline, filter workflow/date/correlation/failed, safe cancel/retry/resume, redacted logs",
+      "acceptance": "retry side effect reuses key; cancellation stops new work, doesn't undo sent message",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-11",
+      "title": "Scheduler",
+      "spec": "specs/05-automation.md",
+      "behavior": "timezone schedule, future jobs, delay/wait until/customer response, pause/resume",
+      "acceptance": "no active sleep in HTTP; downtime recovery; DST test, duplicate schedule dedupe",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-12",
+      "title": "Simple flows",
+      "spec": "specs/05-automation.md",
+      "behavior": "UI linear mode optional uses same graph; contact created source inbound/manual, closed/reopened, assign/tag/open conversation/send",
+      "acceptance": "map reference triggers to normalized events; one priority winner for owner-bearing run; all conditions omitted = catch-all last",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "AU-13",
+      "title": "Graph runtime",
+      "spec": "specs/05-automation.md",
+      "behavior": "sequential/conditional/multi/parallel/split/merge/join/subflow/AI/human/wait/error execution",
+      "acceptance": "each branch checkpoint; join releases once; bounded loops and recursion",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CA-01",
+      "title": "Campaign list",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "search/filter status/channel/date; name, type, progress, recipient counts, details",
+      "acceptance": "real metrics; tenant/channel grant",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CA-02",
+      "title": "Create single campaign",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "name, WhatsApp channel, approved template/language/variables/media; preview; select saved segment or filtered audience with manual additions; estimate recipient count & cost if known",
+      "acceptance": "validate no empty audience, consent/blocked/channel policy; snapshot at confirmation, show unknown costs honestly",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CA-03",
+      "title": "Schedule/launch",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "draft, review, send now or schedule in TZ; confirmation; throttled durable send tasks",
+      "acceptance": "no unapproved launch; dedupe recipient & send IDs; latest opt-out/eligibility rechecked",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CA-04",
+      "title": "Sequence",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "ordered steps with waits; quick reply inside service window or approved template outside; optional stop-on-reply (default proposed true); schedule per recipient",
+      "acceptance": "response cancels remaining steps atomically; provider errors don't erase wait spacing; no retry for prohibited send",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CA-05",
+      "title": "Status & reporting",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "draft/scheduled/processing/completed/partial/failed/cancelled; per-recipient queued/sent/delivered/read/failed/skipped; breakdown & error code",
+      "acceptance": "derive from durable recipient state, not simulated counters; terminal counts reconcile",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "CA-06",
+      "title": "Cancel/retry",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "cancellation stops unsent tasks only; retry eligible failed recipient preserving idempotency; delete/archive rules",
+      "acceptance": "in-flight receipt reconciliation, visible partial outcomes",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "RP-01",
+      "title": "Analytics",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "date range/tz/channel/team/member; message volume, inbound/outbound, conversations, response time, missed, delivery/read, AI handoff, campaign performance",
+      "acceptance": "definitions documented, filters apply identically; role-aware aggregate; no fabricated data",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "RP-02",
+      "title": "SLA",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "configurable first reply threshold and business hours; missed if unanswered beyond threshold; distinct from unread",
+      "acceptance": "timezone tests; define response clock start and reset; background event/job or computed indexed projection not perpetual poll",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "RP-03",
+      "title": "Attribution",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "source/campaign/ad and contact stage conversion where actual events exist",
+      "acceptance": "missing data shown as unknown; no claimed revenue/ROI without observed values",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "RP-04",
+      "title": "Operations",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "automation success/fail/latency per version; AI tokens/cost, errors, quota, response time; provider health",
+      "acceptance": "correlated execution IDs, scoped exports, retained per policy",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "BL-01",
+      "title": "Plan view",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "current plan/status/renewal, entitlements & limits, usage and addons; trial and upgrade route if configured",
+      "acceptance": "server validates entitlement; no UI-only lock; don't lock users out of export without approved policy",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "BL-02",
+      "title": "Usage ledger",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "active contacts/channels/team seats/teams/workflows/agents/AI responses/calls/tokens/cost/concurrency/knowledge/storage",
+      "acceptance": "immutable usage entries with idempotency; reserve/settle atomically; reconcile vendor usage",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "BL-03",
+      "title": "Provider admin",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "configure plans, feature flags, models, node types, usage caps, add-ons, trial length; customer-specific overrides with audit",
+      "acceptance": "no hardcoded plan changes in code; change preview; no retroactive surprise charges",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "BL-04",
+      "title": "Payment adapter",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "invoice list/download, payment method tokenized by approved provider, status/renewal/failed payment; signed callbacks",
+      "acceptance": "no card storage; if no gateway approved show honest unavailable state; no paid integration without G",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "BL-05",
+      "title": "Cost categories",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "platform subscription vs Meta fees vs OpenAI provider cost vs automation/infrastructure costs",
+      "acceptance": "distinct totals and currency, usage ledger trace; no double billing on retry",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "BL-06",
+      "title": "Referral",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "application/review, unique referral link, tracked conversion, commission accrual & payout if business rules approved",
+      "acceptance": "fraud/replay/self-referral controls; amounts and eligibility configured only after commercial approval",
+      "status": "Not verified — blueprint only"
+    },
+    {
+      "id": "SU-01",
+      "title": "Support & notifications",
+      "spec": "specs/06-campaigns-analytics-billing.md",
+      "behavior": "link to help articles, tickets and notifications as WS-11/12; event delivery preference",
+      "acceptance": "permission/tenant check, channel disconnected alert; no sensitive payload in push",
+      "status": "Not verified — blueprint only"
+    }
+  ]
+}
