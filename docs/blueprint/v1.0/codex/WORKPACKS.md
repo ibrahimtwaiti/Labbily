@@ -1,0 +1,21 @@
+# Workpacks — incremental delivery and token budget
+All phases in scope, but this order is proposed. Reuse existing verified work and mark its IDs instead of rebuilding. Parallelize only independent tasks with coordinated contracts. No production deployment here.
+
+| Pack | Scope / read only | Dependencies | Gate / output |
+|---|---|---|---|
+| P0 | README + 00-MASTER + existing AGENTS/project knowledge relevant headings | latest repo | compact SHA/inventory/gap map + proposed branch boundaries; no source dump |
+| P1 | 01 + 08 relevant sections; WS-01..13 | P0 | shell/auth/tenant/RBAC/design, T19/T26/T31/T34; identify migration blockers |
+| P2 | 02 + 07 data/event portions; IN/CRM IDs | P1 | inbox CRM tasks, scoped API/cache/realtime contract, T14/T20/T21/T34 |
+| P3 | 03 + 07 API/event; CH IDs | P1/P2 contracts | adapters, policy, sandbox Meta if eligible, T22/T23/T25/T28 |
+| P4a | 05 runtime + 07 + contracts/events | P2/P3 policy | durable queue/checkpoints/orchestration; T09–13/T16; prove recovery before builder |
+| P4b | 05 UI + 05a node catalog (one category at a time) | P4a | graph registry/editor, deterministic nodes first, then integrations; T01–03/T07/T17/T33 |
+| P5 | 04 + 05 interop only + AI node subset | P4a/P4b contracts, P2/P3 | agent/KB/tools, bidirectional, multi-agent guarded, T04–08/T13–16/T28/T32 |
+| P6 | 06 + 03 integrations + 07 | P1–P5 stable contracts | campaigns, reporting, billing/usage, support, referral gated, T24/T25/T27/T31 |
+| P7 | 09 + 08 + current state | all in-scope work | latest staging candidate, full suite, performance/migrations/rollback, external gate list; owner approval required for merge/deploy |
+
+## Avoid token waste
+- P0 inventory once at a recorded SHA; after new commit read `git diff --stat` and relevant paths, not whole repo. Cache findings as short state keyed to commit.
+- Routine tasks: `git`, `rg`, schema validation, formatter, migration check, pytest/Playwright or project-native commands. Run tests locally/CI; summarize failure excerpts only, keep full logs as CI artifacts. Avoid manually copying schema files into chat. Deterministic scripts generate inventories and check completeness; do not generate repeated natural-language reports.
+- One workpack per context; load no more than required modules; select low/medium effort for deterministic implementation where suitable, higher only for complex design/security/concurrency. Use smaller targeted context not lower quality on critical tasks.
+- Do not make AI model calls in development fixtures unless explicitly testing provider; stub in tests, sandbox actual with budget. No new costly service or constant poll to simplify code. Work efficiently rather than skip testing.
+- At each gate one concise state update: 10–20 lines; include SHA and evidence links. Use failures to decide next focused change. Parallel work: one contract owner, disjoint files, integration check; stop collision not all independent work.
