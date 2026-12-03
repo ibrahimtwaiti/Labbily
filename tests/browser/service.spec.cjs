@@ -2,8 +2,11 @@ const {test,expect}=require('./fixture.cjs');
 for(const lang of ['ar','en']){
  test(`V2 ${lang}: ticket, note, conflict, channels and reports`,async({page},testInfo)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('/login?lang='+lang);await page.locator('[name=email]').fill('service@example.test');await page.locator('[name=password]').fill('service-test-password');await page.locator('button[type=submit]').click();await page.waitForURL('**/app');
   await page.goto('/app/overview?lang='+lang);
+  await page.locator('[name=email]').fill('service@example.test');
+  await page.locator('[name=password]').fill('service-test-password');
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL(url=>url.pathname==='/app/overview');
   const tiles=page.locator('.overview-metric');
   await expect(tiles).toHaveCount(4);
   const reportResponse=await page.request.get('/api/v2/reports');
@@ -39,3 +42,76 @@ for(const lang of ['ar','en']){
   expect(errors).toEqual([]);
  });
 }
+
+test('the native ticket stream reconciles a missed note after reconnect without moving the reader or replacing the composer', async ({page,baseURL})=>{
+ const login=await page.request.post('/api/auth/login',{
+  headers:{Origin:baseURL},data:{email:'service@example.test',password:'service-test-password'}
+ });
+ expect(login.ok()).toBe(true);
+ const me=await (await page.request.get('/api/me')).json();
+ const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+ const path='/api/v2/tickets/'+ticket.id;
+ let version=ticket.version;
+ async function note(body){
+  const response=await page.request.post(path+'/messages',{
+   headers:{Origin:baseURL,'X-CSRF-Token':me.csrf,'Idempotency-Key':require('node:crypto').randomUUID()},
+   data:{direction:'note',body,version}
+  });
+  expect(response.status()).toBe(201);
+  version++;
+ }
+ for(let i=0;i<12;i++) await note('Earlier note '+i+'\n'+('A line of context for scrolling.\n').repeat(3));
+ await page.goto('/app/inbox?lang=en');
+ await page.locator('.service-ticket').first().click();
+ const stream=page.locator('#stream-status');
+ await expect(stream).toHaveAttribute('data-online','true');
+ const messages=page.locator('.service-messages');
+ const draft=page.locator('#service-composer textarea');
+ await draft.fill('Preserve this unsent draft');
+ await page.evaluate(()=>{
+  const messages=document.querySelector('.service-messages');
+  messages.scrollTop=110;
+  const firstVisible=[...messages.children].find(node=>node.getBoundingClientRect().bottom>messages.getBoundingClientRect().top);
+  window.priorThread={messages,firstVisible,top:firstVisible.getBoundingClientRect().top,draft:document.activeElement};
+  window.forcedSource=serviceStream.source;
+  serviceStream.source.dispatchEvent(new Event('error'));
+ });
+ await expect(stream).toHaveAttribute('data-online','false');
+ await note('Missed while reconnecting');
+ await expect(stream).toHaveAttribute('data-online','true',{timeout:10000});
+ await expect(messages.getByText('Missed while reconnecting',{exact:true})).toHaveCount(1,{timeout:10000});
+ await expect(draft).toHaveValue('Preserve this unsent draft');
+ await expect(draft).toBeFocused();
+ expect(await page.evaluate(()=>{
+  const {messages,firstVisible,top,draft}=window.priorThread;
+  return messages.isConnected && firstVisible.isConnected && draft.isConnected &&
+   Math.abs(firstVisible.getBoundingClientRect().top-top)<=2 && window.forcedSource!==serviceStream.source;
+ })).toBe(true);
+ await draft.fill('A note sent after receiving the new version');
+ await page.locator('#service-composer button[type=submit]').click();
+ await expect(messages.getByText('A note sent after receiving the new version',{exact:true})).toHaveCount(1);
+ await expect(draft).toHaveValue('');
+});
+
+test('channel filtering uses the current ticket list and saves through the inbox API', async ({page,baseURL})=>{
+ const login=await page.request.post('/api/auth/login',{
+  headers:{Origin:baseURL},data:{email:'service@example.test',password:'service-test-password'}
+ });
+ expect(login.ok()).toBe(true);
+ await page.goto('/app/inbox?lang=en');
+ await expect(page.locator('.service-ticket')).toHaveCount(1);
+ await page.locator('.inbox-options summary').first().click();
+ const channel=page.locator('.inbox-filters [name=channel]');
+ await channel.selectOption('instagram');
+ await expect(page.locator('.service-ticket')).toHaveCount(0);
+ await page.locator('#save-inbox-view').click();
+ await page.locator('#dialog [name=name]').fill('Instagram only');
+ await page.locator('#dialog [type=submit]').click();
+ await expect(page.locator('#dialog')).toBeHidden();
+ const filters=await (await page.request.get('/api/v2/inbox-views')).json();
+ expect(filters[0].criteria.channel).toBe('instagram');
+ if(!await channel.isVisible()) await page.locator('.inbox-options summary').first().click();
+ await expect(channel).toHaveValue('instagram');
+ await channel.selectOption('whatsapp');
+ await expect(page.locator('.service-ticket')).toHaveCount(1);
+});

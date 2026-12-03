@@ -19,11 +19,11 @@ menus.admin.push(['campaigns',sv('الحملات','Campaigns')],['settings',sv('
 for (const role of ['admin','supervisor','reader']) menus[role].push(['lifecycle',sv('دورة حياة العميل','Contact lifecycle')]);
 
 const routeScripts = Object.freeze({
-  account: ['studio-tools','template-library','workspace-settings'],
-  settings: ['studio-tools','template-library','workspace-settings'],
+  account: ['studio-tools','workspace-settings'],
+  settings: ['studio-tools','workspace-settings'],
   contacts: ['studio-tools','customers'],
   tasks: ['calendar'],
-  setup: ['studio-tools','workspace-operations'],
+  setup: ['studio-tools','onboarding','workspace-operations'],
   campaigns: ['studio-tools','workspace-operations'],
   lifecycle: ['studio-tools','workspace-operations'],
   inbox: ['studio-tools','agents','service'],
@@ -33,13 +33,16 @@ const routeScripts = Object.freeze({
   channels: ['studio-tools','service-channels','meta-sdk','meta-integrations','channel-directory'],
   metadata: ['meta-sdk','meta-data'],
   integrations: ['provider-console'],
-  reports: ['service-reports'],
+  tenants: ['provider-console'],
+  operations: ['provider-console'],
+  reports: ['studio-tools','service-reports'],
   privacy: ['completion'],
   privacyops: ['completion'],
   commerce: ['commerce'],
   billing: ['commerce']
 });
 const publicScripts = Object.freeze({
+  '/': ['marketing'], '/platform': ['marketing'], '/pricing': ['marketing'],
   '/signup': ['commerce'], '/verify-email': ['completion'], '/deletion-status': ['completion'],
   '/privacy': ['policies'], '/terms': ['policies']
 });
@@ -90,6 +93,7 @@ async function loadScripts(files) {
 }
 
 function loadRouteAssets(view) {
+  if(view==='overview'&&me.role==='provider')return loadScripts(['provider-console']);
   return loadScripts(Object.hasOwn(routeScripts,view) ? routeScripts[view] : []);
 }
 

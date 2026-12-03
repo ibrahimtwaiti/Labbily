@@ -1,5 +1,27 @@
 # Workspace transformation acceptance matrix
 
+V01 and V02 at `73cf52f` unify provider navigation, scoped workspace member access, sandbox billing, runtime launch controls, AI estimates, and persisted queue and webhook monitoring. Isolated verification covers provider authorization, CSRF, encrypted credential handling, and concurrent protection of the last active workspace administrator. [Provider operations](../modernization/PROVIDER_CONSOLE.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-v01-وv02)
+
+W06 and W07 at `2089418` expose channel checks and recorded permissions, account template sync timestamps, filtered conversation and campaign metrics, and distinct Meta, AI and subscription cost views. Verification used disposable workspaces and synthetic provider responses. [Handover](../modernization/HANDOVER.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w06-وw07)
+
+W05 at `13671bd` adds trigger gates, compound branches, variable previews and a terminal call to the deployed channel agent. Disposable PostgreSQL and API tests cover replay, concurrent workers, handoff and schema 19 → 20. [Workflow contract](../modernization/WORKFLOW_ENGINE.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w05)
+
+W04 at `de96646` validates the agent draft revision and knowledge snapshot, improves isolated scenario testing and live run reports, and checks delayed work against the current workspace allowance. [Agent Studio contract](../AGENT_STUDIO_AR.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-w04)
+
+Phase 07 delivers W02 and W03 at `1eb9f3c`. It reconciles messages in place after reconnect, adds channel filters, and opens linked tickets from a contact profile within existing inbox permissions. [Workspace contract and verification](../modernization/CUSTOMER_WORKSPACE.md)
+
+Phase 06 retains the settings layout, scopes short-lived task reads, cancels superseded searches and avoids synchronized read receipts. The local comparison covers both portals at `da7677f`. [Navigation architecture and measurements](../modernization/FRONTEND_ARCHITECTURE.md)
+
+Phase 05 adds verified-session workspace onboarding with scoped draft revisions and goal-based setup tasks at `d99f87d`. [Draft contract and verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-05)
+
+Phase 04 composes the shared motion and UI libraries into the public product walkthrough, solution pages and trial pricing. The implementation revision is `e841230`. [Verification](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-04)
+
+Phase 03 adds the local motion runtime, original particle shaders, static fallbacks and lifecycle tests. The implementation and test revision is `a167245`. [Motion API](../modernization/MOTION_SYSTEM.md) · [Measurements](../modernization/IMPLEMENTATION_PROGRESS.md#دليل-المرحلة-03)
+
+Phase 02 centralizes UI components, exercises them in the local browser gallery and adds recoverable contact search feedback. [Component inventory](../modernization/COMPONENT_INVENTORY.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md)
+
+The December 2 Design System V2 update adds shared tokens and distinct marketing and workspace themes. Its computed contrast, locale and viewport checks are recorded with the Phase 01 handover. [Design system](../modernization/DESIGN_SYSTEM_V2.md) · [Verification](../modernization/IMPLEMENTATION_PROGRESS.md)
+
 The review target is the candidate stacked on V1.3. A verified row identifies its exercised scope. The final test and deployment reports identify the exact revision and environment. The owner-accepted intake and V1.3 acceptance matrix remain the historical baseline. [PR #43](https://github.com/ibrahimtwaiti/Labbily/pull/43) · [V1.3 matrix](V13_ACCEPTANCE_MATRIX_AR.md)
 
 | Requirement | Status | Implementation, evidence and remaining boundary |

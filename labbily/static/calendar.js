@@ -4,6 +4,7 @@ const calendarDate=key=>new Date(key+'T00:00:00Z');
 const dayKey=d=>d.toISOString().slice(0,10);
 const offsetDay=(key,n)=>dayKey(new Date(calendarDate(key).getTime()+n*calendarDay));
 const calendarPrefs=new Map();
+addEventListener('labbily:identitychange', () => calendarPrefs.clear());
 async function tasksView(main){
  const manager=['admin','supervisor'].includes(me.role);
  const s=calendarPrefs.get(me.id)||{view:'week',anchor:riyadhWall(Date.now()).slice(0,10),q:'',priority:'',status:'',owner:manager?'':'mine'};

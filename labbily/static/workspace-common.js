@@ -2,6 +2,15 @@
 const sl={new:['جديد','New'],in_progress:['قيد المعالجة','In progress'],waiting_customer:['بانتظار العميل','Waiting for customer'],waiting_internal:['بانتظار القسم','Waiting for team'],resolved:['محلول','Resolved'],closed:['مغلق','Closed'],queued:['في طابور الإرسال','Queued'],accepted:['قُبل لدى المزود','Provider accepted'],delivered:['تم التسليم','Delivered'],read:['مقروء','Read'],unknown:['نتيجة غير معروفة','Outcome unknown'],blocked:['متوقف','Blocked'],unverified:['يلزم فحص الربط','Check required'],verified:['تم التحقق من الحساب','Asset verified'],awaiting_approval:['بانتظار اعتماد المنصة','Awaiting approval'],referral_only:['إحالة فقط','Referral only'],reauthorize:['يلزم إعادة التفويض','Reauthorization required'],internal:['ملاحظة داخلية','Internal note'],received:['واردة','Received'],failed:['فشل','Failed'],sent:['أُرسلت','Sent'],retry:['إعادة محاولة','Retry']};
 const ss=x=>esc(sl[x]?sv(...sl[x]):x);
 const serviceErrors={reply_window_expired_template_required:['انتهت نافذة الرد؛ يلزم قالب واتساب معتمد وموافقة موثقة.','Reply window expired. An approved WhatsApp template and consent are required.'],ticket_changed_reload_before_action:['تغير الطلب. حدّثه قبل الإرسال لحماية عمل الفريق.','Ticket changed. Reload before sending.'],channel_requires_connection_check:['القناة تحتاج إعداد الاعتمادات وفحص الربط أولًا.','Configure credentials and check the connection first.'],channel_credentials_missing:['لم تُضبط بيانات اعتماد القناة في الخادم بعد.','Channel credentials are not configured.'],complete_saved_reply_fields:['أكمل حقول الرد المحفوظ قبل الإرسال.','Complete saved reply placeholders before sending.']};
+Object.assign(serviceErrors,{
+ last_workspace_admin_required:['يجب إبقاء مدير نشط واحد على الأقل في الشركة.','Keep at least one active workspace administrator.'],
+ invalid_openai_price:['أدخل سعرًا عشريًا صالحًا بالدولار لكل مليون رمز.','Enter a valid decimal USD rate per million tokens.'],
+ invalid_openai_model:['أدخل معرّفًا صالحًا للنموذج المعتمد.','Enter a valid approved model identifier.'],
+ asset_verification_failed:['تعذر مطابقة الحساب لدى Meta. راجع التفويض ثم أعد الفحص.','Meta could not verify this asset. Review authorization and retry.'],
+ connection_check_failed:['تعذر إتمام الفحص. أعد المحاولة.','The connection check could not finish. Try again.'],
+ facebook_permissions_missing:['صلاحيات الصفحة المطلوبة غير مكتملة. أعد التفويض عبر Meta.','Required Page permissions are missing. Authorize again through Meta.'],
+ meta_connection_changed_retry:['تغير الاتصال في أثناء الفحص. أعد المحاولة.','The connection changed during the check. Try again.']
+});
 function serviceError(e){return serviceErrors[e.message]?sv(...serviceErrors[e.message]):e.message}
 const epoch=x=>x?date(new Date(x*1000).toISOString()):'—';
 const secretField=(name,label)=>`<label class="field">${esc(label)}<input name="${esc(name)}" type="password" maxlength="8192" autocomplete="new-password" placeholder="${sv('اتركه فارغًا للاحتفاظ بالقيمة الحالية','Leave blank to keep current value')}"></label>`;

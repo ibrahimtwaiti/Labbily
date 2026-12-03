@@ -1,59 +1,40 @@
-/* Semantic colors are shared by the shell, top-layer dialogs and public pages. */
-:root {
-  color-scheme:light;
-  --target-size:44px; --control-radius:9px; --focus-ring:#2454c7;
-  --canvas:#f1f4f8; --panel:var(--surface,#fff); --panel-alt:#f6f8fc; --raised:#fff;
-  --text:var(--ink,#17253b); --secondary:var(--muted,#52627a); --stroke:#d5deea; --edge:#b5c3d5;
-  --action:var(--brand,#2c54de); --accent-text:#294bc3; --soft:#eaf0ff;
-  --shine:rgba(255,255,255,.82); --shade:rgba(28,47,81,.12);
-  --lift:inset 0 1px var(--shine),0 2px 0 var(--stroke),0 6px 16px -9px var(--shade);
-  --float:0 28px 70px -20px rgba(10,22,51,.45),0 4px 12px var(--shade),inset 0 1px var(--shine);
-}
-html[data-theme=dark] {
-  color-scheme:dark; --focus-ring:#b4cbff;
-  --canvas:#0d1422; --panel:#172233; --panel-alt:#111b2b; --raised:#202e43;
-  --text:#f0f4fc; --secondary:#b4c2d5; --stroke:#324259; --edge:#4a5d77;
-  --action:#375cdb; --accent-text:#afc3ff; --soft:#25375b;
-  --shine:rgba(218,229,255,.09); --shade:rgba(0,0,0,.42);
-}
 html[data-theme] body {
   --ink:var(--text); --muted:var(--secondary); --line:var(--stroke); --surface:var(--panel);
   background:var(--canvas); color:var(--text);
 }
 .theme-control, .app-top #sidebar-toggle {
-  flex:none; display:inline-grid; place-items:center; padding:0; width:38px; min-height:38px; height:38px;
-  border:1px solid var(--stroke); border-radius:11px; background:var(--panel); color:var(--text); box-shadow:var(--lift);
+  flex:none; display:inline-grid; place-items:center; padding:0; width:var(--control-default); min-height:var(--control-default); height:var(--control-default);
+  border:1px solid var(--stroke); border-radius:var(--radius-control); background:var(--panel); color:var(--text); box-shadow:var(--lift);
 }
-.theme-control svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-.theme-control .sun, [data-theme=dark] .theme-control .moon {display:none}
-[data-theme=dark] .theme-control .sun {display:block}
+.theme-control .ui-icon {width:var(--icon-control);height:var(--icon-control)}
+.theme-control [data-icon=sun], [data-theme=dark] .theme-control [data-icon=moon] {display:none}
+[data-theme=dark] .theme-control [data-icon=sun] {display:block}
 .public-header .theme-control {background:#23324c;border-color:#405475;color:#fff;box-shadow:inset 0 1px #ffffff24,0 2px #090e19}
-:where(.app-layout, dialog, .public-site) :is(button,.button):not(:disabled):active {transform:translateY(1px)}
 .app-layout {grid-template-columns:224px minmax(0,1fr);background:var(--canvas);min-height:100dvh}
 .app-layout.sidebar-collapsed {grid-template-columns:72px minmax(0,1fr)}
 .app-layout .sidebar {
   height:100dvh; padding:12px 10px; overflow:visible; display:flex; flex-direction:column;
-  background:linear-gradient(160deg,#16233a,#10192a 72%); color:#e9f0ff; border-inline-end:1px solid #31415c;
+  background:var(--sidebar); color:var(--sidebar-text); border-inline-end:1px solid var(--sidebar-border);
 }
 .sidebar .brand-logo {align-self:flex-start;margin:0 10px 12px;width:120px}
-.sidebar #workspace-nav {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#40516d transparent;display:block}
-.sidebar .nav-group + .nav-group {border-block-start:1px solid #2e3d55;margin-block-start:9px;padding-block-start:5px}
-.sidebar .sidebar-label {margin:7px 12px 5px;color:#abbbd3;font-size:11px;letter-spacing:normal}
-.sidebar .nav-group a {min-height:35px; padding:6px 11px; gap:10px; margin-block:2px; border-radius:9px; font-size:13px; color:#d8e3f2}
-.sidebar .nav-group .ui-icon {width:18px;height:18px}
-.sidebar .nav-group a:hover {background:#233550}
-.sidebar .nav-group a.active {background:#274bb7;color:white;box-shadow:inset 0 0 0 1px #779dff;font-weight:600}
-.profile-dock {position:relative;padding-top:10px;margin-top:8px;border-block-start:1px solid #31425c}
+.sidebar #workspace-nav {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--sidebar-border) transparent;display:block}
+.sidebar .nav-group + .nav-group {border-block-start:1px solid var(--sidebar-border);margin-block-start:9px;padding-block-start:5px}
+.sidebar .sidebar-label {margin:7px 12px 5px;color:var(--sidebar-muted);font-size:11px;letter-spacing:normal}
+.sidebar .nav-group a {min-height:35px; padding:6px 11px; gap:10px; margin-block:2px; border-radius:9px; font-size:13px; color:var(--sidebar-text)}
+.sidebar .nav-group .ui-icon {width:var(--icon-control);height:var(--icon-control)}
+.sidebar .nav-group a:hover {background:var(--sidebar-hover)}
+.sidebar .nav-group a.active {background:var(--action);color:var(--on-action);box-shadow:inset 0 0 0 1px #779dff;font-weight:600}
+.profile-dock {position:relative;padding-top:10px;margin-top:8px;border-block-start:1px solid var(--sidebar-border)}
 .profile-dock summary {display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;padding:5px;border-radius:9px}
 .profile-dock summary::-webkit-details-marker {display:none}
 .profile-name {display:grid;font-size:13px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
 .profile-name small {color:#b2c1d6;font-size:11px}
 .profile-caret {margin-inline-start:auto}
-.profile-menu {position:absolute;z-index:35;inset-inline-start:0;bottom:calc(100% + 3px);min-width:170px;padding:6px;display:grid;gap:3px;background:var(--raised);color:var(--text);box-shadow:var(--float);border:1px solid var(--edge);border-radius:12px}
+.profile-menu {position:absolute;z-index:var(--layer-menu);inset-inline-start:0;bottom:calc(100% + 3px);min-width:170px;padding:6px;display:grid;gap:3px;background:var(--raised);color:var(--text);box-shadow:var(--float);border:1px solid var(--edge);border-radius:12px}
 .profile-menu a {padding:5px 10px;font-size:13px}
 .profile-menu a:hover {background:var(--soft);border-radius:6px}
 .avatar,.top-account,.contact-avatar {display:inline-grid;place-items:center;border-radius:12px;width:36px;height:36px;flex:none;font-weight:600}
-.profile-dock .avatar,.top-account {background:linear-gradient(135deg,#e4f880,#b3d340);color:#20350a;border:1px solid #aac75b;box-shadow:inset 0 1px #ffffffa8,0 2px #748a3c}
+.profile-dock .avatar,.top-account {background:var(--soft);color:var(--accent-text);border:1px solid var(--edge)}
 .sidebar-collapsed .profile-dock :is(.profile-name,.profile-caret) {display:none}
 .sidebar-collapsed .sidebar .brand-logo {align-self:center;margin-inline:0}
 .app-top {background:var(--panel);color:var(--text);border-block-end:1px solid var(--stroke);min-height:60px;padding:10px clamp(16px,2.3vw,36px);gap:12px;display:flex;align-items:center;flex-flow:row nowrap}
@@ -69,34 +50,35 @@ html[data-theme] body {
 }
 .app-main :is(.card,.stat,.agent-board,.agent-list,.service-workspace,.data-sheet,.service-kpis>div),
 .public-site :is(.solution-card,.card),.public-site .process-card {
-  border:1px solid var(--stroke);border-radius:16px;box-shadow:var(--lift)
+  border:1px solid var(--stroke);border-radius:var(--radius-card);box-shadow:var(--lift)
 }
 .app-main :is(.card,.agent-board,.agent-list) {padding:clamp(15px,1.6vw,24px)}
 .app-main :is(.card,.empty,.customer-context,.agent-list) p,.app-main :is(.micro,.muted,.customer-context dt),.app-main .page-heading p {color:var(--secondary)}
 .app-main .empty h3,.app-main .empty p,.app-main :is(.agent-board,.card,.empty) h3 {color:var(--text)}
 .app-main .empty p {color:var(--secondary)}
-.app-main .empty {padding:32px 16px;border-radius:14px}
+.app-main .empty {padding:var(--space-8) var(--space-4);border-radius:var(--radius-card)}
 .app-main > .empty,.app-layout[data-view=contacts] #contacts-table>.empty {background:var(--panel);color:var(--text);border:1px solid var(--stroke);box-shadow:var(--lift)}
 .app-main :is(.service-kpis strong,.table-title,.message-sender), .app-main .toolbar>label,.app-main>.service-toolbar .field {color:var(--text)}
-:where(.app-layout,dialog,.public-site) .field :is(select,input,textarea),
+:where(.app-layout,.app-main,dialog,.public-site) .field :is(select,input,textarea),
 html[data-theme] :is(.service-toolbar input,.service-toolbar select,.toolbar .search,.composer textarea) {
-  color:var(--text);background:var(--panel-alt);border:1px solid var(--edge);border-radius:var(--control-radius)
+  color:var(--text);background:var(--panel-alt);border:1px solid var(--edge);border-radius:var(--radius-input)
 }
 html[data-theme] :is(.service-toolbar,.toolbar,.field) :is(input,textarea)::placeholder {color:var(--secondary);opacity:1}
 html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.agent-item,.service-ticket,.conversation-item,.icon,.light,.outline,.theme-control,.accent):not(:disabled) {
-  background:linear-gradient(to bottom,color-mix(in srgb,var(--action),white 8%),var(--action));color:white;
-  border:1px solid var(--action);border-radius:10px;box-shadow:inset 0 1px #ffffff40,0 2px 0 #203b9c,0 5px 10px -5px #253d9d90;
+  background:var(--action);color:var(--on-action);
+  border:1px solid var(--action);border-radius:var(--radius-control);
+  &:hover {background:var(--action-hover)}
 }
 html[data-theme] :is(.app-main,dialog,.profile-menu) :is(.light,.outline,.agent-tabs button),
 html[data-theme] .app-layout[data-view=contacts] .toolbar .outline {
-  border:1px solid var(--edge);color:var(--text);background:var(--panel);box-shadow:var(--lift);border-radius:var(--control-radius)
+  border:1px solid var(--edge);color:var(--text);background:var(--panel);box-shadow:var(--lift);border-radius:var(--radius-control)
 }
 html[data-theme] .app-main .agent-tabs button[aria-pressed=true] {background:var(--soft);color:var(--accent-text);border-color:var(--accent-text)}
-.app-main :is(button,.button), dialog :is(button,.button) {min-height:36px;padding:7px 14px;font-size:13px}
+.app-main :is(button,.button), dialog :is(button,.button) {min-height:var(--control-small);padding:7px 14px;font-size:var(--type-control)}
 html[data-theme] .app-main :is(.notice,.agent-preview,.copilot output,.service-policy:not(.expired),.service-code,.agent-item.selected,.message.out) {color:var(--accent-text);background:var(--soft);border-color:var(--stroke)}
 .app-main :is(.rule-block,.flow-node,.wa-setup li,.kanban-column,.agent-item,.service-list,.service-messages,.conversation-item,.message,.agent-tabs,.document-preview) {color:var(--text);background:var(--panel-alt);border-color:var(--stroke)}
-.app-main .message.note {color:#59400d;background:#fff0c4}
-.app-main .message.note :is(small,strong) {color:#644b1f}
+.app-main .message.note {color:var(--warning-text);background:var(--warning-surface)}
+.app-main .message.note :is(small,strong) {color:var(--warning-text)}
 .app-main .status:not(.lost,.suspended,.dead,.won,.done,.accepted) {background:var(--soft);color:var(--accent-text)}
 .app-main :is(.kanban-column,.kanban-card) .amount {color:var(--text)}
 .app-main .agent-item:hover,.app-main .service-ticket.active {background:var(--soft);color:var(--accent-text)}
@@ -112,10 +94,9 @@ html[data-theme] .app-main :is(.notice,.agent-preview,.copilot output,.service-p
 .quick-routes>a,.recent-row {display:flex;align-items:center;gap:12px;padding:12px 2px;border-block-start:1px solid var(--stroke);font-size:14px}
 .quick-routes h2 {margin-bottom:12px}
 .quick-routes>a:hover,.recent-row:hover {color:var(--accent-text);background:var(--panel-alt)}
-.quick-routes>a>.ui-icon {margin-inline-start:auto;width:16px;color:var(--secondary)}
-[dir=ltr] .quick-routes>a>.ui-icon {transform:rotate(180deg)}
+.quick-routes>a>.ui-icon {margin-inline-start:auto;width:var(--icon-small);color:var(--secondary)}
 .route-icon,.contact-avatar {width:34px;height:34px;display:grid;place-items:center;background:var(--soft);color:var(--accent-text);border:1px solid var(--stroke);border-radius:10px}
-.route-icon .ui-icon {width:18px;height:18px}
+.route-icon .ui-icon {width:var(--icon-control);height:var(--icon-control)}
 .recent-row>span:nth-child(2) {min-width:0;flex:1}
 .recent-row :is(small,time) {display:block;color:var(--secondary);font-size:12px}
 .recent-row small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -145,32 +126,31 @@ html[data-theme] .app-main :is(.notice,.agent-preview,.copilot output,.service-p
 html[data-theme] :is(.data-sheet,dialog) th {background:var(--panel-alt);color:var(--secondary);font-size:12px}
 html[data-theme] :is(.data-sheet,dialog) td {border-color:var(--stroke);color:var(--text)}
 .data-sheet tbody tr:hover {background:var(--panel-alt)}
-dialog {padding:clamp(18px,2.5vw,32px);border-radius:20px;border:1px solid var(--edge);box-shadow:var(--float);max-height:88dvh}
+dialog {padding:clamp(18px,2.5vw,32px);border-radius:var(--radius-overlay);border:1px solid var(--edge);box-shadow:var(--float);max-height:88dvh}
 dialog::backdrop {background:#09112482;backdrop-filter:blur(5px)}
 dialog .dialog-header {border-bottom:1px solid var(--stroke);padding-block-end:14px;gap:12px}
 dialog .dialog-header h2 {font-size:21px}
 dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
 .sheet-dialog .table-scroll {max-height:67dvh}
 .sheet-dialog th {position:sticky;top:0}
-@media (prefers-reduced-motion:no-preference) {
-  dialog[open] {animation:dialog-arrive .18s ease-out}
-  @keyframes dialog-arrive {from {opacity:.4;transform:perspective(900px) translateY(12px) rotateX(3deg)}to {opacity:1;transform:none}}
-}
-@media (hover:hover) {
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
   html[data-theme] :is(.app-main,dialog) :is(.button,button):not(:disabled,.service-ticket,.conversation-item,.agent-item):hover {transform:translateY(-1px);border-color:var(--accent-text)}
 }
-.public-site .login-layout {margin:clamp(24px,5vw,72px) auto;max-width:900px;display:grid;grid-template-columns:.82fr 1fr;border:1px solid var(--stroke);border-radius:23px;overflow:hidden;background:var(--panel);box-shadow:var(--float)}
+.public-site .login-layout {margin:clamp(24px,5vw,72px) auto;max-width:900px;display:grid;grid-template-columns:.82fr 1fr;border:1px solid var(--stroke);border-radius:var(--radius-feature);overflow:hidden;background:var(--panel);box-shadow:var(--float)}
 .login-layout .login {max-width:none;margin:0;padding:clamp(24px,4vw,54px);border:0;box-shadow:none;border-radius:0}
 .login-art {display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#354c9e,transparent 60%),url('/static/labbily/flow-ribbon.svg') center/cover,#121e39}
 .login-art .conversation-art {width:85%}
 .public-site .process-card {padding:22px;background:var(--panel)}
+.public-site .solution-filters button[aria-pressed=true] {
+  color:var(--on-action);background:var(--action);border-color:var(--action)
+}
 .public-site .card {color:var(--text)}
 .public-site :is(.section-heading,.solution-card,.process-card,.page-intro,.login) :is(.card-link,.eyebrow) {color:var(--accent-text)}
 [data-theme=dark] .public-site :is(.about-art,.solution-status,.tile-icon,.connection-node,.solution-filters button:not([aria-pressed=true])) {color:var(--text);background:var(--raised);border-color:var(--stroke)}
 [data-theme=dark] .public-site .login .brand-logo {background:white;border-radius:10px;width:112px}
 [data-theme=dark] .app-main :is(.field,.table-title small,.service-channel),[data-theme=dark] dialog .field {color:var(--secondary)}
-[data-theme=dark] :is(dialog,.app-main,.public-site) .error {color:#ffd5d0;background:#40252a;border-color:#79474e}
-[data-theme=dark] :is(dialog,.app-main,.public-site) .success {color:#c4efcf;background:#234334}
+:is(dialog,.app-main,.public-site) .error:not(:empty) {color:var(--danger-text);background:var(--danger-surface);border-color:currentColor}
+:is(dialog,.app-main,.public-site) .success {color:var(--success-text);background:var(--success-surface)}
 @media(min-width:761px) and (max-width:1100px) {
   .app-layout {grid-template-columns:178px minmax(0,1fr)}
   .overview-panels {grid-template-columns:minmax(0,1.5fr) minmax(170px,.9fr)}
@@ -261,11 +241,14 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
 
 /* A keyboard focus ring on both canvas and dark navigation surfaces. */
 :is(.app-layout, dialog) :is(button,a,summary,input,select,textarea,[tabindex]):focus-visible {
-  outline:3px solid var(--focus-ring);outline-offset:2px
+  outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)
 }
-.app-layout .sidebar :focus-visible {--focus-ring:#d4f53c;outline-offset:-2px}
-html[dir=ltr] .ui-icon[data-icon=arrow] {transform:scaleX(-1)}
-.app-layout button .ui-icon {flex:none;width:18px;height:18px}
+.app-layout .sidebar :focus-visible {outline-color:var(--focus-on-feature);outline-offset:-2px}
+.app-layout .profile-menu :focus-visible {outline-color:var(--focus-ring)}
+.public-site :is(main, .public-header) :focus-visible {outline-color:var(--focus-ring)}
+.public-site :is(.public-header, .platform-section, .contact-banner) :focus-visible {outline-color:var(--focus-on-feature)}
+.public-site .conversation-hero .actions :focus-visible {outline-color:var(--on-feature)}
+.app-layout button .ui-icon {flex:none;width:var(--icon-control);height:var(--icon-control)}
 html[data-theme] .app-layout #contact-customers[aria-pressed=true] {
   background:var(--soft);color:var(--accent-text);border-color:currentColor
 }
@@ -280,3 +263,47 @@ html[data-theme] .app-layout #contact-customers[aria-pressed=true] {
   .app-top #sidebar-toggle,.app-top .theme-control {min-width:var(--target-size)}
   .workspace-summary .actions {width:100%}
 }
+
+/* Keep movement optional without changing the existing controls or their state. */
+@media (prefers-reduced-motion: reduce) {
+  .inbox-showcase, [dir=rtl] .inbox-showcase,
+  :is(.public-site, .app-layout, dialog) :is(button, .button, .solution-card):is(:hover, :active) {
+    transform:none
+  }
+}
+
+.ui-feedback {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--space-2) var(--space-3);
+  margin-block:var(--space-3);
+}
+.ui-feedback .error {
+  overflow-wrap:anywhere;
+}
+#contact-feedback:empty {
+  display:none;
+}
+#contact-feedback > .loading-inline {
+  margin-block:var(--space-3);
+}
+
+html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
+  background:var(--disabled);
+  color:var(--on-disabled);
+  border-color:var(--edge);
+  box-shadow:none;
+}
+
+#onboarding-wizard {max-inline-size:780px;margin-block-end:var(--space-6)}
+#onboarding-wizard .actions {margin-block-start:var(--space-4);flex-wrap:wrap}
+#onboarding-wizard progress,.setup-checklist progress {inline-size:100%;accent-color:var(--action)}
+.onboarding-options {min-inline-size:0;border:0;padding:0;margin:0}
+.onboarding-options legend {margin-block-end:var(--space-3);font-weight:600}
+.onboarding-options > div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:var(--space-3)}
+.onboarding-options .onboarding-choice {display:flex;align-items:center;gap:var(--space-2);padding:var(--space-4);cursor:pointer}
+.onboarding-choice input {inline-size:18px;block-size:18px;accent-color:var(--action);flex:none}
+.onboarding-choice:has(input:checked) {border-color:var(--action);background:var(--soft);color:var(--accent-text)}
+.onboarding-choice:focus-within {outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+.service-ticket small .ui-icon { width:14px; height:14px; vertical-align:middle; }

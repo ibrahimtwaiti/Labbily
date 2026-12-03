@@ -258,3 +258,26 @@ class ServiceV2(unittest.TestCase):
         r=self.enqueue(t,kind='template',template='hello_name',language='ar',parameters=['Customer']);self.assertEqual(r.status_code,201,r.text)
         with patch('labbily.service.provider_request',return_value=httpx.Response(200,json={'messages':[{'id':'parameterized'}]})) as provider:
             s.send_outbox();body=provider.call_args.args[3];self.assertEqual(body['template']['components'][0]['parameters'][0]['text'],'Customer')
+
+    def test_report_channel_distribution_and_account_check_scope(self):
+        aid,t,*_=self.incoming()
+        with transaction() as db:
+            db.execute("INSERT INTO meta_grants(account_id,tenant_id,app_id,subject_hash,checked_at,health) VALUES(?,'a','fixture','opaque',123,'valid')",(aid,))
+        report=self.client.get('/api/v2/reports?channel=whatsapp').json()
+        self.assertEqual(report['channels'],{'whatsapp':{'tickets':1,'backlog':1}})
+        self.assertEqual(self.client.get('/api/v2/reports?channel=instagram').json()['channels'],{})
+        path='/api/v2/accounts/'+aid+'/check'
+        with patch('labbily.service.provider_request',side_effect=[
+            httpx.Response(200,json={'id':'wrong'}),httpx.Response(200,json={'id':self.client.get('/api/v2/accounts').json()['accounts'][0]['provider_id']})
+        ]) as provider:
+            self.assertEqual(self.client.post(path,json={}).status_code,409)
+            account=self.client.get('/api/v2/accounts').json()['accounts'][0]
+            self.assertEqual((account['state'],account['token_health'],account['token_checked_at']),('reauthorize','valid',123))
+            self.assertTrue(account['checked_at'])
+            self.client.post(path,json={}).raise_for_status()
+            self.assertEqual(self.client.get('/api/v2/accounts').json()['accounts'][0]['state'],'verified')
+            self.login('admin-b')
+            self.assertEqual(self.client.post(path,json={}).status_code,404)
+            self.assertEqual(provider.call_count,2)
+        self.assertEqual(self.client.get('/api/v2/accounts').json()['accounts'],[])
+        self.assertEqual(self.client.get('/api/v2/reports').json()['channels'],{})

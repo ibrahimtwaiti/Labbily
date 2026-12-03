@@ -42,7 +42,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 19)) - applied
+        missing = set(range(1, 21)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -73,8 +73,13 @@ def pg_url():
             'ep-holy-breeze-b98rfxye.c-7.eu-central-1.aws.neon.tech',
             'ep-holy-breeze-b98rfxye-pooler.c-7.eu-central-1.aws.neon.tech',
         }
-        if (target.get('host') not in staging_hosts or target.get('dbname') != 'wasla_staging'
-                or target.get('user') != 'labbily_preview_runtime'
+        pair = (target.get('dbname'), target.get('user'))
+        qa_branch = os.getenv('VERCEL_GIT_COMMIT_REF') in {
+            'release/modernization-qa', 'release/modernization-infra-integration',
+        }
+        approved_pair = (pair == ('wasla_staging', 'labbily_preview_runtime') or
+                         (qa_branch and pair == ('labbily_release_qa', 'labbily_release_qa_runtime')))
+        if (target.get('host') not in staging_hosts or not approved_pair
                 or target.keys() & {'hostaddr', 'service'} or os.getenv('PGHOSTADDR') or os.getenv('PGSERVICE')):
             raise DatabaseSchemaError('Vercel Preview requires the approved isolated staging database and runtime role')
     if os.getenv("LABBILY_LOCAL_ONLY") == "1" or os.getenv("LABBILY_ENV") == "development":
@@ -220,6 +225,12 @@ def migrate():
             if conn.execute('SELECT version FROM schema_migrations WHERE version=18').fetchone() is None:
                 for statement in (ROOT / 'migrations/019_workspace_controls.sql').read_text().split(';'):
                     if statement.strip(): conn.execute(statement)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=19').fetchone() is None:
+                for statement in (ROOT / 'migrations/020_onboarding.sql').read_text().split(';'):
+                    if statement.strip(): conn.execute(statement)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=20').fetchone() is None:
+                for statement in (ROOT / 'migrations/021_workflow_execution.sql').read_text().split(';'):
+                    if statement.strip(): conn.execute(statement)
 
 def initialize():
     if postgres():
@@ -285,6 +296,10 @@ def initialize():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/018_task_calendar.sql').read_text() + 'COMMIT;')
         if not db.execute('SELECT version FROM schema_migrations WHERE version=18').fetchone():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/019_workspace_controls.sql').read_text() + 'COMMIT;')
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=19').fetchone():
+            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/020_onboarding.sql').read_text() + 'COMMIT;')
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=20').fetchone():
+            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/021_workflow_execution.sql').read_text() + 'COMMIT;')
 
 def audit(db, user, action, entity, detail=''):
     db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)',

@@ -4,9 +4,8 @@ let me=null,catalog=null,currentView='',selectedConversation=null;
 let pageLeaving=false;
 addEventListener('pagehide',()=>{pageLeaving=true});
 addEventListener('pageshow',()=>{pageLeaving=false});
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={new:tr("جديد"),review:tr("قيد المراجعة"),information:tr("يحتاج معلومات"),quoted:tr("تم إعداد عرض"),accepted:tr("مقبول"),rejected:tr("مرفوض"),closed:tr("مغلق"),qualified:tr("مؤهلة"),meeting:tr("اجتماع"),proposal:tr("عرض"),negotiation:tr("تفاوض"),won:tr("رابحة"),lost:tr("خاسرة"),setup:tr("قيد التجهيز"),active:tr("نشط"),suspended:tr("معلق"),requirements:tr("المتطلبات"),testing:tr("قيد الاختبار"),ready:tr("جاهز"),blocked:tr("متعثر"),complete:tr("مكتمل"),pending:tr("بانتظار التنفيذ"),submitted:tr("تم التسليم"),approved:tr("معتمد"),revision:tr("مطلوب تعديل"),open:tr("مفتوح"),waiting:tr("انتظار العميل"),done:tr("مكتملة"),unverified:tr("بانتظار اختبار الربط"),disconnected:tr("غير متصل"),provider:tr("مدير مقدم الخدمة"),admin:tr("مدير الشركة"),supervisor:tr("مشرف الفريق"),sales:tr("موظف المبيعات"),marketing:tr("مسؤول التسويق"),services:tr("مسؤول الخدمات"),reader:tr("قارئ التقارير"),internal:tr("ملاحظة داخلية"),received:tr("واردة"),processed:tr("تمت المعالجة"),dead:tr("تحتاج مراجعة")};
-const status=s=>`<span class="status ${esc(s)}">${esc(labels[s]||s)}</span>`;
+const status=s=>uiBadge(labels[s]||s,s);
 const date=s=>s?new Intl.DateTimeFormat(LANG==='en'?'en-GB':'ar-SA',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(s)):'—';
 const logo=()=>brandLogo();
 // Retired identifiers remain readable on existing provider requests.
@@ -53,16 +52,8 @@ const previousServiceNames = {
   ]
 };
 const serviceName = id => catalog.services.find(s => s.id === id)?.name || previousServiceNames[id]?.[LANG === 'en' ? 1 : 0] || id;
-const field=(name,label,type='text',value='',required=true)=>`<label class="field">${esc(label)}<input name="${esc(name)}" ${['url','email'].includes(type)?'dir="ltr"':''} type="${type}" value="${esc(value)}" ${required?'required':''} ${type==='password'?'minlength="12" maxlength="128" autocomplete="new-password"':''} ${type==='tel'?'dir="ltr" placeholder="+966…"':''} ${type==='number'?'step="0.01" min="0"':''} ${type!=='password'?'maxlength="400"':''}></label>`;
-const area=(name,label,value='',required=true)=>`<label class="field full">${esc(label)}<textarea dir="auto" name="${esc(name)}" ${required?'required':''} maxlength="4000">${esc(value)}</textarea></label>`;
-const select=(name,label,options,value='')=>`<label class="field">${esc(label)}<select name="${name}">${options.map(o=>{const [v,t]=Array.isArray(o)?o:[o,labels[o]||o];return `<option value="${esc(v)}" ${v===value?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
-const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),illustration='/static/labbily/digital/light/empty.svg')=>
-  `<div class="empty"><img class="state-art" src="${illustration}" width="96" height="80" alt=""><h3>${title}</h3><p>${body}</p></div>`;
-const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
-const button=(id,label,cls='')=>`<button id="${id}" class="${cls}">${label}</button>`;
-const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${sv('توسيع الجدول','Expand table')} <span aria-hidden="true">⛶</span></button></div><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
-const errorBox='<div class="error" role="alert"></div>';
-function toast(message){const el=document.querySelector('#toast');el.textContent=message;el.classList.add('visible');setTimeout(()=>el.classList.remove('visible'),4500)}
+const select=(name,label,options,value='')=>uiSelect(name,label,options.map(option=>
+  Array.isArray(option) ? option : [option,labels[option]||option]),value);
 // Requests can overlap when a provider dashboard loads several panels together.
 let pendingRequests=0, activityTimer, activityIndicator;
 function placeActivity(){
@@ -197,9 +188,14 @@ async function requestJson(path,options){
  return data;
 }
 const send=(path,method,data,headers={})=>api(path,{method,body:JSON.stringify(data),headers});
-const formData=f=>Object.fromEntries(new FormData(f));
-function bindForm(form,handler){form.addEventListener('submit',async e=>{e.preventDefault();const submit=form.querySelector('button[type=submit]'),err=form.querySelector('.error');if(err)err.textContent='';if(submit)submit.disabled=true;try{await handler(formData(form),form)}catch(error){if(err)err.textContent=error.message;else toast(error.message)}finally{if(submit)submit.disabled=false}})}
-function modal(title,html,onSubmit){dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2><button class="icon" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">×</button></div><form>${errorBox}<div class="form-grid">${html}</div><div class="actions"><button type="submit">${tr("حفظ التغييرات")}</button><button class="outline" type="button" id="cancel-dialog">${tr("إلغاء")}</button></div></form>`;dialog.querySelector('#close-dialog').onclick=()=>dialog.close();dialog.querySelector('#cancel-dialog').onclick=()=>dialog.close();bindForm(dialog.querySelector('form'),async(d,f)=>{await onSubmit(d,f);dialog.close();toast(tr("تم الحفظ بنجاح"));await renderDashboard(currentView)});dialog.showModal()}
+function modal(title,html,onSubmit){
+  openFormDialog(dialog,title,html,async (data,form)=>{
+    await onSubmit(data,form);
+    dialog.close();
+    toast(tr("تم الحفظ بنجاح"));
+    await renderDashboard(currentView);
+  });
+}
 function publicShell(body){app.innerHTML=`<div class="wrap"><header class="public-header">${logo()}<nav class="nav" aria-label="${tr("التنقل الرئيسي")}"><a href="/services">${tr("الحلول والخدمات")}</a><a href="/platform">${tr("المنصة")}</a><a href="/how-it-works">${tr("كيف نعمل")}</a><a href="/about">${tr("عن Labbily")}</a></nav><a class="button small" href="/request">${tr("ابدأ مع Labbily ")}<span>←</span></a></header><main id="main">${body}</main><footer class="footer"><div class="footer-main"><div>${logo()}<p class="small-text">${tr("نصل المحادثة بالفرصة، والفريق بالنتيجة.")}</p></div><div class="footer-links"><a href="/request">${tr("طلب عرض")}</a><a href="/faq">${tr("الأسئلة الشائعة")}</a><a href="/privacy">${tr("الخصوصية")}</a><a href="/terms">${tr("الشروط")}</a><a href="/login">${tr("تسجيل الدخول")}</a></div></div><div class="copyright">© ${new Date().getFullYear()} ${tr("Labbily ")}<span> — ${tr("حلول المبيعات والتواصل")}</span></div></footer></div>`}
 
 let home;
@@ -222,7 +218,9 @@ function solutionDirectory() {
     ['integrations', sv('الربط والتكامل', 'Channels and integrations')],
     ['governance', sv('الأمان والحوكمة', 'Security and governance')]
   ];
-  const buttons = groups.map(([key, name]) => `<button type="button" data-filter="${key}" aria-controls="service-grid" aria-pressed="${key === 'all'}">${name}</button>`).join('');
+  const total = catalog.services.length;
+  const count = new Intl.NumberFormat(LANG).format(total);
+  const buttons = groups.map(([key, name]) => `<button type="button" data-filter="${key}" ${key === 'all' ? `aria-label="${name} (${count})"` : ''} aria-controls="service-grid" aria-pressed="${key === 'all'}">${name}${key === 'all' ? ` <span class="solution-total" aria-hidden="true" data-motion-counter="${total}">${count}</span>` : ''}</button>`).join('');
   return `<div class="filters solution-filters" role="group" aria-label="${sv('تصنيف الحلول', 'Filter solutions')}">${buttons}</div>
     <div class="solution-grid" id="service-grid">${catalog.services.map(serviceTile).join('')}</div>`;
 }
@@ -245,8 +243,12 @@ function bindSolutionFilters() {
 }
 
 function services() {
-  publicShell(intro(esc(brandName()), sv('حلول ذكية لتواصل أفضل مع عملائك', 'Better conversations with your customers'),
-    sv('أدر محادثاتك، وأتمت التواصل، ونظّم فريقك وعلاقاتك مع العملاء.', 'Manage conversations, automate communication and organize your customer service team.')) + solutionDirectory());
+  publicShell(`<section class="marketing-masthead">${intro(esc(brandName()), sv(
+    'حلول ذكية لتواصل أفضل مع عملائك','Better conversations with your customers'), sv(
+    'أدر محادثاتك، وأتمت التواصل، ونظّم فريقك وعلاقاتك مع العملاء.',
+    'Manage conversations, automate communication and organize your customer service team.'))}
+    <div class="actions"><a class="button outline" href="/platform">${tr("استكشف المنصة")} ${icon('arrow')}</a></div>
+    </section><section class="section" aria-label="${sv('دليل الحلول','Solution directory')}">${solutionDirectory()}</section>`);
   bindSolutionFilters();
 }
 function serviceDetail(id) {
@@ -262,12 +264,15 @@ function serviceDetail(id) {
     : '';
   const related = s.related.map(key => catalog.services.find(item => item.id === key)).filter(Boolean);
   publicShell(`<nav class="solution-breadcrumb" aria-label="${sv('مسار التنقل', 'Breadcrumb')}"><a href="/services">${directory}</a> / <span aria-current="page">${esc(s.name)}</span></nav>
-    ${intro(solutionStatus(s), esc(s.name), esc(s.summary))}
-    <div class="two-col"><div class="stack">${features}
+    <section class="marketing-masthead solution-masthead">
+      ${intro(solutionStatus(s), esc(s.name), esc(s.summary))}
+      <div class="actions">${action}</div>
+    </section>
+    <div class="two-col solution-overview"><div class="stack">${features}
       <section class="card"><h2>${planned ? sv('سيناريو مخطط', 'Planned scenario') : sv('كيف يعمل؟', 'How it works')}</h2><p>${esc(s.use_case)}</p></section></div>
-      <aside class="card"><h2>${esc(s.subtitle)}</h2><p>${esc(s.scope)}</p>${action}</aside></div>
+      <aside class="card solution-scope reveal"><span class="tile-icon">${icon(s.icon)}</span><h2>${esc(s.subtitle)}</h2><p>${esc(s.scope)}</p>${action}</aside></div>
     <section class="section"><h2>${sv('حلول ذات صلة', 'Related solutions')}</h2><div class="solution-grid">${related.map(serviceTile).join('')}</div></section>
-    <div class="section-end">${action}</div>`);
+    `);
 }
 function requestPage(){if(!catalog.request_ready){publicShell(intro('Labbily',tr('استقبال الطلبات لم يُفعّل بعد؛ يرجى المحاولة لاحقًا'),'')+`<a class="button" href="/services">${tr('اكتشف الحلول')}</a>`);return}let key=sessionStorage.getItem('labbily.request.key')||crypto.randomUUID();sessionStorage.setItem('labbily.request.key',key);const selected=new URLSearchParams(location.search).get('service')||'unified-inbox';publicShell(intro(tr("ابدأ مع Labbily"),tr("لنتعرف على عملك."),tr("أرسل احتياجك لنراجع النطاق والخدمة المناسبة. ستحصل على رقم مرجعي بعد حفظ طلبك."))+`<div class="two-col"><form id="request-form" class="card">${errorBox}<div class="form-grid">${field('name',tr("الاسم"))}${field('company',tr("اسم الشركة"))}${field('phone',tr("رقم التواصل الدولي"),'tel')}${field('country',tr("الدولة"))}${field('activity',tr("نشاط الشركة"))}${field('email',tr("البريد الإلكتروني — اختياري"),'email','',false)}${select('service',tr("الخدمة المطلوبة"),catalog.services.filter(s=>s.status!=='planned').map(s=>[s.id,s.name]),selected)}${area('need',tr("صف احتياجك باختصار"))}</div><label class="check"><input type="checkbox" name="contact_consent" required><span>${esc(catalog.consent)} <a href="/privacy">${tr("تفاصيل الخصوصية")}</a></span></label><label class="check"><input type="checkbox" name="marketing_consent"><span>${tr("أرغب في استقبال أخبار وعروض تسويقية — اختياري، ويمكنني الانسحاب لاحقًا.")}</span></label><button type="submit">${tr("أرسل طلبك ←")}</button></form><aside class="card"><p class="eyebrow">${tr("ماذا يحدث بعد الإرسال؟")}</p><h3>${tr("طلب محفوظ. متابعة واضحة.")}</h3><p>${tr("١. نسجل طلبك برقم مرجعي.")}</p><p>${tr("٢. يراجع المسؤول الخدمة والاحتياج.")}</p><p>${tr("٣. نتواصل لاستكمال التفاصيل وإعداد العرض.")}</p><hr><p class="small-text">${tr("لا توجد أسعار أو رسوم تلقائية عند إرسال الطلب. تفاصيل الاتفاق تعتمد قبل التشغيل.")}</p></aside></div>`);const form=document.querySelector('#request-form');const saved=sessionStorage.getItem('labbily.request.draft');if(saved){try{const d=JSON.parse(saved);for(const [k,v] of Object.entries(d))if(form.elements[k]&&k!=='service')form.elements[k].value=v}catch{}}form.addEventListener('input',()=>{const d=formData(form);delete d.contact_consent;delete d.marketing_consent;sessionStorage.setItem('labbily.request.draft',JSON.stringify(d))});bindForm(form,async(d)=>{const result=await send('/requests','POST',{...d,contact_consent:!!d.contact_consent,marketing_consent:!!d.marketing_consent,source:new URLSearchParams(location.search).get('utm_source')||''},{'Idempotency-Key':key});sessionStorage.removeItem('labbily.request.draft');sessionStorage.removeItem('labbily.request.key');form.innerHTML=`<div class="success"><h2>${tr("تم حفظ طلبك بنجاح")}</h2><p>${tr("احتفظ برقم طلبك للمتابعة مع الفريق.")}</p><strong>${esc(result.reference)}</strong><div class="actions"><a class="button" href="/">${tr("العودة للرئيسية")}</a></div></div>`})}
 function workspaceLoginPath() {
@@ -314,20 +319,33 @@ const faqs = [
   [tr("كيف أعرف ما هو متاح؟"), tr("توضح كل بطاقة حالة الحل. وتعرض صفحة التفاصيل المزايا المتاحة وشروط تشغيلها.")],
   [tr("هل الربط بواتساب فوري؟"), tr("الربط يحتاج حسابًا مخولًا ومتطلبات المزود واختبارات فعلية؛ لا يُعد إدخال الرقم دليل اتصال.")],
   [tr("هل يمكن طلب عرض لحل محدد؟"), tr("افتح تفاصيل الحل المتاح واختر طلب عرض توضيحي. سيظهر اسم الحل في نموذج الطلب.")],
-  [tr("هل تُعرض بيانات شركة على شركة أخرى؟"), tr("تُفصل السجلات بحسب الشركة وتُفحص الصلاحيات في الخادم لكل عملية.")]
+  [tr("هل تُعرض بيانات شركة على شركة أخرى؟"), tr("تُفصل السجلات بحسب الشركة وتُفحص الصلاحيات في الخادم لكل عملية.")],
+  [sv('كيف أعرف السعر؟','How do I get pricing?'), sv('يعتمد العرض على حجم الفريق والقنوات والإعداد المطلوب. تعرض صفحة الأسعار باقات التجربة المنشورة عند توفرها.','A quote depends on your team size, channels and setup. Published trial plans appear on the pricing page when available.')],
+  [sv('هل يرسل العرض التفاعلي رسائل؟','Does the walkthrough send messages?'), sv('تعمل المعاينة ببيانات اصطناعية داخل متصفحك. يتطلب إرسال الرسائل من مساحة العمل قناة مفعلة ومصرحًا بها.','The walkthrough runs with sample data in your browser. Sending from the workspace requires an enabled, authorized channel.')]
 ];
-function informational(path){let body='';if(path==='/platform')body=intro(tr("المنصة"),tr("مساحة تنظم العلاقات والمتابعة."),sv('استكشف أدوات المحادثات وإدارة العملاء المتاحة لفريقك.', 'Explore the conversation and customer management tools available to your team.'))+`<div class="grid">${[[tr("العملاء"),tr("بيانات موحدة ووسوم وموافقة موثقة لكل شركة.")],[tr("فرص البيع"),tr("مراحل وقيم وعملات ومواعيد متابعة وأسباب إغلاق.")],[tr("المحادثات"),tr("استقبال نصوص بعد إعداد القناة والأحداث، وإسناد وملاحظات داخلية.")],[tr("الفريق والصلاحيات"),tr("أدوار محددة وإيقاف وصول وسجل تدقيق.")],[tr("مشروعات الخدمات"),tr("مراحل ومخرجات ومراجعة واعتماد التسليم.")],[tr("التقارير الأساسية"),tr("قراءة للفرص والمحادثات دون الخلط بين قيمة الفرصة والتحصيل.")]].map(([t,p])=>`<div class="card"><h3>${t}</h3><p>${p}</p></div>`).join('')}</div><div class="notice">${tr("تتطلب القنوات الخارجية تفويض الحساب والتحقق من الاتصال قبل التشغيل.")}</div><a class="button" href="/services">${tr("اكتشف الحلول")}</a>`;
+function informational(path){let body='';
+if(path==='/platform'){platformPage();return}
+if(path==='/pricing'){pricingPage();return}
 if(path==='/how-it-works')body=intro(tr("رحلة العمل"),tr("وضوح من الطلب إلى التسليم."),tr("كل مرحلة لها مسؤول ومخرج واعتماد، حتى تعرف ما تم وما الخطوة التالية."))+`<div class="grid">${[['01',tr("استكشاف الاحتياج"),tr("طلب خدمة محفوظ ثم مراجعة وجلسة لفهم الفريق والأهداف.")],['02',tr("عرض واتفاق"),tr("مخرجات ونطاق واستثناءات ورسوم ومتطلبات عميل واضحة.")],['03',tr("تجهيز وتنفيذ"),tr("مساحة شركة عند الحاجة، ومشروع بمراحل ومخرجات.")],['04',tr("اختبار واعتماد"),tr("مراجعة التسليم وطلب تعديل أو اعتماد النتيجة.")],['05',tr("تشغيل محدود"),tr("اختبار واقع العمل وحصر الملاحظات قبل التوسع.")],['06',tr("مراجعة وتحسين"),tr("متابعة مؤشرات متفق عليها وخطوات تطوير.")]].map(([n,t,p])=>`<article class="card"><span class="card-number">${n}</span><h3>${t}</h3><p>${p}</p></article>`).join('')}</div>`;
 if(path==='/about')body=intro(tr("عن Labbily"),tr("نصل التواصل بالعمل المنظّم."),esc(catalog.content.about||tr("يجمع فريقك المحادثات وبيانات العملاء في مساحة واحدة، مع توزيع الاستفسارات ومتابعة الردود.")))+`<div class="card policy"><h2>${tr("فكرتنا")}</h2><p>${tr("أن يكون لكل طلب مسؤول، ولكل فرصة خطوة تالية، ولكل خدمة مخرج يمكن مراجعته. بيانات الفريق وقصص النجاح ستُنشر بعد اعتمادها.")}</p><h3>${tr("تواصل معنا")}</h3>${catalog.content.contact_email?`<p>${esc(catalog.content.contact_email)}</p>`:''}${catalog.content.contact_phone?`<p dir="ltr">${esc(catalog.content.contact_phone)}</p>`:''}${catalog.content.working_hours?`<p>${esc(catalog.content.working_hours)}</p>`:''}<a class="button" href="/request">${tr("أرسل طلبك")}</a></div>`;
-if(path==='/faq')body=intro(tr("المعرفة والأسئلة"),tr("قبل أن تبدأ."),tr("إجابات عن الخدمات والربط وطريقة التعاقد."))+`<div class="faq">${faqs.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`;
-if(path==='/pricing')body=intro(tr("عرض السعر"),tr("نطاق يناسب احتياجك."),tr("يتحدد النطاق وفق عدد المستخدمين والقنوات واحتياجات الربط."))+`<div class="card policy"><h2>${tr("ما الذي يحدد العرض؟")}</h2><ul class="clean"><li>${tr("عدد المستخدمين وأرقام القنوات والخدمات.")}</li><li>${tr("حجم المحادثات وساعات التشغيل المطلوبة.")}</li><li>${tr("إعداد الحسابات والتكاملات المطلوبة.")}</li></ul><a class="button" href="/request">${tr("طلب عرض سعر")}</a></div>`;
+if(path==='/faq')body=`<section class="marketing-masthead">${intro(tr("المعرفة والأسئلة"),tr("قبل أن تبدأ."),tr("إجابات عن الخدمات والربط وطريقة التعاقد."))}</section>
+  <div class="section faq-page">
+    <div class="faq">${faqs.map(([q,a])=>disclosure(q,`<p>${esc(a)}</p>`)).join('')}</div>
+    <aside class="card faq-help">
+      <h2>${sv('خطّط لتشغيل فريقك','Plan your setup')}</h2>
+      <p>${sv('راجع الأسعار أو أرسل احتياجك لفريق Labbily.','Review pricing or tell the Labbily team what you need.')}</p>
+      <div class="actions"><a class="button outline" href="/pricing">${sv('الأسعار','Pricing')}</a>
+      <a class="button" href="/request">${tr("أرسل طلبك")}</a></div>
+    </aside>
+  </div>`;
 if(path==='/privacy'||path==='/terms'){policyPage(path);return}
 publicShell(body||empty(tr("الصفحة غير موجودة")))}
 function notFound(){publicShell(intro('404',tr("لم نجد هذه الصفحة."),tr("يمكنك العودة للرئيسية أو استكشاف الخدمات."))+tMarkup("<a class=\"button\" href=\"/\">الرئيسية</a>"))}
-const menus={provider:[['integrations',LANG==='en'?'Integrations center':'مركز الربط والمنصات'],['overview',tr("نظرة عامة")],['requests',tr("طلبات الخدمات")],['projects',tr("المشروعات")],['tenants',tr("الشركات")],['content',tr("محتوى الموقع")],['operations',tr("صحة التشغيل")],['audit',tr("سجل التدقيق")]],admin:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['projects',tr("مشروعات الخدمات")],['reports',tr("التقارير")],['team',tr("الفريق")],['channels',tr("القنوات")],['audit',tr("سجل التدقيق")]],supervisor:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['reports',tr("التقارير")]],sales:[['overview',tr("نظرة عامة")],['inbox',tr("محادثاتي")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")]],marketing:[['contacts',sv('جهات الاتصال','Contacts')]],services:[['projects',tr("مشروعات الخدمات")]],reader:[['reports',tr("التقارير")]]};
+const menus={provider:[['overview',tr("نظرة عامة")],['integrations',LANG==='en'?'Integrations center':'مركز الربط والمنصات'],['requests',tr("طلبات الخدمات")],['projects',tr("المشروعات")],['tenants',tr("الشركات")],['content',tr("محتوى الموقع")],['operations',tr("صحة التشغيل")],['audit',tr("سجل التدقيق")]],admin:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['projects',tr("مشروعات الخدمات")],['reports',tr("التقارير")],['team',tr("الفريق")],['channels',tr("القنوات")],['audit',tr("سجل التدقيق")]],supervisor:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['reports',tr("التقارير")]],sales:[['overview',tr("نظرة عامة")],['inbox',tr("محادثاتي")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")]],marketing:[['contacts',sv('جهات الاتصال','Contacts')]],services:[['projects',tr("مشروعات الخدمات")]],reader:[['reports',tr("التقارير")]]};
 function bindSidebar() {
   const layout = document.querySelector('.app-layout'), toggle = document.querySelector('#sidebar-toggle');
-  const mobile = matchMedia('(max-width:760px)');
+  const breakpoint = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mobile').trim();
+  const mobile = matchMedia(`(max-width:${breakpoint || '760px'})`);
   let expanded = !mobile.matches && sessionStorage.getItem('labbily.sidebar.collapsed') === '0';
   function paint() {
     layout.classList.toggle('sidebar-collapsed', !expanded);
@@ -408,29 +426,6 @@ function dashboardShell(view) {
     try { await send('/auth/logout','POST',{}); sessionStorage.removeItem('labbily.login.next'); location.replace(workspaceLoginPath()); } catch(e) { toast(e.message); }
   };
 }
-// Move the live table so row actions and their keyboard bindings stay intact.
-document.addEventListener('click', event => {
-  const trigger = event.target.closest('.expand-sheet');
-  if (!trigger) return;
-  const sheet = trigger.closest('.data-sheet');
-  const grid = sheet.querySelector('.table-scroll');
-  const title = sheet.closest('dialog')?.querySelector('h2')?.textContent ||
-    sheet.closest('.card')?.querySelector('h3,h2')?.textContent ||
-    document.querySelector('.page-heading h1,.workspace-location b')?.textContent || sv('الجدول','Table');
-  const viewer = document.createElement('dialog');
-  viewer.className = 'sheet-dialog';
-  viewer.setAttribute('aria-label', title);
-  viewer.innerHTML = `<div class="dialog-header"><h2>${esc(title)}</h2><button type="button" class="outline small">${tr("إغلاق")}</button></div>`;
-  sheet.append(viewer);
-  viewer.append(grid);
-  viewer.querySelector('button').onclick = () => viewer.close();
-  viewer.addEventListener('close', () => {
-    if (viewer.contains(grid)) sheet.append(grid);
-    viewer.remove();
-    if (trigger.isConnected) trigger.focus();
-  }, {once:true});
-  viewer.showModal();
-});
 function wireRows(attr,callback){document.querySelectorAll(`[${attr}]`).forEach(el=>el.onclick=()=>{Promise.resolve(callback(el.getAttribute(attr))).catch(e=>toast(e.message))})}
 function overviewHero(title,accent,description,actions,metrics,period='') {
   const links = actions.map(([label,url],i) =>
@@ -447,16 +442,7 @@ function overviewHero(title,accent,description,actions,metrics,period='') {
 
 async function overview(main) {
   if (me.role==='provider') {
-    const [requests,projects,tenants]=await Promise.all([api('/admin/requests'),api('/projects'),api('/admin/tenants')]);
-    const metrics=[
-      [tr("طلبات الخدمة"),requests.length,workspaceIcons.requests],
-      [tr("المشروعات"),projects.length,workspaceIcons.projects],
-      [tr("الشركات"),tenants.length,workspaceIcons.tenants],
-      [sv('طلبات جديدة','New requests'),requests.filter(r=>r.status==='new').length,'notifications']
-    ];
-    main.innerHTML=overviewHero(sv('أدر خدمات','Manage your'),sv('منصتك.','platform.'),
-      tr("صورة واضحة لطلباتك ومشروعاتك والشركات."),
-      [[tr("طلبات الخدمة"),'/app/requests'],[tr("المشروعات"),'/app/projects']],metrics)+`<div class="card"><div class="split-head"><h3>${tr("أحدث طلبات الخدمات")}</h3><a href="/app/requests" class="card-link">${tr("عرض الجميع ←")}</a></div>${requests.length?table([tr("الشركة"),tr("الخدمة"),tr("الحالة")],requests.slice(0,5).map(r=>`<tr><td>${esc(r.company)}</td><td>${esc(serviceName(r.service))}</td><td>${status(r.status)}</td></tr>`)):empty(tr("لم تصل طلبات بعد"),tr("ستظهر الطلبات المحفوظة من نموذج الموقع هنا."))} </div><div class="notice">${tr("تنبيهات الطلبات داخلية ومحفوظة. البريد والدعوات الإلكترونية غير مفعلة في هذا الإصدار.")}</div>`;
+    await providerOverview(main);
     return;
   }
   const menu=menus[me.role];
@@ -524,7 +510,6 @@ async function channelsView(main){const data=await api('/channels');main.innerHT
 async function auditView(main){const data=await api('/audit');main.innerHTML=heading(tr("سجل التدقيق"),tr("آخر 200 عملية ضمن نطاق صلاحيتك. الأوقات بتوقيت الرياض."))+(data.length?table([tr("العملية"),tr("المستخدم"),tr("المعرف"),tr("التفاصيل"),tr("الوقت")],data.map(a=>`<tr><td>${esc(a.action)}</td><td>${esc(a.actor_name||tr("طلب عام"))}</td><td>${esc(a.entity_id.slice(0,12))}</td><td>${esc(a.detail||'—')}</td><td>${date(a.created_at)}</td></tr>`)):empty(tr("لا توجد عمليات مسجلة")))}
 async function contentView(main){catalog=await api('/catalog?lang='+LANG);main.innerHTML=heading(tr("محتوى الموقع"),tr("أضف المعلومات المعتمدة فقط. الهوية البصرية ستضاف لاحقًا."))+`<div class="stack">${[['about',tr("عن Labbily")],['contact_email',tr("بريد التواصل")],['contact_phone',tr("رقم التواصل")],['working_hours',tr("ساعات العمل")],['about_en','About (English)'],['working_hours_en','Working hours (English)'],['legal_entity',LANG==='en'?'Legal operating entity':'الجهة المشغلة'],['privacy',LANG==='en'?'Privacy policy (Arabic)':'نص سياسة الخصوصية'],['privacy_en','Privacy policy (English)'],['terms',LANG==='en'?'Terms (Arabic)':'نص شروط الاستخدام'],['terms_en','Terms (English)']].map(([k,t])=>`<form class="card content-form" data-key="${k}">${errorBox}${area('value',t,(catalog.content_original||catalog.content)[k]||'',false)}<div class="actions"><button type="submit">${tr("حفظ")}</button></div></form>`).join('')}</div>`;document.querySelectorAll('.content-form').forEach(f=>bindForm(f,async d=>{await send('/admin/content','PUT',{key:f.dataset.key,value:d.value});toast(tr("تم تحديث المحتوى"))}))}
 async function inboxView(main){const data=await api('/conversations');const team=await api('/team');main.innerHTML=heading(tr("صندوق المحادثات"),tr("سجل العميل والإسناد والملاحظات الداخلية في مكان واحد."))+`<div class="notice">${tr("الرسائل الواردة تحتاج ربطًا فعليًا. الرد الخارجي غير مفعل؛ الملاحظات الداخلية لا تصل إلى العميل.")}</div><div class="inbox"><div class="conversation-list">${data.length?data.map(c=>`<button class="conversation-item" data-conversation="${c.id}"><b>${esc(c.contact_name)}</b><small>${esc(c.phone)} · ${esc(labels[c.status])}</small></button>`).join(''):empty(tr("لا توجد محادثات"),tr("ستظهر الرسائل بعد إعداد الاستقبال."))}</div><div class="chat" id="chat">${empty(tr("اختر محادثة"),tr("لعرض سجل الرسائل ومتابعة العميل."))}</div></div>`;async function open(id){selectedConversation=id;const c=data.find(x=>x.id===id),messages=await api('/conversations/'+id+'/messages');document.querySelectorAll('[data-conversation]').forEach(b=>b.classList.toggle('active',b.dataset.conversation===id));document.querySelector('#chat').innerHTML=`<div class="chat-header"><b>${esc(c.contact_name)}</b><button id="manage-conversation" class="light small">${tr("الحالة والإسناد")}</button></div><div class="messages">${messages.map(m=>`<div class="message ${esc(m.direction)}">${esc(m.body)}<small>${esc(labels[m.status]||m.status)} · ${date(m.created_at)}</small></div>`).join('')}</div><form class="composer" id="note-form">${errorBox}<label for="note-body" class="small-text">${tr("ملاحظة داخلية للفريق")}</label><textarea id="note-body" name="body" required maxlength="4000" placeholder="${tr("اكتب ملاحظة… لا تُرسل إلى العميل")}"></textarea><div class="actions"><button type="submit">${tr("حفظ الملاحظة")}</button><span class="micro">${tr("الإرسال الخارجي غير مفعل")}</span></div></form>`;document.querySelector('#manage-conversation').onclick=()=>modal(tr("إدارة المحادثة"),select('status',tr("الحالة"),['open','waiting','closed'],c.status)+select('owner_id',tr("المسؤول"),[['',tr("غير مسند")],...team.filter(t=>t.active).map(t=>[t.id,t.name])],c.owner_id||'')+area('close_reason',tr("سبب الإغلاق"),c.close_reason,false),d=>send('/conversations/'+id,'PATCH',d));let key=crypto.randomUUID();const form=document.querySelector('#note-form');const draftKey='labbily.note.'+id;form.elements.body.value=sessionStorage.getItem(draftKey)||'';form.elements.body.oninput=e=>sessionStorage.setItem(draftKey,e.target.value);bindForm(form,async d=>{await send('/conversations/'+id+'/messages','POST',{body:d.body,direction:'note'},{'Idempotency-Key':key});sessionStorage.removeItem(draftKey);await open(id)})}wireRows('data-conversation',open);if(selectedConversation&&data.some(c=>c.id===selectedConversation))await open(selectedConversation)}
-async function operationsView(main){const r=await api('/admin/operations');main.innerHTML=heading(tr("صحة التشغيل"),tr("أحداث الاستقبال المحفوظة دون كشف محتوى محادثات الشركات."))+`<div class="stats">${r.webhook_counts.map(x=>`<div class="stat"><span>${esc(labels[x.status]||x.status)}</span><strong>${x.count}</strong></div>`).join('')}</div>`+(r.failed_events.length?table([tr("الحدث"),tr("المحاولات"),tr("الوقت"),''],r.failed_events.map(x=>`<tr><td>${esc(x.id.slice(0,12))}</td><td>${x.attempts}</td><td>${date(x.created_at)}</td><td><button class="light small" data-retry="${x.id}">${tr("إعادة المعالجة")}</button></td></tr>`)):empty(tr("لا توجد أخطاء مستنفدة"),tr("راجع أيضًا تشغيل العامل الخلفي عند تراكم أحداث الانتظار.")));wireRows('data-retry',async id=>{await send('/admin/operations/'+id+'/retry','POST',{});await renderDashboard('operations')})}
 async function accountView(main){main.innerHTML=heading(tr("إعدادات الحساب"),tr("تغيير كلمة المرور يلغي جميع الجلسات، بما فيها هذه الجلسة."))+`<form id="password-form" class="card login">${errorBox}${field('current_password',tr("كلمة المرور الحالية"),'password')}${field('new_password',tr("كلمة المرور الجديدة"),'password')}<button type="submit">${tr("تحديث كلمة المرور")}</button></form>`;bindForm(document.querySelector('#password-form'),async d=>{await send('/auth/password','POST',d);location.replace(workspaceLoginPath())});if(['admin','supervisor','sales'].includes(me.role)){const prefs=document.createElement('section');main.append(prefs);await notificationSettings(prefs)}}
 // Each renderer receives a route-owned main element. A superseded request cannot
 // overwrite the current screen, even if its response arrives after navigation.
@@ -537,11 +522,11 @@ const workspaceRenderers = {
   privacy: main => privacyView(main), privacyops: main => privacyOpsView(main),
   billing: main => billingView(main), commerce: main => commerceView(main),
   integrations: main => providerIntegrationsView(main), overview: main => overview(main),
-  requests: main => requestsView(main), tenants: main => tenantsView(main),
+  requests: main => requestsView(main), tenants: main => providerTenantsView(main),
   projects: main => projectsView(main), contacts: main => contactsView(main),
   tasks: main => tasksView(main), team: main => teamView(main), reports: main => reportsView(main),
   channels: main => channelsView(main), audit: main => auditView(main),
-  content: main => contentView(main), operations: main => operationsView(main),
+  content: main => contentView(main), operations: main => providerOperationsView(main),
   inbox: main => inboxView(main), account: main => accountView(main)
 };
 
@@ -559,21 +544,23 @@ async function renderDashboard(view, {focus=false}={}) {
   beginWorkspaceRoute();
   if (dialog.open) dialog.close();
   dashboardShell(view);
-  const previous = app.querySelector('#main');
+  // A mounted settings layout owns a child outlet. Sibling sections keep its navigation.
+  const root = app.querySelector('#main');
+  const child = view === 'settings' && root.querySelector('#settings-panel');
+  const previous = child || root;
   const main = previous.cloneNode(false);
   main.tabIndex = -1;
   main.setAttribute('aria-busy','true');
   // Draw the destination immediately without exposing data from the previous view.
-  const loading = document.createElement('p');
-  loading.setAttribute('role','status');
-  loading.className = initial ? 'loading' : 'route-pending';
-  loading.textContent = tr("جارٍ تحميل البيانات…");
+  const loading = loadingStatus(tr("جارٍ تحميل البيانات…"),initial ? 'loading' : 'route-pending');
   if (!initial) {
     const title = document.createElement('h1');
     title.textContent = app.querySelector('.workspace-location b').textContent;
     main.append(title);
   } else main.append(loading);
   previous.replaceWith(main);
+  const activeRoot = child ? root : main;
+  activeRoot.setAttribute('aria-busy','true');
   const pending = setTimeout(() => {
     if (main.isConnected && main.hasAttribute('aria-busy') && main.childElementCount === 1 && main.firstElementChild.tagName === 'H1') main.append(loading);
   }, 120);
@@ -588,7 +575,7 @@ async function renderDashboard(view, {focus=false}={}) {
     }
     await loadRouteAssets(view);
     if (version !== routeVersion) return;
-    await workspaceRenderers[view](main);
+    await workspaceRenderers[view](activeRoot);
     if (version !== routeVersion || !main.isConnected) return;
     if (providerPortal()) {
       main.querySelectorAll('a[href^="/app/"]').forEach(link => {
@@ -596,16 +583,20 @@ async function renderDashboard(view, {focus=false}={}) {
         link.href = '/provider/' + target.pathname.slice(5) + target.search + target.hash;
       });
     }
-    document.title = (main.querySelector('h1')?.textContent || app.querySelector('.workspace-location b').textContent) + ' | ' + brandName();
+    document.title = (activeRoot.querySelector('h1')?.textContent || app.querySelector('.workspace-location b').textContent) + ' | ' + brandName();
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { redirectToWorkspaceLogin(); return; }
-    main.innerHTML = `<div class="error" role="alert">${esc(error.message)}</div><button id="retry">${tr("إعادة المحاولة")}</button>`;
-    main.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
+    const boundary = view === 'settings' && activeRoot.querySelector('#settings-panel') || main;
+    boundary.innerHTML = errorState(error.message,button('retry',tr("إعادة المحاولة")));
+    boundary.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
   } finally {
     clearTimeout(pending);
     loading.remove();
-    main.removeAttribute('aria-busy');
+    if (version === routeVersion) {
+      main.removeAttribute('aria-busy');
+      activeRoot.removeAttribute('aria-busy');
+    }
   }
 }
 

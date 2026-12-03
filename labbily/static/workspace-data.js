@@ -9,6 +9,7 @@ const workspaceReadModels = new Map([
   ['/v2/workspace/teams', ['teams', 90]],
   ['/v2/workspace/fields', ['fields', 120]],
   ['/v2/tickets', ['tickets', 7]],
+  ['/tasks', ['tasks', 15]],
   ['/v2/replies', ['replies', 60]],
   ['/v2/inbox-views', ['inbox-views', 60]],
   ['/v2/agents', ['agents', 20]],
@@ -25,7 +26,7 @@ function dirtyWorkspaceModels(path) {
     if (subresource === 'teams') return ['teams', 'workflows', 'tickets'];
   }
   const affected = {
-    crm: ['contacts', 'crm-settings'], contacts: ['contacts'], team: ['teams', 'tickets'],
+    crm: ['contacts', 'crm-settings'], contacts: ['contacts'], team: ['teams', 'tickets', 'tasks'], tasks: ['tasks'],
     identities: ['contacts', 'tickets'], tickets: ['tickets'], replies: ['replies'],
     'inbox-views': ['inbox-views'], workflows: ['workflows'], agents: ['agents', 'tickets'],
     campaigns: ['campaigns'], conversations: ['tickets']

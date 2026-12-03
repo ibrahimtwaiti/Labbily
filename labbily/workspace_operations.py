@@ -2,16 +2,78 @@
 import base64
 import binascii
 import io
+import json
 from typing import Literal
 from fastapi.responses import Response
 from PIL import Image
 from fastapi import Depends, HTTPException
-from pydantic import Field
+from pydantic import Field, field_validator, model_validator
 from .agent_api import Input
 from .db import audit, now, one, rows, transaction, uid
 from .main import user, valid_date
 from .security import permit
 from .service_api import get, router
+
+
+class OnboardingDraft(Input):
+    revision: int = Field(default=0, ge=0)
+    step: int = Field(default=0, ge=0, le=6)
+    country: str = Field(default='', max_length=80)
+    activity: str = Field(default='', max_length=120)
+    team_size: Literal['', '1', '2-10', '11-50', '51+'] = ''
+    channels: list[Literal['whatsapp', 'instagram', 'messenger', 'later']] = Field(default_factory=list, max_length=3)
+    goals: list[Literal['support', 'crm', 'ai', 'automation']] = Field(default_factory=list, max_length=4)
+    job_title: str = Field(default='', max_length=80)
+
+    @field_validator('country', 'activity', 'job_title')
+    @classmethod
+    def normalize_text(cls, value):
+        return value.strip()
+
+    @model_validator(mode='after')
+    def validate_progress(self):
+        checks = (self.country, self.activity, self.team_size, self.channels, self.goals, self.job_title)
+        if not all(checks[:self.step]):
+            raise ValueError('Complete previous onboarding steps before advancing.')
+        if len(set(self.channels)) != len(self.channels) or ('later' in self.channels and len(self.channels) != 1):
+            raise ValueError('Choose distinct channels or decide later.')
+        if len(set(self.goals)) != len(self.goals):
+            raise ValueError('Choose distinct goals.')
+        return self
+
+
+@router.get('/api/v2/workspace-setup/draft')
+def onboarding_draft(u=Depends(user)):
+    permit(u,'settings')
+    with transaction() as db:
+        row = one(db, 'SELECT revision,payload FROM workspace_onboarding WHERE tenant_id=? AND user_id=?',
+                  (u['tenant_id'],u['id']))
+        company = one(db, 'SELECT name FROM tenants WHERE id=?', (u['tenant_id'],))
+    draft = {**json.loads(row['payload']), 'revision':row['revision']} if row else OnboardingDraft().model_dump()
+    return {'draft':draft, 'company':company['name'], 'name':u['name'], 'email':u['email']}
+
+
+@router.put('/api/v2/workspace-setup/draft')
+def save_onboarding_draft(data:OnboardingDraft,u=Depends(user)):
+    permit(u,'settings')
+    draft = data.model_dump(exclude={'revision'})
+    payload = json.dumps(draft, ensure_ascii=False)
+    with transaction() as db:
+        changed = db.execute("""INSERT INTO workspace_onboarding(tenant_id,user_id,revision,payload)
+            SELECT ?,?,1,? WHERE ?=0
+            ON CONFLICT(tenant_id,user_id) DO NOTHING""",
+            (u['tenant_id'],u['id'],payload,data.revision)).rowcount
+        if not changed:
+            changed = db.execute("""UPDATE workspace_onboarding SET revision=revision+1,payload=?
+                WHERE tenant_id=? AND user_id=? AND revision=?""",
+                (payload,u['tenant_id'],u['id'],data.revision)).rowcount
+        if not changed:
+            saved = one(db, 'SELECT revision,payload FROM workspace_onboarding WHERE tenant_id=? AND user_id=?',
+                        (u['tenant_id'],u['id']))
+            if saved and json.loads(saved['payload']) == draft:
+                return {**draft,'revision':saved['revision']}
+            raise HTTPException(409,'onboarding_draft_conflict')
+    return {**draft,'revision':data.revision+1}
 
 
 @router.get('/api/v2/workspace-setup')
@@ -23,8 +85,10 @@ def setup(u=Depends(user)):
           EXISTS(SELECT 1 FROM users WHERE tenant_id=? AND active=1 AND id<>?) AS team,
           EXISTS(SELECT 1 FROM contact_stages WHERE tenant_id=?) AS stages,
           EXISTS(SELECT 1 FROM service_tickets WHERE tenant_id=?) AS conversation,
-          EXISTS(SELECT 1 FROM ai_agents WHERE tenant_id=? AND published>0) AS agent""",
-          (u['tenant_id'],u['tenant_id'],u['id'],u['tenant_id'],u['tenant_id'],u['tenant_id']))
+          EXISTS(SELECT 1 FROM ai_agents WHERE tenant_id=? AND published>0) AS agent,
+          EXISTS(SELECT 1 FROM agent_documents WHERE tenant_id=? AND status='approved') AS knowledge,
+          EXISTS(SELECT 1 FROM workspace_flows WHERE tenant_id=? AND published_revision IS NOT NULL) AS workflow""",
+          (u['tenant_id'],u['tenant_id'],u['id'],*([u['tenant_id']]*5)))
         return {key:bool(value) for key,value in record.items()}
 
 

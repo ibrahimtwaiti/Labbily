@@ -23,7 +23,7 @@ class WorkspaceIconTest(unittest.TestCase):
                 for path in symbol:
                     self.assertEqual(path.attrib["stroke"], "currentColor")
                     self.assertEqual(path.attrib["stroke-width"], "1.75")
-        registry = (STATIC / "brand.js").read_text()
+        registry = (STATIC / "ui-components.js").read_text()
         for group in ("workspaceIcons", "settingIcons"):
             block = re.search(r"const " + group + r" = Object.freeze\(\{([^}]+)\}", registry)
             self.assertIsNotNone(block)
@@ -34,7 +34,7 @@ class WorkspaceIconTest(unittest.TestCase):
 
     def test_literal_ui_icon_references_resolve(self):
         names = {symbol.attrib["id"] for symbol in ET.parse(STATIC / "labbily/icons/sprite.svg").getroot()}
-        aliases = re.search(r"const iconAliases = Object.freeze\(\{([^}]+)", (STATIC / "brand.js").read_text())
+        aliases = re.search(r"const iconAliases = Object.freeze\(\{([^}]+)", (STATIC / "ui-components.js").read_text())
         for alias, symbol in re.findall(r"(\w+):'([a-z-]+)'", aliases.group(1)):
             self.assertIn(symbol, names)
             names.add(alias)

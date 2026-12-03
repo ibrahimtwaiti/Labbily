@@ -12,6 +12,7 @@ from .service_api import get, router
 class Criteria(Input):
     query:str=Field(default='',max_length=100)
     status:str=Field(default='',max_length=30)
+    channel:Literal['', 'whatsapp', 'messenger', 'instagram', 'tiktok', 'snapchat']=''
     order:Literal['recent','oldest']='recent'
     team:str=Field(default='',max_length=120)
     scope:Literal['all','mine','unread','unassigned','human','snoozed']='all'
