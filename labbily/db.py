@@ -5,9 +5,48 @@ import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Lock
+from time import monotonic
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent.parent
+_schema_lock = Lock()
+_verified_target = None
+_verified_until = 0
+SCHEMA_CHECK_SECONDS = 300
+
+
+class DatabaseSchemaError(RuntimeError):
+    pass
+
+
+def local_pg_url(url):
+    if not url:
+        return url
+    from psycopg.conninfo import conninfo_to_dict
+    target = conninfo_to_dict(url)
+    if (target.get('host') not in {'127.0.0.1', '::1'} or not target.get('dbname')
+            or target.keys() & {'hostaddr', 'service'} or os.getenv('PGHOSTADDR') or os.getenv('PGSERVICE')):
+        raise RuntimeError('Local development requires an explicit loopback PostgreSQL database')
+    return url
+
+
+def check_schema(db, target):
+    global _verified_target, _verified_until
+    with _schema_lock:
+        if target == _verified_target and monotonic() < _verified_until:
+            return
+        from psycopg.errors import UndefinedTable
+
+        try:
+            applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
+        except UndefinedTable:
+            raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
+        missing = set(range(1, 19)) - applied
+        if missing:
+            raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
+        _verified_target = target
+        _verified_until = monotonic() + SCHEMA_CHECK_SECONDS
 
 def now():
     return datetime.now(timezone.utc).isoformat()
@@ -20,6 +59,8 @@ def path():
 
 def pg_url():
     url = os.environ.get('DATABASE_URL') or os.environ.get('LABBILY_DATABASE_URL')
+    if not url and (os.getenv('VERCEL_ENV') == 'production' or os.getenv('LABBILY_ENV') == 'staging'):
+        raise DatabaseSchemaError('Hosted database configuration is missing')
     if os.environ.get('VERCEL_ENV') == 'preview':
         import psycopg
         from psycopg.conninfo import conninfo_to_dict
@@ -35,7 +76,9 @@ def pg_url():
         if (target.get('host') not in staging_hosts or target.get('dbname') != 'wasla_staging'
                 or target.get('user') != 'labbily_preview_runtime'
                 or target.keys() & {'hostaddr', 'service'} or os.getenv('PGHOSTADDR') or os.getenv('PGSERVICE')):
-            raise RuntimeError('Vercel Preview requires the approved isolated staging database and runtime role')
+            raise DatabaseSchemaError('Vercel Preview requires the approved isolated staging database and runtime role')
+    if os.getenv("LABBILY_LOCAL_ONLY") == "1" or os.getenv("LABBILY_ENV") == "development":
+        return local_pg_url(url)
     return url
 
 def postgres():
@@ -69,12 +112,15 @@ class PgAdapter:
 
 @contextmanager
 def transaction():
-    if postgres():
+    url = pg_url()
+    if url:
         import psycopg
-        with psycopg.connect(pg_url(), connect_timeout=10, prepare_threshold=None,
+        with psycopg.connect(url, connect_timeout=10, prepare_threshold=None,
                              row_factory=_pg_row) as conn:
             with conn.transaction():
-                yield PgAdapter(conn)
+                db = PgAdapter(conn)
+                check_schema(db, url)
+                yield db
     else:
         db = sqlite3.connect(path(), timeout=15)
         db.row_factory = sqlite3.Row
@@ -97,6 +143,8 @@ def migrate():
         return initialize()
     import psycopg
     direct = os.environ.get('DATABASE_URL_UNPOOLED') or pg_url()
+    if os.getenv('LABBILY_LOCAL_ONLY') == '1' or os.getenv('LABBILY_ENV') == 'development':
+        local_pg_url(direct)
     with psycopg.connect(direct, connect_timeout=15, prepare_threshold=None) as conn:
         with conn.transaction():
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('wasla-schema-v1'))")
@@ -175,13 +223,8 @@ def migrate():
 
 def initialize():
     if postgres():
-        with transaction() as db:
-            required = set(range(1, 19))
-            applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
-            missing = required - applied
-            if missing:
-                versions = ', '.join(str(version) for version in sorted(missing))
-                raise RuntimeError(f'Missing PostgreSQL schema versions {versions}. Run python -m labbily.cli init')
+        with transaction():
+            pass
         return
     Path(path()).parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(path()) as db:

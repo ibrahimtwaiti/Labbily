@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
 from .static_assets import ApplicationAssets
-from .db import initialize, transaction, one, rows, audit, now, uid, postgres
+from .db import DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
 from .catalog_en import SERVICES_EN, CONSENT_EN
@@ -35,10 +35,17 @@ def hosted_https():
 async def lifespan(app):
     if hosted_https() and not os.getenv('LABBILY_ORIGIN','').startswith('https://'):
         raise RuntimeError('Hosted deployments require an explicit HTTPS LABBILY_ORIGIN')
-    initialize()
+    if not hosted_https() and not postgres():
+        initialize()
     yield
 
 app=FastAPI(title='Labbily API',version='2.0.0-rc.4',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
+
+@app.exception_handler(DatabaseSchemaError)
+async def incompatible_database(request, exc):
+    return JSONResponse({'detail':'Database unavailable'}, status_code=503,
+                        headers={'Cache-Control':'no-store'})
+
 
 async def validated_response(request, call_next):
     if request.method in {'POST','PATCH','PUT','DELETE'}:
@@ -161,10 +168,31 @@ def valid_date(value):
     except ValueError: raise HTTPException(422,'التاريخ غير صالح')
     return value
 
-@app.get('/api/health')
-def health():
-    with transaction() as db: db.execute('SELECT 1')
+@app.get('/api/health/live')
+def liveness():
     return {'status':'ok','version':app.version}
+
+
+@app.get('/api/health')
+@app.get('/api/health/ready')
+def health():
+    try:
+        with transaction() as db:
+            db.execute('SELECT 1')
+    except (DatabaseSchemaError, psycopg.Error, sqlite3.Error):
+        return JSONResponse({'status':'unavailable','version':app.version}, status_code=503)
+    return liveness()
+
+
+@app.get('/api/health/deep')
+def deep_health(u=Depends(user)):
+    provider(u)
+    with transaction() as db:
+        pending = one(db, "SELECT 1 AS found FROM webhook_events WHERE status='dead' LIMIT 1")
+        service = one(db, "SELECT 1 AS found FROM service_events WHERE state='dead' LIMIT 1")
+    degraded = bool(pending or service)
+    return JSONResponse({'status':'degraded' if degraded else 'ok', 'database':'ready',
+                         'dead_letters_present':degraded}, status_code=503 if degraded else 200)
 
 # Both representations are anonymous and identical for signed-in/signed-out readers.
 # Revalidate every reuse so provider edits become visible immediately.
@@ -637,6 +665,8 @@ def channel_create(data:dict,u=Depends(user)):
 
 @app.post('/api/internal/drain-webhooks')
 def drain_webhooks(request:Request):
+    if os.getenv('VERCEL_ENV') == 'preview' and os.getenv('LABBILY_PREVIEW_WORKER') != '1':
+        raise HTTPException(403, 'Preview worker is disabled')
     secret=os.environ.get('LABBILY_WORKER_SECRET','')
     if len(secret)<32 or not hmac.compare_digest(request.headers.get('Authorization',''),'Bearer '+secret):
         raise HTTPException(401,'Unauthorized')

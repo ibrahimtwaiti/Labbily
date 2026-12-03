@@ -8,8 +8,41 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
+env:
+  LABBILY_LOCAL_ONLY: '1'
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      documentation_only: ${{ steps.paths.outputs.documentation_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify documentation-only changes
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import subprocess
+          from pathlib import PurePosixPath
+
+          diff = subprocess.run(['git', 'diff', '--no-renames', '--name-only', '-z', os.environ['BASE'], 'HEAD', '--'],
+                                capture_output=True)
+          paths = [PurePosixPath(os.fsdecode(name)) for name in diff.stdout.split(b'\0') if name]
+          docs_only = diff.returncode == 0 and bool(paths) and all(
+              path.parts[0] == 'docs' and path.suffix == '.md' for path in paths
+          )
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              print(f'documentation_only={str(docs_only).lower()}', file=output)
+          PYTHON
+
   acceptance:
+    needs: scope
+    if: always() && !cancelled() && needs.scope.outputs.documentation_only != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +72,8 @@ jobs:
           path: /tmp/labbily-v2-benchmark.json
 
   postgres:
+    needs: scope
+    if: always() && !cancelled() && needs.scope.outputs.documentation_only != 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -61,9 +96,9 @@ jobs:
       - run: python -m pip install -r requirements.txt -r scripts/requirements-restore.txt
       - name: Migrations, PostgreSQL acceptance, isolation and concurrent worker
         env:
-          DATABASE_URL: postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_test
-          DATABASE_URL_UNPOOLED: postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_test
-          LABBILY_TEST_DATABASE_URL: postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_test
+          DATABASE_URL: postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_test
+          DATABASE_URL_UNPOOLED: postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_test
+          LABBILY_TEST_DATABASE_URL: postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_test
         run: |
           python -m labbily.cli init
           python -m unittest discover -s tests -p 'test_postgres.py' -v
@@ -72,10 +107,10 @@ jobs:
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
           PGPASSWORD: ci-disposable-only
-          LABBILY_TEST_DATABASE_URL: postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_test
-          LABBILY_RESTORE_TEST_URL: postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_restore_test
+          LABBILY_TEST_DATABASE_URL: postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_test
+          LABBILY_RESTORE_TEST_URL: postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_restore_test
         run: |
-          psql -h localhost -U labbily_test -d labbily_test -c 'CREATE DATABASE labbily_restore_test;'
+          psql -h 127.0.0.1 -U labbily_test -d labbily_test -c 'CREATE DATABASE labbily_restore_test;'
           docker exec ${{ job.services.postgres.id }} pg_dump -U labbily_test -d labbily_test -Fc > /tmp/labbily-ci-restore.dump
           # Extract with the same client major as the source, execute with the runner's psql.
           docker cp /tmp/labbily-ci-restore.dump "$PG_CONTAINER":/tmp/labbily-ci-restore.dump
@@ -98,7 +133,7 @@ jobs:
         env:
           PGPASSWORD: ci-disposable-only
         run: |
-          psql -h localhost -U labbily_test -d labbily_test -c 'CREATE DATABASE labbily_import_test;'
+          psql -h 127.0.0.1 -U labbily_test -d labbily_test -c 'CREATE DATABASE labbily_import_test;'
           python - <<'PY'
           import os
           os.environ.pop('DATABASE_URL', None)
@@ -108,15 +143,17 @@ jobs:
           with transaction() as db:
               db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',('import-tenant','Import CI',now()))
           PY
-          DATABASE_URL=postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_import_test \
-          DATABASE_URL_UNPOOLED=postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_import_test \
+          DATABASE_URL=postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_import_test \
+          DATABASE_URL_UNPOOLED=postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_import_test \
           python -m labbily.cli init
-          DATABASE_URL_UNPOOLED=postgresql://labbily_test:ci-disposable-only@localhost:5432/labbily_import_test \
+          DATABASE_URL_UNPOOLED=postgresql://labbily_test:ci-disposable-only@127.0.0.1:5432/labbily_import_test \
           python -m scripts.import_sqlite_to_postgres --source /tmp/labbily-import-source.sqlite3 --target-database labbily_import_test --apply
-          count="$(psql -h localhost -U labbily_test -d labbily_import_test -At -c 'SELECT count(*) FROM tenants;')"
+          count="$(psql -h 127.0.0.1 -U labbily_test -d labbily_import_test -At -c 'SELECT count(*) FROM tenants;')"
           test "$count" = 1
 
   browser:
+    needs: scope
+    if: always() && !cancelled() && needs.scope.outputs.documentation_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:

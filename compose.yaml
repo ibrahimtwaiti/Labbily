@@ -1,9 +1,21 @@
 services:
+  dev-postgres:
+    image: postgres:17
+    profiles: [postgres]
+    ports:
+      - "127.0.0.1:55432:5432"
+    environment:
+      POSTGRES_DB: labbily_dev
+      POSTGRES_USER: labbily_dev
+      POSTGRES_PASSWORD: local-development-only
+    volumes:
+      - labbily-dev-postgres:/var/lib/postgresql/data
   web:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      LABBILY_LOCAL_ONLY: "1"
       LABBILY_DB: /data/labbily.sqlite3
       LABBILY_ENV: ${LABBILY_ENV:-development}
       LABBILY_ORIGIN: ${LABBILY_ORIGIN:-http://localhost:8000}
@@ -16,6 +28,7 @@ services:
     build: .
     command: ["python", "-m", "labbily.worker"]
     environment:
+      LABBILY_LOCAL_ONLY: "1"
       LABBILY_DB: /data/labbily.sqlite3
     volumes:
       - labbily-data:/data
@@ -27,3 +40,4 @@ services:
     restart: unless-stopped
 volumes:
   labbily-data:
+  labbily-dev-postgres:

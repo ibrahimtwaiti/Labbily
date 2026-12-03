@@ -27,11 +27,13 @@ test('provider identity persists and protected UI is usable',async({page})=>{
  await page.locator('[name=password]').fill('ui-only-long-password');
  await page.locator('#login-form button[type=submit]').click();
  await expect(page).toHaveURL(/\/provider\/content\?lang=en$/);
- await expect(page.locator('.app-main:not([aria-busy]) #brand-form')).toBeVisible();
+ const brandForm = page.locator('.app-main:not([aria-busy]) #brand-form');
  for (const color of ['#7650cc', '#2f5bff']) {
-   await page.locator('#brand-form [name=primary]').fill(color);
+   await expect(brandForm).toBeVisible();
+   await brandForm.locator('[name=primary]').fill(color);
    const saved = page.waitForResponse(response => new URL(response.url()).pathname === '/api/admin/brand' && response.request().method() === 'PUT');
-   await page.locator('#brand-form button[type=submit]').click();
+   // Use the native form submission algorithm without WebKit's color-picker overlay.
+   await brandForm.evaluate(form => form.requestSubmit(form.querySelector('button[type=submit]')));
    expect((await saved).ok()).toBe(true);
    await expect(page.locator('#toast')).toContainText(/.+/);
    await page.reload();
