@@ -256,6 +256,25 @@ class ServiceV2(unittest.TestCase):
             self.assertEqual(self.client.post('/api/v2/tickets/'+t['id']+'/attachments',json={'mime_type':'application/pdf','base64':base64.b64encode(raw).decode()}).status_code,404)
             storage.put_object.assert_called_once()
 
+    def test_voice_note_signatures_channel_rule_and_audio_payload(self):
+        from labbily.service_media import validate
+        from fastapi import HTTPException
+        for raw,mime in [(b'OggS\x00voice','audio/ogg'),(b'\x00\x00\x00\x18ftypM4A voice','audio/mp4'),(b'ID3voice','audio/mpeg'),(b'\x1a\x45\xdf\xa3voice','audio/webm')]:
+            validate(raw,mime)
+        for raw,mime in [(b'MZevil','audio/ogg'),(b'OggS','audio/mp4'),(b'\x00\x00\x00\x18ftyp','audio/wav')]:
+            with self.assertRaises(HTTPException):validate(raw,mime)
+        aid,t,*_=self.incoming()
+        with transaction() as db:
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('voice-ogg','a',t['id'],'k1','audio/ogg',10,'h','clean',1))
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('voice-webm','a',t['id'],'k2','audio/webm',10,'h','clean',1))
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('picture','a',t['id'],'k3','image/png',10,'h','clean',1))
+        self.assertEqual(self.enqueue(t,kind='audio',attachment_id='picture').json()['detail'],'attachment_kind_mismatch')
+        self.assertEqual(self.enqueue(t,kind='audio',attachment_id='voice-webm').json()['detail'],'voice_format_unsupported_by_channel')
+        r=self.enqueue(t,kind='audio',attachment_id='voice-ogg');self.assertEqual(r.status_code,201,r.text)
+        with patch('labbily.service_media.media_url',return_value='https://private.example/voice'),patch('labbily.service.provider_request',return_value=httpx.Response(200,json={'messages':[{'id':'voice'}]})) as provider:
+            s.send_outbox();body=provider.call_args.args[3]
+        self.assertEqual(body['type'],'audio');self.assertEqual(body['audio'],{'link':'https://private.example/voice'})
+
     def test_template_parameter_count_and_provider_payload(self):
         aid,t,*_=self.incoming(stamp=int(time.time())-90000)
         with transaction() as db:

@@ -16,7 +16,14 @@ from .service_api import router, get
 from .runtime_configuration import value as configured_value
 
 MAX_BYTES=2*1024*1024
-MIME={'image/png':b'\x89PNG\r\n\x1a\n','image/jpeg':b'\xff\xd8\xff','application/pdf':b'%PDF-'}
+MIME={'image/png':b'\x89PNG\r\n\x1a\n','image/jpeg':b'\xff\xd8\xff','application/pdf':b'%PDF-',
+      # Voice notes recorded in the inbox (Ogg/Opus, MP4/AAC, MPEG, WebM/Opus), checked by container signature.
+      'audio/ogg':b'OggS','audio/webm':b'\x1a\x45\xdf\xa3','audio/mp4':None,'audio/mpeg':None}
+
+def signature_ok(raw,mime):
+    if mime=='audio/mp4': return raw[4:8]==b'ftyp'
+    if mime=='audio/mpeg': return raw.startswith(b'ID3') or (len(raw)>1 and raw[0]==0xff and raw[1]&0xe0==0xe0)
+    return raw.startswith(MIME[mime])
 
 def client():
     import boto3
@@ -29,7 +36,7 @@ def client():
 
 def validate(raw,mime):
     if not raw or len(raw)>MAX_BYTES: raise HTTPException(413,'attachment_size_limit_2mb')
-    if mime not in MIME or not raw.startswith(MIME[mime]): raise HTTPException(422,'unsupported_or_mismatched_attachment_type')
+    if mime not in MIME or not signature_ok(raw,mime): raise HTTPException(422,'unsupported_or_mismatched_attachment_type')
 
 def scan(raw,mime):
     validate(raw,mime);url=configured_value('LABBILY_MEDIA_SCANNER_URL');secret=configured_value('LABBILY_MEDIA_SCANNER_TOKEN')

@@ -786,6 +786,22 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-foot { paddi
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-foot button { display: flex; align-items: center; justify-content: center; gap: 6px; inline-size: 100%; min-block-size: 40px; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-foot .ui-icon { inline-size: 16px; block-size: 16px; }
 
+/* Emoji picker and voice recording bar. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-pop { inline-size: min(300px, 86vw); padding: 8px; gap: 6px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-tabs button { flex: 1; min-block-size: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--secondary); box-shadow: none; font-size: 12px; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-tabs button[aria-selected=true] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .12); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-grid button { display: grid; place-items: center; aspect-ratio: 1; min-block-size: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; box-shadow: none; font-size: 20px; line-height: 1; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-grid button:hover, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .emoji-grid button:focus-visible { background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .voice-bar { display: flex; align-items: center; gap: 8px; margin: 8px 10px 0; padding: 8px 10px; border-radius: 10px; background: var(--danger-surface); color: var(--danger-text); font-size: 13px; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .voice-bar time { font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .voice-bar button { display: inline-flex; align-items: center; gap: 4px; min-block-size: 30px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .voice-bar .ui-icon { inline-size: 15px; block-size: 15px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .voice-dot { inline-size: 10px; block-size: 10px; border-radius: 50%; background: currentColor; animation: voice-pulse 1.2s ease-in-out infinite; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording > label.field, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording .composer-tools { display: none; }
+@keyframes voice-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox .voice-dot { animation: none; } }
 /* Below 1200px the details column floats over the conversation instead of squeezing it. */
 @media (max-width: 1199px) {
   html[data-theme] body:not(:has(.public-site)) .inbox { grid-template-columns: var(--inbox-list) minmax(0, 1fr); position: relative; }
