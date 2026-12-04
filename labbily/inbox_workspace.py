@@ -223,3 +223,64 @@ def customer_timeline(ident:str,u=Depends(user)):
             query+=' AND t.assignee_id=?'
             args.append(u['id'])
         return rows(db,query+' ORDER BY m.occurred_at DESC,m.created_at DESC,m.id DESC LIMIT 40',args)
+
+
+class NewConversation(Input):
+    contact_id: str = Field(min_length=1, max_length=120)
+    account_id: str = Field(min_length=1, max_length=120)
+
+
+@router.post('/api/v2/conversations', status_code=201)
+def new_conversation(data: NewConversation, u=Depends(user)):
+    """IN-12: start or reopen a conversation with a contact on a connected number. One identity per contact,
+    number and provider user; an open conversation is returned instead of a duplicate. The reply window decides
+    whether the first message must be an approved template (enforced again at send time)."""
+    import re
+    from .access_policy import can_use_account
+    from .db import now, postgres
+    permit(u, 'inbox')
+    tid, clock = u['tenant_id'], int(time.time())
+    with transaction() as db:
+        contact = get(db, 'contacts', data.contact_id, u)
+        a = get(db, 'service_accounts', data.account_id, u)
+        if not can_use_account(db, u['id'], u['role'], a['id']):
+            raise HTTPException(404, 'not_found')
+        if a['state'] != 'verified':
+            raise HTTPException(409, 'channel_requires_connection_check')
+        if a['channel'] != 'whatsapp':
+            # Messenger and Instagram only allow replies to conversations the customer started.
+            raise HTTPException(409, 'channel_cannot_start_conversations')
+        if one(db, 'SELECT contact_id FROM contact_profiles WHERE contact_id=? AND blocked=1', (contact['id'],)):
+            raise HTTPException(409, 'contact_messages_blocked')
+        identity = one(db, 'SELECT * FROM service_identities WHERE tenant_id=? AND account_id=? AND customer_id=? ORDER BY created_at LIMIT 1', (tid, a['id'], contact['id']))
+        if not identity:
+            number = re.sub(r'\D', '', contact['phone'] or '')
+            if not 8 <= len(number) <= 15:
+                raise HTTPException(422, 'contact_phone_required')
+            db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,verified_at,created_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(account_id,provider_user_id) DO NOTHING',
+                       (uid(), tid, a['id'], number, (contact['name'] or number)[:200], contact['id'], now(), now()))
+            identity = one(db, 'SELECT * FROM service_identities WHERE account_id=? AND provider_user_id=?', (a['id'], number))
+            if identity['customer_id'] not in (None, contact['id']):
+                raise HTTPException(409, 'number_linked_to_another_contact')
+            if identity['customer_id'] is None:
+                db.execute('UPDATE service_identities SET customer_id=?,verified_at=? WHERE id=?', (contact['id'], now(), identity['id']))
+        ticket = one(db, "SELECT * FROM service_tickets WHERE identity_id=? AND tenant_id=? AND status NOT IN ('closed','resolved') ORDER BY created_at DESC LIMIT 1" + (' FOR UPDATE' if postgres() else ''), (identity['id'], tid))
+        existing = bool(ticket)
+        if not ticket:
+            ident = uid()
+            db.execute("""INSERT INTO service_tickets(id,tenant_id,identity_id,status,category,team,source,assignee_id,last_customer_at,created_at,updated_at)
+                          VALUES(?,?,?,'waiting_customer','general','support',?,?,0,?,?)""", (ident, tid, identity['id'], a['channel'], u['id'] if u['role'] == 'sales' else None, clock, clock))
+            ticket = one(db, 'SELECT * FROM service_tickets WHERE id=?', (ident,))
+            audit(db, u, 'service.conversation.started', ident)
+    window = bool(ticket['last_customer_at']) and clock - ticket['last_customer_at'] < 86400
+    return {'id': ticket['id'], 'existing': existing, 'window_open': window, 'template_required': not window}
+
+
+@router.get('/api/v2/conversation-channels')
+def conversation_channels(u=Depends(user)):
+    """IN-12: the connected numbers this member may start conversations from (channel grants apply)."""
+    from .access_policy import can_use_account
+    permit(u, 'inbox')
+    with transaction() as db:
+        found = rows(db, "SELECT id,label,channel FROM service_accounts WHERE tenant_id=? AND state='verified' AND channel='whatsapp' ORDER BY label,id", (u['tenant_id'],))
+        return [a for a in found if can_use_account(db, u['id'], u['role'], a['id'])]

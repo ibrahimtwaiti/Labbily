@@ -13628,6 +13628,116 @@
         ]
       }
     },
+    "/api/v2/conversations": {
+      "post": {
+        "summary": "New Conversation",
+        "description": "IN-12: start or reopen a conversation with a contact on a connected number. One identity per contact,\nnumber and provider user; an open conversation is returned instead of a duplicate. The reply window decides\nwhether the first message must be an approved template (enforced again at send time). Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "new_conversation_api_v2_conversations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewConversation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v2/conversation-channels": {
+      "get": {
+        "summary": "Conversation Channels",
+        "description": "IN-12: the connected numbers this member may start conversations from (channel grants apply).",
+        "operationId": "conversation_channels_api_v2_conversation_channels_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v2/agent-connections": {
       "get": {
         "summary": "Connections",
@@ -22622,6 +22732,29 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Limits"
+      },
+      "NewConversation": {
+        "properties": {
+          "contact_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Contact Id"
+          },
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Account Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "contact_id",
+          "account_id"
+        ],
+        "title": "NewConversation"
       },
       "NewKey": {
         "properties": {

@@ -81,10 +81,11 @@ inboxView=async function(main){
  let saveDraft=()=>{};
  routeSignal.addEventListener('abort',()=>{saveDraft();clearTimeout(timer)},{once:true});
  if(hasMore)data.pop();
- main.innerHTML=heading(sv('صندوق المحادثات','Inbox'),sv('محادثات الفريق عبر القنوات المتصلة.','Team conversations across connected channels.'),button('legacy-inbox',sv('سجل V1','V1 archive'),'light'))+
+ main.innerHTML=heading(sv('صندوق المحادثات','Inbox'),sv('محادثات الفريق عبر القنوات المتصلة.','Team conversations across connected channels.'),'<div class="actions">'+button('new-conversation',sv('محادثة جديدة','New conversation'))+button('legacy-inbox',sv('سجل V1','V1 archive'),'light')+'</div>')+
  `<div class="service-kpis"><div><strong>${data.length}</strong><span>${sv('الطلبات المعروضة','Visible tickets')}</span></div><div><strong>${data.filter(t=>!t.assignee_id).length}</strong><span>${sv('تحتاج إسنادًا','Unassigned')}</span></div><div><strong>${data.filter(t=>t.priority==='urgent').length}</strong><span>${sv('عاجلة','Urgent')}</span></div></div><div class="service-toolbar"><input id="service-search" type="search" aria-label="${sv('بحث المحادثات','Search conversations')}" placeholder="${sv('ابحث عن عميل أو معرّف…','Search customer or ID…')}"><select id="service-state" aria-label="${sv('الحالة','Status')}"><option value="">${sv('كل الحالات','All statuses')}</option>${Object.keys(sl).slice(0,6).map(x=>`<option value="${x}">${ss(x)}</option>`).join('')}</select><button class="light" id="service-refresh">${sv('تحديث','Refresh')}</button></div>
  <div class="service-workspace"><aside class="service-list"><div id="inbox-list-feedback"></div><div id="service-list"></div><button class="light" id="more-tickets" data-cursor-more hidden>${sv('تحميل المزيد','Load more')}</button></aside><section class="service-thread" id="service-thread">${empty(sv('اختر طلبًا للمتابعة','Choose a ticket'),sv('تظهر المحادثات بعد استقبال أحداث قناة مُعدّة.','Conversations appear after a configured channel receives events.'))}</section><aside class="customer-context" id="customer-context" hidden></aside></div>`;
  document.querySelector('#legacy-inbox').onclick=()=>{stopTicketUpdates();serviceSelection=null;return v1Inbox(main)};
+ document.querySelector('#new-conversation').onclick=studioActions(main,()=>startConversation());
  function list(){if(!main.isConnected||!main.querySelector('#service-list'))return;
   const filtered=Object.entries(inboxFilters||{}).some(([key,value])=>key==='scope'?value!=='all':key==='order'?false:!!value);
   const focus=main.querySelector("#service-list :focus")?.dataset.ticket;
@@ -445,3 +446,31 @@ inboxView=async function(main){
  if(linked && /^[a-zA-Z0-9-]{1,64}$/.test(linked))await open(linked);
  else if(serviceSelection)await open(serviceSelection);
 };
+
+// IN-12: open the existing conversation or start one with a contact on a connected WhatsApp number.
+async function startConversation(){
+ const numbers=await api('/v2/conversation-channels');
+ if(!numbers.length){toast(sv('لا يوجد رقم واتساب متصل مسموح لك.','No connected WhatsApp number is available to you.'));return}
+ openFormDialog(dialog,sv('محادثة جديدة','New conversation'),
+  '<label class="field full">'+sv('ابحث عن جهة اتصال','Find a contact')+'<input type="search" id="conversation-contact-search" dir="auto" autocomplete="off" maxlength="100"></label>'+
+  '<fieldset class="full check-options" id="conversation-contacts"><legend>'+sv('جهة الاتصال','Contact')+'</legend><p class="small-text">'+sv('اكتب اسمًا أو رقمًا.','Type a name or number.')+'</p></fieldset>'+
+  select('account_id',sv('رقم واتساب','WhatsApp number'),numbers.map(a=>[a.id,a.label||a.id]))+
+  '<p class="full small-text">'+sv('إذا كانت هناك محادثة مفتوحة مع جهة الاتصال على هذا الرقم فستُفتح هي نفسها. خارج نافذة 24 ساعة تكون أول رسالة قالبًا معتمدًا.','If the contact already has an open conversation on this number, it opens instead. Outside the 24-hour window the first message must be an approved template.')+'</p>',
+  async d=>{
+   if(!d.contact_id)throw Error(sv('اختر جهة اتصال','Choose a contact'));
+   const r=await send('/v2/conversations','POST',{contact_id:d.contact_id,account_id:d.account_id}).catch(e=>{throw Error(serviceError(e))});
+   dialog.close();
+   toast(r.existing?sv('فُتحت المحادثة الحالية','Opened the existing conversation'):r.template_required?sv('بدأت المحادثة. أرسل قالبًا معتمدًا أولًا.','Conversation started. Send an approved template first.'):sv('بدأت المحادثة','Conversation started'));
+   serviceSelection=r.id;history.pushState(null,'','/app/inbox?ticket='+encodeURIComponent(r.id)+(LANG==='en'?'&lang=en':''));await renderDashboard('inbox');
+  });
+ const input=dialog.querySelector('#conversation-contact-search'),box=dialog.querySelector('#conversation-contacts');let timer,turn=0;
+ input.oninput=()=>{clearTimeout(timer);timer=setTimeout(async()=>{
+  const q=input.value.trim(),mine=++turn;if(q.length<2)return;
+  try{
+   const found=(await api('/v2/crm/contacts?'+new URLSearchParams({q,limit:'8'}))).items;
+   if(mine!==turn||!dialog.open)return;
+   box.innerHTML='<legend>'+sv('جهة الاتصال','Contact')+'</legend>'+(found.length?found.map(c=>'<label><input type="radio" name="contact_id" value="'+esc(c.id)+'"><bdi>'+esc(c.name)+'</bdi> · <bdi dir="ltr">'+esc(c.phone||'')+'</bdi></label>').join(''):'<p>'+sv('لا توجد نتائج','No matching contacts')+'</p>');
+  }catch(e){toast(serviceError(e))}
+ },250)};
+ input.focus();
+}

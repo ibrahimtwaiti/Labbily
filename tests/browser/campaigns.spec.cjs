@@ -31,3 +31,23 @@ for(const lang of ['en','ar'])test('campaign launch and report in '+lang,async({
  await page.locator('#campaign-back').click();
  await expect(page.locator('#campaign-list')).toBeVisible();
 });
+
+// IN-12: start a conversation from the inbox, then the same contact opens the existing one.
+test('new conversation opens once per contact and number',async({page})=>{
+ await page.goto('/app/inbox?lang=en');
+ await page.locator('[name=email]').fill('service@example.test');
+ await page.locator('[name=password]').fill('service-test-password');
+ await page.locator('#login-form button[type=submit]').click();
+ await expect(page.locator('#new-conversation')).toBeVisible();
+ expect(await page.evaluate(async()=>{const csrf=(await (await fetch('/api/me')).json()).csrf;return (await fetch('/api/__test__/campaign-fixture',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:'{}'})).status})).toBe(200);
+ for(const expected of ['Send an approved template first','Opened the existing conversation']){
+  if(await page.locator('#back-to-tickets').isVisible())await page.locator('#back-to-tickets').click();   // mobile shows one pane
+  await page.locator('#new-conversation').click();
+  await page.locator('#conversation-contact-search').fill('Campaign Badr');
+  await page.locator('#conversation-contacts label',{hasText:'Campaign Badr'}).locator('input').check();
+  await page.locator('dialog button[type=submit]').click();
+  await expect(page.locator('body')).toContainText(expected);
+  await expect(page).toHaveURL(/ticket=/);
+  await expect(page.locator('#service-thread')).toContainText('Campaign Badr');
+ }
+});

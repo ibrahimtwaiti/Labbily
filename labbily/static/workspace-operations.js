@@ -133,7 +133,7 @@ async function campaignLaunch(c){
    const step=n=>{const v=d['template'+n];if(!v)return null;const [template,language]=v.split('|');return {template,language,parameters:[...f.querySelectorAll('[data-params="'+n+'"] input')].map(i=>i.value),delay_seconds:n?Math.round(Number(d.delay_hours||0)*3600):0}};
    const steps=[step(0),step(1)].filter(Boolean);
    if(!confirm(sv('إطلاق الحملة لجهات الاتصال المؤهلة في الشريحة؟ لا يمكن تعديلها بعد الإطلاق.','Launch to the eligible contacts of the segment? The campaign cannot be edited afterwards.')))return;
-   const r=await send('/v2/campaigns/'+c.id+'/launch','POST',{revision:c.revision,account_id:d.account_id,steps,stop_on_reply:d.stop_on_reply==='1',launch_at:d.launch_at?Math.floor(new Date(d.launch_at+'+03:00').getTime()/1000):0});
+   const r=await send('/v2/campaigns/'+c.id+'/launch','POST',{revision:c.revision,account_id:d.account_id,steps,stop_on_reply:d.stop_on_reply==='1',launch_at:d.launch_at?Math.floor(new Date(d.launch_at+'+03:00').getTime()/1000):0}).catch(e=>{throw Error(serviceError(e))});
    dialog.close();toast(sv('أُطلقت الحملة إلى ','Launched to ')+r.eligible+sv(' مستلم',' recipients'));await renderDashboard(currentView);
   });
  const box=dialog.querySelector('#campaign-steps');
