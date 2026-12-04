@@ -829,6 +829,197 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording > label.fi
 
 /* Shared: text only for assistive technology. */
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* P8g automation builder: full-height editor, library rail, dotted canvas with floating tools, docked inspector, drawer for versions and runs. */
+html[data-theme] body:not(:has(.public-site)) .app-main:has(> .graph-workflow) { padding: 0; max-inline-size: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow.graph-workflow {
+  --cat: 222; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); block-size: calc(100dvh - var(--topbar, 56px));
+  border: 0; border-radius: 0; box-shadow: none; background: var(--panel); overflow: hidden;
+}
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=trigger] { --cat: 152; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=logic] { --cat: 222; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=conversation] { --cat: 199; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=crm] { --cat: 28; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=timing] { --cat: 42; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=flow] { --cat: 330; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=ai] { --cat: 262; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow [data-cat=link] { --cat: 215; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow.graph-workflow button.ws-icon-button.ws-icon-button { display: inline-grid; place-items: center; inline-size: 34px; block-size: 34px; min-block-size: 34px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--secondary); box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow.graph-workflow button.ws-icon-button.ws-icon-button:hover:not(:disabled) { background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow.graph-workflow button.ws-icon-button.ws-icon-button:disabled { opacity: .4; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .ws-icon-button .ui-icon { inline-size: 18px; block-size: 18px; }
+/* Top bar. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; min-block-size: 56px; padding: 0 12px; border-block-end: 1px solid var(--edge-soft); background: var(--panel); }
+[dir=rtl] body:not(:has(.public-site)) .graph-back .ui-icon[data-icon=arrow] { transform: none; }
+[dir=ltr] body:not(:has(.public-site)) .graph-back .ui-icon[data-icon=arrow] { transform: scaleX(-1); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-title { flex: 0 1 340px; min-inline-size: 120px; margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-title input { inline-size: 100%; min-block-size: 36px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; box-shadow: none; color: var(--text); font-size: 16px; font-weight: 650; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-title input:hover { border-color: var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-title input:focus { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); outline: none; background: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .flow-state { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: 12px; font-weight: 600; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .flow-state[data-active="1"] { background: var(--success-surface); color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-save { color: var(--secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-actions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-actions > button:not(.ws-icon-button) { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 12px; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-actions .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow #graph-show-versions[aria-expanded=true] { background: var(--soft); color: var(--accent-text); border-color: transparent; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow > .callout { margin: 8px 12px 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow > .callout[hidden] { display: none; }
+/* Body. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-layout { --graph-insp: 340px; position: relative; display: grid; grid-template-columns: 264px minmax(0, 1fr) var(--graph-insp); min-block-size: 0; border: 0; }
+/* Library. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-palette { display: flex; flex-direction: column; min-block-size: 0; padding: 0; overflow: hidden; background: var(--panel); border-inline-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-palette-head { padding: 14px 12px 10px; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-palette-head h2 { margin: 0 0 10px; font-size: 14px; font-weight: 650; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-search { display: flex; align-items: center; gap: 8px; min-block-size: 36px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 9px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-search:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-search .ui-icon { inline-size: 16px; block-size: 16px; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-search input { flex: 1; min-inline-size: 0; min-block-size: 34px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow #graph-library { flex: 1; min-block-size: 0; overflow-y: auto; padding: 6px 8px 16px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-lib-group h3 { margin: 12px 6px 4px; font-size: 11.5px; font-weight: 650; letter-spacing: .02em; color: var(--secondary); text-transform: uppercase; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow.graph-workflow button.graph-lib-item.graph-lib-item { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 40px; margin: 0; padding: 4px 8px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text); box-shadow: none; font-size: 13.5px; font-weight: 500; text-align: start; justify-content: flex-start; cursor: grab; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-lib-group button.graph-lib-item:hover:not(:disabled) { background: var(--panel-alt); border-color: var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-lib-item .graph-node-icon { inline-size: 28px; block-size: 28px; border-radius: 8px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-lib-item .graph-node-icon .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow button.graph-lib-item:disabled { opacity: .45; cursor: not-allowed; }
+/* Canvas. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-stage { position: relative; min-inline-size: 0; min-block-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-viewport { position: absolute; inset: 0; overflow: auto; max-block-size: none; background-color: var(--canvas); background-image: radial-gradient(color-mix(in srgb, var(--secondary) 35%, transparent) 1px, transparent 1.2px); background-size: 20px 20px; cursor: grab; outline: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-viewport:focus-visible { box-shadow: inset 0 0 0 3px var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-plane { position: relative; transform-origin: 0 0; padding: 0; min-inline-size: 100%; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-edges { position: absolute; inset: 0; overflow: visible; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-edge { fill: none; stroke: color-mix(in srgb, var(--secondary) 75%, transparent); stroke-width: 2; pointer-events: stroke; cursor: pointer; transition: stroke 150ms cubic-bezier(.16,1,.3,1); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-edge.is-error { stroke: var(--danger-text); stroke-dasharray: 5 5; opacity: .7; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-edge:hover, html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-edge.is-selected { stroke: var(--action); stroke-width: 3; opacity: 1; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-edge.is-drawing { stroke: var(--action); stroke-dasharray: 6 4; }
+/* Nodes: a card with a category icon, name and one-line summary; outputs sit on the right edge where links start. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: flex; align-items: flex-start; gap: 10px; inline-size: 232px; min-block-size: 76px; padding: 12px 14px 12px 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .06), 0 4px 12px rgb(13 21 48 / .05); cursor: grab; transition: box-shadow 150ms cubic-bezier(.16,1,.3,1), border-color 150ms; text-align: left; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node:hover { border-color: hsl(var(--cat) 50% 60%); box-shadow: 0 2px 4px rgb(13 21 48 / .08), 0 8px 20px rgb(13 21 48 / .08); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node.is-selected, html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node:focus-visible { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring), 0 8px 20px rgb(13 21 48 / .1); outline: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node.is-trigger { border-radius: 14px 14px 14px 4px; border-inline-start: 4px solid hsl(var(--cat) 55% 42%); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node.has-problem { border-color: var(--danger-text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-text) 25%, transparent); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node.on-path { background: color-mix(in srgb, var(--success-text) 9%, var(--panel)); border-color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node-icon { display: grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px; border-radius: 9px; background: hsl(var(--cat) 70% 94%); color: hsl(var(--cat) 60% 34%); }
+html[data-theme=dark] body:not(:has(.public-site)) .graph-workflow .graph-node-icon { background: hsl(var(--cat) 35% 22%); color: hsl(var(--cat) 80% 80%); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node-icon .ui-icon { inline-size: 18px; block-size: 18px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node-text { display: grid; gap: 1px; min-inline-size: 0; padding-inline-end: 8px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node-text em { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: hsl(var(--cat) 55% 36%); }
+html[data-theme=dark] body:not(:has(.public-site)) .graph-workflow .graph-node-text em { color: hsl(var(--cat) 70% 72%); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node-text strong { font-size: 13.5px; font-weight: 650; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-node-text small { font-size: 12px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-in { position: absolute; inset-inline-start: -6px; inset-block-start: 32px; inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-outs { position: absolute; inset: 0; pointer-events: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-out { position: absolute; left: calc(100% - 7px); display: inline-flex; align-items: center; gap: 4px; block-size: 18px; padding: 0 7px 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--secondary); font-size: 10.5px; font-weight: 600; white-space: nowrap; cursor: crosshair; touch-action: none; pointer-events: auto; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-out::before { content: ""; position: absolute; left: 1px; top: 3px; inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--panel); border: 2px solid hsl(var(--cat) 50% 45%); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-out.is-error::before { border-color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-out.is-quiet { color: transparent; padding-inline-end: 0; inline-size: 16px; overflow: hidden; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-out:hover { color: var(--action); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-out:hover::before { background: var(--action); border-color: var(--action); }
+/* Floating canvas tools and minimap. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-controls { position: absolute; inset-block-end: 14px; inset-inline-start: 14px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px; border: 1px solid var(--edge-soft); border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-controls output { min-inline-size: 44px; text-align: center; font-size: 12px; font-weight: 600; color: var(--secondary); font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-sep { inline-size: 1px; block-size: 20px; margin: 0 4px; background: var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-minimap { position: absolute; inset-block-end: 14px; inset-inline-end: 14px; z-index: 5; inline-size: 168px; block-size: 104px; border: 1px solid var(--edge-soft); border-radius: 10px; background: var(--panel); box-shadow: var(--float); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-minimap rect { fill: var(--panel-alt); stroke: var(--secondary); stroke-width: 3; cursor: pointer; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-minimap rect.is-selected { fill: var(--action); stroke: var(--action); }
+/* Inspector. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-inspector { min-block-size: 0; max-block-size: none; overflow-y: auto; padding: 0 0 16px; background: var(--panel); border-inline-start: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-inspector > :not(header):not(.graph-insp-empty), html[data-theme] body:not(:has(.public-site)) .graph-workflow #graph-node-form { padding-inline: 16px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 16px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-head > div { flex: 1; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-head h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-head p { margin: 1px 0 0; font-size: 12px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-head code { font-size: 11.5px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow #graph-node-form { display: grid; gap: 12px; padding-block-start: 14px; margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow #graph-node-form .field { margin: 0; font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-section { margin: 6px 0 0; padding-block-start: 12px; border-block-start: 1px solid var(--edge-soft); font-size: 12px; font-weight: 650; color: var(--secondary); text-transform: uppercase; letter-spacing: .03em; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-inspector h3 { font-size: 12.5px; margin: 4px 0; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-link-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 6px; margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-link-row > span { font-size: 12.5px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-link-row > button { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; gap: 4px; min-block-size: 28px; padding: 0 8px; font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-link-row > select { grid-column: 2; min-block-size: 32px; font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-link-row .ui-icon { inline-size: 13px; block-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-foot { padding-block-start: 12px; border-block-start: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-foot .danger-action { display: inline-flex; align-items: center; gap: 6px; color: var(--danger-text); border-color: color-mix(in srgb, var(--danger-text) 35%, transparent); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-foot .ui-icon { inline-size: 15px; block-size: 15px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-link-path { margin: 12px 16px; font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-empty { padding: 18px 16px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-empty h2 { margin: 0 0 12px; font-size: 15px; font-weight: 650; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-insp-empty p { margin: 12px 0; font-size: 13px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-stats div { padding: 10px; border-radius: 10px; background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-stats dt { font-size: 11.5px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-stats dd { margin: 2px 0 0; font-size: 20px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-keys { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-keys li { display: flex; align-items: center; gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-keys kbd { min-inline-size: 64px; padding: 1px 6px; border: 1px solid var(--edge); border-radius: 6px; background: var(--panel-alt); color: var(--text); font: 600 11px/18px var(--font-mono, ui-monospace, monospace); text-align: center; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-cond { border: 1px solid var(--edge-soft); border-radius: 10px; padding: 8px 10px; margin: 6px 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-clause { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 4px; margin-block-end: 4px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-clause :is(input, select) { min-inline-size: 0; font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-vars { display: flex; flex-wrap: wrap; gap: 4px; margin: -6px 0 0; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-vars button { min-block-size: 26px; padding: 0 8px; border-radius: 999px; font: 500 11px/1 var(--font-mono, ui-monospace, monospace); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-case { border-block-start: 1px dashed var(--edge-soft); padding-block-start: 8px; }
+/* Versions and runs drawer. */
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer { position: absolute; z-index: 8; inset-block: 0; inset-inline-end: 0; inline-size: var(--graph-insp, 340px); display: flex; flex-direction: column; background: var(--panel); border-inline-start: 1px solid var(--edge-soft); box-shadow: var(--float); animation: drawer-in 200ms cubic-bezier(.16,1,.3,1); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer > header { display: flex; align-items: center; justify-content: space-between; min-block-size: 52px; padding: 0 8px 0 16px; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body { flex: 1; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; padding: 16px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body :is(.table-wrap, table) { max-inline-size: 100%; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body td code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body :is(th, td) { padding: 8px 10px; font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body .empty { padding: 12px 0; min-block-size: 0; text-align: start; align-items: start; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body .empty .state-art { display: none; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body .empty :is(h3, p) { margin: 0 0 4px; font-size: 13px; } html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body .empty h3 { font-weight: 650; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-lib-note { margin: -2px 8px 6px; font-size: 12px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body h2 { font-size: 14px; margin: 0 0 8px; }
+html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer-body > div:empty { display: none; }
+@media (max-width: 1279px) { html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-layout { --graph-insp: 300px; grid-template-columns: 232px minmax(0, 1fr) var(--graph-insp); } html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-actions > button:not(.ws-icon-button):not(#graph-publish) { padding: 0 9px; } }
+@media (max-width: 1023px) {
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow.graph-workflow { block-size: auto; min-block-size: calc(100dvh - var(--topbar, 56px)); }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-bar { flex-wrap: wrap; padding-block: 8px; }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-actions { margin-inline-start: 0; inline-size: 100%; overflow-x: auto; }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-layout { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-palette { max-block-size: 240px; border-inline-end: 0; border-block-end: 1px solid var(--edge-soft); }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-stage { block-size: 56dvh; }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-inspector { border-inline-start: 0; border-block-start: 1px solid var(--edge-soft); }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-minimap { display: none; }
+  html[data-theme] body:not(:has(.public-site)) .graph-workflow .graph-drawer { position: static; inline-size: auto; box-shadow: none; border-inline-start: 0; border-block-start: 1px solid var(--edge-soft); }
+}
+@media (prefers-reduced-motion: reduce) { html[data-theme] body:not(:has(.public-site)) .graph-workflow :is(.graph-node, .graph-edge, .graph-drawer) { transition: none; animation: none; } }
+
+/* P8g workflow directory. */
+html[data-theme] body:not(:has(.public-site)) .flows-page { display: grid; gap: 16px; align-content: start; }
+html[data-theme] body:not(:has(.public-site)) .flows-head h1 { display: flex; align-items: center; gap: 10px; }
+html[data-theme] body:not(:has(.public-site)) .flows-count { padding: 0 9px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: 14px; font-weight: 600; line-height: 26px; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .flows-head .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .flows-page .flows-head .actions button { display: inline-flex; align-items: center; gap: 6px; }
+html[data-theme] body:not(:has(.public-site)) .flows-head .actions .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .flows-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+html[data-theme] body:not(:has(.public-site)) .flows-search { flex: 0 1 360px; display: flex; align-items: center; gap: 8px; min-block-size: 40px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .flows-search:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .flows-search .ui-icon { inline-size: 17px; block-size: 17px; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .flows-search input { flex: 1; min-inline-size: 0; min-block-size: 38px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: none; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .flows-filter { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--panel-alt); border: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .flows-page.flows-page .flows-filter.flows-filter button { min-block-size: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--secondary); box-shadow: none; font-weight: 600; font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .flows-page.flows-page .flows-filter.flows-filter button[aria-pressed=true] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .12); }
+html[data-theme] body:not(:has(.public-site)) .flows-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+html[data-theme] body:not(:has(.public-site)) .flows-grid > .empty { grid-column: 1 / -1; }
+html[data-theme] body:not(:has(.public-site)) .flow-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon text pill" "meta meta open"; align-items: center; gap: 12px 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px rgb(13 21 48 / .05); transition: border-color 150ms, box-shadow 150ms; }
+html[data-theme] body:not(:has(.public-site)) .flow-card:hover { border-color: var(--edge); box-shadow: 0 6px 18px rgb(13 21 48 / .08); }
+html[data-theme] body:not(:has(.public-site)) .flow-card-icon { grid-area: icon; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 11px; background: var(--soft); color: var(--accent-text); }
+html[data-theme] body:not(:has(.public-site)) .flow-card-icon[data-graph="0"] { background: var(--panel-alt); color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .flow-card-icon .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card-text { grid-area: text; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .flow-card h2 { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .flow-card p { margin: 2px 0 0; font-size: 12.5px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .flow-pill { grid-area: pill; padding: 2px 10px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: 12px; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .flow-pill[data-active="1"] { background: var(--success-surface); color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .flow-card dl { grid-area: meta; display: flex; gap: 16px; margin: 0; font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card dl div { display: flex; gap: 6px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card dt { color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .flow-card dd { margin: 0; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .flow-card [data-flow] { grid-area: open; min-block-size: 34px; }
+
 /* P8f CRM: one header, one toolbar, a people table and a stage board coloured by stage. */
 html[data-theme] body:not(:has(.public-site)) .crm { align-content: start; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; --stage: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%); display: grid; gap: 14px; }
 html[data-theme] body:not(:has(.public-site)) .crm [style*="--stage-n"] { --stage: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%); }

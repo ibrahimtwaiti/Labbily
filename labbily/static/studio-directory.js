@@ -6,8 +6,13 @@ flowTemplates.push(
 );
 async function workflowDirectory(main){
  const flows=await api('/v2/workflows');
- main.innerHTML=heading(sv('سير العمل','Workflows'),sv('إدارة المسودات والإصدارات النشطة','Manage drafts and active versions'),'<div class="actions">'+studioButton('flow-templates',sv('قوالب جاهزة','Templates'))+studioButton('new-graph',sv('مسار متفرع جديد','New graph workflow'))+studioButton('import-graph',sv('استيراد','Import'))+studioButton('new-flow',sv('إنشاء سير عمل','New workflow'),false,'plus')+'</div>')+
- '<div class="studio-tools"><input type="search" class="search" id="flow-search" placeholder="'+sv('ابحث عن سير عمل…','Search workflows…')+'" aria-label="'+sv('بحث','Search')+'">'+select('active',sv('الحالة','Status'),[['',sv('الكل','All')],['active',sv('نشط','Active')],['draft',aw('draft')]])+'</div><section id="flow-list"></section>';
+ setWideWorkspace(false);
+ // P8g: a header with the count and one primary action, a toolbar, then one card per workflow.
+ main.innerHTML='<div class="flows-page"><header class="page-heading flows-head"><div><h1>'+sv('سير العمل','Workflows')+' <span class="flows-count">'+flows.length+'</span></h1><p>'+sv('أتمت الردود والتوزيع والمتابعة، وانشر كل إصدار بعد اختباره.','Automate replies, routing and follow-ups, and publish each version after a test run.')+'</p></div><div class="actions">'+
+  '<button type="button" class="light" id="import-graph">'+icon('file-text')+sv('استيراد','Import')+'</button><button type="button" class="light" id="flow-templates">'+icon('book-open')+sv('قوالب جاهزة','Templates')+'</button><button type="button" class="light" id="new-flow">'+icon('queue')+sv('مسار خطي','Linear workflow')+'</button><button type="button" id="new-graph">'+icon('plus')+sv('سير عمل جديد','New workflow')+'</button></div></header>'+
+  '<div class="flows-toolbar"><label class="flows-search">'+icon('search')+'<input type="search" id="flow-search" placeholder="'+sv('ابحث عن سير عمل…','Search workflows…')+'" aria-label="'+sv('بحث','Search')+'"></label>'+
+  '<div class="flows-filter" role="group" aria-label="'+sv('الحالة','Status')+'">'+[['',sv('الكل','All')],['active',sv('نشط','Active')],['draft',aw('draft')]].map(([k,l])=>'<button type="button" data-state="'+k+'" aria-pressed="'+(k==='')+'">'+l+'</button>').join('')+'</div>'+
+  '<select name="active" hidden aria-hidden="true" tabindex="-1"><option value=""></option><option value="active"></option><option value="draft"></option></select></div><section id="flow-list" class="flows-grid"></section></div>';
  const open=(id=null,preset=null)=>workflowsView(main,id,preset);
  main.querySelector('#new-flow').onclick=studioActions(main,()=>open());
  // Graph workflows start from a Labbily template or an exported file; both create a new draft only.
@@ -35,9 +40,16 @@ async function workflowDirectory(main){
   const q=main.querySelector('#flow-search').value.trim().toLowerCase(),state=main.querySelector('[name=active]').value;
   const filtered=flows.filter(f=>f.name.toLowerCase().includes(q)&&(!state||state===(f.active_trigger?'active':'draft')));
   const list=main.querySelector('#flow-list');
-  list.innerHTML=table([sv('اسم سير العمل','Workflow name'),sv('المحفّز','Trigger'),sv('الإصدار','Revision'),sv('الحالة','Status'),sv('الإجراءات','Actions')],filtered.map(f=>'<tr><td><strong>'+esc(f.name)+'</strong></td><td>'+esc(flowTriggers[f.trigger_type])+'</td><td>'+f.revision+'</td><td>'+esc(f.active_trigger?sv('نشط','Active'):aw('draft'))+'</td><td><button class="light" data-flow="'+esc(f.id)+'">'+sv('فتح المحرر','Open editor')+'</button></td></tr>'));
-  if(!filtered.length)list.insertAdjacentHTML('beforeend',empty(flows.length?sv('لا توجد نتائج مطابقة','No matching workflows'):sv('لم تنشئ أي سير عمل بعد','Create your first workflow'),sv('ابدأ بقالب أو أنشئ مسارًا مخصصًا.','Start from a template or build a custom workflow.')));
+  list.innerHTML=filtered.map(f=>{
+   const active=Boolean(f.active_trigger),graph=f.format==='graph';
+   return '<article class="flow-card"><span class="flow-card-icon" data-graph="'+(graph?'1':'0')+'" aria-hidden="true">'+icon(graph?'workflow':'queue')+'</span><div class="flow-card-text"><h2><bdi>'+esc(f.name)+'</bdi></h2><p>'+esc(graph?sv('مسار متفرع','Graph workflow'):(flowTriggers[f.trigger_type]||sv('مسار خطي','Linear workflow')))+'</p></div>'+
+    '<span class="flow-pill" data-active="'+(active?'1':'0')+'">'+(active?sv('نشط','Active'):aw('draft'))+'</span><dl><div><dt>'+sv('المراجعة','Revision')+'</dt><dd>'+f.revision+'</dd></div></dl>'+
+    '<button type="button" class="light" data-flow="'+esc(f.id)+'">'+sv('فتح المحرر','Open editor')+'</button></article>';
+  }).join('');
+  if(!filtered.length)list.innerHTML=empty(flows.length?sv('لا توجد نتائج مطابقة','No matching workflows'):sv('لم تنشئ أي سير عمل بعد','Create your first workflow'),sv('ابدأ بقالب أو أنشئ مسارًا مخصصًا.','Start from a template or build a custom workflow.'));
   list.querySelectorAll('[data-flow]').forEach(b=>b.onclick=studioActions(main,()=>open(b.dataset.flow)));
  }
- main.querySelector('#flow-search').oninput=draw;main.querySelector('[name=active]').onchange=draw;draw();
+ main.querySelector('#flow-search').oninput=draw;main.querySelector('[name=active]').onchange=draw;
+ main.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{main.querySelector('[name=active]').value=b.dataset.state;main.querySelectorAll('[data-state]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw()});
+ draw();
 }

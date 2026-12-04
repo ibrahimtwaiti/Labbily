@@ -69,6 +69,9 @@ for(const lang of ['ar','en']){
   await expect(page.locator('#graph-save')).toHaveText(lang==='en'?'Saved':'تم الحفظ',{timeout:8000});
   await page.locator('#graph-publish').click();
   await expect(page.locator('#graph-state')).toContainText('v2');
+  // P8g: versions live in a drawer opened from the top bar.
+  if(await page.locator('#graph-drawer').isHidden()) await page.locator('#graph-show-versions').click();
+  await expect(page.locator('#graph-show-versions')).toHaveAttribute('aria-expanded','true');
   page.once('dialog',d=>d.accept());
   await page.locator('#graph-versions [data-rollback="1"]').click();
   await expect(page.locator('.graph-workflow #graph-state')).toContainText('v3');

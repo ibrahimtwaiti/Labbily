@@ -23,7 +23,11 @@ const graphOps=[['eq',sv('يساوي','equals')],['ne',sv('لا يساوي','not
  ['is_true',sv('صحيح','is true')],['is_false',sv('خطأ','is false')]];
 const graphFields=['contact.name','contact.first_name','contact.phone','contact.email','contact.tags','contact.stage','contact.marketing_consent','conversation.channel','conversation.status','conversation.team','conversation.priority','conversation.language','conversation.assigned','trigger.text','trigger.source'];
 const graphVariables=['contact.first_name','contact.name','contact.phone','conversation.channel','trigger.text'];
-const NODE_W=190,NODE_H=64;
+const NODE_W=232,NODE_H=76;
+// P8g: each category has its own icon and colour so a node's job reads before its name.
+const graphCategoryIcons={trigger:'pulse',logic:'workflow',conversation:'chat',crm:'contacts',timing:'clock',flow:'automation',ai:'ai-assistant'};
+const PORT_TOP=26,PORT_STEP=22;
+const graphNodeHeight=count=>Math.max(NODE_H,PORT_TOP+count*PORT_STEP+4);
 
 async function graphRunsPanel(box,ident){
  const runs=await api('/v2/workflows/'+ident+'/graph-runs');
@@ -62,7 +66,7 @@ const graphTools={
   const visit=(id,d)=>{if((depth.get(id)??-1)>=d)return;depth.set(id,d);for(const e of graph.edges)if(e.source===id)visit(e.target,d+1)};
   visit(root.id,0);
   const rows=new Map;
-  for(const n of graph.nodes){const d=depth.has(n.id)?depth.get(n.id):0;const r=rows.get(d)||0;rows.set(d,r+1);n.position={x:40+d*(NODE_W+70),y:40+r*(NODE_H+50)}}
+  for(const n of graph.nodes){const d=depth.has(n.id)?depth.get(n.id):0;const r=rows.get(d)||0;rows.set(d,r+1);n.position={x:48+d*(NODE_W+96),y:48+r*(NODE_H+72)}}
   return graph;
  },
  free(graph,p){
@@ -80,6 +84,18 @@ const graphTools={
 };
 if(typeof module!=='undefined')module.exports={graphTools};
 
+// One line under the node name: what this step will do, from its own settings.
+function graphSummary(n){
+ const c=n.config||{},count=x=>(x?.all||x?.any||[]).length;
+ if(c.text) return String(c.text).replace(/\s+/g,' ').slice(0,60);
+ if(c.tag) return '#'+c.tag;
+ if(c.stage) return sv('المرحلة: ','Stage: ')+c.stage;
+ if(c.seconds||c.timeout) return Math.round(Number(c.seconds||c.timeout)/60)+' '+sv('دقيقة','min');
+ if(c.condition) return count(c.condition)+' '+sv('شرط','conditions');
+ if(c.cases) return c.cases.length+' '+sv('حالات','cases');
+ if(c.assignee) return sv('إسناد','Assign')+' · '+String(c.assignee).split(':')[0];
+ return n.id;
+}
 function graphCondition(cond,depth=0){
  // A condition group: all/any with clause rows and nested groups (one level in the editor).
  cond=cond&&(cond.all||cond.any)?cond:{all:cond&&cond.field?[cond]:[]};
@@ -115,19 +131,28 @@ async function graphWorkflowView(main,ident){
  let graph=loaded.graph,revision=loaded.revision,name=loaded.name,selected=new Set,selectedEdge=null,clip=null,zoom=1,pan={x:0,y:0},dirty=false,saving=null,timer=null;
  const undo=[],redo=[];
  graph.edges=graph.edges||[];graph.nodes.forEach((n,i)=>{n.config=n.config||{};n.position=n.position||{x:40+i*(NODE_W+60),y:60}});
+ // Drafts laid out for the narrower P4 cards would overlap the P8g cards: lay them out again on screen only (saved on the next edit).
+ if(graph.nodes.some((a,i)=>graph.nodes.some((b,j)=>j>i&&Math.abs(a.position.x-b.position.x)<NODE_W+40&&Math.abs(a.position.y-b.position.y)<NODE_H+20)))graphTools.layout(graph,registry);
  const recovered=sessionStorage.getItem(recoveryKey);
+ const ib=(id,label,glyph,extra='')=>'<button type="button" class="ws-icon-button" id="graph-'+id+'" aria-label="'+label+'" title="'+label+'"'+extra+'>'+icon(glyph)+'</button>';
  main.innerHTML='<section class="flow-editor graph-workflow" aria-label="'+sv('محرر سير العمل','Workflow builder')+'">'+
-  '<header class="flow-bar">'+studioButton('flow-back',sv('سير العمل','Workflows'))+field('graph-name',sv('اسم سير العمل','Workflow name'),'text',name)+
-  '<span class="flow-state" id="graph-state">'+(loaded.active?sv('نشط','Active'):aw('draft'))+(loaded.published_version?' · v'+loaded.published_version:'')+'</span><span id="graph-save" class="small-text" role="status" aria-live="polite"></span>'+
-  '<div class="graph-actions">'+['undo:'+sv('تراجع','Undo'),'redo:'+sv('إعادة','Redo'),'layout:'+sv('ترتيب تلقائي','Auto layout'),'zoom-out:−','zoom-in:+','fit:'+sv('ملاءمة','Fit'),'test:'+sv('اختبار','Test'),'show-versions:'+sv('الإصدارات','Versions'),'export:'+sv('تصدير','Export')].map(x=>{const [id,l]=x.split(/:(.*)/);return '<button type="button" class="light" id="graph-'+id+'"'+(id.startsWith('zoom')?' aria-label="'+(id==='zoom-in'?sv('تكبير','Zoom in'):sv('تصغير','Zoom out'))+'"':'')+'>'+esc(l)+'</button>'}).join('')+
+  '<header class="flow-bar graph-bar"><button type="button" class="ws-icon-button graph-back" id="flow-back" aria-label="'+sv('العودة إلى سير العمل','Back to workflows')+'" title="'+sv('سير العمل','Workflows')+'">'+icon('arrow')+'</button>'+
+  '<label class="graph-title"><span class="visually-hidden">'+sv('اسم سير العمل','Workflow name')+'</span><input name="graph-name" maxlength="120" dir="auto" value="'+esc(name)+'"></label>'+
+  '<span class="flow-state" id="graph-state" data-active="'+(loaded.active?'1':'0')+'">'+(loaded.active?sv('نشط','Active'):aw('draft'))+(loaded.published_version?' · v'+loaded.published_version:'')+'</span><span id="graph-save" class="graph-save" role="status" aria-live="polite"></span>'+
+  '<div class="graph-actions"><button type="button" class="light" id="graph-test">'+icon('pulse')+sv('اختبار','Test')+'</button>'+
+  '<button type="button" class="light" id="graph-show-versions" aria-controls="graph-drawer" aria-expanded="false">'+icon('history')+sv('الإصدارات','Versions')+'</button>'+
+  ib('export',sv('تصدير','Export'),'file-text')+
   '<button type="button" id="graph-publish">'+sv('نشر','Publish')+'</button></div></header>'+
   (recovered&&recovered!==JSON.stringify(graph)?'<div class="callout" id="graph-recover" role="status"><p>'+sv('توجد تعديلات غير محفوظة من جلسة سابقة.','There are unsaved changes from an earlier session.')+'</p><button type="button" class="light" id="graph-restore">'+sv('استعادة','Restore')+'</button> <button type="button" class="light" id="graph-discard">'+sv('تجاهل','Discard')+'</button></div>':'')+
   '<div class="callout" id="graph-problems" role="alert" hidden></div>'+
-  '<div class="graph-layout"><aside class="graph-palette" aria-label="'+sv('مكتبة العقد','Node library')+'"><input type="search" class="search" id="graph-search" placeholder="'+sv('ابحث عن عقدة…','Search nodes…')+'" aria-label="'+sv('بحث في العقد','Search nodes')+'"><div id="graph-library"></div></aside>'+
-  '<div class="graph-viewport" id="graph-viewport" tabindex="0" aria-label="'+sv('لوحة الرسم. استخدم Tab للتنقل بين العقد والأسهم لتحريكها.','Canvas. Use Tab to move between nodes and arrow keys to move them.')+'"><div class="graph-plane" id="graph-plane" dir="ltr"><svg class="graph-edges" id="graph-edges" aria-hidden="true"></svg><div id="graph-nodes"></div></div><svg class="graph-minimap" id="graph-minimap" aria-label="'+sv('خريطة مصغرة','Minimap')+'"></svg></div>'+
-  '<aside class="graph-inspector" id="graph-inspector" aria-label="'+sv('خصائص العقدة','Node settings')+'"></aside></div>'+
-  '<datalist id="graph-field-list">'+graphFields.map(f=>'<option value="'+f+'">').join('')+'</datalist><datalist id="graph-tag-list">'+tags.items.map(t=>'<option value="'+esc(t.name)+'">').join('')+'</datalist>'+
-  '<section class="card graph-bottom"><div id="graph-test-result"></div><div id="graph-versions"></div><div id="graph-runs"></div></section></section>';
+  '<div class="graph-layout"><aside class="graph-palette" aria-label="'+sv('مكتبة العقد','Node library')+'"><div class="graph-palette-head"><h2>'+sv('إضافة خطوة','Add a step')+'</h2><label class="graph-search">'+icon('search')+'<input type="search" id="graph-search" placeholder="'+sv('ابحث عن عقدة…','Search nodes…')+'" aria-label="'+sv('بحث في العقد','Search nodes')+'"></label></div><div id="graph-library"></div></aside>'+
+  '<div class="graph-stage"><div class="graph-viewport" id="graph-viewport" dir="ltr" tabindex="0" aria-label="'+sv('لوحة الرسم. استخدم Tab للتنقل بين العقد والأسهم لتحريكها.','Canvas. Use Tab to move between nodes and arrow keys to move them.')+'"><div class="graph-plane" id="graph-plane" dir="ltr"><svg class="graph-edges" id="graph-edges" aria-hidden="true"></svg><div id="graph-nodes"></div></div></div>'+
+  '<div class="graph-controls" role="toolbar" aria-label="'+sv('أدوات اللوحة','Canvas tools')+'">'+ib('undo',sv('تراجع','Undo'),'undo')+ib('redo',sv('إعادة','Redo'),'redo')+'<span class="graph-sep" aria-hidden="true"></span>'+ib('zoom-out',sv('تصغير','Zoom out'),'minus')+'<output id="graph-zoom" aria-live="polite">100%</output>'+ib('zoom-in',sv('تكبير','Zoom in'),'plus')+ib('fit',sv('ملاءمة','Fit'),'expand')+'<span class="graph-sep" aria-hidden="true"></span>'+ib('layout',sv('ترتيب تلقائي','Auto layout'),'center')+'</div>'+
+  '<svg class="graph-minimap" id="graph-minimap" aria-label="'+sv('خريطة مصغرة','Minimap')+'"></svg></div>'+
+  '<aside class="graph-inspector" id="graph-inspector" aria-label="'+sv('خصائص العقدة','Node settings')+'"></aside>'+
+  '<aside class="graph-drawer" id="graph-drawer" aria-label="'+sv('الإصدارات والتشغيلات','Versions and runs')+'" hidden><header><h2>'+sv('الإصدارات والتشغيلات','Versions and runs')+'</h2><button type="button" class="ws-icon-button" id="graph-drawer-close" aria-label="'+sv('إغلاق','Close')+'">'+icon('close')+'</button></header><div class="graph-drawer-body"><div id="graph-test-result"></div><div id="graph-versions"></div><div id="graph-runs"></div></div></aside></div>'+
+  '<datalist id="graph-field-list">'+graphFields.map(f=>'<option value="'+f+'">').join('')+'</datalist><datalist id="graph-tag-list">'+tags.items.map(t=>'<option value="'+esc(t.name)+'">').join('')+'</datalist></section>';
+ setWideWorkspace(true);
  const $=s=>main.querySelector(s),viewport=$('#graph-viewport'),plane=$('#graph-plane'),edgesSvg=$('#graph-edges'),nodesBox=$('#graph-nodes'),inspector=$('#graph-inspector');
  const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
  const assignees=[['',sv('اختر','Choose')],...team.filter(m=>m.active&&['admin','supervisor','sales'].includes(m.role)).map(m=>['user:'+m.id,m.name]),...(teams.teams||teams||[]).filter(t=>t&&t.id).map(t=>['team:'+t.id,sv('فريق ','Team ')+t.name])];
@@ -167,7 +192,7 @@ async function graphWorkflowView(main,ident){
   const hasTrigger=graph.nodes.some(n=>registry[n.type]?.trigger);
   $('#graph-library').innerHTML=Object.entries(graphCategories).map(([cat,label])=>{
    const items=reg.nodes.filter(n=>n.category===cat&&(graphNodeNames[n.type]||n.type).toLowerCase().includes(q));
-   return items.length?'<h3>'+label+'</h3>'+items.map(n=>'<button type="button" class="graph-lib-item" draggable="true" data-add="'+n.type+'"'+(n.trigger&&hasTrigger?' disabled title="'+sv('مسموح بمحفّز واحد','One trigger per workflow')+'"':'')+'>'+esc(graphNodeNames[n.type]||n.type)+'</button>').join(''):'';
+   return items.length?'<section class="graph-lib-group" data-cat="'+cat+'"><h3>'+label+'</h3>'+(cat==='trigger'&&hasTrigger?'<p class="graph-lib-note">'+sv('لهذا المسار محفّز. احذفه من اللوحة لاستبداله.','This workflow has a trigger. Delete it on the canvas to choose another.')+'</p>':'')+items.map(n=>'<button type="button" class="graph-lib-item" draggable="true" data-add="'+n.type+'"'+(n.trigger&&hasTrigger?' disabled title="'+sv('مسموح بمحفّز واحد','One trigger per workflow')+'"':'')+'><span class="graph-node-icon" aria-hidden="true">'+icon(graphCategoryIcons[cat]||'workflow')+'</span>'+esc(graphNodeNames[n.type]||n.type)+'</button>').join('')+'</section>':'';
   }).join('')||empty(sv('لا توجد عقد مطابقة','No matching nodes'),'');
   $('#graph-library').querySelectorAll('[data-add]').forEach(b=>{
    b.onclick=()=>addNode(b.dataset.add);
@@ -204,22 +229,28 @@ async function graphWorkflowView(main,ident){
   const active=document.activeElement,hadFocus=active&&(active===viewport||nodesBox.contains(active)),focusId=active?.dataset?.id;
   nodesBox.innerHTML=graph.nodes.map(n=>{
    const spec=registry[n.type]||{ports:[]},ports=[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])];
-   return '<div class="graph-node'+(selected.has(n.id)?' is-selected':'')+(spec.trigger?' is-trigger':'')+'" tabindex="0" role="button" aria-pressed="'+selected.has(n.id)+'" data-id="'+esc(n.id)+'" aria-label="'+esc((graphNodeNames[n.type]||n.type)+' '+n.id)+'">'+
-    (spec.trigger?'':'<span class="graph-in" data-in="'+esc(n.id)+'" aria-hidden="true"></span>')+'<strong>'+esc(graphNodeNames[n.type]||n.type)+'</strong><small dir="ltr">'+esc(n.id)+'</small>'+
-    '<span class="graph-outs">'+ports.map(p=>'<span class="graph-out" data-port="'+esc(p)+'" data-node="'+esc(n.id)+'" title="'+esc(graphPortNames[p]||p)+'">'+esc(graphPortNames[p]||p)+'</span>').join('')+'</span></div>';
+   const cat=spec.category||'logic',summary=graphSummary(n);
+   return '<div class="graph-node'+(selected.has(n.id)?' is-selected':'')+(spec.trigger?' is-trigger':'')+'" data-cat="'+esc(cat)+'" tabindex="0" role="button" aria-pressed="'+selected.has(n.id)+'" data-id="'+esc(n.id)+'" aria-label="'+esc((graphNodeNames[n.type]||n.type)+' '+n.id)+'">'+
+    (spec.trigger?'':'<span class="graph-in" data-in="'+esc(n.id)+'" aria-hidden="true"></span>')+
+    '<span class="graph-node-icon" aria-hidden="true">'+icon(graphCategoryIcons[cat]||'workflow')+'</span><span class="graph-node-text">'+(spec.trigger?'<em>'+sv('محفّز','Trigger')+'</em>':'')+'<strong>'+esc(graphNodeNames[n.type]||n.type)+'</strong><small dir="auto">'+esc(summary)+'</small></span>'+
+    '<span class="graph-outs">'+ports.map((p,k)=>'<span class="graph-out'+(p==='error'?' is-error':'')+(ports.length===1||(p==='out'&&ports.length===2&&ports[1]==='error')?' is-quiet':'')+'" data-port="'+esc(p)+'" data-node="'+esc(n.id)+'" data-k="'+k+'" title="'+esc(graphPortNames[p]||p)+'">'+esc(graphPortNames[p]||p)+'</span>').join('')+'</span></div>';
   }).join('');
   // Positions go through the CSSOM: the content security policy refuses inline style attributes.
-  nodesBox.querySelectorAll('.graph-node').forEach(el=>{const p=graph.nodes.find(n=>n.id===el.dataset.id).position;el.style.transform='translate('+p.x+'px,'+p.y+'px)'});
+  nodesBox.querySelectorAll('.graph-node').forEach(el=>{
+   const n=graph.nodes.find(x=>x.id===el.dataset.id),p=n.position,count=el.querySelectorAll('.graph-out').length;
+   el.style.transform='translate('+p.x+'px,'+p.y+'px)';el.style.height=graphNodeHeight(count)+'px';
+   el.querySelectorAll('.graph-out').forEach(o=>{o.style.top=(PORT_TOP+Number(o.dataset.k)*PORT_STEP-9)+'px'});
+  });
   const pos=new Map(graph.nodes.map(n=>[n.id,n.position]));
   const maxX=Math.max(800,...graph.nodes.map(n=>n.position.x+NODE_W+80)),maxY=Math.max(500,...graph.nodes.map(n=>n.position.y+NODE_H+120));
   plane.style.width=maxX+'px';plane.style.height=maxY+'px';edgesSvg.setAttribute('width',maxX);edgesSvg.setAttribute('height',maxY);
   edgesSvg.innerHTML=graph.edges.map((e,i)=>{
    const a=pos.get(e.source),b=pos.get(e.target);if(!a||!b)return'';
    const node=graph.nodes.find(n=>n.id===e.source),spec=registry[node.type]||{ports:[]},list=[...graphTools.ports(spec,node),'error'],k=Math.max(0,list.indexOf(e.port||'out'));
-   const x1=a.x+NODE_W,y1=a.y+18+k*14,x2=b.x,y2=b.y+NODE_H/2,c=Math.max(40,(x2-x1)/2);
+   const x1=a.x+NODE_W,y1=a.y+PORT_TOP+k*PORT_STEP,x2=b.x,y2=b.y+NODE_H/2,c=Math.max(48,Math.abs(x2-x1)/2);
    return '<path class="graph-edge'+(e===selectedEdge?' is-selected':'')+(e.port==='error'?' is-error':'')+'" data-edge="'+i+'" d="M'+x1+' '+y1+' C'+(x1+c)+' '+y1+' '+(x2-c)+' '+y2+' '+x2+' '+y2+'"></path>';
   }).join('');
-  plane.style.transform='scale('+zoom+') translate('+pan.x+'px,'+pan.y+'px)';
+  plane.style.transform='scale('+zoom+') translate('+pan.x+'px,'+pan.y+'px)';$('#graph-zoom').textContent=Math.round(zoom*100)+'%';
   minimap();bindNodes();inspect();library();
   $('#graph-undo').disabled=!undo.length;$('#graph-redo').disabled=!redo.length;
   if(hadFocus){const id=graph.nodes.some(n=>n.id===focusId)&&selected.has(focusId)?focusId:[...selected][0];(id&&nodesBox.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]')||viewport).focus({preventScroll:true})}
@@ -234,7 +265,7 @@ async function graphWorkflowView(main,ident){
  function bindNodes(){
   nodesBox.querySelectorAll('.graph-node').forEach(el=>{
    const id=el.dataset.id;
-   el.onclick=e=>{if(e.target.closest('.graph-out'))return;if(e.shiftKey||e.metaKey||e.ctrlKey){selected.has(id)?selected.delete(id):selected.add(id)}else selected=new Set([id]);selectedEdge=null;draw();main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]').focus()};
+   el.onclick=e=>{if(e.target.closest('.graph-out'))return;if(!$('#graph-drawer').hidden)$('#graph-drawer-close').click();if(e.shiftKey||e.metaKey||e.ctrlKey){selected.has(id)?selected.delete(id):selected.add(id)}else selected=new Set([id]);selectedEdge=null;draw();main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]').focus()};
    el.onpointerdown=e=>{
     if(e.target.closest('.graph-out')||e.button!==0)return;
     const n=graph.nodes.find(x=>x.id===id),start={x:e.clientX,y:e.clientY},from={...n.position};let moved=false,before=null;
@@ -258,13 +289,20 @@ async function graphWorkflowView(main,ident){
  function inspect(){
   if(selectedEdge){
    const e=selectedEdge;
-   inspector.innerHTML='<h2>'+sv('رابط','Link')+'</h2><p dir="ltr">'+esc(e.source)+' · '+esc(graphPortNames[e.port||'out']||e.port)+' '+flowArrow()+' '+esc(e.target)+'</p>'+
+   inspector.innerHTML='<header class="graph-insp-head" data-cat="link"><span class="graph-node-icon" aria-hidden="true">'+icon('arrow')+'</span><div><h2>'+sv('رابط','Link')+'</h2></div></header><p class="graph-link-path" dir="ltr">'+esc(e.source)+' · '+esc(graphPortNames[e.port||'out']||e.port)+' '+flowArrow()+' '+esc(e.target)+'</p>'+
     select('insert',sv('إدراج عقدة بينهما','Insert a node between'),[['',sv('اختر','Choose')],...reg.nodes.filter(n=>!n.trigger).map(n=>[n.type,graphNodeNames[n.type]||n.type])],'')+
     '<button type="button" class="light" id="graph-delete-edge">'+sv('حذف الرابط','Delete link')+'</button>';
    inspector.querySelector('[name=insert]').onchange=ev=>{if(ev.target.value){const s=graph.nodes.find(n=>n.id===e.source).position,t=graph.nodes.find(n=>n.id===e.target).position;addNode(ev.target.value,{x:Math.round((s.x+t.x)/2),y:Math.round((s.y+t.y)/2)+NODE_H},e)}};
    inspector.querySelector('#graph-delete-edge').onclick=removeSelected;return;
   }
-  if(selected.size!==1){inspector.innerHTML='<h2>'+sv('الخصائص','Settings')+'</h2><p>'+(selected.size?sv('حُددت عدة عقد. استخدم Delete للحذف أو Ctrl+C للنسخ.','Several nodes are selected. Press Delete to remove them or Ctrl+C to copy.'):sv('اختر عقدة لتعديل خصائصها، أو اسحب من مخرج عقدة إلى أخرى لربطهما.','Select a node to edit it, or drag from a node output to another node to link them.'))+'</p>';return}
+  if(selected.size!==1){
+   const triggers=graph.nodes.filter(n=>registry[n.type]?.trigger).length;
+   inspector.innerHTML='<div class="graph-insp-empty"><h2>'+(selected.size?sv('عدة عقد محددة','Several nodes selected'):sv('نظرة عامة','Overview'))+'</h2>'+
+    '<dl class="graph-stats"><div><dt>'+sv('الخطوات','Steps')+'</dt><dd>'+graph.nodes.length+'</dd></div><div><dt>'+sv('الروابط','Links')+'</dt><dd>'+graph.edges.length+'</dd></div><div><dt>'+sv('المحفزات','Triggers')+'</dt><dd>'+triggers+'</dd></div></dl>'+
+    '<p>'+(selected.size?sv('استخدم Delete للحذف أو Ctrl+C للنسخ.','Press Delete to remove them or Ctrl+C to copy.'):sv('اختر عقدة لتعديل خصائصها، أو اسحب من مخرج عقدة إلى أخرى لربطهما.','Select a node to edit it, or drag from a node output to another node to link them.'))+'</p>'+
+    '<ul class="graph-keys"><li><kbd>Tab</kbd>'+sv('التنقل بين العقد','Move between nodes')+'</li><li><kbd>←↑→↓</kbd>'+sv('تحريك العقدة','Move a node')+'</li><li><kbd>Ctrl Z</kbd>'+sv('تراجع','Undo')+'</li><li><kbd>Ctrl C / V</kbd>'+sv('نسخ ولصق','Copy and paste')+'</li><li><kbd>Delete</kbd>'+sv('حذف','Delete')+'</li></ul></div>';
+   return;
+  }
   const n=graph.nodes.find(x=>x.id===[...selected][0]);if(!n){inspector.innerHTML='';return}
   const spec=registry[n.type],cfg=n.config;
   const prior=graph.nodes.filter(o=>o.id!==n.id&&graphTools.reaches(graph,o.id,n.id));
@@ -283,11 +321,13 @@ async function graphWorkflowView(main,ident){
    if(f.kind==='fields')return '<div data-fields><h3>'+label+'</h3>'+Object.entries(v||{}).map(([k,x])=>'<div class="graph-clause"><input dir="ltr" aria-label="'+sv('الاسم','Name')+'" data-fk value="'+esc(k)+'"><input dir="auto" aria-label="'+sv('القيمة','Value')+'" data-fv value="'+esc(x)+'"></div>').join('')+'<button type="button" class="light" data-add-field>'+sv('إضافة حقل','Add field')+'</button></div>';
    return '';
   };
-  inspector.innerHTML='<h2>'+esc(graphNodeNames[n.type]||n.type)+'</h2><p class="small-text" dir="ltr">'+esc(n.id)+'</p><form id="graph-node-form">'+spec.fields.map(control).join('')+
+  const cat=spec.category||'logic';
+  inspector.innerHTML='<header class="graph-insp-head" data-cat="'+esc(cat)+'"><span class="graph-node-icon" aria-hidden="true">'+icon(graphCategoryIcons[cat]||'workflow')+'</span><div><h2>'+esc(graphNodeNames[n.type]||n.type)+'</h2><p><span>'+esc(graphCategories[cat]||cat)+'</span> · <code dir="ltr">'+esc(n.id)+'</code></p></div><button type="button" class="ws-icon-button" id="graph-insp-close" aria-label="'+sv('إلغاء التحديد','Deselect')+'">'+icon('close')+'</button></header><form id="graph-node-form">'+spec.fields.map(control).join('')+
    (spec.trigger?'':select('error_policy',sv('عند الفشل','On failure'),[['fail',sv('أوقف التشغيل أو اتبع مخرج الخطأ','Stop, or follow the error output')],['continue',sv('تابع إلى المخرج التالي','Continue to the next output')]],cfg.error_policy||'fail'))+
-   '<h3>'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>'<div class="graph-link-row"><span>'+esc(graphPortNames[p]||p)+'</span>'+graph.edges.filter(e=>e.source===n.id&&(e.port||'out')===p).map(e=>'<button type="button" class="light small" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+sv('حذف الرابط إلى ','Remove link to ')+esc(e.target)+'">'+flowArrow()+' '+esc(e.target)+' '+icon('close')+'</button>').join('')+
+   '<h3 class="graph-section">'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>'<div class="graph-link-row"><span>'+esc(graphPortNames[p]||p)+'</span>'+graph.edges.filter(e=>e.source===n.id&&(e.port||'out')===p).map(e=>'<button type="button" class="light small" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+sv('حذف الرابط إلى ','Remove link to ')+esc(e.target)+'">'+flowArrow()+' '+esc(e.target)+' '+icon('close')+'</button>').join('')+
     '<select data-link="'+esc(p)+'" aria-label="'+sv('ربط ','Link ')+esc(graphPortNames[p]||p)+'"><option value="">'+sv('ربط بـ…','Link to…')+'</option>'+graph.nodes.filter(o=>o.id!==n.id&&!registry[o.type]?.trigger).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.id+' · '+(graphNodeNames[o.type]||o.type))+'</option>').join('')+'</select></div>').join('')+
-   '<div class="actions"><button type="button" class="light" id="graph-delete-node">'+sv('حذف العقدة','Delete node')+'</button></div></form>';
+   '<div class="graph-insp-foot"><button type="button" class="light danger-action" id="graph-delete-node">'+icon('close')+sv('حذف العقدة','Delete node')+'</button></div></form>';
+  inspector.querySelector('#graph-insp-close').onclick=()=>{selected=new Set;draw();viewport.focus()};
   const form=inspector.querySelector('form');
   const commit=()=>change(()=>{
    const next={};
@@ -363,7 +403,7 @@ async function graphWorkflowView(main,ident){
    await save();const r=await send('/v2/workflows/'+ident+'/graph/test','POST',{fixture});dialog.close();
    main.querySelectorAll('.graph-node').forEach(el=>el.classList.toggle('on-path',r.path.some(p=>p.node===el.dataset.id)));
    $('#graph-test-result').innerHTML='<h2 tabindex="-1">'+sv('نتيجة الاختبار','Test result')+' · '+(r.state==='succeeded'?sv('اكتمل','Succeeded'):sv('فشل','Failed'))+'</h2>'+table([sv('العقدة','Node'),sv('المخرج','Port'),sv('الناتج','Output')],r.path.map(p=>'<tr><td><bdi dir="ltr">'+esc(p.node)+'</bdi> '+esc(graphNodeNames[p.type]||p.type)+'</td><td>'+esc(graphPortNames[p.port]||p.port||'—')+'</td><td><code dir="ltr">'+esc(JSON.stringify(p.output))+'</code></td></tr>'));
-   $('#graph-test-result h2').focus();
+   showDrawer(true);$('#graph-test-result h2').focus();
   });
  };
  async function versions(){
@@ -371,7 +411,12 @@ async function graphWorkflowView(main,ident){
   box.innerHTML='<h2>'+sv('الإصدارات المنشورة','Published versions')+'</h2>'+(list.length?table([sv('الإصدار','Version'),sv('بواسطة','By'),sv('التاريخ','Date'),''],list.map(v=>'<tr><td>v'+v.version+(v.current?' · '+sv('الحالي','current'):'')+'</td><td>'+esc(v.created_by)+'</td><td>'+graphTime(v.created_at)+'</td><td>'+(v.current?'':'<button type="button" class="light" data-rollback="'+v.version+'">'+sv('استرجاع','Roll back')+'</button>')+'</td></tr>')):empty(sv('لم يُنشر بعد','Not published yet'),''));
   box.querySelectorAll('[data-rollback]').forEach(b=>b.onclick=studioActions(box,async()=>{if(!confirm(sv('نشر هذا الإصدار كإصدار جديد؟ العمليات الجارية تكمل على إصدارها.','Publish this version as a new one? Running runs finish on their own version.')))return;await save();const r=await send('/v2/workflows/'+ident+'/graph/rollback','POST',{version:Number(b.dataset.rollback),revision});revision=r.revision;await graphWorkflowView(main,ident);toast(sv('نُشر الإصدار ','Published version ')+r.version)}));
  }
- $('#graph-show-versions').onclick=()=>{const h=$('#graph-versions h2');h.tabIndex=-1;h.scrollIntoView({block:'nearest'});h.focus()};
+ const drawer=$('#graph-drawer'),drawerButton=$('#graph-show-versions');
+ const showDrawer=open=>{drawer.hidden=!open;drawerButton.setAttribute('aria-expanded',String(open));main.querySelector('.graph-layout').classList.toggle('drawer-open',open)};
+ drawerButton.onclick=()=>{showDrawer(drawer.hidden);if(!drawer.hidden)$('#graph-drawer h2').focus()};
+ $('#graph-drawer h2').tabIndex=-1;
+ $('#graph-drawer-close').onclick=()=>{showDrawer(false);drawerButton.focus()};
+ drawer.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();showDrawer(false);drawerButton.focus()}});
  main.querySelector('#graph-restore')?.addEventListener('click',()=>{undo.push(snapshot());graph=JSON.parse(recovered);$('#graph-recover').remove();markDirty();draw()});
  main.querySelector('#graph-discard')?.addEventListener('click',()=>{sessionStorage.removeItem(recoveryKey);$('#graph-recover').remove()});
  addEventListener('beforeunload',e=>{if(dirty&&document.contains(main.querySelector('.graph-workflow'))){e.preventDefault()}},{once:true});

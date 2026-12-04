@@ -351,8 +351,9 @@ function bindSidebar() {
   const mobile = matchMedia(`(max-width:${breakpoint || '760px'})`);
   // Below 1200px an expanded rail floats over the content, so it closes like a drawer.
   const overlay = matchMedia('(max-width:1199px)');
-  // The inbox needs its width for three panes, so the rail starts as icons there (not remembered).
-  const preferred = () => !overlay.matches && layout.dataset.view !== 'inbox' && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1';
+  // The inbox and the workflow builder need their width, so the rail starts as icons there (not remembered).
+  const wide = () => layout.dataset.view === 'inbox' || layout.dataset.wide === '1';
+  const preferred = () => !overlay.matches && !wide() && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1';
   let expanded = preferred();
   function paint() {
     const floating = overlay.matches && expanded;
@@ -366,7 +367,7 @@ function bindSidebar() {
   const close = () => { expanded = false; paint(); };
   toggle.onclick = () => {
     expanded = !expanded;
-    if (!overlay.matches && layout.dataset.view !== 'inbox') sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
+    if (!overlay.matches && !wide()) sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
     paint();
     if (overlay.matches && expanded) rail.querySelector('[aria-current=page], a')?.focus();
   };
@@ -375,14 +376,23 @@ function bindSidebar() {
     if (event.key !== 'Escape' || !overlay.matches || !expanded || event.target.closest('details[open] .profile-menu')) return;
     close(); toggle.focus();
   });
-  let lastView = layout.dataset.view;
-  layout.addEventListener('workspace:navigated', () => {
+  let lastWide = wide();
+  const rewide = () => {
     if (overlay.matches) { if (expanded) close(); }
-    else if ((layout.dataset.view === 'inbox') !== (lastView === 'inbox')) { expanded = preferred(); paint(); }
-    lastView = layout.dataset.view;
-  });
+    else if (wide() !== lastWide) { expanded = preferred(); paint(); }
+    lastWide = wide();
+  };
+  layout.addEventListener('workspace:navigated', () => { delete layout.dataset.wide; rewide(); });
+  layout.addEventListener('workspace:wide', rewide);
   overlay.addEventListener('change', () => { expanded = preferred(); paint(); });
   paint();
+}
+// Full-width tools (the workflow builder) ask for the icon rail while they are open.
+function setWideWorkspace(on) {
+  const layout = document.querySelector('.app-layout');
+  if (!layout || (layout.dataset.wide === '1') === on) return;
+  if (on) layout.dataset.wide = '1'; else delete layout.dataset.wide;
+  layout.dispatchEvent(new Event('workspace:wide'));
 }
 // P8d-R shell. The rail groups modules by job; admin pages sit in "More" and in the command palette.
 function navigationGroups(menu, view) {
