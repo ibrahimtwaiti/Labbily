@@ -187,3 +187,39 @@ test('a changed tenant session discards prior search state before returning to c
   await expect(page.locator('.profile-name b')).toHaveText('Second administrator');
   await expect(page.locator('#contact-search')).toHaveValue('');
 });
+
+// P8d: shell popovers stay inside the viewport and above the content, in both directions.
+for (const language of ['ar', 'en']) {
+  test('shell popovers stay on screen in ' + language, async ({page}, info) => {
+    await signIn(page, tenant, 'inbox', language);
+    const onScreen = async locator => {
+      const box = await locator.boundingBox();
+      const width = page.viewportSize().width;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      // The element at the panel's centre belongs to the panel, so nothing paints over it.
+      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.profile-menu,.notification-panel')?.className || '', [box.x + box.width / 2, box.y + box.height / 2]);
+      expect(top).not.toBe('');
+    };
+    await page.locator('#notification-bell').click();
+    await onScreen(page.locator('#notification-panel'));
+    await page.locator('#notification-bell').click();
+    if (info.project.name.includes('mobile')) return;
+    if (await page.locator('.app-layout.sidebar-collapsed').count() === 0) await page.locator('#sidebar-toggle').click();
+    await expect(page.locator('.app-layout.sidebar-collapsed')).toHaveCount(1);
+    await page.locator('.profile-dock summary').click();
+    await onScreen(page.locator('.profile-menu'));
+  });
+}
+
+test('Escape closes the phone navigation drawer and returns focus to the toggle', async ({page}, info) => {
+  test.skip(!info.project.name.includes('mobile'), 'phone drawer only');
+  await signIn(page, tenant, 'inbox', 'en');
+  const toggle = page.locator('#sidebar-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#workspace-nav a').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});

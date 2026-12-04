@@ -357,6 +357,11 @@ function bindSidebar() {
     if (!mobile.matches) sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
     paint();
   };
+  // Escape closes the phone navigation drawer and returns focus to its toggle.
+  layout.querySelector('.sidebar')?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !mobile.matches || !expanded) return;
+    expanded = false; paint(); toggle.focus();
+  });
   paint();
 }
 function navigationGroups(menu, view) {

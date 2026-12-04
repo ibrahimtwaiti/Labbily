@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P8d (shell and navigation). P8-SETUP and P8a–P8c are done. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8-SETUP, then P8a–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P8e (unified inbox). P8-SETUP and P8a–P8d are done. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8-SETUP, then P8a–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -197,7 +197,15 @@ Evidence (local, synthetic): unittest 352 OK (26 skipped) incl. `test_webchat` 2
 - Registry, replaced glyphs and RTL rules: [p8/P8c-iconography.md](p8/P8c-iconography.md). Fixes a real RTL bug: Arabic flow notation pointed against the reading direction.
 - Tests: affected Playwright suites 72 passed, plus the new Arabic direction test (shown to fail on the old code); i18n and `npm run check` OK.
 
+## P8d (shell and navigation)
+- Reviewed by eye: rail expanded and collapsed, profile menu, notifications panel and phone drawer, in ar/en, light/dark, desktop, tablet and phone.
+- Fixed:
+  - In the collapsed rail the profile menu was clipped by the rail's overflow and painted under the content. The rail now lets it overflow and stacks above the content; the nav list still scrolls on its own.
+  - On phones the 360px notifications panel ran off the start edge. It now spans the top bar's width.
+  - Escape closes the phone navigation drawer and returns focus to its toggle. The bell and profile menu already did this.
+- Tests: `navigation.spec` popover test (4 fail without the fix) and drawer Escape test. Shell suites 50 passed, 1 skipped (desktop skip of the phone-only test).
+
 ## Next
-- P8d shell and navigation, then P8e–P8l in order; STATE updated after each sub-pack.
+- P8e unified inbox, then P8f–P8l in order; STATE updated after each sub-pack.
 - Owner gates unchanged: PR #51 review, merge, deploy, production migrations 022–031, Meta, payments.
-- Last update: 2026-12-04 (P8c)
+- Last update: 2026-12-04 (P8d)
