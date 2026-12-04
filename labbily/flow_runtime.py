@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from .agent_engine import HUMAN, normalized
 from .db import now, one, rows, postgres, transaction, uid
-from . import service, agent_engine
+from . import service, agent_engine, graph_runtime
 
 
 TERMINAL = {'assign','close','agent'}
@@ -62,6 +62,9 @@ def on_contact_created(db, tenant, ident, source):
     from .developer import emit
     emit(db, tenant, 'contact.created', ident, {'contact_id': ident, 'source': source})
     flow=one(db,"SELECT id,published,published_revision,published_gate FROM workspace_flows WHERE tenant_id=? AND active_trigger='contact_created'",(tenant,))
+    if flow and graph_runtime.is_graph(flow['published']):
+        graph_runtime.start(db,tenant,flow,'contact_created',ident,contact_id=ident,context={'source':source})
+        return
     if not flow or not evaluate(json.loads(flow['published_gate']),{'source':source})[0]:return
     if one(db,'SELECT contact_id FROM contact_creation_runs WHERE flow_id=? AND contact_id=?',(flow['id'],ident)):return
     steps=json.loads(flow['published'])
@@ -94,6 +97,8 @@ def trigger(db, tid, ticket_id, kind, event_id, flow_id=None):
     sql='SELECT * FROM workspace_flows WHERE tenant_id=? AND active_trigger=?'
     flow=one(db,sql+' AND id=?',(tid,kind,flow_id)) if flow_id else one(db,sql,(tid,kind))
     if not flow:return None
+    if graph_runtime.is_graph(flow['published']):
+        return graph_runtime.start(db,tid,flow,kind,event_id,ticket_id=ticket_id,context={'event_id':event_id})
     previous=one(db,'SELECT id FROM workspace_flow_runs WHERE flow_id=? AND event_id=? AND ticket_id=?',(flow['id'],event_id,ticket_id))
     if previous:return previous['id']
     gate=json.loads(flow['published_gate'])
@@ -119,6 +124,7 @@ def trigger(db, tid, ticket_id, kind, event_id, flow_id=None):
 
 def stop_ticket_runs(db,ticket_id,reason):
     db.execute("UPDATE workspace_flow_runs SET state='stopped',detail=? WHERE ticket_id=? AND state IN ('pending','queued','answer','dispatch')",(reason,ticket_id))
+    graph_runtime.stop_ticket(db,ticket_id,reason)
 
 
 _HANDOVER_TERMS=tuple(normalized(word) for word in HUMAN)
@@ -132,6 +138,15 @@ def requests_human(body):
 def on_inbound(db,tid,ticket_id,message_id,body,opened):
     if not one(db,'SELECT id FROM workspace_flows WHERE tenant_id=? AND active_trigger IS NOT NULL LIMIT 1',(tid,)):
         return
+    if requests_human(body):
+        stop_ticket_runs(db,ticket_id,'human_requested')
+    elif graph_runtime.on_reply(db,tid,ticket_id,message_id,body):
+        # A graph run waiting for this conversation's reply owns the message.
+        return True
+    else:
+        flow=one(db,"SELECT * FROM workspace_flows WHERE tenant_id=? AND active_trigger='message'",(tid,))
+        if flow and graph_runtime.is_graph(flow['published']):
+            graph_runtime.start(db,tid,flow,'message',message_id,ticket_id=ticket_id,context={'message_id':message_id,'text':body[:4000]})
     if requests_human(body):
         db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1 WHERE id=? AND automation_paused=0",(ticket_id,))
         stop_ticket_runs(db,ticket_id,'human_requested')

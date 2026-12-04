@@ -8,6 +8,7 @@ from .agent_engine import expand_variables
 from .flow_runtime import SAMPLE_VARIABLES, TERMINAL, advance, evaluate, trigger
 from .customer_workspace import validate_stage
 from .db import audit, one, rows, transaction, uid
+from . import graph_runtime
 from .main import operation, user
 from .service_api import get, router
 
@@ -86,7 +87,9 @@ class Simulation(Revision):
 def list_flows(u=Depends(user)):
     manager(u)
     with transaction() as db:
-        return rows(db,'SELECT id,name,trigger_type,revision,tested_revision,published_revision,active_trigger FROM workspace_flows WHERE tenant_id=? ORDER BY name,id',(u['tenant_id'],))
+        found=rows(db,'SELECT id,name,trigger_type,revision,tested_revision,published_revision,active_trigger,draft FROM workspace_flows WHERE tenant_id=? ORDER BY name,id',(u['tenant_id'],))
+        for flow in found:flow['format']='graph' if graph_runtime.is_graph(flow.pop('draft')) else 'steps'
+        return found
 
 
 @router.get('/api/v2/workflows/{ident}')
@@ -184,6 +187,7 @@ def release(ident:str,action:Literal['publish','pause'],data:Revision,u=Depends(
         flow=get(db,'workspace_flows',ident,u,True)
         if flow['revision']!=data.revision:raise HTTPException(409,'workflow_changed')
         if action=='publish':
+            if graph_runtime.is_graph(flow['draft']):raise HTTPException(409,'publish_graph_with_graph_endpoint')
             if flow['tested_revision']!=data.revision:raise HTTPException(409,'simulate_draft_first')
             validate_references(db,u['tenant_id'],json.loads(flow['draft']))
             db.execute('UPDATE workspace_flows SET active_trigger=trigger_type,published=draft,published_gate=draft_gate,published_revision=revision WHERE id=?',(ident,))
@@ -201,4 +205,143 @@ def manual(ident:str,ticket_id:str,request:Request,u=Depends(user)):
         get(db,'workspace_flows',ident,u);get(db,'service_tickets',ticket_id,u,True)
         run=trigger(db,u['tenant_id'],ticket_id,'manual',key,ident)
         if not run:raise HTTPException(409,'publish_manual_flow_first')
+        return {'id':run}
+
+
+# ---------------------------------------------------------------- graph workflows (P4a runtime API; builder in P4b)
+
+class GraphFlow(Input):
+    name: Tiny
+    graph: dict
+    revision: int = Field(default=0, ge=0)
+
+
+def _graph_trigger(graph):
+    node=next((n for n in graph.get('nodes',[]) if isinstance(n,dict) and n.get('type') in graph_runtime.TRIGGERS),None)
+    return graph_runtime.TRIGGERS[node['type']] if node else 'manual'
+
+
+def _draft_warnings(db,u,graph,ident=None):
+    try:
+        graph_runtime.validate_graph(json.loads(json.dumps(graph)),db,u['tenant_id'],ident)
+        return []
+    except HTTPException as error:
+        return [error.detail]
+
+
+@router.post('/api/v2/workflows/graph',status_code=201)
+def create_graph(data:GraphFlow,u=Depends(user)):
+    manager(u)
+    if data.graph.get('schema_version')!=2:raise HTTPException(422,'graph_schema_version_2_required')
+    body=json.dumps(data.graph,ensure_ascii=False)
+    if len(body)>200000:raise HTTPException(413,'graph_too_large')
+    with transaction() as db:
+        ident=uid()
+        db.execute("INSERT INTO workspace_flows(id,tenant_id,name,trigger_type,draft,draft_gate) VALUES(?,?,?,?,?,'{}')",(ident,u['tenant_id'],data.name,_graph_trigger(data.graph),body))
+        audit(db,u,'workflow.saved',ident,'graph')
+        return {'id':ident,'revision':1,'warnings':_draft_warnings(db,u,data.graph,ident)}
+
+
+@router.get('/api/v2/workflows/{ident}/graph')
+def read_graph(ident:str,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u)
+        if not graph_runtime.is_graph(flow['draft']):raise HTTPException(409,'workflow_is_not_a_graph')
+        graph=json.loads(flow['draft'])
+        version=graph_runtime.current_version(db,ident)
+        return {'id':ident,'name':flow['name'],'revision':flow['revision'],'graph':graph,'active':bool(flow['active_trigger']),
+                'published_version':version['version'] if version else None,'warnings':_draft_warnings(db,u,graph,ident)}
+
+
+@router.put('/api/v2/workflows/{ident}/graph')
+def save_graph(ident:str,data:GraphFlow,u=Depends(user)):
+    """Drafts save with warnings; publishing is where validation blocks."""
+    manager(u)
+    if data.graph.get('schema_version')!=2:raise HTTPException(422,'graph_schema_version_2_required')
+    body=json.dumps(data.graph,ensure_ascii=False)
+    if len(body)>200000:raise HTTPException(413,'graph_too_large')
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u,True)
+        if flow['revision']!=data.revision:raise HTTPException(409,'workflow_changed')
+        db.execute('UPDATE workspace_flows SET name=?,draft=?,revision=revision+1,tested_revision=0 WHERE id=?',(data.name,body,ident))
+        audit(db,u,'workflow.saved',ident,'graph')
+        return {'revision':flow['revision']+1,'warnings':_draft_warnings(db,u,data.graph,ident)}
+
+
+@router.post('/api/v2/workflows/{ident}/graph/publish')
+def publish_graph(ident:str,data:Revision,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u,True)
+        if flow['revision']!=data.revision:raise HTTPException(409,'workflow_changed')
+        if not graph_runtime.is_graph(flow['draft']):raise HTTPException(409,'workflow_is_not_a_graph')
+        graph=json.loads(flow['draft'])
+        kind=_graph_trigger(graph)
+        if kind not in ('manual','subflow') and one(db,'SELECT id FROM workspace_flows WHERE tenant_id=? AND active_trigger=? AND id<>?',(u['tenant_id'],kind,ident)):
+            raise HTTPException(409,'trigger_already_used_by_another_workflow')
+        result=graph_runtime.publish(db,flow,graph,u)
+        audit(db,u,'workflow.publish',ident,'graph v%d'%result['version'])
+        return result
+
+
+@router.get('/api/v2/workflows/{ident}/graph-runs')
+def graph_runs(ident:str,before:str='',limit:int=30,u=Depends(user)):
+    manager(u)
+    limit=max(1,min(limit,100))
+    with transaction() as db:
+        get(db,'workspace_flows',ident,u)
+        sql='SELECT r.id,r.state,r.trigger_type,r.ticket_id,r.contact_id,r.error,r.steps_used,r.depth,r.created_at,r.finished_at,v.version FROM workflow_runs r JOIN workflow_versions v ON v.id=r.version_id WHERE r.flow_id=? AND r.tenant_id=?'
+        args=[ident,u['tenant_id']]
+        stamp,_,last=before.partition('|')
+        if stamp.isdigit() and last:
+            sql+=' AND (r.created_at<? OR (r.created_at=? AND r.id<?))';args+=[int(stamp),int(stamp),last]
+        return rows(db,sql+' ORDER BY r.created_at DESC,r.id DESC LIMIT ?',(*args,limit))
+
+
+def _run(db,u,ident):
+    run=one(db,'SELECT * FROM workflow_runs WHERE id=? AND tenant_id=?',(ident,u['tenant_id']))
+    if not run:raise HTTPException(404,'record_not_found')
+    return run
+
+
+@router.get('/api/v2/workflow-runs/{ident}')
+def graph_run(ident:str,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        run=_run(db,u,ident)
+        run['context']=json.loads(run['context']);run['result']=json.loads(run['result'])
+        run['steps']=rows(db,'SELECT id,node_id,state,attempt,port,error,wait_kind,due_at,created_at,updated_at FROM workflow_steps WHERE run_id=? ORDER BY created_at,id',(ident,))
+        run['children']=rows(db,'SELECT id,flow_id,state FROM workflow_runs WHERE parent_run_id=? AND tenant_id=?',(ident,u['tenant_id']))
+        return run
+
+
+@router.post('/api/v2/workflow-runs/{ident}/cancel')
+def cancel_run(ident:str,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        run=_run(db,u,ident)
+        if run['state'] not in ('queued','running','waiting'):raise HTTPException(409,'run_not_active')
+        graph_runtime._finish(db,ident,'cancelled','cancelled_by_user')
+        audit(db,u,'workflow.run.cancelled',ident)
+        return {'state':'cancelled'}
+
+
+@router.post('/api/v2/workflow-steps/{ident}/replay')
+def replay_step(ident:str,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        graph_runtime.replay(db,u,ident)
+        return {'state':'ready'}
+
+
+@router.post('/api/v2/workflows/{ident}/graph/run')
+def run_graph_manually(ident:str,request:Request,ticket_id:str='',u=Depends(user)):
+    """Manual trigger for a published graph, optionally on a conversation the member can open."""
+    manager(u);key=operation(request)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u)
+        if flow['active_trigger']!='manual' or not graph_runtime.is_graph(flow['published']):raise HTTPException(409,'publish_manual_flow_first')
+        if ticket_id:get(db,'service_tickets',ticket_id,u,True)
+        run=graph_runtime.start(db,u['tenant_id'],flow,'manual',key,ticket_id=ticket_id or None,context={'actor_id':u['id']})
         return {'id':run}

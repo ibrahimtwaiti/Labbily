@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P3 (channels, API, webhooks) delivered; next is P4a. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P4a (durable graph runtime) delivered; next is P4b (graph builder and node catalog). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -99,6 +99,24 @@ Migration 028 (schema v27): `api_keys`, `outbox_events`, `webhook_subscriptions`
 
 Evidence (local, synthetic): unittest 327 OK (24 skipped); PG16 disposable 24 OK (adds API key, public API, outbox and delivery claim test); Node 6 OK; i18n OK; Playwright `developer.spec` 4/4 (ar/en × desktop/mobile); full Playwright Chromium run 150 passed, 1 skipped (desktop + mobile).
 
+## P4a (durable graph runtime) — delivered at `P4A_SHA`
+Migration 029 (schema v28): `workflow_versions` (immutable published graphs + hash), `workflow_runs` (unique per workflow+event, depth, step budget, single reply owner), `workflow_steps` (lease, fence, wait kind/key/due), `workflow_effects` (intent receipts). Production needs 022–029 at release (D3).
+| Item | State |
+|---|---|
+| Graph model | `schema_version: 2` drafts live in `workspace_flows.draft`; linear step workflows keep running on `flow_runtime` (same triggers, same table). Publish validates: one trigger, known types/ports, no dangling/duplicate edges, reachability, no cycles, typed node config, tenant-owned references, static sub-workflow recursion |
+| Condition DSL | typed (string/number/bool/array/null/exists, explicit case sensitivity), max depth 4 / 20 clauses, allowlisted paths, type mismatch is an error; `{{path}}` templates fail closed |
+| Executable nodes (P4a) | triggers: new_conversation, incoming_message, new_customer, conversation_status_changed, manual, sub_workflow; logic: if_else, switch, filter, stop; conversation: send_message, wait_for_reply, assign, close, human_handoff, create_note; CRM: add/remove tag, update status; timing: delay; execute_sub_workflow, return_result. Others in the 61-node catalog stay unavailable until their category lands (P4b/P5/P6) |
+| T09 | wait_for_reply persists, the first reply resumes once, timeout port on due |
+| T10 | Transient → retry with exponential backoff + jitter, 5 attempts, same intent id; Permanent → error port or dead letter; authorized replay keeps the logical key |
+| T11 | lease 60 s; expired lease is taken over with fence+1; the stale worker's write is refused; effects are receipts in the same transaction |
+| T12 | duplicate trigger event → one run (`UNIQUE(flow_id,event_key)`) |
+| T13 | publish refuses cycles and recursive sub-workflows; runtime depth ≤3 and ≤200 steps per run |
+| T16 | `workflow_reply_owner` partial unique index: one sending run per conversation; human assignee, paused automation, legacy run or deployed agent block sends; human take-over cancels graph runs |
+| API | `POST /api/v2/workflows/graph`, `GET/PUT /workflows/{id}/graph`, `POST /graph/publish`, `POST /graph/run`, `GET /graph-runs`, `GET /workflow-runs/{id}`, `POST /workflow-runs/{id}/cancel`, `POST /workflow-steps/{id}/replay` (manager roles, tenant-scoped) |
+| UI | graph workflows open a run history with step detail, cancel and replay (`workflow-graph.spec`); the canvas builder is P4b |
+
+Evidence (local, synthetic): unittest 335 OK (25 skipped) incl. `test_graph_runtime` 7; PG16 disposable 25 OK incl. concurrent SKIP LOCKED claims, dedup and reply-owner index; Node 6 OK; i18n OK; Playwright `workflow-graph` 2/2, flows/studio/agents/route-assets/navigation 46 passed.
+
 ## Next
-- P4a runtime (spec 05 runtime + 07): durable queue, checkpoints, T09–13/T16; prove recovery before the builder.
-- Last update: 2026-12-04 (P3)
+- P4b builder (spec 05 UI + 05a): graph editor canvas, node registry endpoint, enable deterministic nodes first; T01–03/T07/T17/T33.
+- Last update: 2026-12-04 (P4a)

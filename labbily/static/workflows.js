@@ -18,7 +18,10 @@ const flowTemplates=[
   [sv('تأهيل وتسليم','Qualify and hand over'),'manual',[{action:'question',value:sv('ما الخدمة التي تهمك؟','Which service are you interested in?')},{action:'tag',value:'qualified'},{action:'assign',value:'sales'}]]
 ];
 async function workflowsView(main, ident=null, preset=null) {
-  const [flow,crm,team,groups,studio]=await Promise.all([ident?api('/v2/workflows/'+ident):null,api('/v2/crm/settings'),api('/team'),api('/v2/workspace/team-options'),api('/v2/agents')]);
+  // Graph workflows (schema_version 2) open in the graph builder.
+  const loaded=ident?await api('/v2/workflows/'+ident):null;
+  if(loaded&&!Array.isArray(loaded.draft)){await graphWorkflowView(main,ident);return}
+  const [flow,crm,team,groups,studio]=await Promise.all([loaded,api('/v2/crm/settings'),api('/team'),api('/v2/workspace/team-options'),api('/v2/agents')]);
   const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
   const wrap=fn=>studioActions(main,fn);
   let dirty=false;

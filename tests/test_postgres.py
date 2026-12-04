@@ -234,6 +234,48 @@ class PostgreSQLAcceptance(unittest.TestCase):
             states={r['state'] for r in rows(db,'SELECT state FROM webhook_deliveries WHERE tenant_id=?',(tenant,))}
         self.assertEqual(states,{'delivered'})
 
+    def test_p4a_graph_runtime_claims_dedup_and_reply_owner_on_postgresql(self):
+        """Graph runs dedupe per event, leases use SKIP LOCKED, and the reply-owner index holds on PostgreSQL."""
+        import time
+        from labbily import flow_runtime, graph_runtime
+        tenant,aid,address=uid(),uid(),'p4-'+uid()+'@example.test'
+        os.environ['LABBILY_CHANNEL_'+aid.upper()+'_TOKEN']='synthetic-test-token'
+        self.addCleanup(os.environ.pop,'LABBILY_CHANNEL_'+aid.upper()+'_TOKEN',None)
+        tickets=[]
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tenant,'p4-'+tenant,now()))
+            create_account(db,uid(),tenant,address,'Admin',hash_password(self.password),'admin',now())
+            db.execute("INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,'whatsapp',?,'PG','v26.0','verified',?)",(aid,tenant,uid(),now()))
+            contact,identity,ticket=uid(),uid(),uid()
+            db.execute('INSERT INTO contacts(id,tenant_id,name,phone,tags,created_at) VALUES(?,?,?,?,?,?)',(contact,tenant,'PG Graph','+9665'+str(time.time_ns())[-8:],'',now()))
+            db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tenant,aid,uid(),'PG',contact,now()))
+            db.execute("INSERT INTO service_tickets(id,tenant_id,identity_id,last_customer_at,created_at,updated_at) VALUES(?,?,?,?,?,?)",(ticket,tenant,identity,int(time.time()),int(time.time()),int(time.time())))
+        g=lambda text:{'schema_version':2,'nodes':[{'id':'t','type':'manual_trigger','config':{}},{'id':'s','type':'send_message','config':{'text':text}},
+                                                    {'id':'w','type':'wait_for_reply','config':{'timeout_seconds':600}}],
+                       'edges':[{'source':'t','target':'s'},{'source':'s','target':'w'}]}
+        with TestClient(app) as client:
+            client.headers['Origin']='http://localhost:8000'
+            client.post('/api/auth/login',json={'email':address,'password':self.password});client.headers['X-CSRF-Token']=client.get('/api/me').json()['csrf']
+            flows=[]
+            for name in ('A','B'):
+                flow=client.post('/api/v2/workflows/graph',json={'name':name,'graph':g(name)}).json()['id']
+                client.post(f'/api/v2/workflows/{flow}/graph/publish',json={'revision':1}).raise_for_status()
+                flows.append(flow)
+            for n,flow in enumerate(flows):
+                for _ in range(2):   # the same idempotency key twice starts one run
+                    client.post(f'/api/v2/workflows/{flow}/graph/run?ticket_id={ticket}',json={},headers={'Idempotency-Key':'pg-graph-run-%010d'%n}).raise_for_status()
+        with ThreadPoolExecutor(4) as pool:
+            for _ in range(6):
+                list(pool.map(lambda _:graph_runtime.process_graph(),range(4)))
+        with transaction() as db:
+            runs=rows(db,'SELECT state,error,reply_owner FROM workflow_runs WHERE tenant_id=? ORDER BY state',(tenant,))
+            sent=db.execute("SELECT count(*) FROM service_messages WHERE ticket_id=? AND direction='out'",(ticket,)).fetchone()[0]
+        self.assertEqual(len(runs),2)
+        self.assertEqual(sorted(r['state'] for r in runs),['failed','waiting'])
+        self.assertEqual(sent,1)
+        with transaction() as db:
+            self.assertTrue(flow_runtime.on_inbound(db,tenant,ticket,uid(),'reply',False))
+
     def test_saas_quota_concurrent_and_grant_tenant_fk(self):
         from labbily.saas import consume_message
         from fastapi import HTTPException
