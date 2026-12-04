@@ -1,4 +1,4 @@
-# Production Readiness — Blueprint V1.0 workspace (P1–P6)
+# Production Readiness — Blueprint V1.0 workspace (P1–P8)
 
 Status on 2026-12-04: **Ready for owner review on staging. Not approved for production.** Merge, deployment and the production migrations are owner decisions. None of them has been done.
 
@@ -7,23 +7,26 @@ Status on 2026-12-04: **Ready for owner review on staging. Not approved for prod
 |---|---|
 | Branch | `docs/blueprint-v1.0` (PR #51). No merge into `main`, no force push |
 | Base | `4a2bf5f` (`main`, PR #49) |
-| Code candidate | `3c8d813` (31 commits on the base). Later commits change docs only |
-| Scope | Authenticated workspace only. The marketing files and public routes are unchanged: `git diff 4a2bf5f..3c8d813` is empty for every excluded path |
+| Code candidate | `6f3bf61`: the P7 candidate `3c8d813` plus the P8 workspace redesign (P8a–P8l) and its phase-end review fixes. Later commits change docs only |
+| Scope | Authenticated workspace only. The marketing files and public routes are unchanged: `git diff 4a2bf5f..6f3bf61` is empty for every excluded path (rechecked after P8) |
 | New services or costs | None. No new environment variables and no paid integrations. Website chat runs on the existing app, database and worker |
 
-## Gate run on the candidate (local, synthetic data, disposable databases)
+## Gate run on the candidate (P7 gates rerun after P8 on `6f3bf61`; local, synthetic data, disposable databases)
 | Suite | Command | Result |
 |---|---|---|
-| Python | `python -W ignore -m unittest discover -s tests` | 352 tests OK (26 skipped: PostgreSQL-only tests in the SQLite run) |
+| Python | `python -W ignore -m unittest discover -s tests` | 353 tests OK (26 skipped: PostgreSQL-only tests in the SQLite run) |
 | Compile | `python -m compileall -q labbily scripts` | OK |
-| PostgreSQL 16 | `LABBILY_TEST_DATABASE_URL=… python -m unittest discover -s tests -p test_postgres.py` on a new disposable database after `labbily.cli init` | 26 tests OK. Migrations through 031 applied, schema version 30 |
-| Node | `node --test tests/test_*.cjs` | 10 tests pass |
+| PostgreSQL 16 | `LABBILY_TEST_DATABASE_URL=… python -m unittest discover -s tests -p test_postgres.py` on a new disposable local database after `labbily.cli init` | 26 tests OK; schema version 30 (no new migration in P8) |
+| Node | `node --test tests/test_*.cjs` | 13 tests pass |
 | JS syntax | `npm run check` | exit 0 |
 | i18n | `node scripts/i18n/check.cjs` | UI dictionary coverage passed |
-| Playwright (Chromium desktop + Pixel 7) | full `tests/browser` | 189 passed, 1 skipped, 2 failed. The 2 failures are mobile `motion.spec` marketing hero tests. They also fail on base `main` `4a2bf5f` in this container, and marketing is out of scope |
+| Playwright (Chromium desktop + Pixel 7) | full `tests/browser` | 216 passed, 7 skipped, 1 failed: the mobile `motion.spec` marketing hero test, which also fails at the pre-review commit and on base `main` in this container (marketing is out of scope) |
+| Accessibility | `npm run qa:a11y` (axe-core, 14 screens × ar/en × light/dark × desktop/tablet/mobile) | 168/168; pre-P8 baseline was 150/168 |
+| Visual | `npm run qa:visual:baseline -- 6f3bf61`, then `npm run qa:visual` | 168/168 identical. The P8 redesign is the intended change, so the new baseline is the P8 candidate; before/after evidence per screen is in `p8/EVALUATION.md` |
+| Lighthouse | `npm run qa:lighthouse` on `423c91d` and on P8, same machine and runs | 8 screens at the pre-P8 level (performance 97–98, CLS 0, TBT 0, best practices 100); table in STATE.md (P8l) |
 
 Limits of this evidence:
-- Only Chromium was run. Other browsers rely on CI.
+- Only Chromium was run. Other browsers rely on CI. Voice-note playback on real WhatsApp devices was not tested (browsers may record MP4/Opus, which WhatsApp may not play).
 - No real provider was called.
 - No production or staging database was used.
 - A green run is not Meta approval and not commercial launch readiness.
@@ -94,6 +97,14 @@ Scope: every new or changed API since the base, focusing on public and backgroun
 - **Rendering.** New views escape user data. `heading()` titles on new pages are escaped. The widget writes only through `textContent`.
 - **Notifications.** Channel alerts name the account label only, with no tokens, payloads or customer text.
 - **Residual.** A customer site whose CSP forbids `<style>` in shadow roots, or blocks the Labbily host, cannot show the widget. This needs documenting for customers; it is not a vulnerability.
+
+## Security review (P8 phase end)
+Scope: `git diff 423c91d..6f3bf61`. Done by hand plus three review agents; the `/security-review` command needs an `origin/HEAD` this clone does not have.
+- **Voice notes.** An audio send uses the same tenant, ticket and clean-scan attachment query as images and documents. New negative tests plant a file from another tenant, from another ticket and an unscanned one; all three are refused with `clean_attachment_required`. An audio file cannot be sent as an image or document, and an image cannot be sent as audio. WebM is refused for WhatsApp.
+- **Upload signatures (fixed in `6f3bf61`).** `audio/mpeg` accepted any `FF Ex` start, which included a UTF-16 text file. It now needs a valid MPEG frame header. `audio/mp4` accepted any ISO-BMFF file, including HEIC images; it now needs an audio or MP4 major brand. Residual: a file that starts with a valid `ID3` or `OggS` header and contains anything after it still passes the signature check. It goes through the scanner, is stored in the private bucket and is served as audio from the storage host (the same model as images).
+- **Rendering and CSP.** New views escape user data. P8 had added per-item `style` attributes, which the CSP blocks (no security impact, but the colours never showed); they are replaced by data attributes applied through the CSSOM. A browser test fails on any CSP console error in the inbox and CRM.
+- **Privacy (fixed in `6f3bf61`).** A recording started in one conversation kept the microphone live after the user opened another conversation, and could later be sent to the first customer. It is now discarded, and the tracks stop as soon as its composer leaves the page. A browser test covers this.
+- **Permissions.** No server permission was relaxed. "Mark shown as read" now marks one conversation at a time for roles that may not run multi-conversation actions, instead of failing.
 
 ## Performance and idle review
 - **No new global polling.** The website chat widget polls every 5 s only while its panel is open and the page is visible. The inbox keeps its existing stream.

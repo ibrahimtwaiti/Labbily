@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P8 done (P8a–P8l). Next: phase-end review and the P7 gates rerun, then stop at the owner gate. Done under amendment 1: P8d-R shell `b5f5c67`, P8e-R inbox `807e69f` plus the reference rework `5b1a332` and its follow-up `dbb606a` (voice notes, emoji, linked-contact stage acceptance test), P8f CRM `d51aec9`, P8g automation builder `e7e8da0`, P8h AI agents studio `c9c92a4`, P8i–P8k (see git log). P8a–P8c are foundations. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8g–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations.
+- **Active workpack:** none. P8 (P8a–P8l), the phase-end review and the P7 gates rerun are done; candidate `6f3bf61`. Stopped at the owner gate (merge, deploy, production migrations). Done under amendment 1: P8d-R shell `b5f5c67`, P8e-R inbox `807e69f` plus the reference rework `5b1a332` and its follow-up `dbb606a` (voice notes, emoji, linked-contact stage acceptance test), P8f CRM `d51aec9`, P8g automation builder `e7e8da0`, P8h AI agents studio `c9c92a4`, P8i–P8k (see git log). P8a–P8c are foundations. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8g–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations.
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -250,6 +250,26 @@ Evidence (local, synthetic): unittest 352 OK (26 skipped) incl. `test_webchat` 2
 - **Size review.** CSS doubled (144 → 273 KB decoded; 25.7 KB gzip for workspace-controls.css). The layered P8 overrides are live code: only 2 of 415 classes in workspace-controls.css were unused, and both selectors are removed. The workspace-scope prefix is 38 KB of the raw size and compresses well. Lighthouse shows no cost on the measured screens. Follow-up, not blocking: fold the P8 layers back into the base sheets (workspace.css, studio.css) and drop the superseded rules. JS grew 13–57 KB decoded per screen, from the redesigned inbox, agents and builder.
 - **Not changed:** the rail logo `<img>` has no height attribute, but `brand.js` is on the do-not-edit list, and the collapsed rail fixes its height in CSS.
 
+- **Phase-end review (`6f3bf61`).** Three review agents ran on `423c91d..HEAD`: code, silent failures and test coverage. Fixed:
+  - the voice recorder lifecycle (recording outliving its conversation, a lost microphone, construct and start failures, double start, Note mode);
+  - looser audio signatures (UTF-16 as MPEG, HEIC as MP4);
+  - Enter sending a "/shortcut" literally;
+  - "Mark shown as read" failing with 403 for sales;
+  - the lost test-chat question and tag text;
+  - raw error codes;
+  - a hidden CRM-settings failure.
+
+  New tests cover cross-tenant, other-ticket and unscanned audio attachments, kind mismatches, spoofed signatures, and the recorder lifecycle with the shortcut in the browser. Each new browser test was checked to fail without its fix.
+- **P7 gates rerun on `6f3bf61`:** see RELEASE-READINESS.md, "Gate run on the candidate".
+  - Python 353 OK (26 skipped); compile; PostgreSQL 16 26 OK (schema 30); Node 13; `npm run check`; i18n.
+  - Browser 216 passed, 7 skipped, 1 known marketing failure.
+  - Axe 168/168; visual 168/168 against the new P8 baseline; Lighthouse at the pre-P8 level.
+  - Security review recorded; marketing paths unchanged since `4a2bf5f`.
+
 ## Next
-- Phase-end review (`/review-pr`), then rerun the P7 engineering, visual and security gates; update RELEASE-READINESS; stop before merge, deploy and production migrations.
-- Last update: 2026-12-04 (P8l)
+- Owner decisions only: merge of PR #51, staging/production deployment and production migrations 022–031 (D3). Nothing has been merged, deployed or migrated.
+- Optional follow-ups (not blocking):
+  - fold the P8 CSS layers into the base sheets;
+  - test voice notes on real WhatsApp devices;
+  - add the rail logo height in `brand.js` if the owner allows that file to change.
+- Last update: 2026-12-04 (P8 complete, gates rerun)
