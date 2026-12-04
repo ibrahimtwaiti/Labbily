@@ -84,6 +84,10 @@ class InboxP2(unittest.TestCase):
             db.execute("INSERT INTO contact_profiles(contact_id,stage,revision,blocked) VALUES('c-1','new',1,1)")
             db.execute("UPDATE service_identities SET customer_id='c-1' WHERE id=?", (t['identity_id'],))
             runs = db.execute('SELECT count(*) FROM agent_runs').fetchone()[0]
+        # The list row carries the linked contact's stage, and the detail its id and revision (P8e-R header picker).
+        self.assertEqual(self.client.get('/api/v2/tickets').json()[0]['contact_stage'], 'new')
+        contact = self.client.get('/api/v2/tickets/' + t['id']).json()['contact']
+        self.assertEqual((contact['stage_id'], contact['revision']), ('new', 1))
         self.assertEqual(act('archive').status_code, 200)
         self.incoming(aid, mid='m3')
         with transaction() as db:

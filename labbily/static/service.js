@@ -13,8 +13,13 @@ function reconcileThreadMessages(container,ticket) {
  const previous=new Map([...container.children].map(node=>[node.dataset.message,node]));
  const template=document.createElement('template');
  let cursor=container.firstElementChild;
+ // Messages are grouped by day with a separator row; separators reconcile like messages, keyed by date.
+ const items=[];let lastDay='';
  for(const message of ticket.messages){
-  const markup=messageBubble({
+  const day=new Date((message.occurred_at||0)*1000).toDateString();
+  if(day!==lastDay){items.push({key:'day:'+day,markup:`<p class="day-sep"><span>${esc(dayLabel(message.occurred_at))}</span></p>`});lastDay=day}
+  const incoming=message.direction==='in'&&!message.agent_result;
+  const bubble=messageBubble({
    direction:message.agent_result ? message.direction+' ai' : message.direction,
    sender:message.agent_result ? agentResultLabel(message.agent_result) : message.direction==='in' ?
     esc(ticket.identity.name) : message.direction==='note' ? sv('ملاحظة الفريق','Team note') : sv('فريق الخدمة','Service team'),
@@ -22,15 +27,18 @@ function reconcileThreadMessages(container,ticket) {
    metadata:'<span class="message-state">'+ss(message.status)+'</span> · <bdi>'+epoch(message.occurred_at)+'</bdi>'+
     (message.direction!=='note'?` <button type="button" class="link-button" data-reply="${esc(message.id)}">${sv('رد','Reply')}</button>`:'')
   }).replace(/^(<article[^>]*>)/,'$1'+quoteMarkup(ticket,message));
-  let row=previous.get(message.id);
-  previous.delete(message.id);
+  items.push({key:message.id,markup:incoming?bubble.replace(/^<article class="message in">/,`<article class="message in" style="--hue:${nameHue(ticket.identity.name)}" data-initial="${esc(initials(ticket.identity.name))}">`):bubble});
+ }
+ for(const {key,markup} of items){
+  let row=previous.get(key);
+  previous.delete(key);
   if(!row || renderedMessages.get(row)!==markup){
    template.innerHTML=markup;
    const next=template.content.firstElementChild;
-   next.dataset.message=message.id;
+   next.dataset.message=key;
    if(row){
     // Status changes should keep the bubble and any text selection inside it.
-    row.querySelector('small:last-child').replaceWith(next.querySelector('small:last-child').cloneNode(true));
+    const stamp=row.querySelector('small:last-child');if(stamp)stamp.replaceWith(next.querySelector('small:last-child').cloneNode(true));
     if(!row.isEqualNode(next)){
      if(cursor===row) cursor=row.nextElementSibling;
      row.replaceWith(next);
@@ -47,6 +55,12 @@ function reconcileThreadMessages(container,ticket) {
  else if(anchor?.isConnected) container.scrollTop+=anchor.getBoundingClientRect().top-offset;
 }
 
+function dayLabel(seconds){
+ const when=new Date((seconds||0)*1000), today=new Date(), yesterday=new Date(Date.now()-864e5);
+ if(when.toDateString()===today.toDateString()) return sv('اليوم','Today');
+ if(when.toDateString()===yesterday.toDateString()) return sv('أمس','Yesterday');
+ return new Intl.DateTimeFormat(document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB',{day:'numeric',month:'long',year:when.getFullYear()===today.getFullYear()?undefined:'numeric'}).format(when);
+}
 // IN-08: a quoted message links back to the original in the same timeline.
 function quoteMarkup(ticket,message){
  if(!message.reply_to_id) return '';
@@ -68,7 +82,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) serviceStream?.stop();
   else serviceStream?.start();
 });
-// P8e-R: one conversation row: avatar initial, name and time, last message, then channel, owner and state.
+// P8e-R (reference layout): one conversation row as a card: avatar with channel badge, name and time,
+// last message ("You:" when we sent it), the contact stage, flags, unread count and the owner.
+let inboxStages=[];
+const builtinStages=()=>[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')]];
+const stageLabel=id=>(inboxStages.find(x=>x[0]===id)||[id,id])[1];
+const stageIndex=id=>Math.max(0,inboxStages.findIndex(x=>x[0]===id));
 function inboxTime(seconds){
  if(!seconds) return '';
  const when=new Date(seconds*1000), now=new Date(), locale=document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB';
@@ -76,17 +95,34 @@ function inboxTime(seconds){
  return new Intl.DateTimeFormat(locale,sameDay?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short'}).format(when);
 }
 function initials(name){return [...String(name||'?').trim()][0]?.toUpperCase()||'?'}
+// A stable hue per name keeps each person's avatar colour the same everywhere.
+function nameHue(name){let h=0;for(const c of String(name||''))h=(h*31+c.codePointAt(0))%360;return h}
+function avatarMarkup(name,channel,extra=''){
+ return `<span class="inbox-avatar ${extra}" style="--hue:${nameHue(name)}" data-channel="${esc(channel||'')}" aria-hidden="true">${esc(initials(name))}</span>`;
+}
+function stagePill(id){
+ return id?`<span class="stage-pill" style="--stage-n:${stageIndex(id)}">${esc(stageLabel(id))}</span>`:'';
+}
 function inboxRow(t){
+ const owner=inboxPeople.find(p=>p.id===t.assignee_id);
  const flags=[t.has_draft&&`<span class="row-flag draft-flag">${sv('مسودة','Draft')}</span>`,
   t.archived_at&&`<span class="row-flag draft-flag">${sv('مؤرشفة','Archived')}</span>`,
   t.priority==='urgent'&&`<span class="row-flag urgent">${sv('عاجلة','Urgent')}</span>`,
   t.agent_name&&!t.automation_paused&&!t.assignee_id&&`<span class="row-flag ai">${icon('ai-assistant')}${esc(t.agent_name)}</span>`].filter(Boolean).join('');
  const unread=t.unread_count>0;
+ const mine=t.last_direction&&t.last_direction!=='in'?`<span class="row-you">${sv('أنت:','You:')}</span> `:'';
  return `<button class="service-ticket inbox-row${serviceSelection===t.id?' active':''}${unread?' unread':''}" data-ticket="${t.id}" aria-pressed="${serviceSelection===t.id}">`+
-  `<span class="inbox-avatar" data-channel="${esc(t.channel)}" aria-hidden="true">${esc(initials(t.name))}</span>`+
+  avatarMarkup(t.name,t.channel)+
   `<span class="inbox-row-top"><strong><bdi>${esc(t.name)}</bdi></strong><time datetime="${new Date((t.updated_at||0)*1000).toISOString()}" title="${esc(epoch(t.updated_at))}"><bdi>${esc(inboxTime(t.updated_at))}</bdi></time></span>`+
-  `<span class="inbox-row-snippet" dir="auto">${esc((t.last_message||'').slice(0,120))||'—'}</span>`+
-  `<span class="inbox-row-meta"><span class="service-channel">${esc(t.channel)} · ${esc(t.account_label)}</span><span>${ss(t.status)}${t.team?' · '+esc(t.team):''}</span>${flags}${unread?'<b class="unread-count">'+Number(t.unread_count)+'</b>':''}</span></button>`;
+  `<span class="inbox-row-snippet" dir="auto">${mine}${esc((t.last_message||'').slice(0,120))||'—'}</span>`+
+  `<span class="inbox-row-meta">${stagePill(t.contact_stage)}${flags}<span class="service-channel">${esc(t.account_label||t.channel)}</span></span>`+
+  `<span class="inbox-row-side">${unread?'<b class="unread-count">'+Number(t.unread_count)+'</b>':''}<span class="row-owner" title="${esc(owner?.name||sv('غير مسند','Unassigned'))}">${owner?esc(initials(owner.name)):icon('user-profile')}</span></span></button>`;
+}
+// A small disclosure menu used by the list and conversation pickers; Escape closes it and returns focus.
+function bindPicker(details){
+ details.addEventListener('keydown',event=>{if(event.key==='Escape'&&details.open){event.stopPropagation();details.open=false;details.querySelector('summary').focus()}});
+ details.addEventListener('click',event=>{if(event.target.closest('.drop-menu button:not([data-keep])'))details.open=false});
+ document.addEventListener('click',event=>{if(details.open&&!details.contains(event.target))details.open=false},{signal:routeReads.signal});
 }
 
 const v1Inbox=inboxView;
@@ -95,20 +131,22 @@ inboxView=async function(main){
  const pageSize=40;
  const params=new URLSearchParams(inboxFilters);
  params.set('limit',pageSize+1);
- const [data,team,replies,views]=await Promise.all([api('/v2/tickets?'+params),api('/team'),api('/v2/replies'),api('/v2/inbox-views')]);
+ const [data,team,replies,views,crm]=await Promise.all([api('/v2/tickets?'+params),api('/team'),api('/v2/replies'),api('/v2/inbox-views'),api('/v2/crm/settings').catch(()=>({stages:[]}))]);
+ inboxStages=[...builtinStages(),...(crm.stages||[]).map(x=>[x.id,x.name])];
  let hasMore=data.length>pageSize, request=0, ticketRequest=0, timer;
  inboxPeople=team.filter(a=>a.active&&['admin','supervisor','sales'].includes(a.role));
  const routeSignal=routeReads.signal;
  let saveDraft=()=>{};
  routeSignal.addEventListener('abort',()=>{saveDraft();clearTimeout(timer)},{once:true});
  if(hasMore)data.pop();
- const views_=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unassigned',sv('غير مسندة','Unassigned')]];
- const chips_=[['unread',sv('غير مقروءة','Unread')],['not_replied',sv('بانتظار ردنا','Not replied')],['ai',sv('مع الذكاء الاصطناعي','With AI')],['snoozed',sv('مؤجلة','Snoozed')]];
+ const viewChoices=[['',sv('كل المحادثات','All conversations')],[me.id,sv('محادثاتي','Mine')],['none',sv('غير مسندة','Unassigned')]];
+ const stateChoices=[['all',sv('نشطة','Active')],['snoozed',sv('مؤجلة','Snoozed')],['archived',sv('مؤرشفة','Archived')]];
+ const quickChoices=[['unread',sv('غير مقروءة','Unread'),sv('فيها رسائل لم تقرأها بعد.','Messages you have not read yet.')],['not_replied',sv('لم يتم الرد','Not replied'),sv('آخر رسالة من العميل.','The customer spoke last.')],['ai',sv('يتولاها الذكاء الاصطناعي','Handled by AI'),sv('الأتمتة أو الوكيل يرد على المحادثة.','Automation or an agent replies.')],['human',sv('تحتاج تدخلًا بشريًا','Needs a human'),sv('الأتمتة متوقفة والفريق يتولى الرد.','Automation is paused; the team replies.')]];
+ const listMore=sv('إجراءات القائمة','List actions');
  main.innerHTML=`<div class="service-workspace inbox"><aside class="service-list inbox-list" aria-label="${sv('قائمة المحادثات','Conversation list')}">
- <header class="inbox-list-head"><h1>${sv('المحادثات','Conversations')}</h1><div class="inbox-head-actions"><button type="button" class="ws-icon-button" id="service-refresh" aria-label="${sv('تحديث','Refresh')}" title="${sv('تحديث','Refresh')}">${icon('history')}</button><button type="button" id="new-conversation" class="inbox-new">${icon('plus')}<span>${sv('جديدة','New')}</span></button></div></header>
- <div class="inbox-search"><label class="inbox-search-field">${icon('search')}<input id="service-search" type="search" aria-label="${sv('بحث المحادثات','Search conversations')}" placeholder="${sv('ابحث بالاسم أو المعرّف','Search name or ID')}"></label></div>
- <div class="inbox-views" role="group" aria-label="${sv('العرض','View')}">${views_.map(([k,l])=>`<button type="button" data-scope="${k}" aria-pressed="false">${l}<b data-count="${k}"></b></button>`).join('')}</div>
- <div class="inbox-chips" role="group" aria-label="${sv('تصفية سريعة','Quick filters')}">${chips_.map(([k,l])=>`<button type="button" data-scope="${k}" aria-pressed="false">${l}</button>`).join('')}</div>
+ <header class="inbox-list-head"><div class="inbox-title"><h1>${sv('المحادثات','Conversations')}</h1><span class="inbox-total" id="inbox-total"></span></div><div class="inbox-head-actions"><button type="button" id="new-conversation" class="ws-icon-button inbox-new" aria-label="${sv('محادثة جديدة','New conversation')}" title="${sv('محادثة جديدة','New conversation')}">${icon('plus')}</button><button type="button" class="ws-icon-button" id="service-refresh" aria-label="${sv('تحديث','Refresh')}" title="${sv('تحديث','Refresh')}">${icon('history')}</button><details class="list-more"><summary class="ws-icon-button" aria-label="${listMore}" title="${listMore}">${icon('more')}</summary><div class="drop-menu"><button type="button" id="mark-all-read">${icon('check')}${sv('تعليم المعروضة كمقروءة','Mark shown as read')}</button>${me.role!=='sales'?`<button type="button" id="list-bulk">${icon('queue')}${sv('إجراء جماعي','Bulk action')}</button>`:''}<button type="button" id="legacy-inbox">${icon('history')}${sv('سجل V1','V1 archive')}</button></div></details></div></header>
+ <div class="inbox-search"><label class="inbox-search-field">${icon('search')}<input id="service-search" type="search" aria-label="${sv('بحث المحادثات','Search conversations')}" placeholder="${sv('البحث في المحادثات…','Search conversations…')}"></label></div>
+ <div class="inbox-viewbar"><details class="inbox-drop" id="view-drop"><summary><span data-label></span>${icon('chevron-down')}</summary><div class="drop-menu">${viewChoices.map(([k,l],i)=>`<button type="button" data-assignee-view="${esc(k)}"><i class="dot" data-tone="${i}"></i>${l}</button>`).join('')}</div></details><details class="inbox-drop" id="state-drop"><summary><i class="dot" data-tone="state"></i><span data-label></span>${icon('chevron-down')}</summary><div class="drop-menu">${stateChoices.map(([k,l])=>`<button type="button" data-state="${k}"><i class="dot" data-state-dot="${k}"></i>${l}</button>`).join('')}</div></details><details class="inbox-drop inbox-quick"><summary class="ws-icon-button" aria-label="${sv('مرشحات سريعة','Quick filters')}" title="${sv('مرشحات سريعة','Quick filters')}">${icon('sliders')}</summary><div class="drop-menu quick-menu"><h3>${sv('مرشحات سريعة','Quick filters')}</h3>${quickChoices.map(([k,l,d])=>`<button type="button" role="switch" aria-checked="false" data-quick="${k}" data-keep><span><b>${l}</b><small>${d}</small></span><i class="switch"></i></button>`).join('')}</div></details></div>
  <select id="service-state" aria-label="${sv('الحالة','Status')}"><option value="">${sv('كل الحالات','All statuses')}</option>${Object.keys(sl).slice(0,6).map(x=>`<option value="${x}">${ss(x)}</option>`).join('')}</select>
  <div id="inbox-list-feedback"></div><div id="service-list" class="inbox-rows"></div><button class="light" id="more-tickets" data-cursor-more hidden>${sv('تحميل المزيد','Load more')}</button></aside>
  <section class="service-thread" id="service-thread">${empty(sv('اختر محادثة','Choose a conversation'),sv('تظهر المحادثات بعد استقبال أحداث قناة مُعدّة.','Conversations appear after a configured channel receives events.'))}</section><aside class="customer-context" id="customer-context" hidden></aside></div>`;
@@ -116,9 +154,17 @@ inboxView=async function(main){
  function list(){if(!main.isConnected||!main.querySelector('#service-list'))return;
   const filtered=Object.entries(inboxFilters||{}).some(([key,value])=>key==='scope'?value!=='all':key==='order'?false:!!value);
   const focus=main.querySelector("#service-list :focus")?.dataset.ticket;
-  const scope=main.querySelector('[name=scope]')?.value||'all';
-  main.querySelectorAll('[data-scope]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.scope===scope)));
-  main.querySelector('[data-count=unassigned]').textContent=data.filter(t=>!t.assignee_id).length||'';
+  const scope=main.querySelector('[name=scope]')?.value||'all', owner=main.querySelector('[name=assignee]')?.value||'';
+  const viewText=main.querySelector(`[data-assignee-view="${CSS.escape(owner)}"]`)?.textContent||sv('كل المحادثات','All conversations');
+  main.querySelector('#view-drop [data-label]').textContent=viewText;
+  main.querySelectorAll('[data-assignee-view]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.assigneeView===owner)));
+  const state=['snoozed','archived'].includes(scope)?scope:'all';
+  main.querySelector('#state-drop [data-label]').textContent=main.querySelector(`[data-state="${state}"]`).textContent;
+  main.querySelector('#state-drop summary .dot').dataset.stateDot=state;
+  main.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.state===state)));
+  main.querySelectorAll('[data-quick]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.quick===scope)));
+  main.querySelector('.inbox-quick').classList.toggle('active',main.querySelector('[data-quick][aria-checked=true]')!==null);
+  main.querySelector('#inbox-total').textContent=data.length+(hasMore?'+':'');
   main.querySelector('#more-tickets').hidden=!hasMore;
   main.querySelector('#service-list').innerHTML=data.map(inboxRow).join('')||(empty(filtered?sv('لا توجد محادثات مطابقة','No matching conversations'):sv('لا توجد محادثات بعد','No conversations yet'))+(!filtered&&me.role==='admin'?'<a class="button light" href="/app/channels">'+sv('إضافة قناة','Add channel')+'</a>':''));main.querySelectorAll('[data-ticket]').forEach(item=>item.onclick=async event=>{
    await open(item.dataset.ticket);
@@ -153,7 +199,7 @@ inboxView=async function(main){
   }
   if(attempt!==ticketRequest || serviceSelection!==id || !main.isConnected)return;
   let current=t, reading=false, refreshPending=false;
-  renderCustomerContext(main,t);
+  renderCustomerContext(main,t,()=>current);
   let seenVersion=null;
   function markSeen(snapshot){
    const row=data.find(item=>item.id===id);
@@ -173,8 +219,9 @@ inboxView=async function(main){
   markSeen(t);
  const canAssign=me.role!=='sales';
  const moreLabel=sv('إجراءات المحادثة','Conversation actions'), detailsLabel=sv('ملف العميل','Customer details');
- const files=t.attachments.map(a=>`<button type="button" class="file-chip" data-download="${a.id}">${icon('file-text')}${esc(a.mime_type)} · ${Math.ceil(a.size_bytes/1024)} KB</button>`).join('');
- document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button><span class="inbox-avatar" data-channel="${esc(t.account.channel)}" aria-hidden="true">${esc(initials(t.identity.name))}</span><div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${canAssign?`<label class="thread-assignee">${icon('user-profile')}<select id="thread-assignee" aria-label="${sv('المسؤول','Assignee')}"><option value="">${sv('غير مسند','Unassigned')}</option>${inboxPeople.map(p=>`<option value="${esc(p.id)}"${p.id===t.assignee_id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:''}${button('ticket-manage',sv('إدارة','Manage'),'light small')}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div>${files?`<div class="thread-files" aria-label="${sv('المرفقات','Attachments')}">${files}</div>`:''}<form id="service-composer" class="composer inbox-composer">${errorBox}<div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${sv('رد للعميل','Reply')}</button><button type="button" role="tab" data-mode="note">${icon('note')}${sv('ملاحظة داخلية','Internal note')}</button></div><input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text'))}<div class="composer-tools">${select('saved',sv('رد محفوظ','Saved reply'),[['',sv('رد محفوظ…','Saved reply…')],...replies.map(r=>[r.id,r.title])])}<details class="composer-attach"><summary class="ws-icon-button" aria-label="${sv('المرفقات','Attachments')}" title="${sv('المرفقات','Attachments')}">${icon('attach')}</summary><div class="composer-pop">${select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])])}<label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button type="button" class="light small" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div></details><button type="button" class="light small" id="template-reply">${sv('قالب واتساب','WhatsApp template')}</button><span class="composer-hint">${sv('Enter للإرسال · Shift+Enter لسطر جديد','Enter to send · Shift+Enter for a new line')}</span><button type="submit" class="composer-send">${icon('send')}<span data-send-label></span></button></div><p class="micro">${sv('الملاحظات لا تصل للعميل. القبول لدى المزود لا يعني التسليم.','Notes stay internal. Provider acceptance is not delivery.')}</p></form>`;
+ const stagePicker=t.contact?`<details class="head-pick" id="stage-pick"><summary aria-label="${sv('مرحلة جهة الاتصال','Contact stage')}">${icon('chevron-down')}<span data-stage-current></span></summary><div class="drop-menu">${inboxStages.map(([k,l],i)=>`<button type="button" data-stage-choice="${esc(k)}" style="--stage-n:${i}"><i class="dot stage-dot"></i>${esc(l)}</button>`).join('')}</div></details>`:'';
+ const assigneePicker=canAssign?`<details class="head-pick" id="assignee-pick"><summary aria-label="${sv('المسؤول','Assignee')}"><span class="mini-avatar" data-owner-initial></span><span data-owner-name></span>${icon('chevron-down')}</summary><div class="drop-menu people-menu"><label class="drop-search">${icon('search')}<input type="search" data-keep placeholder="${sv('ابحث عن شخص','Search people')}" aria-label="${sv('ابحث عن شخص','Search people')}"></label><button type="button" data-assign="${esc(me.id)}" class="assign-me"><span class="mini-avatar">${esc(initials(me.name))}</span>${sv('تعيين لي','Assign to me')}</button><p class="drop-label">${sv('الفريق','Team')}</p>${inboxPeople.map(p=>`<button type="button" data-assign="${esc(p.id)}" data-name="${esc(p.name.toLowerCase())}"><span class="mini-avatar">${esc(initials(p.name))}</span>${esc(p.name)}</button>`).join('')}<button type="button" data-assign=""><span class="mini-avatar">${icon('user-profile')}</span>${sv('غير مسند','Unassigned')}</button><p class="drop-foot" data-ai-state></p></div></details>`:'';
+ document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text'))}<div class="composer-tools"><details class="composer-attach"><summary class="ws-icon-button" aria-label="${sv('المرفقات','Attachments')}" title="${sv('المرفقات','Attachments')}">${icon('attach')}</summary><div class="composer-pop">${select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])])}<label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button type="button" class="light small" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div></details><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${sv('رد','Reply')}</button><button type="button" role="tab" data-mode="note">${icon('note')}${sv('ملاحظة','Note')}</button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
  // P8e-R: the overflow menu, details toggle, assignee control and composer modes.
  inboxTicketActions(main,t,()=>current);
  const detailsButton=thread.querySelector('#thread-details');
@@ -191,13 +238,29 @@ inboxView=async function(main){
  const menu=thread.querySelector('.thread-more');
  menu.addEventListener('click',event=>{if(event.target.closest('.thread-menu button'))menu.open=false});
  menu.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.open){event.stopPropagation();menu.open=false;menu.querySelector('summary').focus()}});
- const assigneeSelect=thread.querySelector('#thread-assignee');
- if(assigneeSelect) assigneeSelect.onchange=async()=>{
-  assigneeSelect.disabled=true;
-  try{await send('/v2/inbox-actions','POST',{action:'assign',assignee_id:assigneeSelect.value,tickets:[{id,version:current.version}]});invalidateWorkspaceReadModels(['tickets'],false);await refreshThread();loadPage()}
-  catch(e){toast(serviceError(e));assigneeSelect.value=current.assignee_id||''}
-  finally{assigneeSelect.disabled=false}
- };
+ const assignPick=thread.querySelector('#assignee-pick'), stagePick=thread.querySelector('#stage-pick');
+ if(assignPick){
+  bindPicker(assignPick);
+  const filter=assignPick.querySelector('input[type=search]');
+  filter.oninput=()=>assignPick.querySelectorAll('[data-name]').forEach(b=>{b.hidden=!b.dataset.name.includes(filter.value.trim().toLowerCase())});
+  assignPick.addEventListener('toggle',()=>{if(assignPick.open)filter.focus()});
+  assignPick.querySelectorAll('[data-assign]').forEach(b=>b.onclick=async()=>{
+   if((current.assignee_id||'')===b.dataset.assign)return;
+   try{await send('/v2/inbox-actions','POST',{action:'assign',assignee_id:b.dataset.assign,tickets:[{id,version:current.version}]});invalidateWorkspaceReadModels(['tickets'],false);await refreshThread();loadPage()}
+   catch(e){toast(serviceError(e))}
+  });
+ }
+ if(stagePick){
+  bindPicker(stagePick);
+  stagePick.querySelectorAll('[data-stage-choice]').forEach(b=>b.onclick=async()=>{
+   const contact=current.contact;if(!contact||contact.stage_id===b.dataset.stageChoice)return;
+   try{
+    await send('/v2/crm/contacts/'+encodeURIComponent(contact.id)+'/stage','PUT',{stage:b.dataset.stageChoice,revision:contact.revision});
+    toast(sv('نُقلت جهة الاتصال إلى ','Moved to ')+stageLabel(b.dataset.stageChoice));
+    invalidateWorkspaceReadModels(['tickets'],false);await refreshThread();loadPage();
+   }catch(e){toast(e.status===409?sv('تغيّرت جهة الاتصال؛ أعد المحاولة.','The contact changed; try again.'):serviceError(e));refreshThread()}
+  });
+ }
  const messages=thread.querySelector('.service-messages');
  // IN-04: earlier pages stay above the live window and are never re-fetched as new arrivals.
  let older=[];
@@ -286,7 +349,8 @@ inboxView=async function(main){
   form.classList.toggle('mode-note',note);mention.hidden=!note;
   form.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.mode===modeInput.value)));
   sendLabel.textContent=note?sv('إضافة ملاحظة','Add note'):sv('إرسال','Send');
-  form.elements.body.placeholder=note?sv('ملاحظة يراها الفريق فقط…','Note only your team can see…'):sv('اكتب ردك…','Write your reply…');
+  sendLabel.parentElement.title=sendLabel.textContent;
+  form.elements.body.placeholder=note?sv('ملاحظة يراها الفريق فقط…','Note only your team can see…'):sv('اكتب رسالة','Write a message');
  };
  modeInput.addEventListener('change',setMode);
  form.querySelectorAll('[data-mode]').forEach(tab=>tab.onclick=()=>{modeInput.value=tab.dataset.mode;setMode();form.elements.body.focus()});
@@ -294,7 +358,27 @@ inboxView=async function(main){
   // Enter sends; Shift+Enter keeps a new line; IME composition is never interrupted.
   if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!event.ctrlKey&&!event.altKey){event.preventDefault();form.requestSubmit()}
  });
- setMode();form.elements.saved.onchange=()=>{const r=replies.find(r=>r.id===form.elements.saved.value);if(r)form.elements.body.value=r.body};
+ setMode();
+ // Saved replies: the ⚡ menu, or "/" at the start of the message, opens a searchable list.
+ const savedMenu=form.querySelector('.composer-saved'), savedList=savedMenu.querySelector('.saved-list'), savedFilter=savedMenu.querySelector('[data-saved-filter]');
+ const paintSaved=q=>{
+  const hits=replies.filter(r=>(r.title+' '+r.body).toLowerCase().includes(q.trim().toLowerCase())).slice(0,30);
+  savedList.innerHTML=hits.map(r=>`<button type="button" role="option" data-saved-reply="${esc(r.id)}"><b>${esc(r.title)}</b><small dir="auto">${esc(r.body.slice(0,90))}</small></button>`).join('')||`<p class="drop-foot">${sv('لا توجد ردود محفوظة مطابقة.','No matching saved replies.')}</p>`;
+ };
+ savedMenu.addEventListener('toggle',()=>{if(savedMenu.open){paintSaved(savedFilter.value);savedFilter.focus()}});
+ savedFilter.oninput=()=>paintSaved(savedFilter.value);
+ savedList.onclick=event=>{
+  const pick=event.target.closest('[data-saved-reply]');if(!pick)return;
+  const r=replies.find(x=>x.id===pick.dataset.savedReply);
+  if(r){form.elements.body.value=r.body;form.elements.body.dispatchEvent(new Event('input'))}
+  savedMenu.open=false;form.elements.body.focus();
+ };
+ savedMenu.addEventListener('keydown',event=>{if(event.key==='Escape'&&savedMenu.open){event.stopPropagation();savedMenu.open=false;form.elements.body.focus()}});
+ form.elements.body.addEventListener('input',()=>{
+  const value=form.elements.body.value;
+  if(/^\/\S*$/.test(value)){savedFilter.value=value.slice(1);savedMenu.open=true;paintSaved(savedFilter.value);form.elements.body.focus()}
+  else if(savedMenu.open&&value&&!value.startsWith('/')&&document.activeElement===form.elements.body) savedMenu.open=false;
+ });
  const previous=inboxDrafts.get(id);
  if(previous){
    for(const [name,value] of Object.entries(previous.fields)){
@@ -391,9 +475,21 @@ inboxView=async function(main){
   const assignee=team.find(member=>member.id===ticket.assignee_id);
   const heading=thread.querySelector('#ticket-overview');
   heading.innerHTML='<span class="service-channel">'+esc(ticket.account.label||ticket.account.channel)+'</span> · '+ss(ticket.status)+
-   (thread.querySelector('#thread-assignee')?'':' · <bdi>'+esc(assignee?.name || (ticket.assignee_id ? sv('مسند','Assigned') : sv('غير مسند','Unassigned')))+'</bdi>');
-  const owner=thread.querySelector('#thread-assignee');
-  if(owner && document.activeElement!==owner) owner.value=ticket.assignee_id||'';
+   (thread.querySelector('#assignee-pick')?'':' · <bdi>'+esc(assignee?.name || (ticket.assignee_id ? sv('مسند','Assigned') : sv('غير مسند','Unassigned')))+'</bdi>');
+  const owner=thread.querySelector('#assignee-pick');
+  if(owner){
+   owner.querySelector('[data-owner-name]').textContent=assignee?.name||sv('غير مسند','Unassigned');
+   owner.querySelector('[data-owner-initial]').innerHTML=assignee?esc(initials(assignee.name)):icon('user-profile');
+   owner.querySelectorAll('[data-assign]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.assign===(ticket.assignee_id||'')&&!b.classList.contains('assign-me'))));
+   owner.querySelector('[data-ai-state]').textContent=ticket.automation_paused==null?'':ticket.automation_paused?sv('الذكاء الاصطناعي متوقف في هذه المحادثة','AI is paused in this conversation'):sv('الذكاء الاصطناعي يعمل في هذه المحادثة','AI is active in this conversation');
+  }
+  const stage=thread.querySelector('#stage-pick');
+  if(stage&&ticket.contact){
+   const sid=ticket.contact.stage_id||'new';
+   const label=stage.querySelector('[data-stage-current]');label.textContent=stageLabel(sid);
+   stage.style.setProperty('--stage-n',stageIndex(sid));
+   stage.querySelectorAll('[data-stage-choice]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.stageChoice===sid)));
+  }
   const policy=thread.querySelector('.service-policy');
   policy.classList.toggle('expired',!ticket.reply_window_open);
   policy.innerHTML=(ticket.reply_window_open ?
@@ -508,13 +604,23 @@ inboxView=async function(main){
    if(input) input.value=value;
   }
  }
- // P8e-R: view tabs and quick filters are shortcuts for the scope filter, so saved views keep one source of truth.
- main.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>{
-  const scope=main.querySelector('[name=scope]');
-  scope.value=b.getAttribute('aria-pressed')==='true'&&b.dataset.scope!=='all'?'all':b.dataset.scope;
-  main.querySelectorAll('[data-scope]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.scope===scope.value)));
-  scope.dispatchEvent(new Event('change'));
+ // The view (owner), state and quick-filter menus set the same filter fields that saved views use.
+ const fire=(name,value)=>{const input=main.querySelector(`[name=${name}]`);input.value=value;input.dispatchEvent(new Event('change'))};
+ for(const menu of main.querySelectorAll('.inbox-viewbar details, .list-more')) bindPicker(menu);
+ main.querySelectorAll('[data-assignee-view]').forEach(b=>b.onclick=()=>fire('assignee',b.dataset.assigneeView));
+ main.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>fire('scope',b.dataset.state));
+ main.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{
+  const on=b.getAttribute('aria-checked')!=='true';
+  main.querySelectorAll('[data-quick]').forEach(x=>x.setAttribute('aria-checked',String(on&&x===b)));
+  fire('scope',on?b.dataset.quick:'all');
  });
+ main.querySelector('#list-bulk')?.addEventListener('click',()=>main.querySelector('#inbox-bulk')?.click());
+ main.querySelector('#mark-all-read').onclick=async()=>{
+  const unread=data.filter(t=>t.unread_count>0).slice(0,100);
+  if(!unread.length){toast(sv('لا توجد محادثات غير مقروءة.','Nothing unread.'));return}
+  try{const r=await send('/v2/inbox-actions','POST',{action:'read',tickets:unread.map(t=>({id:t.id,version:t.version})),partial:true});toast(sv(`تم تعليم ${r.updated} كمقروءة`,`${r.updated} marked as read`));invalidateWorkspaceReadModels(['tickets'],false);loadPage()}
+  catch(e){toast(serviceError(e))}
+ };
  list();
  const linked=new URLSearchParams(location.search).get('ticket');
  if(linked && /^[a-zA-Z0-9-]{1,64}$/.test(linked))await open(linked);

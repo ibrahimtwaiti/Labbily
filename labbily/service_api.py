@@ -146,6 +146,7 @@ def tickets(q:str='', status:str='', channel:str='', scope:Literal[SCOPES]='all'
         (SELECT m.body FROM service_messages m WHERE m.ticket_id=t.id AND m.direction!='note' ORDER BY m.occurred_at DESC,m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
         (SELECT m.direction FROM service_messages m WHERE m.ticket_id=t.id AND m.direction!='note' ORDER BY m.occurred_at DESC,m.created_at DESC,m.id DESC LIMIT 1) AS last_direction,
         EXISTS(SELECT 1 FROM inbox_drafts d WHERE d.ticket_id=t.id AND d.user_id=? AND d.body<>'') AS has_draft,
+        (SELECT COALESCE(p.stage,'new') FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id WHERE c.id=i.customer_id AND c.tenant_id=t.tenant_id) AS contact_stage,
         ag.name AS agent_name FROM service_tickets t
         JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id LEFT JOIN agent_deployments dep ON dep.account_id=a.id LEFT JOIN ai_agents ag ON ag.id=dep.agent_id AND ag.state='published' WHERE t.tenant_id=?'''; args=[u['id'],u['id'],u['tenant_id']]
     if u['role']=='sales': sql+=' AND t.assignee_id=?'; args.append(u['id'])
@@ -216,7 +217,7 @@ def ticket(ident:str,u=Depends(user)):
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
         t['attachments']=rows(db,'SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=?',(ident,u['tenant_id']))
         t['consents']=rows(db,'SELECT * FROM service_consents WHERE identity_id=? AND tenant_id=?',(t['identity_id'],u['tenant_id']))
-        t['contact']=one(db,"SELECT c.id,c.name,c.phone,c.tags,COALESCE(s.name,p.stage,'new') stage FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id LEFT JOIN contact_stages s ON s.id=p.stage AND s.tenant_id=c.tenant_id WHERE c.id=? AND c.tenant_id=?",(t['identity'].get('customer_id'),u['tenant_id']))
+        t['contact']=one(db,"SELECT c.id,c.name,c.phone,c.tags,COALESCE(s.name,p.stage,'new') stage,COALESCE(p.stage,'new') stage_id,COALESCE(p.revision,0) revision,COALESCE(p.email,'') email FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id LEFT JOIN contact_stages s ON s.id=p.stage AND s.tenant_id=c.tenant_id WHERE c.id=? AND c.tenant_id=?",(t['identity'].get('customer_id'),u['tenant_id']))
         t['linked_tasks']=rows(db,'SELECT k.title,k.status,k.due_at FROM agent_runs r JOIN tasks k ON k.id=r.task_id AND k.tenant_id=r.tenant_id WHERE r.ticket_id=? AND r.tenant_id=? ORDER BY k.created_at DESC LIMIT 20',(ident,u['tenant_id']))
         return t
 

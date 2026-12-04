@@ -351,7 +351,9 @@ function bindSidebar() {
   const mobile = matchMedia(`(max-width:${breakpoint || '760px'})`);
   // Below 1200px an expanded rail floats over the content, so it closes like a drawer.
   const overlay = matchMedia('(max-width:1199px)');
-  let expanded = !overlay.matches && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1';
+  // The inbox needs its width for three panes, so the rail starts as icons there (not remembered).
+  const preferred = () => !overlay.matches && layout.dataset.view !== 'inbox' && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1';
+  let expanded = preferred();
   function paint() {
     const floating = overlay.matches && expanded;
     layout.classList.toggle('sidebar-collapsed', !expanded);
@@ -364,7 +366,7 @@ function bindSidebar() {
   const close = () => { expanded = false; paint(); };
   toggle.onclick = () => {
     expanded = !expanded;
-    if (!overlay.matches) sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
+    if (!overlay.matches && layout.dataset.view !== 'inbox') sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
     paint();
     if (overlay.matches && expanded) rail.querySelector('[aria-current=page], a')?.focus();
   };
@@ -373,8 +375,13 @@ function bindSidebar() {
     if (event.key !== 'Escape' || !overlay.matches || !expanded || event.target.closest('details[open] .profile-menu')) return;
     close(); toggle.focus();
   });
-  layout.addEventListener('workspace:navigated', () => { if (overlay.matches && expanded) close(); });
-  overlay.addEventListener('change', () => { expanded = !overlay.matches && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1'; paint(); });
+  let lastView = layout.dataset.view;
+  layout.addEventListener('workspace:navigated', () => {
+    if (overlay.matches) { if (expanded) close(); }
+    else if ((layout.dataset.view === 'inbox') !== (lastView === 'inbox')) { expanded = preferred(); paint(); }
+    lastView = layout.dataset.view;
+  });
+  overlay.addEventListener('change', () => { expanded = preferred(); paint(); });
   paint();
 }
 // P8d-R shell. The rail groups modules by job; admin pages sit in "More" and in the command palette.

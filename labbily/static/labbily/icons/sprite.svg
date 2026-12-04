@@ -171,4 +171,6 @@
 <symbol id="send" viewBox="0 0 24 24"><path d="M5 12H11M4.5 4.8L20 12L4.5 19.2L6.8 12Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 <symbol id="note" viewBox="0 0 24 24"><path d="M5 4H19V14L14 19H5ZM14 19V14H19M8.5 9H15.5M8.5 12.5H12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 <symbol id="panel-right" viewBox="0 0 24 24"><path d="M4 5H20V19H4ZM15 5V19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="chevron-down" viewBox="0 0 24 24"><path d="M7 10L12 15L17 10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7H14M18 7H20M4 17H6M10 17H20M16 5V9M8 15V19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 </svg>

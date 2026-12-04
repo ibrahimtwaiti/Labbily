@@ -1,18 +1,41 @@
 'use strict';
 const studioLabel=sv('وكلاء الذكاء الاصطناعي','AI agents');
-function renderCustomerContext(main,t){
+// P8e-R (reference layout): the details column is a stack of collapsible cards: contact fields, tags,
+// notes, attachments and related conversations, then a button that starts a new conversation.
+function renderCustomerContext(main,t,latest=()=>t){
  const panel=main.querySelector('#customer-context');if(!panel)return;
  const contact=t.contact, identity=t.identity;
- const stages={new:sv('جديد','New'),interested:sv('مهتم','Interested'),payment:sv('بانتظار الدفع','Awaiting payment'),customer:sv('عميل','Customer'),uninterested:sv('غير مهتم','Not interested')};
  const name=contact?.name||identity.name;
- const tags=(contact?.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
- // P8e-R: a profile card first (who, how to reach, stage), then the facts and history.
- panel.innerHTML=`<header class="context-head"><span class="inbox-avatar large" data-channel="${esc(t.account.channel)}" aria-hidden="true">${esc([...String(name||'?')][0]||'?')}</span><h3 dir="auto">${esc(name)}</h3>${contact?`<p><bdi>${esc(contact.phone)}</bdi></p><span class="stage-pill" data-stage="${esc(contact.stage)}">${esc(stages[contact.stage]||contact.stage)}</span>`:`<p>${sv('غير مرتبط بعميل في CRM','Not linked to a CRM customer')}</p>`}</header>
- <section class="context-section"><h4>${sv('المحادثة','Conversation')}</h4><dl><dt>${sv('القناة','Channel')}</dt><dd>${esc(t.account.label||t.account.channel)}</dd><dt>${sv('الهوية على القناة','Channel identity')}</dt><dd><bdi>${esc(identity.provider_user_id)}</bdi></dd><dt>${sv('الفريق','Team')}</dt><dd>${esc(t.team||'—')}</dd></dl></section>
- ${tags.length?`<section class="context-section"><h4>${sv('التصنيفات','Tags')}</h4><p class="context-tags">${tags.map(x=>`<span>${esc(x)}</span>`).join('')}</p></section>`:''}
- ${t.summary?`<section class="context-section"><h4>${sv('الملخص','Summary')}</h4><p dir="auto">${esc(t.summary)}</p></section>`:''}
- ${(t.linked_tasks||[]).length?`<section class="context-section"><h4>${sv('المهام','Tasks')}</h4>${t.linked_tasks.map(x=>`<p class="context-task">${icon('check')}<span dir="auto">${esc(x.title)}</span><small>${esc(x.status)}</small></p>`).join('')}</section>`:''}
- <details id="contact-history" class="context-section"><summary>${sv('سجل المحادثات المرتبطة','Linked conversation history')}</summary><div role="status"></div></details>`;
+ let tags=(contact?.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const card=(key,title,body,{count='',action='',open=true}={})=>`<details class="context-card" data-card="${key}"${open?' open':''}><summary><span>${title}${count!==''?` <b class="card-count">${count}</b>`:''}</span>${icon('chevron-down')}</summary>${action}<div class="card-body">${body}</div></details>`;
+ const row=(label,value,ltr=false)=>`<div class="field-row"><dt>${label}</dt><dd${ltr?' dir="ltr"':''}>${value}</dd></div>`;
+ const fields=`<dl class="field-list">${row(sv('الهاتف','Phone'),contact?.phone?`<bdi>${esc(contact.phone)}</bdi>`:'<span class="muted">—</span>')}${row(sv('البريد','Email'),contact?.email?`<bdi>${esc(contact.email)}</bdi>`:`<span class="muted">${sv('غير مضاف','Not added')}</span>`)}${row(sv('القناة','Channel'),esc(t.account.label||t.account.channel))}${row(sv('المعرّف','ID'),`<bdi>${esc(identity.provider_user_id)}</bdi>`)}${contact?row(sv('المرحلة','Stage'),stagePill(contact.stage_id||'new')):''}${t.summary?row(sv('الملخص','Summary'),`<span dir="auto">${esc(t.summary)}</span>`):''}</dl>${contact?`<a class="card-link" href="/app/contacts?q=${encodeURIComponent(contact.phone||name)}&profile=${encodeURIComponent(contact.id)}">${sv('عرض كل الحقول','View all fields')}${icon('arrow')}</a>`:`<p class="muted">${sv('لم تُربط المحادثة بجهة اتصال بعد.','This conversation is not linked to a contact yet.')}</p>`}`;
+ const tasks=(t.linked_tasks||[]).map(x=>`<p class="context-task">${icon('check')}<span dir="auto">${esc(x.title)}</span><small>${esc(x.status)}</small></p>`).join('');
+ const files=t.attachments.map(a=>`<button type="button" class="file-chip" data-download="${a.id}">${icon('file-text')}<span>${esc(a.mime_type)}</span><small>${Math.ceil(a.size_bytes/1024)} KB</small></button>`).join('');
+ const addFile=`<button type="button" class="card-action" data-add-file>${icon('plus')}${sv('إضافة','Add')}</button>`;
+ panel.innerHTML=`<header class="context-tabs"><h2>${sv('التفاصيل','Details')}</h2></header><div class="context-scroll">
+ ${card('contact',sv('حقول جهة الاتصال','Contact fields'),`<div class="context-head">${avatarMarkup(name,t.account.channel)}<div><h3 dir="auto">${esc(name)}</h3>${contact?.phone?`<p><bdi>${esc(contact.phone)}</bdi></p>`:''}</div></div>`+fields)}
+ ${contact?card('tags',sv('الوسوم','Tags'),`<div class="context-tags" data-tag-list></div><form class="tag-add" data-tag-form><input name="tag" maxlength="60" aria-label="${sv('وسم جديد','New tag')}" placeholder="${sv('أضف وسمًا','Add a tag')}"><button type="submit" class="ws-icon-button" aria-label="${sv('إضافة الوسم','Add tag')}">${icon('plus')}</button></form>`):''}
+ ${contact&&typeof contactNotes==='function'?card('notes',sv('الملاحظات','Notes'),'<div data-notes></div>',{open:false}):''}
+ ${tasks?card('tasks',sv('المهام','Tasks'),tasks,{count:t.linked_tasks.length}):''}
+ ${card('files',sv('المرفقات','Attachments'),files||`<p class="muted">${sv('لا توجد مرفقات.','No attachments yet.')}</p>`,{count:t.attachments.length,action:addFile,open:t.attachments.length>0})}
+ <details id="contact-history" class="context-card" data-card="history"><summary><span>${sv('المحادثات المرتبطة','Related conversations')}</span>${icon('chevron-down')}</summary><div class="card-body" role="status"></div></details>
+ </div><footer class="context-foot"><button type="button" class="light" id="context-new-conversation">${icon('plus')}${sv('محادثة جديدة','Create new conversation')}</button></footer>`;
+ const tagList=panel.querySelector('[data-tag-list]');
+ const paintTags=()=>{if(!tagList)return;tagList.innerHTML=tags.map(x=>`<span class="tag-chip"><bdi>${esc(x)}</bdi><button type="button" data-tag-remove="${esc(x)}" aria-label="${sv('إزالة الوسم','Remove tag')} ${esc(x)}">×</button></span>`).join('')||`<p class="muted">${sv('لا توجد وسوم.','No tags yet.')}</p>`};
+ paintTags();
+ const changeTag=async(action,tag)=>{
+  try{await send('/v2/inbox-actions','POST',{action,tag,tickets:[{id:t.id,version:latest().version}]});
+   tags=tags.filter(x=>x.toLowerCase()!==tag.toLowerCase());if(action==='tag_add')tags.push(tag);paintTags();
+  }catch(e){toast(serviceError(e))}
+ };
+ tagList?.addEventListener('click',event=>{const b=event.target.closest('[data-tag-remove]');if(b)changeTag('tag_remove',b.dataset.tagRemove)});
+ const tagForm=panel.querySelector('[data-tag-form]');
+ if(tagForm) tagForm.onsubmit=event=>{event.preventDefault();const tag=tagForm.elements.tag.value.trim();if(!tag)return;tagForm.elements.tag.value='';changeTag('tag_add',tag)};
+ const notes=panel.querySelector('[data-notes]');
+ if(notes) contactNotes(notes,'/v2/crm/contacts/'+encodeURIComponent(contact.id));
+ panel.querySelector('[data-add-file]').onclick=()=>{const attach=document.querySelector('#service-composer .composer-attach');if(attach){attach.open=true;attach.querySelector('input[type=file]')?.focus()}};
+ panel.querySelector('#context-new-conversation').onclick=()=>startConversation().catch(e=>toast(e.message));
  const history=panel.querySelector('#contact-history');
  let pending=false,loaded=false;
  history.addEventListener('toggle',async()=>{
@@ -21,7 +44,7 @@ function renderCustomerContext(main,t){
   pending=true;region.classList.add('loading-inline');region.textContent=sv('جارٍ تحميل السجل…','Loading history…');
   try{
    const events=await api('/v2/tickets/'+t.id+'/customer-timeline');
-   region.innerHTML=events.map(e=>`<article><strong>${esc(e.channel)} · ${e.direction==='note'?sv('ملاحظة داخلية','Internal note'):e.direction==='in'?sv('من العميل','From customer'):sv('من الفريق','From team')}</strong><p dir="auto">${esc(e.excerpt)}</p><small><bdi>${epoch(e.occurred_at)}</bdi></small></article>`).join('')||esc(sv('لا توجد رسائل مرتبطة بعد.','No linked messages yet.'));
+   region.innerHTML=events.map(e=>`<article><strong>${esc(e.channel)} · ${e.direction==='note'?sv('ملاحظة داخلية','Internal note'):e.direction==='in'?sv('من العميل','From customer'):sv('من الفريق','From team')}</strong><p dir="auto">${esc(e.excerpt)}</p><small><bdi>${epoch(e.occurred_at)}</bdi></small></article>`).join('')||`<p class="muted">${sv('لا توجد محادثات أخرى.','No other conversations.')}</p>`;
    loaded=true;
   }catch(err){region.textContent=err.message;}finally{pending=false;region.classList.remove('loading-inline');}
  });
@@ -322,15 +345,20 @@ function addInboxControls(main,data,views,list){
  advanced.innerHTML=`<summary class="ws-icon-button" aria-label="${filterLabel}" title="${filterLabel}">${icon('filter')}</summary>`;
  toolbar.append(advanced);
  const controls=document.createElement('div');controls.className='inbox-filters';advanced.append(controls);
- const widths=document.createElement('details');widths.className='inbox-widths';widths.innerHTML='<summary>'+sv('عرض الأعمدة','Column widths')+'</summary><label>'+sv('القائمة','List')+'<input type="range" min="280" max="420" value="340" name="list"></label><label>'+sv('ملف العميل','Customer profile')+'<input type="range" min="240" max="360" value="300" name="profile"></label>';advanced.append(widths);
+ const widths=document.createElement('details');widths.className='inbox-widths';widths.innerHTML='<summary>'+sv('عرض الأعمدة','Column widths')+'</summary><label>'+sv('القائمة','List')+'<input type="range" min="280" max="420" value="320" name="list"></label><label>'+sv('ملف العميل','Customer profile')+'<input type="range" min="280" max="420" value="340" name="profile"></label>';advanced.append(widths);
  for(const range of widths.querySelectorAll('input')){const key='labbily-inbox-'+range.name;try{range.value=localStorage.getItem(key)||range.value}catch{}const resize=()=>main.querySelector('.service-workspace').style.setProperty('--inbox-'+range.name,Number(range.value)+'px');resize();range.oninput=()=>{resize();try{localStorage.setItem(key,range.value)}catch{}}}
  const channels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['messenger','Messenger'],
   ['instagram','Instagram'],['snapchat','Snapchat'],['tiktok','TikTok'],['webchat',sv('دردشة الموقع','Website chat')]];
  const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')],['not_replied',sv('بانتظار ردنا','Not replied')],['ai',sv('مع الذكاء الاصطناعي','With AI')],['archived',sv('المؤرشفة','Archived')]];
  const people=[['',sv('أي مسؤول','Any assignee')],['none',sv('غير مسند','Unassigned')],...(inboxPeople||[]).map(p=>[p.id,p.name])];
  controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'')+button('legacy-inbox',sv('سجل V1','V1 archive'),'light small');
+ // The filter sheet covers the list; its header closes it, as does Escape.
+ const sheetHead=document.createElement('header');sheetHead.className='sheet-head';
+ sheetHead.innerHTML=`<h3>${filterLabel}</h3><button type="button" class="ws-icon-button" data-sheet-close aria-label="${sv('إغلاق','Close')}">${icon('close')}</button>`;
+ sheetHead.querySelector('button').onclick=()=>{advanced.open=false;advanced.querySelector('summary').focus()};
+ advanced.addEventListener('keydown',event=>{if(event.key==='Escape'&&advanced.open){event.stopPropagation();advanced.open=false;advanced.querySelector('summary').focus()}});
  const stateLabel=document.createElement('label');stateLabel.className='field';stateLabel.append(sv('الحالة','Status'),main.querySelector('#service-state'));controls.prepend(stateLabel);
- advanced.append(widths);
+ advanced.append(widths);controls.before(sheetHead);
  main.querySelector('#service-search').oninput=list;main.querySelector('#service-state').onchange=list;
  const scope=controls.querySelector('[name=scope]'),saved=controls.querySelector('[name=saved_view]');
  const channel=controls.querySelector('[name=channel]');

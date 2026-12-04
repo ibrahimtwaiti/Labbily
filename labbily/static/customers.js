@@ -244,7 +244,12 @@ async function contactsView(main) {
   }
   main.querySelector('#add-contact').onclick=()=>modal(tr("عميل جديد"),field('name',tr("اسم العميل"))+field('phone',tr("رقم دولي"),'tel')+
     field('tags',tr("الوسوم — اختياري"),'text','',false)+tMarkup("<p class=\"full micro\">يضاف العميل دون موافقة تسويقية افتراضيًا. سجّل الموافقة لاحقًا عند توفر إثباتها.</p>"),d=>send('/contacts','POST',d));
+  // The inbox links here with ?q=<phone>&profile=<id> to open one contact's full profile.
+  const deep=new URL(location.href).searchParams;
+  if(deep.get('q')) search.value=deep.get('q').slice(0,100);
   await load();
+  const wanted=deep.get('profile');
+  if(wanted) main.querySelector(`[data-profile="${CSS.escape(wanted)}"]`)?.click();
 }
 
 // CRM-07: internal notes with one level of replies; they never reach the customer.

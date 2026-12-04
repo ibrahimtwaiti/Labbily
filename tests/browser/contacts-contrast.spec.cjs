@@ -100,10 +100,11 @@ test('Kanban uses readable theme colors and opens an authorized conversation fro
   await dialog.locator('#crm-conversations a').click();
   await expect(page).toHaveURL(new RegExp('ticket='+ticket.id));
   await expect(page.locator('.service-messages .message')).toBeVisible();
+  await page.locator('.thread-more summary').click();
   await page.locator('#ticket-manage').click();
   await dialog.locator('[name=assignee_id]').selectOption({label:'Controls QA'});
   await dialog.locator('button[type=submit]').click();
-  await expect(page.locator('#thread-assignee option:checked')).toHaveText('Controls QA');
+  await expect(page.locator('#assignee-pick [data-owner-name]')).toHaveText('Controls QA');
   await page.goBack();
   await expect(moved).toBeVisible();
 });
