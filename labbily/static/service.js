@@ -82,32 +82,57 @@ function voiceFormat(){
  if(typeof MediaRecorder==='undefined'||!navigator.mediaDevices?.getUserMedia) return null;
  return ['audio/ogg;codecs=opus','audio/mp4','audio/mpeg'].find(type=>MediaRecorder.isTypeSupported(type))||null;
 }
+let voiceBusy=false;
 async function recordVoice(form,deliver){
+ if(voiceBusy)return;voiceBusy=true;
+ try{await recordVoiceOnce(form,deliver)}finally{if(!form.classList.contains('recording'))voiceBusy=false}
+}
+async function recordVoiceOnce(form,deliver){
+ // Voice notes go to the customer; a team note cannot carry one.
+ if(form.elements.direction?.value==='note'){toast(sv('الرسائل الصوتية تُرسل إلى العميل؛ بدّل إلى «رد».','Voice notes go to the customer. Switch to Reply first.'));return}
  const type=voiceFormat();
  if(!type){toast(sv('هذا المتصفح لا يسجّل صيغة صوتية يدعمها واتساب. جرّب Firefox أو Safari.','This browser cannot record audio in a format WhatsApp plays. Try Firefox or Safari.'));return}
  let stream;
  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
  catch{toast(sv('لم يُسمح باستخدام الميكروفون.','Microphone access was not allowed.'));return}
- const recorder=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:32000}), chunks=[], started=Date.now(), LIMIT=300;
+ const release=()=>stream.getTracks().forEach(track=>track.stop());
+ let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:type,audioBitsPerSecond:32000})}
+ catch{release();toast(sv('تعذر بدء التسجيل في هذا المتصفح.','Recording could not start in this browser.'));return}
+ const chunks=[], started=Date.now(), LIMIT=300, modes=[...form.querySelectorAll('[data-mode]')];
  const bar=document.createElement('div');bar.className='voice-bar';bar.setAttribute('role','status');
  bar.innerHTML=`<span class="voice-dot" aria-hidden="true"></span><span>${sv('جارٍ التسجيل','Recording')}</span><time>0:00</time><span class="composer-spacer"></span><button type="button" class="light small" data-voice-cancel>${sv('إلغاء','Cancel')}</button><button type="button" class="small" data-voice-send>${icon('send')}${sv('إرسال','Send')}</button>`;
  form.classList.add('recording');form.querySelector('.composer-tools').before(bar);
- const timer=setInterval(()=>{const s=(Date.now()-started)/1000;bar.querySelector('time').textContent=clock(s);if(s>=LIMIT)finish(true)},250);
- let done=false;
- function finish(sendIt){
-  if(done)return;done=true;clearInterval(timer);
-  recorder.onstop=async()=>{
-   stream.getTracks().forEach(track=>track.stop());bar.remove();form.classList.remove('recording');
-   if(!sendIt)return;
-   const seconds=Math.max(1,Math.round((Date.now()-started)/1000)), mime=type.split(';')[0];
-   try{await deliver(new Blob(chunks,{type:mime}),mime,seconds);toast(sv('أُرسلت الرسالة الصوتية','Voice note sent'))}catch(e){toast(serviceError(e))}
-  };
-  recorder.stop();
- }
+ modes.forEach(tab=>{tab.disabled=true});
+ // intent: null while recording, then 'send' or 'cancel'. A stop with no intent means the microphone went away.
+ let intent=null, closed=false, timer;
+ const cleanup=()=>{
+  if(closed)return;closed=true;clearInterval(timer);release();bar.remove();form.classList.remove('recording');voiceBusy=false;
+  modes.forEach(tab=>{tab.disabled=false});
+ };
  recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};
+ recorder.onerror=()=>{intent=intent||'cancel';cleanup();toast(sv('توقف التسجيل: الميكروفون غير متاح.','Recording stopped: the microphone is unavailable.'))};
+ recorder.onstop=async()=>{
+  const unexpected=intent===null;cleanup();
+  if(unexpected){toast(sv('توقف التسجيل: الميكروفون غير متاح.','Recording stopped: the microphone is unavailable.'));return}
+  // A recording abandoned by opening another conversation or page is discarded, never sent to the old one.
+  if(intent!=='send'||!form.isConnected)return;
+  const seconds=Math.max(1,Math.round((Date.now()-started)/1000)), mime=type.split(';')[0];
+  try{await deliver(new Blob(chunks,{type:mime}),mime,seconds);toast(sv('أُرسلت الرسالة الصوتية','Voice note sent'))}catch(e){toast(serviceError(e))}
+ };
+ function finish(sendIt){
+  if(intent)return;intent=sendIt?'send':'cancel';
+  if(recorder.state!=='inactive')recorder.stop();else recorder.onstop();
+ }
+ timer=setInterval(()=>{
+  if(!form.isConnected){finish(false);return}
+  const s=(Date.now()-started)/1000;bar.querySelector('time').textContent=clock(s);if(s>=LIMIT)finish(true);
+ },250);
  bar.querySelector('[data-voice-cancel]').onclick=()=>finish(false);
  bar.querySelector('[data-voice-send]').onclick=()=>finish(true);
- recorder.start(500);bar.querySelector('[data-voice-send]').focus();
+ try{recorder.start(500)}
+ catch{intent='cancel';cleanup();toast(sv('تعذر بدء التسجيل في هذا المتصفح.','Recording could not start in this browser.'));return}
+ bar.querySelector('[data-voice-send]').focus();
 }
 function dayLabel(seconds){
  const when=new Date((seconds||0)*1000), today=new Date(), yesterday=new Date(Date.now()-864e5);
@@ -185,7 +210,7 @@ inboxView=async function(main){
  const pageSize=40;
  const params=new URLSearchParams(inboxFilters);
  params.set('limit',pageSize+1);
- const [data,team,replies,views,crm]=await Promise.all([api('/v2/tickets?'+params),api('/team'),api('/v2/replies'),api('/v2/inbox-views'),api('/v2/crm/settings').catch(()=>({stages:[]}))]);
+ const [data,team,replies,views,crm]=await Promise.all([api('/v2/tickets?'+params),api('/team'),api('/v2/replies'),api('/v2/inbox-views'),api('/v2/crm/settings').catch(e=>{if(e.status!==403)toast(sv('تعذر تحميل مراحل جهات الاتصال؛ تظهر المعرّفات مؤقتًا.','Contact stages could not load; raw stage IDs are shown for now.'));return {stages:[]}})]);
  inboxStages=[...builtinStages(),...(crm.stages||[]).map(x=>[x.id,x.name])];
  let hasMore=data.length>pageSize, request=0, ticketRequest=0, timer;
  inboxPeople=team.filter(a=>a.active&&['admin','supervisor','sales'].includes(a.role));
@@ -402,6 +427,7 @@ inboxView=async function(main){
   const note=modeInput.value==='note';
   form.classList.toggle('mode-note',note);mention.hidden=!note;
   form.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.mode===modeInput.value)));
+  const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note;
   sendLabel.textContent=note?sv('إضافة ملاحظة','Add note'):sv('إرسال','Send');
   sendLabel.parentElement.title=sendLabel.textContent;
   form.elements.body.placeholder=note?sv('ملاحظة يراها الفريق فقط…','Note only your team can see…'):sv('اكتب رسالة','Write a message');
@@ -410,7 +436,13 @@ inboxView=async function(main){
  form.querySelectorAll('[data-mode]').forEach(tab=>tab.onclick=()=>{modeInput.value=tab.dataset.mode;setMode();form.elements.body.focus()});
  form.elements.body.addEventListener('keydown',event=>{
   // Enter sends; Shift+Enter keeps a new line; IME composition is never interrupted.
-  if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!event.ctrlKey&&!event.altKey){event.preventDefault();form.requestSubmit()}
+  if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!event.ctrlKey&&!event.altKey){
+   event.preventDefault();
+   // A "/shortcut" picks the first matching saved reply; it is never sent to the customer as typed.
+   if(savedMenu.open&&/^\/\S*$/.test(form.elements.body.value)){savedList.querySelector('[data-saved-reply]')?.click();return}
+   form.requestSubmit();
+  }
+  if(event.key==='ArrowDown'&&savedMenu.open&&/^\/\S*$/.test(form.elements.body.value)){event.preventDefault();savedList.querySelector('[data-saved-reply]')?.focus()}
  });
  setMode();
  // Saved replies: the ⚡ menu, or "/" at the start of the message, opens a searchable list.
@@ -486,7 +518,7 @@ inboxView=async function(main){
  // Voice notes: record in the browser, upload through the scanned attachment path, then send as WhatsApp audio.
  const voiceButton=form.querySelector('#voice-record');
  if(voiceButton) voiceButton.onclick=()=>recordVoice(form,async(blob,mime,seconds)=>{
-  const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob)});
+  const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(Error('attachment_read_failed'));reader.readAsDataURL(blob)});
   const media=await send('/v2/tickets/'+id+'/attachments','POST',{mime_type:mime,base64:encoded});
   await send('/v2/tickets/'+id+'/messages','POST',{body:sv('رسالة صوتية','Voice note')+' · '+clock(seconds),direction:'out',version:current.version,kind:'audio',attachment_id:media.id,reply_to_id:''},{'Idempotency-Key':crypto.randomUUID()});
   await refreshThread();
@@ -681,7 +713,12 @@ inboxView=async function(main){
  main.querySelector('#mark-all-read').onclick=async()=>{
   const unread=data.filter(t=>t.unread_count>0).slice(0,100);
   if(!unread.length){toast(sv('لا توجد محادثات غير مقروءة.','Nothing unread.'));return}
-  try{const r=await send('/v2/inbox-actions','POST',{action:'read',tickets:unread.map(t=>({id:t.id,version:t.version})),partial:true});toast(sv(`تم تعليم ${r.updated} كمقروءة`,`${r.updated} marked as read`));invalidateWorkspaceReadModels(['tickets'],false);loadPage()}
+  try{
+   // Several conversations in one action is a manager action on the server; other roles mark each conversation.
+   let updated=0;
+   if(['admin','supervisor'].includes(me.role)) updated=(await send('/v2/inbox-actions','POST',{action:'read',tickets:unread.map(t=>({id:t.id,version:t.version})),partial:true})).updated;
+   else for(const t of unread) updated+=(await send('/v2/inbox-actions','POST',{action:'read',tickets:[{id:t.id,version:t.version}]})).updated;
+   toast(sv(`تم تعليم ${updated} كمقروءة`,`${updated} marked as read`));invalidateWorkspaceReadModels(['tickets'],false);loadPage()}
   catch(e){toast(serviceError(e))}
  };
  list();

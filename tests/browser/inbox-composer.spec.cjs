@@ -107,3 +107,65 @@ test('emoji insert at the caret and a recorded voice note is uploaded and sent a
   expect(sent[1][2]).toBeTruthy();
   await expect(body).toBeVisible();
 });
+
+// Review fixes (P8 phase end): a recording never outlives its conversation, a lost microphone ends the recording
+// visibly, voice notes are not offered for team notes, and a "/shortcut" is never sent as typed.
+test('voice recording edge cases and the saved-reply shortcut on Enter',async({page,baseURL})=>{
+  await page.addInitScript(()=>{
+    window.__tracks=0;window.__stopped=0;window.__recorders=[];
+    navigator.mediaDevices.getUserMedia=async()=>{if(window.__denyMic)throw new DOMException('denied','NotAllowedError');window.__tracks++;return {getTracks:()=>[{stop(){window.__stopped++}}]}};
+    window.MediaRecorder=class{
+      static isTypeSupported(type){return type==='audio/ogg;codecs=opus'}
+      constructor(stream,options){this.mimeType=options.mimeType;this.state='inactive';window.__recorders.push(this)}
+      start(){this.state='recording'}
+      stop(){this.state='inactive';setTimeout(()=>this.onstop?.(),10)}
+    };
+  });
+  const {ticket}=await linkedConversation(page,baseURL);
+  const uploads=[];
+  await page.route('**/api/v2/tickets/*/attachments',route=>{uploads.push(route.request().url());return route.fulfill({status:201,json:{id:'x'}})});
+  await page.route('**/api/v2/replies',route=>route.fulfill({json:[{id:'thanks',title:'Thanks',body:'Thank you for your message.'}]}));
+  const sent=[];
+  await page.route('**/api/v2/tickets/*/messages',route=>{if(route.request().method()==='POST'){sent.push(route.request().postDataJSON());return route.fulfill({status:201,json:{id:'m'}})}return route.continue()});
+  await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
+  const body=page.locator('#service-composer [name=body]');
+  await expect(body).toBeVisible();
+
+  // Opening another conversation replaces the composer: the recording is discarded, the tracks stop, nothing is sent.
+  await page.locator('#voice-record').click();
+  await expect(page.locator('.voice-bar')).toBeVisible();
+  await expect(page.locator('[data-mode=note]')).toBeDisabled();
+  await page.evaluate(()=>document.querySelector('#service-composer').remove());
+  await expect.poll(()=>page.evaluate(()=>window.__tracks>0&&window.__stopped===window.__tracks)).toBe(true);
+  await page.waitForTimeout(300);
+  expect(uploads).toEqual([]);
+  await page.reload();
+  await expect(body).toBeVisible();
+
+  // The microphone goes away: the recorder stops on its own, the bar closes and the user is told.
+  await page.locator('#voice-record').click();
+  await expect(page.locator('.voice-bar')).toBeVisible();
+  await page.evaluate(()=>{const r=window.__recorders.at(-1);r.state='inactive';r.onstop()});
+  await expect(page.locator('.voice-bar')).toHaveCount(0);
+  await expect(page.locator('#toast')).toContainText('microphone is unavailable');
+  await expect(body).toBeVisible();
+  expect(uploads).toEqual([]);
+
+  // Denied microphone: a message and no recording bar.
+  await page.evaluate(()=>{window.__denyMic=true});
+  await page.locator('#voice-record').click();
+  await expect(page.locator('#toast')).toContainText('Microphone access was not allowed');
+  await expect(page.locator('.voice-bar')).toHaveCount(0);
+
+  // A team note cannot carry a voice note.
+  await page.locator('[data-mode=note]').click();
+  await expect(page.locator('#voice-record')).toBeHidden();
+  await page.locator('[data-mode=out]').click();
+  await expect(page.locator('#voice-record')).toBeVisible();
+
+  // "/thanks" + Enter inserts the saved reply instead of sending the shortcut.
+  await body.fill('/than');
+  await body.press('Enter');
+  await expect(body).toHaveValue('Thank you for your message.');
+  expect(sent).toEqual([]);
+});

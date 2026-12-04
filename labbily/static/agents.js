@@ -27,7 +27,7 @@ function renderCustomerContext(main,t,latest=()=>t){
  const changeTag=async(action,tag)=>{
   try{await send('/v2/inbox-actions','POST',{action,tag,tickets:[{id:t.id,version:latest().version}]});
    tags=tags.filter(x=>x.toLowerCase()!==tag.toLowerCase());if(action==='tag_add')tags.push(tag);paintTags();
-  }catch(e){toast(serviceError(e))}
+  }catch(e){toast(serviceError(e));if(action==='tag_add'&&tagForm&&!tagForm.elements.tag.value)tagForm.elements.tag.value=tag}
  };
  tagList?.addEventListener('click',event=>{const b=event.target.closest('[data-tag-remove]');if(b)changeTag('tag_remove',b.dataset.tagRemove)});
  const tagForm=panel.querySelector('[data-tag-form]');
@@ -264,7 +264,7 @@ function mountAgentChat(aside,a,base,rev,beforeSend){
  bindForm(form,async d=>{
   const question=d.sim.trim();if(!question)return;
   log.querySelector('.agent-sim-empty')?.remove();
-  log.insertAdjacentHTML('beforeend',messageBubble({direction:'in',body:question}));
+  log.insertAdjacentHTML('beforeend',messageBubble({direction:'in',body:question}));const asked=log.lastElementChild;
   const wait=document.createElement('p');wait.className='agent-sim-typing';wait.textContent=sv('يكتب الوكيل…','Agent is typing…');log.append(wait);
   text.value='';text.style.blockSize='';log.scrollTop=log.scrollHeight;
   try{
@@ -275,7 +275,11 @@ function mountAgentChat(aside,a,base,rev,beforeSend){
    const kind=r.kind==='handover'?sv('سيحوّل المحادثة إلى موظف','Would hand off to a teammate'):aw(r.kind);
    log.insertAdjacentHTML('beforeend',(r.answer?messageBubble({direction:'out',sender:esc(a.name),body:r.answer,source:r.source}):'')+
     '<p class="agent-sim-meta" data-kind="'+esc(r.kind)+'">'+esc(kind)+' · <bdi>'+r.elapsed_ms+' ms</bdi></p>');
-  }catch(error){wait.remove();error.message=agentStudioError(error);throw error}
+  }catch(error){
+   // The question was not answered: take it back out of the log and return it to the box so nothing typed is lost.
+   wait.remove();asked?.remove();if(!text.value)text.value=question;
+   error.message=agentStudioError(error);throw error;
+  }
   log.scrollTop=log.scrollHeight;
  });
 }
