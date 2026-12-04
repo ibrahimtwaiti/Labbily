@@ -38,6 +38,21 @@ class ServiceV2(unittest.TestCase):
     def enqueue(self,t,**extra):
         return self.client.post('/api/v2/tickets/'+t['id']+'/messages',json={'version':t['version'],'body':'Test human reply','direction':'out',**extra},headers={'Idempotency-Key':str(uuid4())})
 
+    def test_whatsapp_profile_name_names_the_customer(self):
+        aid=self.account()
+        def send(mid,contacts):
+            value={'metadata':{'phone_number_id':'12345'},'messages':[{'id':mid,'from':'966500000003','timestamp':str(int(time.time())),'type':'text','text':{'body':'hello'}}]}
+            if contacts is not None: value['contacts']=contacts
+            raw=json.dumps({'object':'whatsapp_business_account','entry':[{'changes':[{'value':value}]}]}).encode()
+            r=self.client.post('/api/webhooks/v2/whatsapp',content=raw,headers={'X-Hub-Signature-256':'sha256='+hmac.new(b'test-webhook-secret',raw,hashlib.sha256).hexdigest(),'Content-Type':'application/json'})
+            self.assertEqual(r.status_code,200,r.text); self.assertTrue(s.process_event())
+            with transaction() as db: return one(db,'SELECT name FROM service_identities WHERE account_id=?',(aid,))['name']
+        self.assertEqual(send('n1',None),'966500000003')  # no profile: the number stays as the placeholder
+        self.assertEqual(send('n2',[{'wa_id':'966500000004','profile':{'name':'Other'}}]),'966500000003')  # another sender's profile is ignored
+        self.assertEqual(send('n3',[{'wa_id':'966500000003','profile':{'name':'ريم'}}]),'ريم')  # placeholder upgraded
+        with transaction() as db: db.execute("UPDATE service_identities SET name='Chosen' WHERE account_id=?",(aid,))
+        self.assertEqual(send('n4',[{'wa_id':'966500000003','profile':{'name':'New profile'}}]),'Chosen')  # a chosen name is kept
+
     def test_raw_signature_four_failure_modes(self):
         raw=b'{"x": 1}'
         valid='sha256='+hmac.new(b'secret',raw,hashlib.sha256).hexdigest()

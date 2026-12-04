@@ -73,10 +73,11 @@ def normalize(channel, payload):
         for entry in payload['entry']:
             for change in entry.get('changes', []):
                 value=change.get('value', {}); asset=str(value.get('metadata', {}).get('phone_number_id',''))
+                names={str(c.get('wa_id','')):str((c.get('profile') or {}).get('name') or '').strip()[:200] for c in value.get('contacts', []) if isinstance(c, dict)}
                 for msg in value.get('messages', []):
                     mid=str(msg['id']); stamp=int(msg['timestamp']); kind=msg.get('type','unsupported')
                     yield asset, 'message:'+mid, {'type':'message','id':mid,'user':str(msg['from']),
-                        'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None)}
+                        'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None), 'name':names.get(str(msg['from'])) or None}
                 for status in value.get('statuses', []):
                     yield asset, f"status:{status['id']}:{status['status']}:{status['timestamp']}", {
                         'type':'status','id':str(status['id']),'status':status['status'],'at':int(status['timestamp'])}
@@ -171,7 +172,10 @@ def process_event():
                 identity=one(db,'SELECT * FROM service_identities WHERE account_id=? AND provider_user_id=?',(aid,e['user']))
                 if not identity:
                     ident=uid(); db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(ident,tid,aid,e['user'],(e.get('name') or e['user'])[:200],now()))
-                else: ident=identity['id']
+                else:
+                    ident=identity['id']
+                    # A profile name replaces only the phone-number placeholder, never a name someone chose.
+                    if e.get('name') and identity['name']==e['user']: db.execute('UPDATE service_identities SET name=? WHERE id=?',(e['name'][:200],ident))
                 ticket=one(db,'SELECT * FROM service_tickets WHERE identity_id=? ORDER BY created_at DESC LIMIT 1'+(' FOR UPDATE' if postgres() else ''),(ident,))
                 stamp=max(0,min(e['at'],clock)); config=settings(db,tid)
                 if not ticket:
