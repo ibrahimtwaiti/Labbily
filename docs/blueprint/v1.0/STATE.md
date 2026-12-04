@@ -3,8 +3,8 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P1 (workspace foundation) is complete and ready for owner review; P2 has not started.
-- **Last implementation commit:** P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
+- **Active workpack:** P2 (inbox/CRM) delivered; next is P3. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Last implementation commit:** P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## P0 inventory (at 4a2bf5f)
@@ -35,7 +35,8 @@ This table is the P0 snapshot. By the end of P1, every gap in it is closed excep
 - **D4:** `labbily/access_policy.py` is the single scope rule for the ticket list, detail, stream, timeline, contact conversations, assignment, mentions, routing, reports and export. Legacy `/api/conversations`, whose channels cannot be granted, shows non-admin members only their own conversations once any channel in the workspace is restricted. An account becomes restricted when an admin saves grants for it (`grants_restricted`, migration 026). It stays limited to admins even after every granted member leaves, until an admin saves an empty choice.
 - **D5:** Mute and quiet hours mark a notification silent but still count it as unread. Notifications dedupe per (user, dedupe_key). Password reset returns a uniform 202, is single use, expires after 30 minutes, revokes sessions, and excludes provider and inactive accounts. It uses the existing `email_jobs` outbox (kind `password_reset`) with no new service.
 - **D6:** WS-06: deactivating a member removes their grants, team seats and manager roles, and hands open conversations and open tasks to an optional `transfer_to` successor; a conversation goes to the successor only if they may use its channel, otherwise back to the queue. WS-12: support screenshots are re-encoded to JPEG and stored with the ticket, so no new service is needed. Customers see replies from "Labbily", never an operator account. WS-09: audit `outcome` and `correlation_id` (from `X-Request-ID`) were added; provider-delegated changes are labelled in the workspace log. WS-10: contacts, imports and workflow tag steps use the catalogue spelling; renames follow into workflows; deleting a tag a workflow uses is refused; navy replaced purple, which had no design token.
-- **Remaining for P1 (owner decisions):** whether to remove direct member creation and use invitations only, which would close the last way to learn that an email is registered; Google OAuth (G). The audit table is append-only by code convention; the only rewrites are the legal-erasure paths, and there is no database trigger.
+- **Owner decisions 2026-12-04:** D1 accepted; direct member creation with a password is to be removed (invitations only); Google OAuth deferred; production migrations deferred to the official release; continue P2→P7 without phase approvals, stop at the final gate before merge/deploy.
+- **Remaining for P1:** Google OAuth (G, deferred). The audit table is append-only by code convention; the only rewrites are the legal-erasure paths, and there is no database trigger.
 - **CI:** PR #51 browser job: `webkit-mobile meta.spec.cjs:10` also fails on main `4a2bf5f` (plus firefox `service.spec`). Locally, `chromium-mobile motion.spec.cjs:11`, a marketing WebGL particle count, fails the same way on `4a2bf5f`. Both predate this branch.
 - **G (unchanged from 00-MASTER §5):** payment provider, retention/purge, plans and prices, AI/execution caps, the durable jobs and realtime host, Meta live features.
 
@@ -61,8 +62,27 @@ This table is the P0 snapshot. By the end of P1, every gap in it is closed excep
 | T31 support/settings | Pass | role-scoped tickets (`test_support`, `support.spec`), log filters/outcome/correlation, notifications dedupe/mute/quiet hours, persisted settings |
 | T34 marketing guard | Pass | no marketing file changed; `marketing.spec` passes |
 
+## P2 (inbox/CRM) — delivered at `dbf7f30`
+Migration 027 (schema v26): `service_tickets.archived_at`, `service_messages.reply_to_id`, `inbox_drafts`, `contact_notes`, `contact_stages.position`, `tasks.contact_id/closed_at`. Production needs 022–027 at release (D3).
+| ID | State |
+|---|---|
+| IN-02/03 | quick filters not_replied/ai/archived; assignee, tag, stage, date filters; saved views keep them |
+| IN-04 | `GET /tickets/{id}/messages?before=created_at|id` keyed page; earlier messages stay above the live window |
+| IN-05 | server drafts per member+conversation (`/tickets/{id}/draft`), list badge, cleared on send; local cache kept |
+| IN-08 | reply quote (`reply_to_id`, same conversation, notes not quotable), jump+highlight, WhatsApp `context` when the provider id is known. Reactions/edit/delete: not offered (no remote support verified) |
+| IN-09 | archive/unarchive; inbound un-archives unless blocked; blocked inbound is stored only (no AI, workflow, notification); outbound never un-archives |
+| IN-11 | bulk take/assign/read/tag add-remove/archive/unarchive/wake/close, 100 cap, dedupe; all-or-nothing by default (existing contract), `partial:true` per-item report (UI uses it) |
+| CRM-01 | stage board drag with server revision check and rollback (`PUT /crm/contacts/{id}/stage`) |
+| CRM-03 | custom stages: rename, shared order, delete with reassignment; refused when a workflow or segment uses the stage |
+| CRM-06 | `GET /crm/contacts/export` same filters as the list, chosen columns, 5000 cap, formula escape, audit, no-store |
+| CRM-07 | contact notes with one-level replies; author/manager delete; never sent |
+| CRM-08 | tasks link to a contact; cancelled vs done keep `closed_at`; delete is separate and audited |
+| Existing, reused | IN-01, IN-07 monotonic status, IN-10 assignment/capacity, IN-13 sidebar, IN-14 SSE stream with access recheck, IN-16 take/resume, IN-17 signed media, CRM-02 fields, CRM-04 segments, CRM-05 reviewed import |
+| Gated / not done | IN-06 audio recording, IN-12 new outbound conversation (needs template/consent policy, P3), IN-15 WhatsApp groups and CRM-09 ad attribution (Meta eligibility, G), CRM-05 XLSX and resumable job (CSV ≤100 rows only) |
+
+Evidence (local, synthetic): unittest 320 OK (22 skipped); PG16 disposable 23 OK incl. P2 queries; Node 6 OK; i18n OK; Playwright Chromium `inbox-crm` 5/5 (+1 mobile skip for drag), and service, contacts-contrast, workspace-*, navigation, agents, completion and route-assets on desktop pass.
+
 ## Next
-- Owner: review PR #51, approve production migrations 022–026, and decide the remaining items above.
-- After acceptance: P2 (inbox/CRM, specs 02 and 07).
-- Do not start P2 before the owner accepts P1.
-- Last update: 2026-12-04
+- P3 channels (spec 03 + 07): continue without phase approval; stop only for the cases in the owner's brief.
+- Remove direct member creation (owner decision) as part of the next workpack.
+- Last update: 2026-12-04 (P2)
