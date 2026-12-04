@@ -67,7 +67,7 @@ def decide(cfg, question, context=None):
         result=rule['action'] if match else rule.get('otherwise','continue')
         if result=='continue':continue
         if result=='knowledge':break
-        if result in ('followup','availability','order','webhook') and result not in cfg.get('tools',[]):result='handover'
+        if result in ('followup','availability','order','webhook','workflow') and result not in cfg.get('tools',[]):result='handover'
         return {'kind':result,'reason':'workflow_'+str(index+1),'answer':'','source':''}
     if any(normalized(w) in query for w in FOLLOW) and 'followup' in cfg.get('tools',[]):
         return {'kind':'followup','reason':'followup_requested','answer':'','source':''}
@@ -151,10 +151,10 @@ def handle_inbound(db,account,ticket_id,message_id,body,stamp,expected_agent=Non
         decision={'kind':'handover','reason':'usage_limit','answer':'','source':''}
     kind=decision['kind']
     policy_limits=limits(db,tid)
-    if ((kind in ('availability','order','webhook')) or
+    if ((kind in ('availability','order','webhook','workflow')) or
         (decision['reason']=='no_reliable_source' and cfg.get('model_routing') and policy_limits['external_enabled'])):
         from .agent_jobs import enqueue_job
-        enqueue_job(db,t,d,message_id,kind if kind in ('availability','order','webhook') else 'model')
+        enqueue_job(db,t,d,message_id,kind if kind in ('availability','order','webhook','workflow') else 'model')
         return
     # Never transform a fuzzy retrieval match or an uncertain system result into an automatic send.
     run_id=uid()

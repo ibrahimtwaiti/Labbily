@@ -135,7 +135,7 @@ function renderAgentPlayground(root,a,base){
    select('language',sv('لغة المحاكاة','Test language'),['ar','en'],LANG)+
    select('priority',sv('أولوية المحاكاة','Test priority'),['normal','low','high','urgent'])+
    select('expected',sv('حفظ كحالة اختبار','Save as a test case'),[['',sv('تجربة فقط','Run once')],
-    ...agentOpts(['answer','review','handover','followup','availability','order','webhook'])]),
+    ...agentOpts(['answer','review','handover','followup','availability','order','webhook','workflow'])]),
    sv('اختبر المسودة','Test draft'))+
    '<div class="agent-preview" role="status" aria-live="polite"></div></div>'+
    '<section class="agent-scenarios"><h3>'+sv('حالات الاختبار المحفوظة','Saved test cases')+'</h3><div></div></section>';
@@ -194,7 +194,9 @@ function agentStudioError(error){
   agent_revision_changed:sv('تغيّرت نسخة المسودة. افتح الوكيل مجددًا لتحميل أحدث إصدار.','The draft changed. Reopen the agent to load the current revision.'),
   agent_capacity_reached:sv('بلغت الشركة حد الوكلاء في خطتها.','This workspace reached its agent limit.'),
   live_deployment_disabled:sv('يلزم نشر الوكيل وإتاحة التشغيل من مدير المنصة.','Publish the agent and enable live operation in the provider console.'),
-  channel_ai_paused:sv('تشغيل الذكاء متوقف لهذه القناة.','AI operation is paused for this channel.')
+  channel_ai_paused:sv('تشغيل الذكاء متوقف لهذه القناة.','AI operation is paused for this channel.'),
+  agent_workflow_not_published:sv('اختر سير عمل منشورًا يبدأ كمسار فرعي.','Choose a published workflow that starts as a sub-workflow.'),
+  document_in_use:sv('المصدر مستخدم في مسودة أو إصدار منشور. افصله أولًا.','A draft or published agent still uses this source. Detach it first.')
  };
  return messages[error.message] || (['test_current_draft_first','approved_document_required','knowledge_changed_retest_required','agent_archived'].includes(error.message)
   ? agentReleaseStatus(error.message) : serviceError(error));
@@ -379,7 +381,7 @@ function inboxTicketActions(main,t,latest){
 async function renderRules(root,cfg,save){
  const rules=cfg.rules||[];
  const fields=[['text',sv('نص الرسالة','Message contains')],['channel',sv('القناة','Channel')],['language',sv('اللغة','Language')],['priority',sv('الأولوية','Priority')]];
- const actions=[['knowledge',aw('knowledge')],...agentOpts(['handover','followup','availability','order','webhook'])];
+ const actions=[['knowledge',aw('knowledge')],...agentOpts(['handover','followup','availability','order','webhook','workflow'])];
  root.innerHTML=`<p>${sv('تُقيَّم القواعد بالترتيب عند وصول الرسالة. اسحب لتغيير الترتيب أو استخدم الأسهم.','Rules run in order on incoming messages. Drag or use the arrows to reorder.')}</p>`+rules.map((r,i)=>`<div draggable="true" data-rule="${i}" class="rule-block"><strong>${esc(fields.find(f=>f[0]===r.field)?.[1])} · ${esc(r.value)}</strong><span>↳ ${aw(r.action)} · ${sv('وإلا','Else')} ${r.otherwise==='continue'?sv('القاعدة التالية','Next rule'):aw(r.otherwise)}</span><div><button class="light small" data-move="-1" aria-label="${sv('أعلى','Move up')}" ${i===0?'disabled':''}>↑</button><button class="light small" data-move="1" aria-label="${sv('أسفل','Move down')}" ${i===rules.length-1?'disabled':''}>↓</button><button class="light small" data-remove-rule>${sv('إزالة','Remove')}</button></div></div>`).join('')+
  studioForm('rule-form',select('field',sv('إذا كان','If'),fields)+field('value',sv('القيمة','Value'))+select('action',sv('نفّذ','Then'),actions)+select('otherwise',sv('وإلا','Else'),[['continue',sv('القاعدة التالية','Next rule')],...agentOpts(['knowledge','handover'])]),sv('إضافة قاعدة للمسودة','Add draft rule'));
  const move=(i,j)=>{if(i===j||j<0||j>=rules.length)return;const next=[...rules];next.splice(j,0,...next.splice(i,1));return save({...cfg,rules:next})};
@@ -392,17 +394,18 @@ async function renderRules(root,cfg,save){
  bindForm(root.querySelector('form'),r=>save({...cfg,rules:[...rules,r]}));
 }
 async function agentToolsView(root,cfg,save,refresh,policy){
- const [connections,approvals]=await Promise.all([api('/v2/agent-connections'),api('/v2/agent-approvals')]);
+ const [connections,approvals,flows]=await Promise.all([api('/v2/agent-connections'),api('/v2/agent-approvals'),api('/v2/workflows')]);
+ const subflows=[['',sv('اختر','Choose')],...flows.filter(f=>f.format==='graph'&&f.active_trigger==='subflow:'+f.id).map(f=>[f.id,f.name])];
  const yesno=[['0',sv('معطل','Off')],['1',sv('مسموح','Allowed')]];
  root.innerHTML=(policy.external_enabled ? '' : '<p class="agent-simulation-note">'+sv(
   'مطابقة النموذج الخارجي تتطلب إتاحة المعالجة من مدير المنصة.',
-  'External model matching requires approval from the platform administrator.')+'</p>')+studioForm('allowed-tools',select('model_routing',sv('استخدام النموذج المعتمد لمطابقة الأسئلة غير المعروفة','Use the approved model to match unfamiliar questions'),yesno,String(Number(!!cfg.model_routing)))+['followup','availability','order','webhook'].map(k=>select(k,aw(k),yesno,String(Number(cfg.tools.includes(k))))).join(''),sv('حفظ صلاحيات المسودة','Save draft permissions'))+
+  'External model matching requires approval from the platform administrator.')+'</p>')+studioForm('allowed-tools',select('model_routing',sv('استخدام النموذج المعتمد لمطابقة الأسئلة غير المعروفة','Use the approved model to match unfamiliar questions'),yesno,String(Number(!!cfg.model_routing)))+['followup','availability','order','webhook','workflow'].map(k=>select(k,aw(k),yesno,String(Number(cfg.tools.includes(k))))).join('')+select('workflow_id',sv('سير العمل المسموح (مسار فرعي منشور)','Allowed workflow (published sub-workflow)'),subflows,cfg.workflow_id||'')+select('workflow_approval',sv('موافقة موظف قبل التشغيل','Staff approval before it starts'),[['1',sv('مطلوبة','Required')],['0',sv('غير مطلوبة','Not required')]],String(Number(cfg.workflow_approval!==false))),sv('حفظ صلاحيات المسودة','Save draft permissions'))+
  `<h3>${sv('الأنظمة المرتبطة بالشركة','Workspace connections')}</h3>`+connections.map(c=>`<p><strong>${aw(c.kind)}</strong> · <bdi>${esc(c.endpoint)}</bdi> ${me.role==='admin'?`<button type="button" class="light" data-disconnect="${esc(c.kind)}">${sv('فصل','Disconnect')}</button>`:''}</p>`).join('')+
  (me.role==='admin'?studioForm('connect-tool',select('kind',sv('نوع الاستعلام','Lookup type'),agentOpts(['availability','order','webhook']))+field('endpoint',sv('رابط واجهة القراءة HTTPS','Read-only HTTPS endpoint'),'url')+`<label class="field">${sv('رمز القراءة أو مفتاح توقيع Webhook','Read token or webhook signing secret')}<input type="password" autocomplete="off" name="token"></label>`,sv('حفظ الاتصال','Save connection')):'');
  const queue=document.createElement('div');root.append(queue);
- if(approvals.length)queue.innerHTML='<h3>'+sv('موافقات الإجراءات','Action approvals')+'</h3>'+approvals.map(j=>`<div class="source-row"><b>${esc(j.name)}</b> · ${aw('webhook')} · <bdi>${esc(j.ticket_id)}</bdi><p>${esc(connections.find(c=>c.kind==='webhook')?.endpoint||'—')}</p>${j.state==='approval'?'<button class="light" data-yes="'+esc(j.id)+'">'+sv('موافقة على الإرسال','Approve dispatch')+'</button><button class="light" data-no="'+esc(j.id)+'">'+sv('رفض','Decline')+'</button>':sv('الحصيلة غير مؤكدة؛ راجع النظام المستلم','Outcome unknown. Reconcile with the receiver.')}</div>`).join('');
+ if(approvals.length)queue.innerHTML='<h3>'+sv('موافقات الإجراءات','Action approvals')+'</h3>'+approvals.map(j=>`<div class="source-row"><b>${esc(j.name)}</b> · ${aw(j.job_type||'webhook')} · <bdi>${esc(j.ticket_id)}</bdi><p>${j.job_type==='workflow'?esc(flows.find(f=>f.id===cfg.workflow_id)?.name||'—'):esc(connections.find(c=>c.kind==='webhook')?.endpoint||'—')}</p>${j.state==='approval'?'<button class="light" data-yes="'+esc(j.id)+'">'+sv('موافقة على الإرسال','Approve dispatch')+'</button><button class="light" data-no="'+esc(j.id)+'">'+sv('رفض','Decline')+'</button>':sv('الحصيلة غير مؤكدة؛ راجع النظام المستلم','Outcome unknown. Reconcile with the receiver.')}</div>`).join('');
  queue.querySelectorAll('button').forEach(b=>b.onclick=studioActions(queue,async()=>{await send('/v2/agent-approvals/'+(b.dataset.yes||b.dataset.no),'POST',{approve:!!b.dataset.yes});await refresh()}));
- bindForm(root.querySelector('#allowed-tools'),d=>save({...cfg,model_routing:d.model_routing==='1',tools:['followup','availability','order','webhook'].filter(k=>d[k]==='1')}));
+ bindForm(root.querySelector('#allowed-tools'),d=>save({...cfg,model_routing:d.model_routing==='1',tools:['followup','availability','order','webhook','workflow'].filter(k=>d[k]==='1'),workflow_id:d.workflow_id||'',workflow_approval:d.workflow_approval!=='0'}));
  if(root.querySelector('#connect-tool'))bindForm(root.querySelector('#connect-tool'),async d=>{await send('/v2/agent-connections/'+d.kind,'PUT',{endpoint:d.endpoint,token:d.token});await refresh()});
  root.querySelectorAll('[data-disconnect]').forEach(b=>b.onclick=studioActions(root,async()=>{await send('/v2/agent-connections/'+b.dataset.disconnect,'DELETE',{});await refresh()}));
 }
@@ -449,6 +452,7 @@ async function mountKnowledge(root,cfg,save,refresh){
     action(sv('فهرسة دلالية','Build semantic index'),async()=>{await send('/v2/agent-knowledge/'+doc.id+'/index','POST',{});await refresh()});
     if(doc.source_url){const selectBox=document.createElement('div');selectBox.innerHTML=select('sync',sv('تكرار المزامنة','Refresh schedule'),[['0',sv('يدوي','Manual')],['24',sv('يومي','Daily')],['168',sv('أسبوعي','Weekly')]],String(doc.sync_hours||0));pane.append(selectBox);selectBox.querySelector('select').onchange=async e=>{try{await send('/v2/agent-knowledge/'+doc.id+'/schedule','PUT',{hours:Number(e.target.value)});toast(tr('تم الحفظ بنجاح'))}catch(err){toast(err.message)}}}
     if(doc.source_url)action(sv('مزامنة الصفحة','Refresh page'),async()=>{await send('/v2/agent-knowledge/'+doc.id+'/refresh','POST',{});await refresh()});
+    action(sv('حذف المصدر','Delete source'),async()=>{if(!confirm(sv('حذف هذا المصدر نهائيًا؟','Delete this source permanently?')))return;try{await send('/v2/agent-knowledge/'+doc.id,'DELETE',{})}catch(e){toast(agentStudioError(e));return}await refresh()});
    }catch(e){pane.textContent=serviceError(e)}
   };
  }

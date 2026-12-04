@@ -4,7 +4,7 @@
 const graphRunStates={queued:sv('بالانتظار','Queued'),running:sv('قيد التنفيذ','Running'),waiting:sv('ينتظر','Waiting'),succeeded:sv('اكتمل','Succeeded'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled'),
  ready:sv('جاهز','Ready'),retrying:sv('إعادة محاولة','Retrying'),dead:sv('متوقف نهائيًا','Dead letter')};
 const graphTime=v=>v?new Date(v*1000).toLocaleString(LANG==='en'?'en-GB':'ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'—';
-const graphCategories={trigger:sv('المحفزات','Triggers'),logic:sv('المنطق','Logic'),conversation:sv('المحادثة','Conversation'),crm:sv('العملاء','CRM'),timing:sv('التوقيت','Timing'),flow:sv('مسارات فرعية','Sub-workflows')};
+const graphCategories={trigger:sv('المحفزات','Triggers'),logic:sv('المنطق','Logic'),conversation:sv('المحادثة','Conversation'),crm:sv('العملاء','CRM'),timing:sv('التوقيت','Timing'),flow:sv('مسارات فرعية','Sub-workflows'),ai:sv('الذكاء الاصطناعي','AI')};
 const graphNodeNames={
  new_conversation:sv('محادثة جديدة','New conversation'),incoming_message:sv('رسالة واردة','Incoming message'),new_customer:sv('جهة اتصال جديدة','New contact'),
  conversation_status_changed:sv('إغلاق محادثة','Conversation closed'),manual_trigger:sv('تشغيل يدوي','Manual start'),sub_workflow_trigger:sv('بداية مسار فرعي','Sub-workflow start'),
@@ -12,11 +12,11 @@ const graphNodeNames={
  stop_execution:sv('إيقاف التنفيذ','Stop'),send_message:sv('إرسال رسالة','Send message'),wait_for_reply:sv('انتظار رد العميل','Wait for reply'),assign_conversation:sv('إسناد المحادثة','Assign conversation'),
  close_conversation:sv('إغلاق المحادثة','Close conversation'),human_handoff:sv('تحويل لموظف','Hand over to a person'),create_note:sv('ملاحظة داخلية','Internal note'),
  add_tag:sv('إضافة وسم','Add tag'),remove_tag:sv('إزالة وسم','Remove tag'),update_customer_status:sv('تغيير المرحلة','Change stage'),delay:sv('تأخير','Delay'),
- execute_sub_workflow:sv('تشغيل مسار فرعي','Run sub-workflow'),return_result:sv('إرجاع نتيجة','Return result')};
-const graphPortNames={out:sv('التالي','Next'),true:sv('نعم','Yes'),false:sv('لا','No'),reply:sv('رد','Reply'),timeout:sv('انتهت المهلة','Timed out'),default:sv('غير ذلك','Otherwise'),error:sv('خطأ','Error')};
+ execute_sub_workflow:sv('تشغيل مسار فرعي','Run sub-workflow'),return_result:sv('إرجاع نتيجة','Return result'),run_ai_agent:sv('سؤال وكيل ذكاء اصطناعي','Ask an AI agent')};
+const graphPortNames={out:sv('التالي','Next'),true:sv('نعم','Yes'),false:sv('لا','No'),reply:sv('رد','Reply'),timeout:sv('انتهت المهلة','Timed out'),default:sv('غير ذلك','Otherwise'),error:sv('خطأ','Error'),answer:sv('إجابة','Answer'),review:sv('تحتاج مراجعة','Needs review'),handover:sv('تحويل لموظف','Hand over')};
 const graphFieldNames={condition:sv('الشرط','Condition'),cases:sv('الحالات','Cases'),mode:sv('طريقة الدمج','Join mode'),timeout_seconds:sv('المهلة بالثواني','Timeout in seconds'),reason:sv('السبب','Reason'),
  text:sv('النص','Text'),assignee:sv('المسؤول','Assignee'),resolution:sv('سبب الإغلاق','Resolution'),tag:sv('الوسم','Tag'),stage:sv('المرحلة','Stage'),seconds:sv('المدة بالثواني','Duration in seconds'),
- workflow_id:sv('المسار الفرعي','Sub-workflow'),fields:sv('الحقول المرجعة','Returned fields')};
+ workflow_id:sv('المسار الفرعي','Sub-workflow'),fields:sv('الحقول المرجعة','Returned fields'),agent_id:sv('الوكيل المنشور','Published agent'),question:sv('السؤال المرسل للوكيل','Question for the agent')};
 const graphOps=[['eq',sv('يساوي','equals')],['ne',sv('لا يساوي','not equal')],['contains',sv('يحتوي','contains')],['starts_with',sv('يبدأ بـ','starts with')],['ends_with',sv('ينتهي بـ','ends with')],
  ['in',sv('ضمن القائمة','in list')],['gt',sv('أكبر من','greater than')],['gte',sv('أكبر من أو يساوي','at least')],['lt',sv('أصغر من','less than')],['lte',sv('أصغر من أو يساوي','at most')],
  ['between',sv('بين','between')],['contains_any',sv('يحتوي أيًا من','contains any')],['contains_all',sv('يحتوي كل','contains all')],['exists',sv('موجود','exists')],['is_null',sv('فارغ','is empty')],
@@ -109,7 +109,7 @@ function readCondition(fs){
 }
 
 async function graphWorkflowView(main,ident){
- const [loaded,reg,team,teams,crm,flows,tags]=await Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags')]);
+ const [loaded,reg,team,teams,crm,flows,tags,agentList]=await Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags'),api('/v2/agents').catch(()=>({agents:[]}))]);
  const registry=Object.fromEntries(reg.nodes.map(n=>[n.type,n]));
  const recoveryKey='labbily.graph.'+ident;
  let graph=loaded.graph,revision=loaded.revision,name=loaded.name,selected=new Set,selectedEdge=null,clip=null,zoom=1,pan={x:0,y:0},dirty=false,saving=null,timer=null;
@@ -131,6 +131,7 @@ async function graphWorkflowView(main,ident){
  const $=s=>main.querySelector(s),viewport=$('#graph-viewport'),plane=$('#graph-plane'),edgesSvg=$('#graph-edges'),nodesBox=$('#graph-nodes'),inspector=$('#graph-inspector');
  const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
  const assignees=[['',sv('اختر','Choose')],...team.filter(m=>m.active&&['admin','supervisor','sales'].includes(m.role)).map(m=>['user:'+m.id,m.name]),...(teams.teams||teams||[]).filter(t=>t&&t.id).map(t=>['team:'+t.id,sv('فريق ','Team ')+t.name])];
+ const agentChoices=[['',sv('اختر','Choose')],...(agentList.agents||[]).filter(a=>a.published).map(a=>[a.id,a.name])];
  const subflows=[['',sv('اختر','Choose')],...flows.filter(f=>f.id!==ident&&f.format==='graph').map(f=>[f.id,f.name])];
 
  function snapshot(){return JSON.stringify(graph)}
@@ -267,7 +268,7 @@ async function graphWorkflowView(main,ident){
   const n=graph.nodes.find(x=>x.id===[...selected][0]);if(!n){inspector.innerHTML='';return}
   const spec=registry[n.type],cfg=n.config;
   const prior=graph.nodes.filter(o=>o.id!==n.id&&graphTools.reaches(graph,o.id,n.id));
-  const vars=[...graphVariables,...prior.flatMap(o=>o.type==='wait_for_reply'?['nodes.'+o.id+'.output.text']:o.type==='execute_sub_workflow'?['nodes.'+o.id+'.output']:[])];
+  const vars=[...graphVariables,...prior.flatMap(o=>o.type==='wait_for_reply'?['nodes.'+o.id+'.output.text']:o.type==='execute_sub_workflow'?['nodes.'+o.id+'.output']:o.type==='run_ai_agent'?['nodes.'+o.id+'.output.answer']:[])];
   const control=f=>{
    const v=cfg[f.name],label=graphFieldNames[f.name]||f.name;
    if(f.kind==='template')return '<label class="field full">'+label+'<textarea dir="auto" data-f="'+f.name+'" maxlength="'+f.max+'">'+esc(v||'')+'</textarea></label><div class="graph-vars" aria-label="'+sv('المتغيرات','Variables')+'">'+vars.map(x=>'<button type="button" class="light small" data-var="'+esc(x)+'" data-for="'+f.name+'">{{'+esc(x)+'}}</button>').join('')+'</div>';
@@ -275,7 +276,7 @@ async function graphWorkflowView(main,ident){
    if(f.kind==='int')return '<label class="field">'+label+'<input type="number" data-f="'+f.name+'" min="'+f.min+'" max="'+f.max+'" value="'+esc(v??'')+'"></label>';
    if(f.kind==='choice')return '<label class="field">'+label+'<select data-f="'+f.name+'">'+f.options.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
    if(f.kind==='tag')return '<label class="field">'+label+'<input list="graph-tag-list" dir="auto" data-f="'+f.name+'" maxlength="40" value="'+esc(v||'')+'"></label>';
-   const opts=f.kind==='stage'?[['',sv('اختر','Choose')],...stages]:f.kind==='assignee'?assignees:f.kind==='workflow'?subflows:null;
+   const opts=f.kind==='stage'?[['',sv('اختر','Choose')],...stages]:f.kind==='assignee'?assignees:f.kind==='workflow'?subflows:f.kind==='agent'?agentChoices:null;
    if(opts)return '<label class="field">'+label+'<select data-f="'+f.name+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
    if(f.kind==='condition')return '<div class="graph-condition" data-cond="'+f.name+'"><h3>'+label+'</h3>'+graphCondition(v)+'</div>';
    if(f.kind==='cases')return '<div data-cases><h3>'+label+'</h3>'+(v||[]).map((c,i)=>'<div class="graph-case" data-case="'+i+'"><label class="field">'+sv('اسم المخرج','Output name')+'<input dir="ltr" data-port value="'+esc(c.port||'')+'" pattern="[a-z0-9_]{1,20}"></label>'+graphCondition(c.condition)+'<button type="button" class="light" data-remove-case="'+i+'">'+sv('حذف الحالة','Remove case')+'</button></div>').join('')+'<button type="button" class="light" data-add-case>'+sv('إضافة حالة','Add case')+'</button></div>';

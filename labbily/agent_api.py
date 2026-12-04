@@ -26,7 +26,7 @@ class Source(Input):
 class Rule(Input):
     field:Literal['text','channel','language','priority']
     value:Tiny
-    action:Literal['knowledge','handover','followup','availability','order','webhook']
+    action:Literal['knowledge','handover','followup','availability','order','webhook','workflow']
     otherwise:Literal['continue','knowledge','handover']='continue'
 
 class Playbook(Input):
@@ -36,8 +36,11 @@ class Playbook(Input):
     language:Literal['ar','en','auto']='auto'
     tone:Literal['professional','friendly','concise']='professional'
     handover_terms:list[Tiny]=Field(default_factory=list,max_length=20)
-    tools:list[Literal['followup','availability','order','webhook']]=Field(default_factory=list,max_length=4)
+    tools:list[Literal['followup','availability','order','webhook','workflow']]=Field(default_factory=list,max_length=5)
     model_routing:bool=False
+    # T06: one allowlisted published sub-workflow the agent may start; approval is on unless switched off.
+    workflow_id:str=Field(default='',max_length=64)
+    workflow_approval:bool=True
     document_ids:list[Tiny]=Field(default_factory=list,max_length=12)
     sources:list[Source]=Field(default_factory=list,max_length=60)
 
@@ -48,7 +51,7 @@ class Edit(Input):
 class Question(Input):
     question:Body
     revision:int|None=Field(default=None,ge=1)
-    expected:Literal['answer','review','handover','followup','availability','order','webhook']|None=None
+    expected:Literal['answer','review','handover','followup','availability','order','webhook','workflow']|None=None
     save:bool=False
     channel:Literal['whatsapp','messenger','instagram']='whatsapp'
     language:Literal['ar','en']='ar'
@@ -205,6 +208,11 @@ def delete_scenario(ident:str,case:str,u=Depends(user)):
         db.execute('UPDATE ai_agents SET tested_revision=0 WHERE id=?',(ident,))
         return {'ok':True}
 
+def agent_workflow(db,tenant,flow_id):
+    """The workflow an agent may start: same workspace, a graph published with a sub-workflow trigger."""
+    if not flow_id:return None
+    return one(db,"SELECT * FROM workspace_flows WHERE id=? AND tenant_id=? AND active_trigger=?",(flow_id,tenant,'subflow:'+flow_id))
+
 @router.post('/api/v2/agents/{ident}/publish')
 def publish(ident:str,data:Publish,u=Depends(user)):
     manager(u)
@@ -213,6 +221,9 @@ def publish(ident:str,data:Publish,u=Depends(user)):
         if a['state']=='archived' or a['tested_revision']!=a['revision']: raise HTTPException(409,'test_current_draft_first')
         from .agent_knowledge import snapshot, verify_test_snapshot
         verify_test_snapshot(db,a)
+        draft=json.loads(a['draft'])
+        if 'workflow' in draft.get('tools',[]) and not agent_workflow(db,u['tenant_id'],draft.get('workflow_id','')):
+            raise HTTPException(409,'agent_workflow_not_published')
         if a['state']=='published' and a['published']:
             old=one(db,'SELECT config FROM agent_versions WHERE agent_id=? AND version=?',(ident,a['published']))
             if old and json.loads(old['config'])==snapshot(db,u['tenant_id'],json.loads(a['draft'])):return {'version':a['published']}

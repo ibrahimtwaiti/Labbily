@@ -1,6 +1,6 @@
 'use strict';
 const agentWords={
- webhook:['إجراء خارجي بموافقة','Webhook with human approval'],actions:['الأدوات','Actions'],order:['استعلام عن طلب','Order lookup'],availability:['المواعيد المتاحة','Appointment availability'],pending:['قيد المعالجة','Processing'],canceled:['ألغي بعد تغيّر المحادثة','Canceled after ownership change'],rules:['الأتمتة','Automation'],draft:['مسودة','Draft'],published:['منشور','Published'],paused:['متوقف','Paused'],archived:['مؤرشف','Archived'],
+ webhook:['إجراء خارجي بموافقة','Webhook with human approval'],workflow:['تشغيل سير عمل','Start a workflow'],actions:['الأدوات','Actions'],order:['استعلام عن طلب','Order lookup'],availability:['المواعيد المتاحة','Appointment availability'],pending:['قيد المعالجة','Processing'],canceled:['ألغي بعد تغيّر المحادثة','Canceled after ownership change'],rules:['الأتمتة','Automation'],draft:['مسودة','Draft'],published:['منشور','Published'],paused:['متوقف','Paused'],archived:['مؤرشف','Archived'],
  answer:['إجابة موثقة','Grounded answer'],review:['مطابقة تحتاج مراجعة','Review match'],handover:['تحويل للموظف','Human handover'],followup:['متابعة بشرية','Follow-up'],
  auto_queued:['رد الوكيل','Agent reply'],suggestion:['مسودة الوكيل','Agent suggestion'],internal:['ملاحظة الوكيل','Agent note'],
  suggest:['اقتراح للمراجعة','Suggested reply'],auto:['رد آلي','Automatic reply'],hybrid:['رد وتحويل','Hybrid'],build:['دليل العمل','Playbook'],

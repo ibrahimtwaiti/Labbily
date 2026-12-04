@@ -19,6 +19,8 @@ for(const lang of ['ar','en']){
   const nodes=page.locator('.graph-node');
   await expect(nodes).toHaveCount(5);
   await expect(page.locator('#graph-problems')).toBeHidden();
+  // The AI category offers the return-only agent node with its own name in each language.
+  await expect(page.locator('[data-add=run_ai_agent]')).toHaveText(lang==='en'?'Ask an AI agent':'سؤال وكيل ذكاء اصطناعي');
   // Add a node from the library: it is selected and its inspector opens.
   await page.locator('#graph-search').fill(lang==='en'?'Internal':'ملاحظة');
   await page.locator('[data-add=create_note]').click();

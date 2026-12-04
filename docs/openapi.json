@@ -12844,6 +12844,69 @@
             "SessionCookie": []
           }
         ]
+      },
+      "delete": {
+        "summary": "Delete Document",
+        "description": "T32: deleted knowledge must stop answering, so a document that a draft or the live version still uses is kept until it is removed there. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "delete_document_api_v2_agent_knowledge__ident__delete",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
       }
     },
     "/api/v2/agent-knowledge/import": {
@@ -22475,17 +22538,29 @@
                 "followup",
                 "availability",
                 "order",
-                "webhook"
+                "webhook",
+                "workflow"
               ]
             },
             "type": "array",
-            "maxItems": 4,
+            "maxItems": 5,
             "title": "Tools"
           },
           "model_routing": {
             "type": "boolean",
             "title": "Model Routing",
             "default": false
+          },
+          "workflow_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Workflow Id",
+            "default": ""
+          },
+          "workflow_approval": {
+            "type": "boolean",
+            "title": "Workflow Approval",
+            "default": true
           },
           "document_ids": {
             "items": {
@@ -22771,7 +22846,8 @@
                   "followup",
                   "availability",
                   "order",
-                  "webhook"
+                  "webhook",
+                  "workflow"
                 ]
               },
               {
@@ -23056,7 +23132,8 @@
               "followup",
               "availability",
               "order",
-              "webhook"
+              "webhook",
+              "workflow"
             ],
             "title": "Action"
           },

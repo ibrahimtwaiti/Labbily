@@ -135,6 +135,19 @@ def document(ident:str,u=Depends(user)):
     manager(u)
     with transaction() as db:return get(db,'agent_documents',ident,u)
 
+@router.delete('/api/v2/agent-knowledge/{ident}')
+def delete_document(ident:str,u=Depends(user)):
+    """T32: deleted knowledge must stop answering, so a document that a draft or the live version still uses is kept until it is removed there."""
+    manager(u)
+    with transaction() as db:
+        get(db,'agent_documents',ident,u,True)
+        using=[a['name'] for a in rows(db,'SELECT a.name,a.draft,v.config FROM ai_agents a LEFT JOIN agent_versions v ON v.agent_id=a.id AND v.version=a.published WHERE a.tenant_id=?',(u['tenant_id'],))
+               if ident in json.loads(a['draft']).get('document_ids',[]) or any(d.get('id')==ident for d in json.loads(a['config'] or '{}').get('documents',[]))]
+        if using:raise HTTPException(409,'document_in_use')
+        db.execute('DELETE FROM agent_documents WHERE id=? AND tenant_id=?',(ident,u['tenant_id']))
+        audit(db,u,'knowledge.deleted',ident)
+    return {'ok':True}
+
 @router.post('/api/v2/agent-knowledge/import',status_code=201)
 def import_document(data:Import,u=Depends(user)):
     manager(u);tid=u['tenant_id']

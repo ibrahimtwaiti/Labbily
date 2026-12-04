@@ -3,8 +3,8 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P4b (graph builder) delivered; next is P5 (AI agents and knowledge). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
-- **Last implementation commit:** P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
+- **Active workpack:** P5 (agent ↔ workflow interop) delivered; next is P6 (campaigns, analytics, billing, support, web chat). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Last implementation commit:** P5 (see `git log`, "P5:"); P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## P0 inventory (at 4a2bf5f)
@@ -133,6 +133,23 @@ Evidence (local, synthetic): unittest 335 OK (25 skipped) incl. `test_graph_runt
 
 Evidence (local, synthetic): unittest 337 OK (25 skipped) incl. `test_graph_runtime` 9; PG16 disposable 25 OK; Node 10 OK; i18n OK; Playwright `workflow-graph` 6/6 (ar/en build, keyboard, dry run, publish, rollback; publish error pinpoints the node) on desktop and mobile; flows/studio/route-assets/navigation/loading 44 passed.
 
+## P5 (AI agents ↔ workflows) — delivered
+| Item | State |
+|---|---|
+| Existing, reused | Agent studio (playbooks, approved knowledge snapshots, playground, test-before-publish, deployment, quotas, approval jobs, outbox send with ownership epoch). Not rebuilt |
+| T04 standalone | Existing deployed-agent path (`test_agent_studio`): one grounded reply per inbound through the outbox |
+| T05 workflow → agent | `run_ai_agent` node (AI category): pinned published version, return-only (`answer`/`review`/`handover` ports, typed `{answer,source,reason,agent_version}`), usage reserved once per step intent, tool requests become `handover`; the workflow decides the single send. Only published agents of the tenant can be referenced |
+| T06 agent → workflow | New tool/rule action `workflow`: one allow-listed published sub-workflow (`subflow:` trigger), publish refused otherwise; staff approval by default; at run time the allow-list and active state are rechecked, the run is started with `trigger_type='agent'` and becomes the reply owner; a paused/unpublished workflow hands over instead |
+| T07/T13/T16 | Covered by P4a (sub-workflow correlation, depth 3 / step budget, static recursion, single reply owner across human/agent/two workflows) |
+| T08 | Human take-over bumps the conversation version; a queued agent reply is not dispatched (no provider call) |
+| T14/T15 | Existing tenant tests for agents, knowledge (404 across tenants), quotas (atomic run reservation) |
+| T28 | Prompt-injection text cannot produce an answer or reveal instructions; secrets are write-only (connections, API keys); SSRF guard on knowledge URLs (existing) |
+| T32 | Unchanged refresh is skipped; a failed refresh keeps the previous approved content; new `DELETE /api/v2/agent-knowledge/{id}` (tenant-scoped, refused with `document_in_use` while a draft or the live version uses it, audited); chunks are tenant-specific |
+| UI | Builder: AI category, agent picker (published agents), answer variable chip. Agent tools: workflow permission, workflow picker, approval toggle, approval list labelled by job type; knowledge delete |
+| Deferred | Multi-agent orchestration beyond one workflow hand-off; LLM-backed `classify/extract/summarize` nodes (need owner model/cost approval per AGENTS.md) |
+
+Evidence (local, synthetic): unittest 341 OK (25 skipped) incl. `test_agent_interop` 4; PG16 disposable 25 OK; Node 10; i18n OK; Playwright agents/workflow-graph/flows/studio-operations 32 passed (desktop + mobile).
+
 ## Next
-- P5 agents (spec 04 + 05 interop + AI node subset): agent/KB/tools, workflow↔agent, T04–08/T13–16/T28/T32.
-- Last update: 2026-12-04 (P4b)
+- P6: campaigns, analytics, billing, support, CH-08 live web chat, IN-12.
+- Last update: 2026-12-04 (P5)

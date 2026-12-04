@@ -64,6 +64,7 @@ REGISTRY = {
     'update_customer_status': ('crm', ('out',), [('stage', 'stage', True, {})]),
     'delay': ('timing', ('out',), [('seconds', 'int', True, {'min': 1, 'max': MAX_WAIT})]),
     'execute_sub_workflow': ('flow', ('out',), [('workflow_id', 'workflow', True, {})]),
+    'run_ai_agent': ('ai', ('answer', 'review', 'handover'), [('agent_id', 'agent', True, {}), ('question', 'template', False, {'max': 1000})]),
     'return_result': ('flow', (), [('fields', 'fields', False, {})]),
 }
 PORTS = {kind: spec[1] for kind, spec in REGISTRY.items()}
@@ -333,6 +334,11 @@ def validate_node(node, db, tenant):
                     raise bad('sub_workflow_required')
                 if db is not None and not one(db, 'SELECT id FROM workspace_flows WHERE id=? AND tenant_id=?', (value, tenant)):
                     raise bad('sub_workflow_not_in_workspace')
+            elif field_kind == 'agent':
+                if not isinstance(value, str):
+                    raise bad('agent_required')
+                if db is not None and not one(db, "SELECT id FROM ai_agents WHERE id=? AND tenant_id=? AND state='published' AND published IS NOT NULL", (value, tenant)):
+                    raise bad('published_agent_required')
             elif field_kind == 'fields':
                 if not isinstance(value, dict) or len(value) > 20 or any(not re.fullmatch(r'[a-z0-9_]{1,40}', k) or not isinstance(v, str) or len(v) > 500 for k, v in value.items()):
                     raise bad('return_fields_invalid')
@@ -487,7 +493,8 @@ def _claim_reply(db, run, t):
         raise Permanent('manual_control')
     if one(db, "SELECT id FROM workspace_flow_runs WHERE ticket_id=? AND state IN ('queued','answer','dispatch') LIMIT 1", (t['id'],)):
         raise Permanent('another_workflow_controls_conversation')
-    if one(db, 'SELECT d.agent_id FROM agent_deployments d JOIN service_identities i ON i.account_id=d.account_id WHERE i.id=?', (t['identity_id'],)):
+    # A workflow the channel's agent started is acting for that agent; any other run defers to the agent.
+    if run['trigger_type'] != 'agent' and one(db, 'SELECT d.agent_id FROM agent_deployments d JOIN service_identities i ON i.account_id=d.account_id WHERE i.id=?', (t['identity_id'],)):
         raise Permanent('agent_controls_channel')
     if run['reply_owner']:
         return
@@ -629,7 +636,35 @@ def execute(db, run, step, node, ctx):
         child = start(db, run['tenant_id'], flow, 'subflow', step['id'], run['ticket_id'], run['contact_id'], ctx['trigger'],
                       {'id': run['id'], 'depth': run['depth'], 'correlation_id': run['correlation_id'], 'step_id': step['id']})
         return 'wait', ('subflow', child, clock + MAX_WAIT)
+    if kind == 'run_ai_agent':
+        return _ask_agent(db, run, step, cfg, ctx)
     raise Permanent('node_type_unsupported')
+
+
+def _ask_agent(db, run, step, cfg, ctx):
+    """T05: ask a published agent and return its typed result. Return-only: the workflow decides what to send."""
+    from . import agent_engine
+    agent = one(db, "SELECT id,published FROM ai_agents WHERE id=? AND tenant_id=? AND state='published'", (cfg['agent_id'], run['tenant_id']))
+    if not agent or not agent['published']:
+        raise Permanent('published_agent_required')
+    version = one(db, 'SELECT config FROM agent_versions WHERE agent_id=? AND version=?', (agent['id'], agent['published']))
+    question = render(cfg['question'], ctx) if cfg.get('question') else str((ctx.get('trigger') or {}).get('text', ''))
+    if not question.strip():
+        raise Permanent('agent_question_required')
+
+    def ask(intent):
+        # The budget is reserved once per intent, so a retried step is not charged twice.
+        if not agent_engine.reserve(db, run['tenant_id'], agent_engine.limits(db, run['tenant_id'])['monthly_runs']):
+            return {'kind': 'handover', 'reason': 'usage_limit', 'answer': '', 'source': ''}
+        conversation = ctx.get('conversation') or {}
+        decision = agent_engine.decide(json.loads(version['config']), question,
+                                       {k: conversation.get(k) for k in ('channel', 'language', 'priority')})
+        return {k: decision.get(k, '') for k in ('kind', 'reason', 'answer', 'source')}
+    result = _effect(db, run, step, ask)
+    port = result['kind'] if result['kind'] in ('answer', 'review') else 'handover'
+    if port == 'handover' and result['kind'] not in ('handover',):
+        result = {**result, 'reason': 'tool_needs_conversation_agent:' + result['kind']}
+    return port, {**result, 'agent_id': agent['id'], 'agent_version': agent['published']}
 
 
 def _finish(db, run_id, state, error='', result=None):
