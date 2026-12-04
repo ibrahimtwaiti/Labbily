@@ -14,19 +14,22 @@ async function contactsView(main) {
   const stageName = id => stages.find(s => s[0] === id)?.[1] || id;
   const admin = me.role === 'admin', editable = ['admin','supervisor','sales'].includes(me.role);
   const all = ['', sv('الكل', 'All')];
-  main.innerHTML = heading(sv('جهات الاتصال','Contacts'),
-    sv('سجل الأشخاص الذين يتواصل معهم فريقك. يشمل العملاء الحاليين والمهتمين بخدماتك.','Manage prospects and current customers in one directory.'),
-    button('add-contact', sv('إضافة جهة اتصال','Add contact'))) +
-    '<div class="toolbar"><input class="search" id="contact-search" maxlength="100" aria-label="'+tr("بحث العملاء")+'" placeholder="'+sv('ابحث بالاسم أو الرقم أو الوسم أو البريد','Search name, phone, tag or email')+'">'+
-    button('contact-customers',icon('customers')+sv('العملاء الحاليون','Current customers'),'light small',{pressed:false})+
-    (admin ? button('export-csv',sv('تصدير CSV','Export CSV'),'outline small') + button('import-csv',sv('استيراد CSV','Import CSV'),'light small') : '') +
-    '</div>'+filterBar(sv('فلاتر جهات الاتصال','Contact filters'),select('stage',sv('مرحلة العميل','Lifecycle stage'),[all,...stages])+
-    select('consent',tr("موافقة التسويق"),[all,['yes',tr("موافق")],['no',tr("غير موافق / منسحب")]])+
-    select('segment',sv('الشريحة المحفوظة','Saved segment'),[all,...settings.segments.map(s=>[s.id,s.name])])+
-    (editable ? button('save-segment',sv('حفظ الشريحة','Save segment'),'light small') : '')+
-    (admin ? button('add-stage',sv('إضافة مرحلة','Add stage'),'light small') : '')+
-    '<div id="contact-view-switch"></div>')+
-    '<div id="contact-feedback"></div><div id="contacts-table" tabindex="-1"></div><button id="more-contacts" data-cursor-more class="light" hidden>'+sv('تحميل المزيد','Load more')+'</button>';
+  // P8f: one header (title, count, import/export, add) and one toolbar (search, quick filter, facets, view).
+  main.innerHTML = '<div class="crm">'+
+    '<div class="page-heading crm-head"><div><h1>'+sv('جهات الاتصال','Contacts')+' <span class="crm-count" id="contact-count" aria-live="polite"></span></h1><p>'+
+    sv('العملاء الحاليون والمهتمون في سجل واحد.','Prospects and current customers in one directory.')+'</p></div><div class="actions">'+
+    (admin ? button('import-csv',sv('استيراد','Import'),'light small')+button('export-csv',sv('تصدير CSV','Export CSV'),'light small') : '')+
+    button('add-contact', icon('plus')+sv('إضافة جهة اتصال','Add contact'))+'</div></div>'+
+    filterBar(sv('فلاتر جهات الاتصال','Contact filters'),
+      '<label class="crm-search">'+icon('search')+'<input type="search" id="contact-search" maxlength="100" aria-label="'+tr("بحث العملاء")+'" placeholder="'+sv('ابحث بالاسم أو الرقم أو الوسم أو البريد','Search name, phone, tag or email')+'"></label>'+
+      button('contact-customers',icon('customers')+sv('العملاء الحاليون','Current customers'),'light small crm-chip',{pressed:false})+
+      select('stage',sv('مرحلة العميل','Lifecycle stage'),[['',sv('كل المراحل','All stages')],...stages])+
+      select('consent',tr("موافقة التسويق"),[['',sv('أي موافقة','Any consent')],['yes',tr("موافق")],['no',tr("غير موافق / منسحب")]])+
+      select('segment',sv('الشريحة المحفوظة','Saved segment'),[['',sv('الشرائح المحفوظة','Saved segments')],...settings.segments.map(s=>[s.id,s.name])])+
+      (editable ? button('save-segment',sv('حفظ الشريحة','Save segment'),'light small') : '')+
+      (admin ? button('add-stage',icon('plus')+sv('مرحلة','Stage'),'light small') : '')+
+      '<div id="contact-view-switch"></div>','crm-toolbar')+
+    '<div id="contact-feedback"></div><div id="contacts-table" tabindex="-1"></div><button id="more-contacts" data-cursor-more class="light" hidden>'+sv('تحميل المزيد','Load more')+'</button></div>';
   const search=main.querySelector('#contact-search'), stage=main.querySelector('[name=stage]'),
     consent=main.querySelector('[name=consent]'), segment=main.querySelector('[name=segment]'),
     more=main.querySelector('#more-contacts'), grid=main.querySelector('#contacts-table');
@@ -43,7 +46,7 @@ async function contactsView(main) {
   }
   const currentBoard=()=>sessionStorage.getItem('labbily.contacts.view')==='board';
   main.querySelector('#contact-view-switch').replaceWith(viewSwitch(sv('طريقة العرض','Contact view'),
-    [['list',sv('قائمة','List')],['board',sv('لوحة المراحل','Stage board')]].map(([mode,text])=>({
+    [['list',sv('قائمة','List')],['board',sv('لوحة المراحل','Board')]].map(([mode,text])=>({
       id:'contacts-'+mode,text,selected:(mode==='board')===currentBoard(),
       choose:()=>{sessionStorage.setItem('labbily.contacts.view',mode);draw()}
     }))));
@@ -118,13 +121,19 @@ async function contactsView(main) {
     }
     const focused=document.activeElement?.closest('#contacts-table [data-profile]')?.dataset.profile;
     const blank=items.length ? '' : empty(active?tr("لا توجد نتائج مطابقة"):tr("لا توجد جهات اتصال"),active?tr("جرّب اسمًا أو رقم هاتف آخر."):tr("أضف أول عميل. رقم الهاتف وحده لا يعني موافقة تسويقية."),'/static/labbily/contact-book.svg');
+    const count=main.querySelector('#contact-count');
+    count.textContent=items.length+(cursor?'+':'');
+    const stageIndex=id=>Math.max(0,stages.findIndex(s=>s[0]===id));
+    const pill=id=>'<span class="stage-pill" data-stage="'+esc(id)+'" style="--stage-n:'+stageIndex(id)+'">'+esc(stageName(id))+'</span>';
+    const chips=tags=>tags?'<span class="crm-tags">'+String(tags).split(',').map(t=>t.trim()).filter(Boolean).slice(0,3).map(t=>'<span>'+esc(t)+'</span>').join('')+'</span>':'<span class="muted">—</span>';
+    const avatar=name=>'<span class="crm-avatar" aria-hidden="true">'+esc([...String(name||'?').trim()][0]?.toUpperCase()||'?')+'</span>';
     grid.innerHTML=board ?'<div class="stage-board">'+stages.filter(([id])=>!stage.value||id===stage.value).map(([id,name])=>{
       const matches=items.filter(c=>c.stage===id);
-      return '<section aria-label="'+esc(name)+'" data-stage-drop="'+esc(id)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<button class="light contact-tile" draggable="'+editable+'" data-profile="'+esc(c.id)+'"><b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small>'+
-        (c.tags?'<small dir="auto">'+esc(c.tags)+'</small>':'')+'</button>').join('')+'</section>';
-    }).join('')+'</div>'+(!items.length ? blank : '') : items.length ? table([sv('جهة الاتصال','Contact'),tr("رقم التواصل"),sv('المرحلة','Stage'),tr("الوسوم"),tr("موافقة التسويق"),''],items.map(c=>
-      '<tr><td class="table-title">'+esc(c.name)+'<small>'+esc(c.email)+'</small></td><td dir="ltr">'+esc(c.phone)+'</td><td>'+esc(stageName(c.stage))+'</td><td>'+esc(c.tags||'—')+'</td><td>'+
-      (c.marketing_consent?tr("موافق"):tr("غير موافق / منسحب"))+'</td><td><button class="small light" data-profile="'+esc(c.id)+'">'+sv('الملف','Profile')+'</button> <button class="small light" data-consent="'+esc(c.id)+'">'+tr("الموافقة")+'</button></td></tr>')) :
+      return '<section aria-label="'+esc(name)+'" data-stage-drop="'+esc(id)+'" style="--stage-n:'+stageIndex(id)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<button class="light contact-tile" draggable="'+editable+'" data-profile="'+esc(c.id)+'">'+avatar(c.name)+'<b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small>'+
+        (c.tags?chips(c.tags):'')+'</button>').join('')+(matches.length?'':'<p class="stage-empty">'+sv('اسحب جهة اتصال إلى هنا','Drop a contact here')+'</p>')+'</section>';
+    }).join('')+'</div>'+(!items.length ? blank : '') : items.length ? table([sv('جهة الاتصال','Contact'),tr("رقم التواصل"),sv('المرحلة','Stage'),tr("الوسوم"),tr("موافقة التسويق"),'<span class="visually-hidden">'+sv('إجراءات','Actions')+'</span>'],items.map(c=>
+      '<tr><td class="table-title"><button type="button" class="crm-person" data-profile="'+esc(c.id)+'">'+avatar(c.name)+'<span><b>'+esc(c.name)+'</b><small>'+esc(c.email||'')+'</small></span></button></td><td dir="ltr" class="crm-phone">'+esc(c.phone)+'</td><td>'+pill(c.stage)+'</td><td>'+chips(c.tags)+'</td><td><span class="consent-flag" data-ok="'+(c.marketing_consent?'1':'0')+'">'+
+      (c.marketing_consent?tr("موافق"):tr("غير موافق / منسحب"))+'</span></td><td class="crm-row-actions"><button class="small light" data-consent="'+esc(c.id)+'">'+tr("الموافقة")+'</button></td></tr>')) :
       blank;
     if(focused) grid.querySelector(`[data-profile="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
     if(board && editable) bindBoardMoves();
@@ -140,6 +149,8 @@ async function contactsView(main) {
         throw error;
       }
       if(read.signal.aborted || !grid.isConnected || !items.some(item=>item===c) || dialog.open) return;
+      // P8f: the profile opens as a side drawer so the list stays in view.
+      const asDrawer=()=>{dialog.classList.add('drawer');dialog.addEventListener('close',()=>dialog.classList.remove('drawer'),{once:true})};
       const timeline='<section class="contact-activity"><h3>'+sv('سجل مراحل العميل','Stage activity')+'</h3>'+
         (history.length ? '<ol>'+history.map(h=>'<li>'+esc(stageName(h.stage))+' · <time datetime="'+esc(h.changed_at)+'">'+
           esc(date(h.changed_at))+'</time></li>').join('')+'</ol>' :
@@ -152,6 +163,7 @@ async function contactsView(main) {
         dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+esc(c.name)+'</h2>'+
           button('close-contact-profile',tr("إغلاق"),'light')+'</div>'+summary+'<p><bdi>'+esc(c.email||'—')+'</bdi></p>'+extra+timeline;
         dialog.querySelector('button').onclick=()=>dialog.close();
+        asDrawer();
         dialog.showModal();
         return;
       }
@@ -166,6 +178,7 @@ async function contactsView(main) {
         ({delivery,stage,email,tags,...d})=>send(path,'PUT',{stage,email,tags,
           custom:Object.fromEntries(attributes.map(a=>[a.id,d['custom_'+a.id]])),...(delivery?{blocked:delivery==='block'}:{}),
           revision:c.revision}));
+      asDrawer();
       const region=dialog.querySelector('#crm-conversations');
       const details=region.closest('details');
       let loading=false,loaded=false;

@@ -29,7 +29,7 @@ for(const lang of ['ar','en']){
     for(const selector of ['#contacts-table h3','#contacts-table p']){
       expect(await contrast(selector,'#contacts-table .empty')).toBeGreaterThanOrEqual(4.5);
     }
-    const exportSelector='.toolbar #export-csv';
+    const exportSelector='.crm-head #export-csv';
     await expect(page.locator(exportSelector)).toBeVisible();
     expect(await contrast(exportSelector,exportSelector)).toBeGreaterThanOrEqual(4.5);
     if(testInfo.project.name==='webkit-mobile'){
@@ -39,6 +39,8 @@ for(const lang of ['ar','en']){
       await page.locator('#contact-search').focus();
       await page.keyboard.press('Tab');
       await expect(page.locator('#contact-customers')).toBeFocused();
+      // P8f: import and export sit in the page header, before the toolbar.
+      await page.locator('#import-csv').focus();
       await page.keyboard.press('Tab');
     }
     await expect(page.locator(exportSelector)).toBeFocused();
@@ -101,7 +103,7 @@ test('Kanban uses readable theme colors and opens an authorized conversation fro
   await page.locator('#ticket-manage').click();
   await dialog.locator('[name=assignee_id]').selectOption({label:'Controls QA'});
   await dialog.locator('button[type=submit]').click();
-  await expect(page.locator('#ticket-overview')).toContainText('Controls QA');
+  await expect(page.locator('#thread-assignee option:checked')).toHaveText('Controls QA');
   await page.goBack();
   await expect(moved).toBeVisible();
 });

@@ -54,7 +54,7 @@ html[data-theme] body {
 .app-main .empty h3,.app-main .empty p,.app-main :is(.agent-board,.card,.empty) h3 {color:var(--text)}
 .app-main .empty p {color:var(--secondary)}
 .app-main .empty {padding:var(--space-8) var(--space-4);border-radius:var(--radius-card)}
-.app-main > .empty,.app-layout[data-view=contacts] #contacts-table>.empty {background:var(--panel);color:var(--text);border:1px solid var(--stroke);box-shadow:var(--lift)}
+.app-main > .empty{background:var(--panel);color:var(--text);border:1px solid var(--stroke);box-shadow:var(--lift)}
 .app-main :is(.service-kpis strong,.table-title,.message-sender), .app-main .toolbar>label,.app-main>.service-toolbar .field {color:var(--text)}
 :where(.app-layout,.app-main,dialog,.public-site) .field :is(select,input,textarea),
 html[data-theme] :is(.service-toolbar input,.service-toolbar select,.toolbar .search,.composer textarea) {
@@ -66,9 +66,7 @@ html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.agent-ite
   border:1px solid var(--action);border-radius:var(--radius-control);
   &:hover {background:var(--action-hover)}
 }
-html[data-theme] .app-layout[data-view=contacts] .toolbar .outline{
-  border:1px solid var(--edge);color:var(--text);background:var(--panel);box-shadow:var(--lift);border-radius:var(--radius-control)
-}
+
 html[data-theme] .app-main .agent-tabs button[aria-pressed=true] {background:var(--soft);color:var(--accent-text);border-color:var(--accent-text)}
 .app-main :is(button,.button), dialog :is(button,.button) {min-height:var(--control-small);padding:7px 14px;font-size:var(--type-control)}
 html[data-theme] .app-main :is(.notice,.agent-preview,.service-code,.agent-item.selected,.message.out){color:var(--accent-text);background:var(--soft);border-color:var(--stroke)}
@@ -112,10 +110,10 @@ html[data-theme] .app-main :is(.notice,.agent-preview,.service-code,.agent-item.
 
 
 
-.app-main[data-view=contacts] .toolbar,.app-layout[data-view=contacts] .service-toolbar {align-items:end}
-.app-layout[data-view=contacts] .service-toolbar {padding:12px 16px;background:var(--panel);border:1px solid var(--stroke);border-radius:13px}
-.app-layout[data-view=contacts] .service-toolbar .field {flex:1 1 140px;color:var(--text)}
-.app-layout[data-view=contacts] .toolbar .search {color:var(--text)}
+
+
+
+
 .data-sheet {min-width:0;background:var(--panel);border-radius:14px;border:1px solid var(--stroke);box-shadow:var(--lift)}
 .sheet-tools {display:flex;justify-content:flex-end;padding:6px 10px;border-bottom:1px solid var(--stroke)}
 .app-main .table-scroll,dialog .table-scroll {border:0;border-radius:0 0 14px 14px;background:var(--panel);color:var(--text);overscroll-behavior:contain}
@@ -244,9 +242,7 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
 .public-site :is(.public-header, .platform-section, .contact-banner) :focus-visible {outline-color:var(--focus-on-feature)}
 .public-site .conversation-hero .actions :focus-visible {outline-color:var(--on-feature)}
 .app-layout button .ui-icon {flex:none;width:var(--icon-control);height:var(--icon-control)}
-html[data-theme] .app-layout #contact-customers[aria-pressed=true] {
-  background:var(--soft);color:var(--accent-text);border-color:currentColor
-}
+
 .app-layout .service-toolbar .switcher button[aria-pressed=true] {
   font-weight:600;text-decoration:underline;text-underline-offset:4px
 }

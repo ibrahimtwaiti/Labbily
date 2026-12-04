@@ -228,12 +228,12 @@ th, td { text-align: start; padding-block: 12px; font-variant-numeric: tabular-n
 .app-main .empty { background: #fff; border-radius: var(--radius); }
 .app-main .empty h3 { color: var(--brand-ink); margin: 0; }
 .app-main .empty p { color: #475569; margin: 8px auto 0; max-inline-size: 52ch; }
-#contacts-table > .empty { padding: clamp(32px, 6vw, 68px) 20px; border: 1px solid #dbe2f0; }
-.app-layout[data-view=contacts] .toolbar .outline { color: var(--night-text); background: var(--night-panel); border-color: #8998b7; }
-.app-layout[data-view=contacts] .toolbar .outline:hover { background: #263452; border-color: var(--night-text); }
-.app-layout[data-view=contacts] .toolbar .outline:focus-visible { outline-color: var(--focus-on-feature); }
-.app-layout[data-view=contacts] .search { max-inline-size: 100%; color: var(--brand-ink); }
-.app-layout[data-view=contacts] .search::placeholder { color: #526079; opacity: 1; }
+
+
+
+
+
+
 .app-main .toolbar > label, .app-main > .service-toolbar .field { color:var(--night-text); }
 .app-main :is(.service-kpis,.stats) > div { color:var(--brand-ink); }
 .app-main > .card { margin-block-end:18px; }
