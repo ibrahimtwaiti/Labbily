@@ -89,3 +89,37 @@ html[data-theme] .app-main .flow-bar #publish-flow{margin-inline-start:0}
  .cal-scroll{max-width:100%}
 }
 .flow-controls .ui-icon,.node-order .ui-icon { width:18px; height:18px; }
+/* Graph workflow builder: palette, canvas and inspector share the flow editor frame. */
+.graph-actions{display:flex;flex-wrap:wrap;gap:6px;margin-inline-start:auto}
+.graph-layout{display:grid;grid-template-columns:200px minmax(0,1fr) 300px;min-height:520px;border-top:1px solid var(--stroke)}
+.graph-palette,.graph-inspector{padding:12px;overflow:auto;max-height:640px;background:var(--panel)}
+.graph-palette{border-inline-end:1px solid var(--stroke)}.graph-inspector{border-inline-start:1px solid var(--stroke)}
+.graph-palette h3{font-size:12px;color:var(--secondary);margin:12px 0 6px}
+.graph-lib-item{display:block;width:100%;text-align:start;margin-bottom:4px;padding:7px 9px;border:1px solid var(--stroke);border-radius:var(--radius-control,8px);background:var(--panel-alt);color:var(--text);cursor:grab}
+.graph-lib-item:disabled{opacity:.5;cursor:not-allowed}
+.graph-viewport{position:relative;overflow:auto;max-height:640px;background:var(--canvas,var(--panel-alt));background-image:radial-gradient(var(--stroke) 1px,transparent 1px);background-size:20px 20px;cursor:grab;outline-offset:-3px}
+.graph-plane{position:relative;transform-origin:0 0}
+.graph-edges{position:absolute;inset:0;overflow:visible}
+.graph-edge{fill:none;stroke:var(--secondary);stroke-width:2;pointer-events:stroke;cursor:pointer}
+.graph-edge.is-error{stroke-dasharray:5 4}.graph-edge.is-selected,.graph-edge:hover{stroke:var(--action);stroke-width:3}.graph-edge.is-drawing{stroke:var(--action);stroke-dasharray:4 4}
+.graph-node{position:absolute;top:0;left:0;width:190px;min-height:64px;padding:8px 10px;border:1px solid var(--stroke);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--lift);cursor:pointer;display:grid;gap:2px}
+.graph-node strong{font-size:13px}.graph-node small{color:var(--secondary);font-size:11px}
+.graph-node.is-trigger{border-top:3px solid var(--action)}
+.graph-node.is-selected,.graph-node:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.graph-node.has-problem{border-color:#c2410c;box-shadow:0 0 0 2px #c2410c55}
+.graph-node.on-path{background:var(--soft)}
+.graph-in{position:absolute;left:-6px;top:26px;width:10px;height:10px;border-radius:50%;background:var(--secondary)}
+.graph-outs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.graph-out{font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid var(--stroke);background:var(--panel-alt);cursor:crosshair;touch-action:none}
+.graph-out:hover{border-color:var(--action)}
+.graph-minimap{position:sticky;float:right;right:8px;bottom:8px;width:150px;height:96px;border:1px solid var(--stroke);border-radius:8px;background:var(--panel);opacity:.92}
+.graph-minimap rect{fill:var(--panel-alt);stroke:var(--secondary);cursor:pointer}.graph-minimap rect.is-selected{fill:var(--action)}
+.graph-inspector h3{font-size:13px;margin:14px 0 6px}
+.graph-cond{border:1px solid var(--stroke);border-radius:8px;padding:6px 8px;margin:6px 0}.graph-cond legend .field{min-width:0;font-size:11px}
+.graph-clause{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:4px;margin-bottom:4px}.graph-clause input,.graph-clause select{min-width:0;font-size:12px}
+.graph-vars{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.graph-vars button{font-size:11px}
+.graph-link-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:6px}.graph-link-row span{min-width:60px;font-size:12px;color:var(--secondary)}.graph-link-row select{font-size:12px;max-width:100%}
+.graph-case{border-top:1px dashed var(--stroke);padding-top:6px}
+.graph-bottom{margin:0;border-radius:0;border-inline:0;border-bottom:0;display:grid;gap:12px}
+@media(max-width:1000px){.graph-layout{grid-template-columns:1fr}.graph-palette,.graph-inspector{border:0;border-bottom:1px solid var(--stroke);max-height:260px}.graph-viewport{min-height:420px}}
+@media(prefers-reduced-motion:reduce){.graph-node,.graph-edge{transition:none}}

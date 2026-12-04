@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P4a (durable graph runtime) delivered; next is P4b (graph builder and node catalog). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P4b (graph builder) delivered; next is P5 (AI agents and knowledge). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -117,6 +117,22 @@ Migration 029 (schema v28): `workflow_versions` (immutable published graphs + ha
 
 Evidence (local, synthetic): unittest 335 OK (25 skipped) incl. `test_graph_runtime` 7; PG16 disposable 25 OK incl. concurrent SKIP LOCKED claims, dedup and reply-owner index; Node 6 OK; i18n OK; Playwright `workflow-graph` 2/2, flows/studio/agents/route-assets/navigation 46 passed.
 
+## P4b (graph builder and node registry) — delivered at `P4B_SHA`
+| Item | State |
+|---|---|
+| Registry | `GET /api/v2/workflow-nodes`: 25 executable types with category, ports and typed fields; the same table drives server validation (unknown config keys refused, per-kind checks, tenant-owned users/teams/stages/sub-workflows) and the inspector |
+| AU-02 canvas | library with search and categories (click or drag), drag nodes, drag from an output to a node to link, link/unlink from the inspector (keyboard path), insert a node on a link, delete link/node, shift multi-select, Ctrl+A/C/V, Delete, arrows move, Ctrl+Z/Y and buttons, auto layout, zoom buttons/Ctrl+wheel, fit, background pan, minimap. Typed links: no self, into trigger, duplicate or loop (`test_workflow_graph.cjs`) |
+| AU-03/04/05 | inspector per field kind; nested AND/OR condition builder with typed values; switch cases with named outputs; variable chips from contact/conversation/trigger and earlier nodes; per-node error policy (fail or continue) |
+| AU-06 drafts | debounced autosave (1.5 s, only when dirty), revision conflict → keep mine / open server version, session recovery of unsaved edits |
+| AU-07 versions | publish creates an immutable version; version list; rollback publishes the old graph as a new version; runs stay on their version |
+| AU-08 templates/import | 5 Labbily templates (welcome, round robin, follow-up, lead routing, booking + handoff) and blank; export/import `labbily.workflow` v1 strips user/team/sub-workflow references, import is a new draft with warnings |
+| AU-09 test | dry run on fixture data: no sends or writes, path highlighted, per-node output |
+| AU-13 / T03 | `parallel_branch` fan-out; `join` all/any releases once; a join no branch can reach closes through `timeout` |
+| T01/T02/T17 | linear and branching graphs run without any agent call or provider HTTP request (asserted with a full worker tick) |
+| Remaining catalogue | AI nodes (P5), http_request/api_connector/webhook/json_transformation (P6 integrations), loop/split/merge/retry/timeout/wait_until/schedule, interactive/media/template sends, find/create/update customer, custom fields. Linear "simple" workflows keep their existing editor (AU-12) |
+
+Evidence (local, synthetic): unittest 337 OK (25 skipped) incl. `test_graph_runtime` 9; PG16 disposable 25 OK; Node 10 OK; i18n OK; Playwright `workflow-graph` 6/6 (ar/en build, keyboard, dry run, publish, rollback; publish error pinpoints the node) on desktop and mobile; flows/studio/route-assets/navigation/loading 44 passed.
+
 ## Next
-- P4b builder (spec 05 UI + 05a): graph editor canvas, node registry endpoint, enable deterministic nodes first; T01–03/T07/T17/T33.
-- Last update: 2026-12-04 (P4a)
+- P5 agents (spec 04 + 05 interop + AI node subset): agent/KB/tools, workflow↔agent, T04–08/T13–16/T28/T32.
+- Last update: 2026-12-04 (P4b)

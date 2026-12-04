@@ -345,3 +345,89 @@ def run_graph_manually(ident:str,request:Request,ticket_id:str='',u=Depends(user
         if ticket_id:get(db,'service_tickets',ticket_id,u,True)
         run=graph_runtime.start(db,u['tenant_id'],flow,'manual',key,ticket_id=ticket_id or None,context={'actor_id':u['id']})
         return {'id':run}
+
+
+
+@router.get('/api/v2/workflow-nodes')
+def node_registry(u=Depends(user)):
+    manager(u)
+    return {'nodes':graph_runtime.registry(),'templates':sorted(graph_runtime.TEMPLATES)}
+
+
+class GraphImport(Input):
+    name: Tiny
+    template: str = ''
+    document: dict = Field(default_factory=dict)
+
+
+@router.post('/api/v2/workflow-imports',status_code=201)
+def import_graph(data:GraphImport,u=Depends(user)):
+    """Create a new draft from a Labbily template or an exported document. Nothing is published."""
+    if data.template:
+        if data.template not in graph_runtime.TEMPLATES:raise HTTPException(422,'workflow_template_unknown')
+        graph=graph_runtime.template_graph(data.template)
+    else:
+        doc=data.document
+        if doc.get('format')!='labbily.workflow' or doc.get('version')!=1 or not isinstance(doc.get('graph'),dict):
+            raise HTTPException(422,'workflow_document_invalid')
+        graph=graph_runtime.portable(doc['graph'])
+    return create_graph(GraphFlow(name=data.name,graph=graph),u)
+
+
+@router.get('/api/v2/workflows/{ident}/graph/export')
+def export_graph(ident:str,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u)
+        if not graph_runtime.is_graph(flow['draft']):raise HTTPException(409,'workflow_is_not_a_graph')
+        audit(db,u,'workflow.exported',ident)
+        return {'format':'labbily.workflow','version':1,'name':flow['name'],'graph':graph_runtime.portable(json.loads(flow['draft']))}
+
+
+@router.get('/api/v2/workflows/{ident}/graph/versions')
+def graph_versions(ident:str,u=Depends(user)):
+    manager(u)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u)
+        found=rows(db,"""SELECT v.version,v.graph_hash,v.created_at,COALESCE(m.name,'') created_by FROM workflow_versions v LEFT JOIN users m ON m.id=v.created_by
+                         WHERE v.flow_id=? AND v.tenant_id=? ORDER BY v.version DESC LIMIT 50""",(ident,u['tenant_id']))
+        live=graph_runtime.current_version(db,ident)
+        for v in found:v['current']=bool(flow['active_trigger']) and live is not None and v['version']==live['version']
+        return found
+
+
+class Rollback(Revision):
+    version: int = Field(ge=1)
+
+
+@router.post('/api/v2/workflows/{ident}/graph/rollback')
+def rollback_graph(ident:str,data:Rollback,u=Depends(user)):
+    """Publish an earlier graph as a new version. Running runs stay on the version they started with."""
+    manager(u)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u,True)
+        if flow['revision']!=data.revision:raise HTTPException(409,'workflow_changed')
+        old=one(db,'SELECT graph FROM workflow_versions WHERE flow_id=? AND tenant_id=? AND version=?',(ident,u['tenant_id'],data.version))
+        if not old:raise HTTPException(404,'record_not_found')
+        db.execute('UPDATE workspace_flows SET draft=?,revision=revision+1 WHERE id=?',(old['graph'],ident))
+        flow={**flow,'draft':old['graph'],'revision':flow['revision']+1}
+        result=graph_runtime.publish(db,flow,json.loads(old['graph']),u)
+        audit(db,u,'workflow.rollback',ident,'v%d -> v%d'%(data.version,result['version']))
+        return {**result,'revision':flow['revision']}
+
+
+class DryRun(Input):
+    fixture: dict = Field(default_factory=dict)
+
+
+@router.post('/api/v2/workflows/{ident}/graph/test')
+def test_graph(ident:str,data:DryRun,u=Depends(user)):
+    """Dry run of the current draft on fixture data: no sends, no writes."""
+    manager(u)
+    if len(json.dumps(data.fixture))>20000:raise HTTPException(413,'fixture_too_large')
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u)
+        if not graph_runtime.is_graph(flow['draft']):raise HTTPException(409,'workflow_is_not_a_graph')
+        graph=json.loads(flow['draft'])
+        graph_runtime.validate_graph(graph,db,u['tenant_id'],ident)
+    return graph_runtime.dry_run(graph,data.fixture)

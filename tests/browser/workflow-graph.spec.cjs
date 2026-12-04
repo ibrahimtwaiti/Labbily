@@ -1,31 +1,91 @@
 const {test,expect}=require('./fixture.cjs');
 
-test('P4a: a graph workflow lists its runs, shows steps and cancels an active run',async({page})=>{
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/app/workflows?lang=en');
+async function signIn(page,lang){
+ await page.goto('/app/workflows?lang='+lang);
  await page.locator('[name=email]').fill('service@example.test');
  await page.locator('[name=password]').fill('service-test-password');
  await page.locator('button[type=submit]').click();
  await page.waitForURL(url=>url.pathname==='/app/workflows');
- const csrf=(await (await page.request.get('/api/me')).json()).csrf;
- const headers={'X-CSRF-Token':csrf,Origin:new URL(page.url()).origin};
- const graph={schema_version:2,nodes:[{id:'t',type:'manual_trigger',config:{}},{id:'send',type:'send_message',config:{text:'Hello'}}],edges:[{source:'t',target:'send'}]};
- const created=await (await page.request.post('/api/v2/workflows/graph',{data:{name:'Graph runs',graph},headers})).json();
- expect((await page.request.post('/api/v2/workflows/'+created.id+'/graph/publish',{data:{revision:1},headers})).ok()).toBeTruthy();
- // The browser fixture runs no background worker, so the run stays queued at its trigger step.
- expect((await page.request.post('/api/v2/workflows/'+created.id+'/graph/run',{data:{},headers:{...headers,'Idempotency-Key':'browser-graph-run-0001'}})).ok()).toBeTruthy();
- await page.reload();
- await page.locator('tr',{hasText:'Graph runs'}).locator('[data-flow]').click();
- await expect(page.locator('.graph-workflow h1')).toHaveText('Graph runs');
- await expect(page.locator('#graph-runs tbody tr')).toHaveCount(1);
- await expect(page.locator('#graph-runs tbody tr').first()).toContainText('Queued');
- await page.locator('#graph-runs [data-run]').first().click();
- await expect(page.locator('#graph-run-detail tbody tr')).toHaveCount(1);
- await expect(page.locator('#graph-run-detail')).toContainText('Ready');
- page.once('dialog',d=>d.accept());
- await page.locator('#cancel-run').click();
- await expect(page.locator('#graph-runs tbody tr').first()).toContainText('Cancelled');
- await page.locator('#flow-back').click();
- await expect(page.locator('#flow-list')).toBeVisible();
+}
+
+for(const lang of ['ar','en']){
+ test(`P4b ${lang}: build a graph from a template, edit with keyboard, dry run, publish and roll back`,async({page})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await signIn(page,lang);
+  await page.locator('#new-graph').click();
+  await page.locator('dialog [name=name]').fill('Follow-up '+lang);
+  await page.locator('dialog [name=template]').selectOption('follow_up');
+  await page.locator('dialog button[type=submit]').click();
+  const nodes=page.locator('.graph-node');
+  await expect(nodes).toHaveCount(5);
+  await expect(page.locator('#graph-problems')).toBeHidden();
+  // Add a node from the library: it is selected and its inspector opens.
+  await page.locator('#graph-search').fill(lang==='en'?'Internal':'ملاحظة');
+  await page.locator('[data-add=create_note]').click();
+  await expect(nodes).toHaveCount(6);
+  const note=page.locator('.graph-node.is-selected');
+  await expect(note).toHaveAttribute('data-id','create1');
+  await page.locator('#graph-node-form [data-f=text]').fill('Customer replied');
+  await page.locator('#graph-node-form [data-f=text]').blur();
+  // Link it after the tag node with the keyboard-accessible link control; a loop is refused.
+  await page.locator('.graph-node[data-id=tag]').click();
+  await page.locator('#graph-node-form [data-link=out]').selectOption('create1');
+  await expect(page.locator('#graph-node-form [data-unlink="out|create1"]')).toBeVisible();
+  await page.locator('.graph-node[data-id=create1]').click();
+  await page.locator('#graph-node-form [data-link=out]').selectOption('tag');
+  await expect(page.locator('#graph-node-form [data-unlink="out|tag"]')).toHaveCount(0);
+  // Undo the link, redo it; arrows move the focused node; copy/paste duplicates it.
+  const edges=page.locator('#graph-edges path');
+  await expect(edges).toHaveCount(5);
+  await page.locator('#graph-undo').click();await expect(edges).toHaveCount(4);
+  await page.locator('#graph-redo').click();await expect(edges).toHaveCount(5);
+  const nodeBox=page.locator('.graph-node[data-id=create1]');
+  await nodeBox.focus();
+  const before=await nodeBox.evaluate(el=>el.style.transform);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(()=>page.locator('.graph-node[data-id=create1]').evaluate(el=>el.style.transform)).not.toBe(before);
+  await page.locator('.graph-node[data-id=create1]').focus();
+  await page.keyboard.press('Control+c');await page.keyboard.press('Control+v');
+  await expect(nodes).toHaveCount(7);
+  await page.keyboard.press('Delete');
+  await expect(nodes).toHaveCount(6);
+  await expect(page.locator('#graph-save')).toHaveText(lang==='en'?'Saved':'تم الحفظ',{timeout:8000});
+  // Dry run: nothing is sent; the reply path is highlighted.
+  await page.locator('#graph-test').click();
+  const fixture={contact:{first_name:'Sara'},replies:{wait:'yes please'}};
+  await page.locator('dialog [name=fixture]').fill(JSON.stringify(fixture));
+  await page.locator('dialog button[type=submit]').click();
+  await expect(page.locator('#graph-test-result')).toContainText('create1');
+  await expect(page.locator('.graph-node[data-id=tag]')).toHaveClass(/on-path/);
+  await expect(page.locator('.graph-node[data-id=cold]')).not.toHaveClass(/on-path/);
+  // Publish twice, then roll back to version 1 as version 3.
+  await page.locator('#graph-publish').click();
+  await expect(page.locator('#graph-state')).toContainText('v1');
+  await page.locator('.graph-node[data-id=ask]').click();
+  await page.locator('#graph-node-form [data-f=text]').fill('Second version');
+  await page.locator('#graph-node-form [data-f=text]').blur();
+  await expect(page.locator('#graph-save')).toHaveText(lang==='en'?'Saved':'تم الحفظ',{timeout:8000});
+  await page.locator('#graph-publish').click();
+  await expect(page.locator('#graph-state')).toContainText('v2');
+  page.once('dialog',d=>d.accept());
+  await page.locator('#graph-versions [data-rollback="1"]').click();
+  await expect(page.locator('.graph-workflow #graph-state')).toContainText('v3');
+  await page.locator('.graph-node[data-id=ask]').click();
+  await expect(page.locator('#graph-node-form [data-f=text]')).not.toHaveValue('Second version');
+  expect(errors).toEqual([]);
+ });
+}
+
+test('P4b: a publish error points at the node, and the run history opens',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await signIn(page,'en');
+ await page.locator('#new-graph').click();
+ await page.locator('dialog [name=name]').fill('Broken');
+ await page.locator('dialog button[type=submit]').click();
+ await page.locator('[data-add=send_message]').click();
+ await expect(page.locator('#graph-problems')).toContainText('text_required:send1',{timeout:8000});
+ await page.locator('#graph-publish').click();
+ await expect(page.locator('.graph-node[data-id=send1]')).toHaveClass(/has-problem/);
+ await expect(page.locator('#graph-runs')).toContainText('No runs yet');
  expect(errors).toEqual([]);
 });

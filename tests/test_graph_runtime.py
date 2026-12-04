@@ -254,5 +254,94 @@ class GraphRuntime(unittest.TestCase):
             self.assertIsNone(one(db, 'SELECT id FROM workflow_runs WHERE ticket_id=? AND reply_owner=1', (ticket,)))
 
 
+    def test_parallel_join_releases_once_and_error_policy(self):
+        """T03: two branches, the join releases exactly once; a branch that cannot arrive closes the join."""
+        self.login()
+        flow = self.publish(graph([
+            node('t', 'manual_trigger'), node('split', 'parallel_branch'),
+            node('a', 'add_tag', tag='Branch A'), node('b', 'add_tag', tag='Branch B'),
+            node('j', 'join', mode='all', timeout_seconds=600), node('done', 'create_note', text='Joined {{nodes.j.output.arrivals}}'),
+            node('late', 'add_tag', tag='Join closed')],
+            [('t', 'out', 'split'), ('split', 'out', 'a'), ('split', 'out', 'b'), ('a', 'out', 'j'), ('b', 'out', 'j'), ('j', 'out', 'done'), ('j', 'timeout', 'late')]))
+        ticket, contact = self.conversation()
+        run = self.client.post('/api/v2/workflows/%s/graph/run?ticket_id=%s' % (flow, ticket), json={}, headers={'Idempotency-Key': 'manual-run-000000010'}).json()['id']
+        self.drain()
+        detail = self.client.get('/api/v2/workflow-runs/' + run).json()
+        self.assertEqual(detail['state'], 'succeeded', detail)
+        self.assertEqual([s['node_id'] for s in detail['steps']].count('j'), 1)
+        self.assertNotIn('late', [s['node_id'] for s in detail['steps']])
+        with transaction() as db:
+            tags = one(db, 'SELECT tags FROM contacts WHERE id=?', (contact,))['tags']
+        self.assertIn('Branch A', tags); self.assertIn('Branch B', tags)
+        # One branch filtered out: the join cannot complete and closes through its timeout port.
+        flow2 = self.publish(graph([
+            node('t', 'manual_trigger'), node('split', 'parallel_branch'), node('a', 'add_tag', tag='Only A'),
+            node('f', 'filter', condition={'field': 'contact.stage', 'op': 'eq', 'value': 'never'}), node('b', 'add_tag', tag='Never'),
+            node('j', 'join', mode='all', timeout_seconds=600), node('late', 'remove_tag', tag='Only A', error_policy='continue')],
+            [('t', 'out', 'split'), ('split', 'out', 'a'), ('split', 'out', 'f'), ('f', 'out', 'b'), ('a', 'out', 'j'), ('b', 'out', 'j'), ('j', 'timeout', 'late')]), 'Partial')
+        run2 = self.client.post('/api/v2/workflows/%s/graph/run?ticket_id=%s' % (flow2, ticket), json={}, headers={'Idempotency-Key': 'manual-run-000000011'}).json()['id']
+        self.drain()
+        steps = {s['node_id']: s for s in self.client.get('/api/v2/workflow-runs/' + run2).json()['steps']}
+        self.assertEqual((steps['j']['port'], steps['late']['state']), ('timeout', 'succeeded'))
+        with transaction() as db:
+            self.assertNotIn('Only A', one(db, 'SELECT tags FROM contacts WHERE id=?', (contact,))['tags'])
+
+    def test_builder_registry_templates_versions_export_and_dry_run(self):
+        """T01/T02/T17 (no AI client), AU-07 rollback, AU-08 import/export, AU-09 dry run."""
+        self.login()
+        registry = self.client.get('/api/v2/workflow-nodes').json()
+        kinds = {n['type']: n for n in registry['nodes']}
+        self.assertEqual(kinds['if_else']['ports'], ['true', 'false'])
+        self.assertTrue(kinds['switch']['dynamic_ports'])
+        for template in registry['templates']:
+            created = self.client.post('/api/v2/workflow-imports', json={'name': template, 'template': template})
+            self.assertEqual((created.status_code, created.json()['warnings']), (201, []), (template, created.text))
+        flow = self.publish(graph([
+            node('t', 'new_conversation'),
+            node('route', 'if_else', condition={'field': 'contact.tags', 'op': 'contains', 'value': 'vip'}),
+            node('vip', 'send_message', text='Welcome back {{contact.first_name}}'), node('std', 'send_message', text='Hello')],
+            [('t', 'out', 'route'), ('route', 'true', 'vip'), ('route', 'false', 'std')]), 'Branching')
+        with patch('labbily.agent_engine.handle_inbound') as ai, patch('httpx.post') as client:
+            ticket, _ = self.conversation()
+            with transaction() as db:
+                flow_runtime.trigger(db, 'a', ticket, 'opened', 'msg-branch')
+            self.drain()
+            # Drain the whole worker tick too: no agent job and no HTTP call to a model provider.
+            from labbily.jobs import tick
+            tick(max_jobs=20, max_seconds=5)
+            self.assertEqual((ai.call_count, client.call_count), (0, 0))
+            with transaction() as db:
+                self.assertIsNone(one(db, 'SELECT id FROM agent_runs WHERE ticket_id=?', (ticket,)))
+        self.assertEqual(self.outbound(ticket), ['Welcome back Sara'])          # only the eligible branch ran
+        dry = self.client.post('/api/v2/workflows/%s/graph/test' % flow, json={'fixture': {'contact': {'first_name': 'Omar', 'tags': []}}}).json()
+        self.assertEqual([(p['node'], p['port']) for p in dry['path']], [('t', 'out'), ('route', 'false'), ('std', 'out')])
+        self.assertFalse(dry['path'][-1]['output']['performed'])
+        self.assertEqual(len(self.outbound(ticket)), 1)                         # dry run sent nothing
+        # Version 2, then roll back to version 1 as version 3.
+        g = self.client.get('/api/v2/workflows/%s/graph' % flow).json()
+        g['graph']['nodes'][2]['config']['text'] = 'Changed'
+        self.client.put('/api/v2/workflows/%s/graph' % flow, json={'name': 'Branching', 'graph': g['graph'], 'revision': g['revision']}).raise_for_status()
+        self.client.post('/api/v2/workflows/%s/graph/publish' % flow, json={'revision': g['revision'] + 1}).raise_for_status()
+        back = self.client.post('/api/v2/workflows/%s/graph/rollback' % flow, json={'version': 1, 'revision': g['revision'] + 1})
+        self.assertEqual(back.json()['version'], 3, back.text)
+        versions = self.client.get('/api/v2/workflows/%s/graph/versions' % flow).json()
+        self.assertEqual([(v['version'], v['current']) for v in versions], [(3, True), (2, False), (1, False)])
+        self.assertIn('Welcome back', self.client.get('/api/v2/workflows/%s/graph' % flow).json()['graph']['nodes'][2]['config']['text'])
+        # Export strips workspace references; import creates a new draft that asks for them again.
+        sub = graph([node('t', 'manual_trigger'), node('a', 'assign_conversation', assignee='user:admin-a'), node('c', 'execute_sub_workflow', workflow_id=flow)],
+                    [('t', 'out', 'a'), ('a', 'out', 'c')])
+        src = self.client.post('/api/v2/workflows/graph', json={'name': 'Refs', 'graph': sub}).json()['id']
+        doc = self.client.get('/api/v2/workflows/%s/graph/export' % src).json()
+        self.assertNotIn('admin-a', json.dumps(doc)); self.assertNotIn(flow, json.dumps(doc))
+        imported = self.client.post('/api/v2/workflow-imports', json={'name': 'Imported', 'document': doc}).json()
+        self.assertTrue(imported['warnings'][0].startswith('assignee_required'))
+        self.assertEqual(self.client.post('/api/v2/workflow-imports', json={'name': 'Bad', 'document': {'format': 'other'}}).status_code, 422)
+        # References to another workspace are refused at publish.
+        self.login('admin-b')
+        foreign = self.client.post('/api/v2/workflows/graph', json={'name': 'Foreign', 'graph': sub}).json()
+        self.assertTrue(foreign['warnings'][0].startswith('assignee_not_in_workspace'))
+        self.assertEqual(self.client.get('/api/v2/workflows/%s/graph/export' % src).status_code, 404)
+
+
 if __name__ == '__main__':
     unittest.main()

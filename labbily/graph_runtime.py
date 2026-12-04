@@ -36,12 +36,46 @@ MAX_CONDITION_DEPTH = 4
 # (contracts/node-registry.json) is enabled category by category in the builder (P4b).
 TRIGGERS = {'new_conversation': 'opened', 'incoming_message': 'message', 'new_customer': 'contact_created',
             'conversation_status_changed': 'closed', 'manual_trigger': 'manual', 'sub_workflow_trigger': 'subflow'}
-PORTS = {**{name: ('out',) for name in TRIGGERS},
-         'if_else': ('true', 'false'), 'switch': None, 'filter': ('out',), 'stop_execution': (),
-         'send_message': ('out',), 'wait_for_reply': ('reply', 'timeout'), 'delay': ('out',),
-         'assign_conversation': ('out',), 'close_conversation': ('out',), 'human_handoff': ('out',),
-         'add_tag': ('out',), 'remove_tag': ('out',), 'update_customer_status': ('out',),
-         'create_note': ('out',), 'execute_sub_workflow': ('out',), 'return_result': ()}
+# Node registry: the single source for ports and typed config, served to the builder and used
+# for server validation. Field kinds: text/template (max length), int (min..max), condition,
+# cases, assignee, tag, stage, workflow, choice (options), fields (name -> template map).
+REGISTRY = {
+    'new_conversation': ('trigger', ('out',), []),
+    'incoming_message': ('trigger', ('out',), []),
+    'new_customer': ('trigger', ('out',), []),
+    'conversation_status_changed': ('trigger', ('out',), []),
+    'manual_trigger': ('trigger', ('out',), []),
+    'sub_workflow_trigger': ('trigger', ('out',), []),
+    'if_else': ('logic', ('true', 'false'), [('condition', 'condition', True, {})]),
+    'switch': ('logic', None, [('cases', 'cases', True, {})]),
+    'filter': ('logic', ('out',), [('condition', 'condition', True, {})]),
+    'parallel_branch': ('logic', ('out',), []),
+    'join': ('logic', ('out', 'timeout'), [('mode', 'choice', True, {'options': ('all', 'any')}),
+                                          ('timeout_seconds', 'int', True, {'min': 1, 'max': MAX_WAIT})]),
+    'stop_execution': ('logic', (), [('reason', 'text', False, {'max': 120})]),
+    'send_message': ('conversation', ('out',), [('text', 'template', True, {'max': 4000})]),
+    'wait_for_reply': ('conversation', ('reply', 'timeout'), [('timeout_seconds', 'int', True, {'min': 60, 'max': MAX_WAIT})]),
+    'assign_conversation': ('conversation', ('out',), [('assignee', 'assignee', True, {})]),
+    'close_conversation': ('conversation', ('out',), [('resolution', 'text', False, {'max': 40})]),
+    'human_handoff': ('conversation', ('out',), []),
+    'create_note': ('conversation', ('out',), [('text', 'template', True, {'max': 2000})]),
+    'add_tag': ('crm', ('out',), [('tag', 'tag', True, {})]),
+    'remove_tag': ('crm', ('out',), [('tag', 'tag', True, {})]),
+    'update_customer_status': ('crm', ('out',), [('stage', 'stage', True, {})]),
+    'delay': ('timing', ('out',), [('seconds', 'int', True, {'min': 1, 'max': MAX_WAIT})]),
+    'execute_sub_workflow': ('flow', ('out',), [('workflow_id', 'workflow', True, {})]),
+    'return_result': ('flow', (), [('fields', 'fields', False, {})]),
+}
+PORTS = {kind: spec[1] for kind, spec in REGISTRY.items()}
+
+
+def registry():
+    """The builder's view of the registry (no secrets, no server internals)."""
+    return [{'type': kind, 'category': cat, 'ports': list(ports_ or ()), 'dynamic_ports': ports_ is None, 'trigger': kind in TRIGGERS,
+             'fields': [{'name': n, 'kind': k, 'required': r, **{key: list(v) if isinstance(v, tuple) else v for key, v in extra.items()}} for n, k, r, extra in fields]}
+            for kind, (cat, ports_, fields) in REGISTRY.items()]
+
+
 CONVERSATION_NODES = {'send_message', 'wait_for_reply', 'assign_conversation', 'close_conversation', 'human_handoff', 'create_note'}
 CONTACT_NODES = {'add_tag', 'remove_tag', 'update_customer_status'}
 
@@ -162,6 +196,8 @@ def render(text, context):
     """Fill {{path}} placeholders from allowlisted paths. Unknown values block the step."""
     def value(match):
         found = lookup(context, match.group(1))
+        if isinstance(found, list) and all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in found):
+            return ', '.join(str(v) for v in found)
         if found is MISSING or found is None or isinstance(found, (dict, list)):
             raise Permanent('variable_unavailable')
         return str(found)
@@ -228,6 +264,9 @@ def validate_graph(graph, db=None, tenant=None, flow_id=None):
     visit(root)
     if seen != set(by_id):
         raise HTTPException(422, 'graph_unreachable_nodes:' + ','.join(sorted(set(by_id) - seen))[:120])
+    for join in (n for n in nodes if n['type'] == 'join'):
+        if len({s for (s, _), targets in adjacency.items() if join['id'] in targets}) < 2:
+            raise HTTPException(422, 'join_needs_two_branches:' + join['id'])
     if db is not None and flow_id:
         _check_subflow_cycle(db, tenant, flow_id, graph)
     return triggers[0], adjacency
@@ -242,53 +281,66 @@ def ports(node):
 def validate_node(node, db, tenant):
     kind, cfg = node['type'], node['config']
     bad = lambda reason: HTTPException(422, reason + ':' + node['id'])
-    try:
-        if kind in ('if_else', 'filter'):
-            validate_condition(cfg.get('condition'))
-        if kind == 'switch':
-            cases = cfg.get('cases')
-            if not isinstance(cases, list) or not 1 <= len(cases) <= 10:
-                raise bad('switch_cases_invalid')
-            names = [c.get('port') for c in cases]
-            if len(set(names)) != len(names) or any(not isinstance(n, str) or not re.fullmatch(r'[a-z0-9_]{1,20}', n) or n == 'default' for n in names):
-                raise bad('switch_port_invalid')
-            for case in cases:
-                validate_condition(case.get('condition'))
-    except ValueError as error:
-        raise bad(str(error)) from None
-    if kind == 'send_message':
-        text = cfg.get('text')
-        if not isinstance(text, str) or not 0 < len(text.strip()) <= 4000:
-            raise bad('send_message_text_required')
-        for path in TEMPLATE.findall(text):
-            if not FIELD.match(path):
-                raise bad('send_message_variable_invalid')
-    if kind in ('wait_for_reply', 'delay'):
-        seconds = cfg.get('timeout_seconds' if kind == 'wait_for_reply' else 'seconds')
-        if not isinstance(seconds, int) or isinstance(seconds, bool) or not 1 <= seconds <= MAX_WAIT:
-            raise bad('wait_seconds_invalid')
-    if kind == 'assign_conversation' and not (isinstance(cfg.get('assignee'), str) and re.fullmatch(r'(user|team):[A-Za-z0-9_-]{1,64}|[^:]{1,80}', cfg['assignee'])):
-        raise bad('assignee_invalid')
-    if kind in ('add_tag', 'remove_tag') and not (isinstance(cfg.get('tag'), str) and 0 < len(cfg['tag'].strip()) <= 40 and ',' not in cfg['tag']):
-        raise bad('tag_invalid')
-    if kind == 'update_customer_status':
-        if not isinstance(cfg.get('stage'), str):
-            raise bad('stage_required')
-        if db is not None:
-            from .customer_workspace import validate_stage
-            validate_stage(db, tenant, cfg['stage'])
-    if kind == 'create_note' and not (isinstance(cfg.get('text'), str) and 0 < len(cfg['text']) <= 2000):
-        raise bad('note_text_required')
-    if kind == 'execute_sub_workflow':
-        target = cfg.get('workflow_id')
-        if not isinstance(target, str):
-            raise bad('sub_workflow_required')
-        if db is not None and not one(db, 'SELECT id FROM workspace_flows WHERE id=? AND tenant_id=?', (target, tenant)):
-            raise bad('sub_workflow_not_in_workspace')
-    if kind == 'return_result':
-        fields = cfg.get('fields', {})
-        if not isinstance(fields, dict) or len(fields) > 20 or any(not re.fullmatch(r'[a-z0-9_]{1,40}', k) or not isinstance(v, str) for k, v in fields.items()):
-            raise bad('return_fields_invalid')
+    fields = REGISTRY[kind][2]
+    if set(cfg) - {f[0] for f in fields} - {'error_policy'}:
+        raise bad('node_config_unknown_field')
+    for name, field_kind, required, extra in fields:
+        value = cfg.get(name)
+        if value is None or value == '':
+            if required:
+                raise bad(name + '_required')
+            continue
+        try:
+            if field_kind in ('text', 'template'):
+                if not isinstance(value, str) or len(value) > extra['max'] or (required and not value.strip()):
+                    raise bad(name + '_invalid')
+                if field_kind == 'template' and any(not FIELD.match(path) or '__' in path for path in TEMPLATE.findall(value)):
+                    raise bad(name + '_variable_invalid')
+            elif field_kind == 'int':
+                if not isinstance(value, int) or isinstance(value, bool) or not extra['min'] <= value <= extra['max']:
+                    raise bad('wait_seconds_invalid' if 'second' in name else name + '_invalid')
+            elif field_kind == 'choice':
+                if value not in extra['options']:
+                    raise bad(name + '_invalid')
+            elif field_kind == 'condition':
+                validate_condition(value)
+            elif field_kind == 'cases':
+                if not isinstance(value, list) or not 1 <= len(value) <= 10:
+                    raise bad('switch_cases_invalid')
+                names = [c.get('port') if isinstance(c, dict) else None for c in value]
+                if len(set(names)) != len(names) or any(not isinstance(n, str) or not re.fullmatch(r'[a-z0-9_]{1,20}', n) or n == 'default' for n in names):
+                    raise bad('switch_port_invalid')
+                for case in value:
+                    validate_condition(case.get('condition'))
+            elif field_kind == 'assignee':
+                if not isinstance(value, str) or not re.fullmatch(r'(user|team):[A-Za-z0-9_-]{1,64}|[^:]{1,80}', value):
+                    raise bad('assignee_invalid')
+                if db is not None and value.startswith('user:') and not one(db, "SELECT id FROM users WHERE id=? AND tenant_id=? AND active=1", (value[5:], tenant)):
+                    raise bad('assignee_not_in_workspace')
+                if db is not None and value.startswith('team:') and not one(db, 'SELECT id FROM workspace_teams WHERE id=? AND tenant_id=?', (value[5:], tenant)):
+                    raise bad('team_not_in_workspace')
+            elif field_kind == 'tag':
+                if not isinstance(value, str) or not 0 < len(value.strip()) <= 40 or ',' in value:
+                    raise bad('tag_invalid')
+            elif field_kind == 'stage':
+                if not isinstance(value, str):
+                    raise bad('stage_required')
+                if db is not None:
+                    from .customer_workspace import validate_stage
+                    validate_stage(db, tenant, value)
+            elif field_kind == 'workflow':
+                if not isinstance(value, str):
+                    raise bad('sub_workflow_required')
+                if db is not None and not one(db, 'SELECT id FROM workspace_flows WHERE id=? AND tenant_id=?', (value, tenant)):
+                    raise bad('sub_workflow_not_in_workspace')
+            elif field_kind == 'fields':
+                if not isinstance(value, dict) or len(value) > 20 or any(not re.fullmatch(r'[a-z0-9_]{1,40}', k) or not isinstance(v, str) or len(v) > 500 for k, v in value.items()):
+                    raise bad('return_fields_invalid')
+        except ValueError as error:
+            raise bad(str(error)) from None
+    policy = cfg.get('error_policy')
+    if policy is not None and policy not in ('fail', 'continue'):
+        raise bad('error_policy_invalid')
 
 
 def _calls(graph):
@@ -500,6 +552,12 @@ def execute(db, run, step, node, ctx):
             if check(case['condition'], ctx):
                 return case['port'], {}
         return 'default', {}
+    if kind == 'parallel_branch':
+        return 'out', {}
+    if kind == 'join':
+        if step['port'] == 'joined':
+            return 'out', json.loads(step['input'])
+        return 'timeout', json.loads(step['input'])
     if kind == 'stop_execution':
         return 'stop', {'reason': str(cfg.get('reason', ''))[:120]}
     if kind == 'return_result':
@@ -589,7 +647,10 @@ def _finish(db, run_id, state, error='', result=None):
 
 
 def _settle(db, run_id):
-    """Close the run once no step is still active."""
+    """Close the run once no step is still active. A join no branch can reach any more closes on its timeout port."""
+    if not one(db, "SELECT id FROM workflow_steps WHERE run_id=? AND (state IN ('ready','retrying','running') OR (state='waiting' AND wait_kind<>'join')) LIMIT 1", (run_id,)):
+        db.execute("UPDATE workflow_steps SET state='ready',port='',due_at=0,wait_kind='join_closed',fence=fence+1,updated_at=? WHERE run_id=? AND state='waiting' AND wait_kind='join'",
+                   (int(time.time()), run_id))
     if not one(db, "SELECT id FROM workflow_steps WHERE run_id=? AND state IN ('ready','retrying','waiting','running') LIMIT 1", (run_id,)):
         _finish(db, run_id, 'succeeded')
     else:
@@ -611,6 +672,8 @@ def claim(clock=None):
         port = step['port']
         if step['state'] == 'waiting':
             port = 'timer' if step['wait_kind'] == 'timer' else 'timeout'
+        elif step['wait_kind'] == 'join_closed':
+            port = 'timeout'
         db.execute("UPDATE workflow_steps SET state='running',lease_until=?,fence=fence+1,attempt=attempt+?,port=?,updated_at=? WHERE id=? AND fence=?",
                    (clock + LEASE_SECONDS, 1 if step['state'] in ('ready', 'retrying', 'running') else 0, port, clock, step['id'], step['fence']))
         return one(db, 'SELECT * FROM workflow_steps WHERE id=?', (step['id'],))
@@ -660,10 +723,10 @@ def run_step(step):
                 db.execute("UPDATE workflow_steps SET state='retrying',due_at=?,error=?,lease_until=0,updated_at=? WHERE id=?",
                            (clock + delay, str(error)[:200] or 'transient_error', clock, step['id']))
                 return 'retrying'
-            return _fail(db, run, step, edges, 'retries_exhausted:' + (str(error)[:150] or 'transient_error'))
+            return _fail(db, run, step, node, nodes, edges, 'retries_exhausted:' + (str(error)[:150] or 'transient_error'))
         except (Permanent, HTTPException) as error:
             db.execute('ROLLBACK TO SAVEPOINT graph_step'); db.execute('RELEASE SAVEPOINT graph_step')
-            return _fail(db, run, step, edges, str(getattr(error, 'detail', error))[:200] or 'step_failed')
+            return _fail(db, run, step, node, nodes, edges, str(getattr(error, 'detail', error))[:200] or 'step_failed')
         db.execute('RELEASE SAVEPOINT graph_step')
         if port == 'wait':
             kind, key, due = output
@@ -679,20 +742,48 @@ def run_step(step):
         if port == 'return':
             _finish(db, run['id'], 'succeeded', '', output)
             return 'returned'
-        for target in edges.get((node['id'], port), []) if port else []:
-            _schedule(db, run['tenant_id'], run['id'], target, clock, {})
+        _route(db, run, node['id'], port, nodes, edges, clock)
         _settle(db, run['id'])
         return 'succeeded'
 
 
-def _fail(db, run, step, edges, error):
+def _route(db, run, source, port, nodes, edges, clock, data=None):
+    for target in edges.get((source, port), []) if port else []:
+        if nodes[target]['type'] == 'join':
+            _arrive(db, run, source, nodes[target], edges, clock)
+        else:
+            _schedule(db, run['tenant_id'], run['id'], target, clock, data or {})
+
+
+def _arrive(db, run, source, join, edges, clock):
+    """Record one branch at a join. The join releases once: on the first arrival (any) or the last (all)."""
+    incoming = sorted({s for (s, _), targets in edges.items() if join['id'] in targets})
+    db.execute('''INSERT INTO workflow_steps(id,tenant_id,run_id,node_id,iteration,state,due_at,wait_kind,input,created_at,updated_at)
+                  VALUES(?,?,?,?,0,'waiting',?,'join',?,?,?) ON CONFLICT(run_id,node_id,iteration) DO NOTHING''',
+               (uid(), run['tenant_id'], run['id'], join['id'], clock + join['config']['timeout_seconds'], json.dumps({'arrivals': []}), clock, clock))
+    step = one(db, 'SELECT * FROM workflow_steps WHERE run_id=? AND node_id=? AND iteration=0' + (' FOR UPDATE' if postgres() else ''), (run['id'], join['id']))
+    if step['state'] != 'waiting':
+        return
+    arrivals = sorted(set(json.loads(step['input'])['arrivals']) | {source})
+    complete = join['config']['mode'] == 'any' or set(incoming) <= set(arrivals)
+    db.execute("UPDATE workflow_steps SET input=?,state=?,port=?,due_at=?,fence=fence+1,updated_at=? WHERE id=? AND state='waiting'",
+               (json.dumps({'arrivals': arrivals}), 'ready' if complete else 'waiting', 'joined' if complete else '', 0 if complete else step['due_at'], clock, step['id']))
+
+
+def _fail(db, run, step, node, nodes, edges, error):
+    """Route a failure: the error port if wired, else continue when the node allows it, else dead-letter."""
     clock = int(time.time())
     handlers = edges.get((step['node_id'], 'error'), [])
+    if not handlers and node['config'].get('error_policy') == 'continue' and ports(node):
+        db.execute("UPDATE workflow_steps SET state='succeeded',port=?,output=?,error=?,lease_until=0,updated_at=? WHERE id=?",
+                   (ports(node)[0], json.dumps({'error': error}), error, clock, step['id']))
+        _route(db, run, node['id'], ports(node)[0], nodes, edges, clock)
+        _settle(db, run['id'])
+        return 'continued'
     db.execute("UPDATE workflow_steps SET state=?,error=?,lease_until=0,updated_at=? WHERE id=?",
                ('failed' if handlers else 'dead', error, clock, step['id']))
     if handlers:
-        for target in handlers:
-            _schedule(db, run['tenant_id'], run['id'], target, clock, {'error': error})
+        _route(db, run, node['id'], 'error', nodes, edges, clock, {'error': error})
         _settle(db, run['id'])
         return 'failed'
     _finish(db, run['id'], 'failed', error)
@@ -710,3 +801,121 @@ def replay(db, u, step_id):
     db.execute("UPDATE workflow_runs SET state='running',error='',finished_at=NULL,updated_at=? WHERE id=?", (clock, step['run_id']))
     db.execute("UPDATE workflow_steps SET state='ready',attempt=0,due_at=0,error='',port='',updated_at=? WHERE id=?", (clock, step_id))
     audit(db, u, 'workflow.step.replayed', step_id)
+
+
+# ---------------------------------------------------------------- dry run (AU-09): no writes, no sends
+
+def dry_run(graph, fixture):
+    """Walk the graph against fixture data. Sends, notes and CRM updates are described, never performed."""
+    nodes = {n['id']: n for n in graph['nodes']}
+    edges = {}
+    for edge in graph.get('edges', []):
+        edges.setdefault((edge['source'], edge.get('port', 'out')), []).append(edge['target'])
+    ctx = {'trigger': fixture.get('trigger', {}), 'contact': fixture.get('contact', {}), 'conversation': fixture.get('conversation', {}),
+           'run': {'id': 'dry-run', 'depth': 0}, 'nodes': {}}
+    replies = fixture.get('replies', {})
+    root = next(n['id'] for n in graph['nodes'] if n['type'] in TRIGGERS)
+    queue, path, arrivals, result, state = [root], [], {}, {}, 'succeeded'
+    while queue and len(path) < MAX_STEPS:
+        ident = queue.pop(0)
+        node = nodes[ident]
+        kind, cfg = node['type'], node['config']
+        entry = {'node': ident, 'type': kind}
+        try:
+            if kind in TRIGGERS or kind in ('parallel_branch', 'delay'):
+                port, output = 'out', {}
+            elif kind == 'join':
+                incoming = {s for (s, _), targets in edges.items() if ident in targets}
+                port, output = 'out', {'arrivals': sorted(arrivals.get(ident, ()))}
+                if cfg['mode'] == 'all' and not incoming <= arrivals.get(ident, set()):
+                    port = 'timeout'
+            elif kind in ('if_else', 'filter', 'switch'):
+                port = None
+                if kind == 'switch':
+                    port = next((c['port'] for c in cfg['cases'] if check(c['condition'], ctx)), 'default')
+                elif kind == 'if_else':
+                    port = 'true' if check(cfg['condition'], ctx) else 'false'
+                elif check(cfg['condition'], ctx):
+                    port = 'out'
+                output = {}
+            elif kind == 'wait_for_reply':
+                port, output = ('reply', {'text': replies[ident]}) if ident in replies else ('timeout', {})
+            elif kind in ('send_message', 'create_note'):
+                port, output = 'out', {'text': render(cfg['text'], ctx), 'performed': False}
+            elif kind == 'return_result':
+                result = {k: render(v, ctx) for k, v in cfg.get('fields', {}).items()}
+                port, output = None, result
+                queue = []
+            elif kind == 'stop_execution':
+                port, output, queue = None, {'reason': cfg.get('reason', '')}, []
+            else:
+                port, output = 'out', {'performed': False, **{k: v for k, v in cfg.items() if k != 'error_policy'}}
+        except Permanent as error:
+            entry['error'] = str(error)
+            port, output = ('error' if edges.get((ident, 'error')) else None), {'error': str(error)}
+            if port is None and cfg.get('error_policy') != 'continue':
+                state = 'failed'
+                path.append({**entry, 'port': None, 'output': output})
+                break
+            port = port or (ports(node)[0] if ports(node) else None)
+        ctx['nodes'][ident] = {'output': output, 'port': port}
+        path.append({**entry, 'port': port, 'output': output})
+        for target in edges.get((ident, port), []) if port else []:
+            if nodes[target]['type'] == 'join':
+                arrivals.setdefault(target, set()).add(ident)
+                if target not in queue and target not in {p['node'] for p in path}:
+                    queue.append(target)
+            elif target not in queue:
+                queue.append(target)
+        # A join runs after every other ready node, so all branches that reach it have arrived.
+        queue.sort(key=lambda n: nodes[n]['type'] == 'join')
+    return {'state': state, 'path': path, 'result': result}
+
+
+TEMPLATES = {
+    'welcome': ('new_conversation', [
+        {'id': 't', 'type': 'new_conversation', 'config': {}},
+        {'id': 'hello', 'type': 'send_message', 'config': {'text': 'Welcome {{contact.first_name}}! How can we help?'}}],
+        [('t', 'out', 'hello')]),
+    'round_robin': ('new_conversation', [
+        {'id': 't', 'type': 'new_conversation', 'config': {}},
+        {'id': 'assign', 'type': 'assign_conversation', 'config': {'assignee': 'support'}}], [('t', 'out', 'assign')]),
+    'follow_up': ('manual_trigger', [
+        {'id': 't', 'type': 'manual_trigger', 'config': {}},
+        {'id': 'ask', 'type': 'send_message', 'config': {'text': 'Hi {{contact.first_name}}, are you still interested?'}},
+        {'id': 'wait', 'type': 'wait_for_reply', 'config': {'timeout_seconds': 86400}},
+        {'id': 'tag', 'type': 'add_tag', 'config': {'tag': 'replied'}},
+        {'id': 'cold', 'type': 'add_tag', 'config': {'tag': 'no-reply'}}],
+        [('t', 'out', 'ask'), ('ask', 'out', 'wait'), ('wait', 'reply', 'tag'), ('wait', 'timeout', 'cold')]),
+    'lead_routing': ('new_customer', [
+        {'id': 't', 'type': 'new_customer', 'config': {}},
+        {'id': 'route', 'type': 'switch', 'config': {'cases': [{'port': 'vip', 'condition': {'field': 'contact.tags', 'op': 'contains', 'value': 'vip'}}]}},
+        {'id': 'vip', 'type': 'update_customer_status', 'config': {'stage': 'interested'}},
+        {'id': 'other', 'type': 'add_tag', 'config': {'tag': 'new-lead'}}],
+        [('t', 'out', 'route'), ('route', 'vip', 'vip'), ('route', 'default', 'other')]),
+    'booking_handoff': ('manual_trigger', [
+        {'id': 't', 'type': 'manual_trigger', 'config': {}},
+        {'id': 'ask', 'type': 'send_message', 'config': {'text': 'Which day suits you for the appointment?'}},
+        {'id': 'wait', 'type': 'wait_for_reply', 'config': {'timeout_seconds': 3600}},
+        {'id': 'note', 'type': 'create_note', 'config': {'text': 'Requested day: {{nodes.wait.output.text}}'}},
+        {'id': 'handoff', 'type': 'human_handoff', 'config': {}}],
+        [('t', 'out', 'ask'), ('ask', 'out', 'wait'), ('wait', 'reply', 'note'), ('note', 'out', 'handoff'), ('wait', 'timeout', 'handoff')]),
+}
+
+
+def template_graph(key):
+    _, nodes, edges = TEMPLATES[key]
+    laid = [{**n, 'position': {'x': 40 + 240 * i, 'y': 80}} for i, n in enumerate(json.loads(json.dumps(nodes)))]
+    return {'schema_version': 2, 'nodes': laid, 'edges': [{'source': a, 'port': p, 'target': b} for a, p, b in edges]}
+
+
+def portable(graph):
+    """Export without workspace-specific references; import revalidates and asks for replacements."""
+    clean = json.loads(json.dumps(graph))
+    for node in clean['nodes']:
+        cfg = node.get('config', {})
+        if node['type'] == 'assign_conversation' and str(cfg.get('assignee', '')).startswith(('user:', 'team:')):
+            cfg['assignee'] = ''
+        if node['type'] == 'execute_sub_workflow':
+            cfg['workflow_id'] = ''
+    return clean

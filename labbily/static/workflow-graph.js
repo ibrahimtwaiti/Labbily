@@ -1,30 +1,379 @@
 'use strict';
-// Graph workflows (schema_version 2): run history and step inspection. The builder canvas joins this view in P4b.
+// Graph workflow builder (Blueprint AU-02..AU-10). The server registry (/v2/workflow-nodes) defines
+// node types, ports and typed fields; the server validates again on save and publish.
 const graphRunStates={queued:sv('بالانتظار','Queued'),running:sv('قيد التنفيذ','Running'),waiting:sv('ينتظر','Waiting'),succeeded:sv('اكتمل','Succeeded'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled'),
  ready:sv('جاهز','Ready'),retrying:sv('إعادة محاولة','Retrying'),dead:sv('متوقف نهائيًا','Dead letter')};
 const graphTime=v=>v?new Date(v*1000).toLocaleString(LANG==='en'?'en-GB':'ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'—';
+const graphCategories={trigger:sv('المحفزات','Triggers'),logic:sv('المنطق','Logic'),conversation:sv('المحادثة','Conversation'),crm:sv('العملاء','CRM'),timing:sv('التوقيت','Timing'),flow:sv('مسارات فرعية','Sub-workflows')};
+const graphNodeNames={
+ new_conversation:sv('محادثة جديدة','New conversation'),incoming_message:sv('رسالة واردة','Incoming message'),new_customer:sv('جهة اتصال جديدة','New contact'),
+ conversation_status_changed:sv('إغلاق محادثة','Conversation closed'),manual_trigger:sv('تشغيل يدوي','Manual start'),sub_workflow_trigger:sv('بداية مسار فرعي','Sub-workflow start'),
+ if_else:sv('شرط نعم/لا','If / else'),switch:sv('توجيه حسب الحالة','Switch'),filter:sv('تصفية','Filter'),parallel_branch:sv('تفرع متوازٍ','Parallel branches'),join:sv('دمج الفروع','Join'),
+ stop_execution:sv('إيقاف التنفيذ','Stop'),send_message:sv('إرسال رسالة','Send message'),wait_for_reply:sv('انتظار رد العميل','Wait for reply'),assign_conversation:sv('إسناد المحادثة','Assign conversation'),
+ close_conversation:sv('إغلاق المحادثة','Close conversation'),human_handoff:sv('تحويل لموظف','Hand over to a person'),create_note:sv('ملاحظة داخلية','Internal note'),
+ add_tag:sv('إضافة وسم','Add tag'),remove_tag:sv('إزالة وسم','Remove tag'),update_customer_status:sv('تغيير المرحلة','Change stage'),delay:sv('تأخير','Delay'),
+ execute_sub_workflow:sv('تشغيل مسار فرعي','Run sub-workflow'),return_result:sv('إرجاع نتيجة','Return result')};
+const graphPortNames={out:sv('التالي','Next'),true:sv('نعم','Yes'),false:sv('لا','No'),reply:sv('رد','Reply'),timeout:sv('انتهت المهلة','Timed out'),default:sv('غير ذلك','Otherwise'),error:sv('خطأ','Error')};
+const graphFieldNames={condition:sv('الشرط','Condition'),cases:sv('الحالات','Cases'),mode:sv('طريقة الدمج','Join mode'),timeout_seconds:sv('المهلة بالثواني','Timeout in seconds'),reason:sv('السبب','Reason'),
+ text:sv('النص','Text'),assignee:sv('المسؤول','Assignee'),resolution:sv('سبب الإغلاق','Resolution'),tag:sv('الوسم','Tag'),stage:sv('المرحلة','Stage'),seconds:sv('المدة بالثواني','Duration in seconds'),
+ workflow_id:sv('المسار الفرعي','Sub-workflow'),fields:sv('الحقول المرجعة','Returned fields')};
+const graphOps=[['eq',sv('يساوي','equals')],['ne',sv('لا يساوي','not equal')],['contains',sv('يحتوي','contains')],['starts_with',sv('يبدأ بـ','starts with')],['ends_with',sv('ينتهي بـ','ends with')],
+ ['in',sv('ضمن القائمة','in list')],['gt',sv('أكبر من','greater than')],['gte',sv('أكبر من أو يساوي','at least')],['lt',sv('أصغر من','less than')],['lte',sv('أصغر من أو يساوي','at most')],
+ ['between',sv('بين','between')],['contains_any',sv('يحتوي أيًا من','contains any')],['contains_all',sv('يحتوي كل','contains all')],['exists',sv('موجود','exists')],['is_null',sv('فارغ','is empty')],
+ ['is_true',sv('صحيح','is true')],['is_false',sv('خطأ','is false')]];
+const graphFields=['contact.name','contact.first_name','contact.phone','contact.email','contact.tags','contact.stage','contact.marketing_consent','conversation.channel','conversation.status','conversation.team','conversation.priority','conversation.language','conversation.assigned','trigger.text','trigger.source'];
+const graphVariables=['contact.first_name','contact.name','contact.phone','conversation.channel','trigger.text'];
+const NODE_W=190,NODE_H=64;
+
 async function graphRunsPanel(box,ident){
  const runs=await api('/v2/workflows/'+ident+'/graph-runs');
  box.innerHTML='<h2>'+sv('سجل التشغيل','Run history')+'</h2>'+(runs.length?table([sv('الحالة','Status'),sv('المحفّز','Trigger'),sv('الإصدار','Version'),sv('الخطوات','Steps'),sv('الخطأ','Error'),sv('البداية','Started'),''],
-  runs.map(r=>'<tr><td>'+(graphRunStates[r.state]||esc(r.state))+'</td><td><bdi dir="ltr">'+esc(r.trigger_type)+'</bdi></td><td>'+r.version+'</td><td>'+r.steps_used+'</td><td><bdi dir="ltr">'+esc(r.error)+'</bdi></td><td>'+graphTime(r.created_at)+'</td><td><button class="light" data-run="'+esc(r.id)+'">'+sv('التفاصيل','Details')+'</button></td></tr>'))
+  runs.map(r=>'<tr><td>'+(graphRunStates[r.state]||esc(r.state))+'</td><td><bdi dir="ltr">'+esc(r.trigger_type)+'</bdi></td><td>'+r.version+'</td><td>'+r.steps_used+'</td><td><bdi dir="ltr">'+esc(r.error)+'</bdi></td><td>'+graphTime(r.created_at)+'</td><td><button type="button" class="light" data-run="'+esc(r.id)+'">'+sv('التفاصيل','Details')+'</button></td></tr>'))
   :empty(sv('لا توجد عمليات تشغيل','No runs yet'),sv('تظهر هنا كل عملية تشغيل مع خطواتها.','Each run and its steps appear here.')))+'<div id="graph-run-detail"></div>';
  box.querySelectorAll('[data-run]').forEach(b=>b.onclick=studioActions(box,()=>graphRunDetail(box.querySelector('#graph-run-detail'),b.dataset.run,()=>graphRunsPanel(box,ident))));
 }
 async function graphRunDetail(box,runId,refresh){
  const run=await api('/v2/workflow-runs/'+runId);
  const active=['queued','running','waiting'].includes(run.state);
- box.innerHTML='<h3 tabindex="-1">'+sv('تفاصيل التشغيل','Run details')+' · '+(graphRunStates[run.state]||esc(run.state))+'</h3>'+(active?'<button class="light" id="cancel-run">'+sv('إلغاء التشغيل','Cancel run')+'</button>':'')+
-  table([sv('العقدة','Node'),sv('الحالة','Status'),sv('المحاولات','Attempts'),sv('المخرج','Port'),sv('الخطأ','Error'),''],run.steps.map(s=>'<tr><td><bdi dir="ltr">'+esc(s.node_id)+'</bdi></td><td>'+(graphRunStates[s.state]||esc(s.state))+'</td><td>'+s.attempt+'</td><td><bdi dir="ltr">'+esc(s.port)+'</bdi></td><td><bdi dir="ltr">'+esc(s.error)+'</bdi></td><td>'+(s.state==='dead'?'<button class="light" data-replay="'+esc(s.id)+'">'+sv('إعادة التشغيل','Replay')+'</button>':'')+'</td></tr>'));
+ box.innerHTML='<h3 tabindex="-1">'+sv('تفاصيل التشغيل','Run details')+' · '+(graphRunStates[run.state]||esc(run.state))+'</h3>'+(active?'<button type="button" class="light" id="cancel-run">'+sv('إلغاء التشغيل','Cancel run')+'</button>':'')+
+  table([sv('العقدة','Node'),sv('الحالة','Status'),sv('المحاولات','Attempts'),sv('المخرج','Port'),sv('الخطأ','Error'),''],run.steps.map(s=>'<tr><td><bdi dir="ltr">'+esc(s.node_id)+'</bdi></td><td>'+(graphRunStates[s.state]||esc(s.state))+'</td><td>'+s.attempt+'</td><td><bdi dir="ltr">'+esc(s.port)+'</bdi></td><td><bdi dir="ltr">'+esc(s.error)+'</bdi></td><td>'+(s.state==='dead'?'<button type="button" class="light" data-replay="'+esc(s.id)+'">'+sv('إعادة التشغيل','Replay')+'</button>':'')+'</td></tr>'));
  box.querySelector('h3').focus();
  const cancel=box.querySelector('#cancel-run');
  if(cancel)cancel.onclick=studioActions(box,async()=>{if(!confirm(sv('إلغاء هذا التشغيل؟','Cancel this run?')))return;await send('/v2/workflow-runs/'+runId+'/cancel','POST',{});toast(sv('أُلغي التشغيل','Run cancelled'));await refresh()});
  box.querySelectorAll('[data-replay]').forEach(b=>b.onclick=studioActions(box,async()=>{await send('/v2/workflow-steps/'+b.dataset.replay+'/replay','POST',{});toast(sv('ستُعاد الخطوة','Step queued again'));await refresh()}));
 }
+
+// ---------------------------------------------------------------- graph helpers (pure, unit-tested in Node)
+const graphTools={
+ ports(spec,node){return spec.dynamic_ports?[...(node.config.cases||[]).map(c=>c.port).filter(Boolean),'default']:spec.ports},
+ reaches(graph,from,to){const seen=new Set,stack=[from];while(stack.length){const n=stack.pop();if(n===to)return true;if(seen.has(n))continue;seen.add(n);for(const e of graph.edges)if(e.source===n)stack.push(e.target)}return false},
+ canConnect(graph,registry,source,port,target){
+  if(source===target)return 'self';
+  const t=graph.nodes.find(n=>n.id===target);if(!t||registry[t.type]?.trigger)return 'into_trigger';
+  if(graph.edges.some(e=>e.source===source&&(e.port||'out')===port&&e.target===target))return 'duplicate';
+  if(graphTools.reaches(graph,target,source))return 'cycle';
+  return '';
+ },
+ newId(graph,type){let i=1;const base=type.split('_')[0];while(graph.nodes.some(n=>n.id===base+i))i++;return base+i},
+ layout(graph,registry){
+  // Layered layout from the trigger: column by longest path, rows by order of discovery.
+  const root=graph.nodes.find(n=>registry[n.type]?.trigger),depth=new Map;
+  if(!root)return graph;
+  const visit=(id,d)=>{if((depth.get(id)??-1)>=d)return;depth.set(id,d);for(const e of graph.edges)if(e.source===id)visit(e.target,d+1)};
+  visit(root.id,0);
+  const rows=new Map;
+  for(const n of graph.nodes){const d=depth.has(n.id)?depth.get(n.id):0;const r=rows.get(d)||0;rows.set(d,r+1);n.position={x:40+d*(NODE_W+70),y:40+r*(NODE_H+50)}}
+  return graph;
+ },
+ free(graph,p){
+  // Move down until the spot does not overlap another node.
+  const pos={x:Math.max(0,Math.round(p.x)),y:Math.max(0,Math.round(p.y))};
+  while(graph.nodes.some(n=>Math.abs(n.position.x-pos.x)<NODE_W+10&&Math.abs(n.position.y-pos.y)<NODE_H+10))pos.y+=NODE_H+30;
+  return pos;
+ },
+ paste(graph,clip,offset=40){
+  const map=new Map;
+  for(const n of clip.nodes){const id=graphTools.newId({nodes:[...graph.nodes,...[...map.values()].map(x=>({id:x}))]},n.type);map.set(n.id,id);graph.nodes.push({...JSON.parse(JSON.stringify(n)),id,position:graphTools.free(graph,{x:(n.position?.x||0)+offset,y:(n.position?.y||0)+offset})})}
+  for(const e of clip.edges)if(map.has(e.source)&&map.has(e.target))graph.edges.push({...e,source:map.get(e.source),target:map.get(e.target)});
+  return [...map.values()];
+ }
+};
+if(typeof module!=='undefined')module.exports={graphTools};
+
+function graphCondition(cond,depth=0){
+ // A condition group: all/any with clause rows and nested groups (one level in the editor).
+ cond=cond&&(cond.all||cond.any)?cond:{all:cond&&cond.field?[cond]:[]};
+ const mode=cond.any?'any':'all',items=cond[mode];
+ return '<fieldset class="graph-cond" data-depth="'+depth+'"><legend>'+select('mode',sv('المطابقة','Match'),[['all',sv('كل الشروط','All conditions')],['any',sv('أي شرط','Any condition')]],mode)+'</legend>'+
+  items.map(c=>c.all||c.any?(depth<1?graphCondition(c,depth+1):''):'<div class="graph-clause"><input list="graph-field-list" dir="ltr" aria-label="'+sv('الحقل','Field')+'" data-k="field" value="'+esc(c.field||'')+'">'+
+   '<select aria-label="'+sv('المقارنة','Comparison')+'" data-k="op">'+graphOps.map(([v,l])=>'<option value="'+v+'"'+(v===c.op?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
+   '<input aria-label="'+sv('القيمة','Value')+'" data-k="value" dir="auto" value="'+esc(Array.isArray(c.value)?c.value.join(', '):c.value??'')+'"><button type="button" class="light" data-remove-clause aria-label="'+sv('حذف الشرط','Remove condition')+'">×</button></div>').join('')+
+  '<div class="actions"><button type="button" class="light" data-add-clause>'+sv('إضافة شرط','Add condition')+'</button>'+(depth<1?'<button type="button" class="light" data-add-group>'+sv('إضافة مجموعة','Add group')+'</button>':'')+'</div></fieldset>';
+}
+function readCondition(fs){
+ const mode=fs.querySelector(':scope>legend [name=mode]').value,items=[];
+ for(const child of fs.children){
+  if(child.matches('fieldset.graph-cond'))items.push(readCondition(child));
+  if(!child.matches('.graph-clause'))continue;
+  const get=k=>child.querySelector('[data-k='+k+']').value.trim(),op=get('op'),raw=get('value'),field=get('field');
+  if(!field)continue;
+  const clause={field,op};
+  if(!['exists','is_null','is_true','is_false'].includes(op)){
+   const list=['in','between','contains_any','contains_all'].includes(op)?raw.split(',').map(s=>s.trim()).filter(Boolean):null;
+   const num=v=>v!==''&&!isNaN(Number(v))&&['gt','gte','lt','lte','between'].includes(op)?Number(v):v;
+   clause.value=list?list.map(num):num(raw);
+  }
+  items.push(clause);
+ }
+ return {[mode]:items};
+}
+
 async function graphWorkflowView(main,ident){
- const flow=await api('/v2/workflows/'+ident+'/graph');
- main.innerHTML='<section class="flow-editor graph-workflow"><header class="flow-bar">'+studioButton('flow-back',sv('سير العمل','Workflows'))+'<h1>'+esc(flow.name)+'</h1><span class="flow-state">'+(flow.active?sv('نشط','Active'):aw('draft'))+(flow.published_version?' · v'+flow.published_version:'')+'</span></header>'+
-  (flow.warnings.length?'<div class="callout" role="status">'+flow.warnings.map(w=>'<p><bdi dir="ltr">'+esc(w)+'</bdi></p>').join('')+'</div>':'')+
-  '<section id="graph-runs" class="card"></section></section>';
- main.querySelector('#flow-back').onclick=studioActions(main,()=>workflowDirectory(main));
- await graphRunsPanel(main.querySelector('#graph-runs'),ident);
+ const [loaded,reg,team,teams,crm,flows,tags]=await Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags')]);
+ const registry=Object.fromEntries(reg.nodes.map(n=>[n.type,n]));
+ const recoveryKey='labbily.graph.'+ident;
+ let graph=loaded.graph,revision=loaded.revision,name=loaded.name,selected=new Set,selectedEdge=null,clip=null,zoom=1,pan={x:0,y:0},dirty=false,saving=null,timer=null;
+ const undo=[],redo=[];
+ graph.edges=graph.edges||[];graph.nodes.forEach((n,i)=>{n.config=n.config||{};n.position=n.position||{x:40+i*(NODE_W+60),y:60}});
+ const recovered=sessionStorage.getItem(recoveryKey);
+ main.innerHTML='<section class="flow-editor graph-workflow" aria-label="'+sv('محرر سير العمل','Workflow builder')+'">'+
+  '<header class="flow-bar">'+studioButton('flow-back',sv('سير العمل','Workflows'))+field('graph-name',sv('اسم سير العمل','Workflow name'),'text',name)+
+  '<span class="flow-state" id="graph-state">'+(loaded.active?sv('نشط','Active'):aw('draft'))+(loaded.published_version?' · v'+loaded.published_version:'')+'</span><span id="graph-save" class="small-text" role="status" aria-live="polite"></span>'+
+  '<div class="graph-actions">'+['undo:'+sv('تراجع','Undo'),'redo:'+sv('إعادة','Redo'),'layout:'+sv('ترتيب تلقائي','Auto layout'),'zoom-out:−','zoom-in:+','fit:'+sv('ملاءمة','Fit'),'test:'+sv('اختبار','Test'),'show-versions:'+sv('الإصدارات','Versions'),'export:'+sv('تصدير','Export')].map(x=>{const [id,l]=x.split(/:(.*)/);return '<button type="button" class="light" id="graph-'+id+'"'+(id.startsWith('zoom')?' aria-label="'+(id==='zoom-in'?sv('تكبير','Zoom in'):sv('تصغير','Zoom out'))+'"':'')+'>'+esc(l)+'</button>'}).join('')+
+  '<button type="button" id="graph-publish">'+sv('نشر','Publish')+'</button></div></header>'+
+  (recovered&&recovered!==JSON.stringify(graph)?'<div class="callout" id="graph-recover" role="status"><p>'+sv('توجد تعديلات غير محفوظة من جلسة سابقة.','There are unsaved changes from an earlier session.')+'</p><button type="button" class="light" id="graph-restore">'+sv('استعادة','Restore')+'</button> <button type="button" class="light" id="graph-discard">'+sv('تجاهل','Discard')+'</button></div>':'')+
+  '<div class="callout" id="graph-problems" role="alert" hidden></div>'+
+  '<div class="graph-layout"><aside class="graph-palette" aria-label="'+sv('مكتبة العقد','Node library')+'"><input type="search" class="search" id="graph-search" placeholder="'+sv('ابحث عن عقدة…','Search nodes…')+'" aria-label="'+sv('بحث في العقد','Search nodes')+'"><div id="graph-library"></div></aside>'+
+  '<div class="graph-viewport" id="graph-viewport" tabindex="0" aria-label="'+sv('لوحة الرسم. استخدم Tab للتنقل بين العقد والأسهم لتحريكها.','Canvas. Use Tab to move between nodes and arrow keys to move them.')+'"><div class="graph-plane" id="graph-plane" dir="ltr"><svg class="graph-edges" id="graph-edges" aria-hidden="true"></svg><div id="graph-nodes"></div></div><svg class="graph-minimap" id="graph-minimap" aria-label="'+sv('خريطة مصغرة','Minimap')+'"></svg></div>'+
+  '<aside class="graph-inspector" id="graph-inspector" aria-label="'+sv('خصائص العقدة','Node settings')+'"></aside></div>'+
+  '<datalist id="graph-field-list">'+graphFields.map(f=>'<option value="'+f+'">').join('')+'</datalist><datalist id="graph-tag-list">'+tags.items.map(t=>'<option value="'+esc(t.name)+'">').join('')+'</datalist>'+
+  '<section class="card graph-bottom"><div id="graph-test-result"></div><div id="graph-versions"></div><div id="graph-runs"></div></section></section>';
+ const $=s=>main.querySelector(s),viewport=$('#graph-viewport'),plane=$('#graph-plane'),edgesSvg=$('#graph-edges'),nodesBox=$('#graph-nodes'),inspector=$('#graph-inspector');
+ const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
+ const assignees=[['',sv('اختر','Choose')],...team.filter(m=>m.active&&['admin','supervisor','sales'].includes(m.role)).map(m=>['user:'+m.id,m.name]),...(teams.teams||teams||[]).filter(t=>t&&t.id).map(t=>['team:'+t.id,sv('فريق ','Team ')+t.name])];
+ const subflows=[['',sv('اختر','Choose')],...flows.filter(f=>f.id!==ident&&f.format==='graph').map(f=>[f.id,f.name])];
+
+ function snapshot(){return JSON.stringify(graph)}
+ function change(fn){undo.push(snapshot());if(undo.length>100)undo.shift();redo.length=0;fn();markDirty();draw()}
+ function markDirty(){dirty=true;sessionStorage.setItem(recoveryKey,snapshot());$('#graph-save').textContent=sv('تعديلات غير محفوظة','Unsaved changes');clearTimeout(timer);timer=setTimeout(save,1500)}
+ async function save(){
+  if(!dirty)return;if(saving)return saving;
+  const body={name:$('[name=graph-name]').value.trim()||name,graph,revision};
+  saving=(async()=>{
+   try{const r=await send('/v2/workflows/'+ident+'/graph','PUT',body);revision=r.revision;dirty=false;sessionStorage.removeItem(recoveryKey);$('#graph-save').textContent=sv('تم الحفظ','Saved');problems(r.warnings)}
+   catch(e){
+    if(e.status===409){$('#graph-save').textContent='';conflict()}
+    else{$('#graph-save').textContent=sv('تعذر الحفظ','Could not save');toast(serviceError(e))}
+   }finally{saving=null}
+  })();
+  return saving;
+ }
+ function conflict(){
+  const box=$('#graph-problems');box.hidden=false;
+  box.innerHTML='<p>'+sv('عدّل شخص آخر هذا المسار. تعديلاتك محفوظة في هذه الجلسة.','Someone else changed this workflow. Your edits are kept in this session.')+'</p><button type="button" class="light" id="graph-keep">'+sv('احفظ نسختي','Keep my version')+'</button> <button type="button" class="light" id="graph-reload">'+sv('افتح نسخة الخادم','Open the server version')+'</button>';
+  box.querySelector('#graph-keep').onclick=studioActions(box,async()=>{revision=(await api('/v2/workflows/'+ident+'/graph')).revision;box.hidden=true;dirty=true;await save()});
+  box.querySelector('#graph-reload').onclick=studioActions(box,async()=>{sessionStorage.removeItem(recoveryKey);dirty=false;await graphWorkflowView(main,ident)});
+ }
+ function problems(list){
+  const box=$('#graph-problems');
+  main.querySelectorAll('.graph-node.has-problem').forEach(n=>n.classList.remove('has-problem'));
+  if(!list||!list.length){box.hidden=true;box.innerHTML='';return}
+  box.hidden=false;box.innerHTML='<p>'+sv('يحتاج المسار إلى مراجعة قبل النشر:','Fix these before publishing:')+'</p><ul>'+list.map(p=>'<li><bdi dir="ltr">'+esc(p)+'</bdi></li>').join('')+'</ul>';
+  for(const p of list){const id=String(p).split(':').pop();main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]')?.classList.add('has-problem')}
+ }
+ function library(){
+  const q=$('#graph-search').value.trim().toLowerCase();
+  const hasTrigger=graph.nodes.some(n=>registry[n.type]?.trigger);
+  $('#graph-library').innerHTML=Object.entries(graphCategories).map(([cat,label])=>{
+   const items=reg.nodes.filter(n=>n.category===cat&&(graphNodeNames[n.type]||n.type).toLowerCase().includes(q));
+   return items.length?'<h3>'+label+'</h3>'+items.map(n=>'<button type="button" class="graph-lib-item" draggable="true" data-add="'+n.type+'"'+(n.trigger&&hasTrigger?' disabled title="'+sv('مسموح بمحفّز واحد','One trigger per workflow')+'"':'')+'>'+esc(graphNodeNames[n.type]||n.type)+'</button>').join(''):'';
+  }).join('')||empty(sv('لا توجد عقد مطابقة','No matching nodes'),'');
+  $('#graph-library').querySelectorAll('[data-add]').forEach(b=>{
+   b.onclick=()=>addNode(b.dataset.add);
+   b.ondragstart=e=>e.dataTransfer.setData('text/labbily-node',b.dataset.add);
+  });
+ }
+ function addNode(type,at,afterEdge){
+  change(()=>{
+   const id=graphTools.newId(graph,type),anchor=graph.nodes.find(n=>selected.has(n.id));
+   const position=graphTools.free(graph,at||(anchor?{x:anchor.position.x+NODE_W+70,y:anchor.position.y}:{x:40,y:Math.max(40,...graph.nodes.map(n=>n.position.y+NODE_H+50))}));
+   graph.nodes.push({id,type,config:{},position});
+   if(afterEdge){
+    const spec=registry[type],firstPort=graphTools.ports(spec,{config:{}})[0];
+    graph.edges=graph.edges.filter(e=>e!==afterEdge);
+    graph.edges.push({source:afterEdge.source,port:afterEdge.port||'out',target:id});
+    if(firstPort)graph.edges.push({source:id,port:firstPort,target:afterEdge.target});
+   }
+   selected=new Set([id]);selectedEdge=null;
+  });
+  main.querySelector('.graph-node[data-id="'+CSS.escape([...selected][0])+'"]')?.focus();
+ }
+ function removeSelected(){
+  if(selectedEdge){const e=selectedEdge;change(()=>{graph.edges=graph.edges.filter(x=>x!==e);selectedEdge=null});return}
+  if(!selected.size)return;
+  change(()=>{graph.nodes=graph.nodes.filter(n=>!selected.has(n.id));graph.edges=graph.edges.filter(e=>!selected.has(e.source)&&!selected.has(e.target));selected=new Set});
+ }
+ function connect(source,port,target){
+  const why=graphTools.canConnect(graph,registry,source,port,target);
+  if(why){toast({self:sv('لا يمكن ربط العقدة بنفسها','A node cannot connect to itself'),into_trigger:sv('لا يمكن الربط إلى محفّز','Nothing can connect into a trigger'),duplicate:sv('الرابط موجود','That link already exists'),cycle:sv('هذا الربط يصنع حلقة','That link would create a loop')}[why]);return false}
+  change(()=>graph.edges.push({source,port,target}));return true;
+ }
+ function draw(){
+  // Re-rendering replaces the node elements; keep keyboard focus on the canvas.
+  const active=document.activeElement,hadFocus=active&&(active===viewport||nodesBox.contains(active)),focusId=active?.dataset?.id;
+  nodesBox.innerHTML=graph.nodes.map(n=>{
+   const spec=registry[n.type]||{ports:[]},ports=[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])];
+   return '<div class="graph-node'+(selected.has(n.id)?' is-selected':'')+(spec.trigger?' is-trigger':'')+'" tabindex="0" role="button" aria-pressed="'+selected.has(n.id)+'" data-id="'+esc(n.id)+'" aria-label="'+esc((graphNodeNames[n.type]||n.type)+' '+n.id)+'">'+
+    (spec.trigger?'':'<span class="graph-in" data-in="'+esc(n.id)+'" aria-hidden="true"></span>')+'<strong>'+esc(graphNodeNames[n.type]||n.type)+'</strong><small dir="ltr">'+esc(n.id)+'</small>'+
+    '<span class="graph-outs">'+ports.map(p=>'<span class="graph-out" data-port="'+esc(p)+'" data-node="'+esc(n.id)+'" title="'+esc(graphPortNames[p]||p)+'">'+esc(graphPortNames[p]||p)+'</span>').join('')+'</span></div>';
+  }).join('');
+  // Positions go through the CSSOM: the content security policy refuses inline style attributes.
+  nodesBox.querySelectorAll('.graph-node').forEach(el=>{const p=graph.nodes.find(n=>n.id===el.dataset.id).position;el.style.transform='translate('+p.x+'px,'+p.y+'px)'});
+  const pos=new Map(graph.nodes.map(n=>[n.id,n.position]));
+  const maxX=Math.max(800,...graph.nodes.map(n=>n.position.x+NODE_W+80)),maxY=Math.max(500,...graph.nodes.map(n=>n.position.y+NODE_H+120));
+  plane.style.width=maxX+'px';plane.style.height=maxY+'px';edgesSvg.setAttribute('width',maxX);edgesSvg.setAttribute('height',maxY);
+  edgesSvg.innerHTML=graph.edges.map((e,i)=>{
+   const a=pos.get(e.source),b=pos.get(e.target);if(!a||!b)return'';
+   const node=graph.nodes.find(n=>n.id===e.source),spec=registry[node.type]||{ports:[]},list=[...graphTools.ports(spec,node),'error'],k=Math.max(0,list.indexOf(e.port||'out'));
+   const x1=a.x+NODE_W,y1=a.y+18+k*14,x2=b.x,y2=b.y+NODE_H/2,c=Math.max(40,(x2-x1)/2);
+   return '<path class="graph-edge'+(e===selectedEdge?' is-selected':'')+(e.port==='error'?' is-error':'')+'" data-edge="'+i+'" d="M'+x1+' '+y1+' C'+(x1+c)+' '+y1+' '+(x2-c)+' '+y2+' '+x2+' '+y2+'"></path>';
+  }).join('');
+  plane.style.transform='scale('+zoom+') translate('+pan.x+'px,'+pan.y+'px)';
+  minimap();bindNodes();inspect();library();
+  $('#graph-undo').disabled=!undo.length;$('#graph-redo').disabled=!redo.length;
+  if(hadFocus){const id=graph.nodes.some(n=>n.id===focusId)&&selected.has(focusId)?focusId:[...selected][0];(id&&nodesBox.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]')||viewport).focus({preventScroll:true})}
+ }
+ function minimap(){
+  const svg=$('#graph-minimap'),w=Math.max(800,...graph.nodes.map(n=>n.position.x+NODE_W)),h=Math.max(500,...graph.nodes.map(n=>n.position.y+NODE_H));
+  svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  svg.innerHTML=graph.nodes.map(n=>'<rect x="'+n.position.x+'" y="'+n.position.y+'" width="'+NODE_W+'" height="'+NODE_H+'" rx="8" class="'+(selected.has(n.id)?'is-selected':'')+'" data-id="'+esc(n.id)+'"></rect>').join('');
+  svg.onclick=e=>{const id=e.target.dataset?.id;if(id)focusNode(id)};
+ }
+ function focusNode(id){const n=graph.nodes.find(x=>x.id===id);if(!n)return;viewport.scrollTo({left:(n.position.x+pan.x)*zoom-viewport.clientWidth/2,top:(n.position.y+pan.y)*zoom-viewport.clientHeight/2});main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]')?.focus()}
+ function bindNodes(){
+  nodesBox.querySelectorAll('.graph-node').forEach(el=>{
+   const id=el.dataset.id;
+   el.onclick=e=>{if(e.target.closest('.graph-out'))return;if(e.shiftKey||e.metaKey||e.ctrlKey){selected.has(id)?selected.delete(id):selected.add(id)}else selected=new Set([id]);selectedEdge=null;draw();main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]').focus()};
+   el.onpointerdown=e=>{
+    if(e.target.closest('.graph-out')||e.button!==0)return;
+    const n=graph.nodes.find(x=>x.id===id),start={x:e.clientX,y:e.clientY},from={...n.position};let moved=false,before=null;
+    const move=ev=>{const dx=(ev.clientX-start.x)/zoom,dy=(ev.clientY-start.y)/zoom;if(!moved&&Math.hypot(dx,dy)<4)return;if(!moved){before=snapshot();moved=true}n.position={x:Math.max(0,Math.round(from.x+dx)),y:Math.max(0,Math.round(from.y+dy))};el.style.transform='translate('+n.position.x+'px,'+n.position.y+'px)'};
+    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);if(moved){undo.push(before);redo.length=0;markDirty();draw()}};
+    addEventListener('pointermove',move);addEventListener('pointerup',up);
+   };
+  });
+  nodesBox.querySelectorAll('.graph-out').forEach(out=>{
+   out.onpointerdown=e=>{
+    e.stopPropagation();e.preventDefault();
+    const temp=document.createElementNS('http://www.w3.org/2000/svg','path');temp.setAttribute('class','graph-edge is-drawing');edgesSvg.append(temp);
+    const r=plane.getBoundingClientRect(),o=out.getBoundingClientRect(),x1=(o.right-r.left)/zoom,y1=(o.top+o.height/2-r.top)/zoom;
+    const move=ev=>temp.setAttribute('d','M'+x1+' '+y1+' L'+((ev.clientX-r.left)/zoom)+' '+((ev.clientY-r.top)/zoom));
+    const up=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);temp.remove();const target=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.graph-node');if(target)connect(out.dataset.node,out.dataset.port,target.dataset.id)};
+    addEventListener('pointermove',move);addEventListener('pointerup',up);
+   };
+  });
+  edgesSvg.querySelectorAll('[data-edge]').forEach(p=>p.onclick=()=>{selectedEdge=graph.edges[Number(p.dataset.edge)];selected=new Set;draw()});
+ }
+ function inspect(){
+  if(selectedEdge){
+   const e=selectedEdge;
+   inspector.innerHTML='<h2>'+sv('رابط','Link')+'</h2><p dir="ltr">'+esc(e.source)+' · '+esc(graphPortNames[e.port||'out']||e.port)+' → '+esc(e.target)+'</p>'+
+    select('insert',sv('إدراج عقدة بينهما','Insert a node between'),[['',sv('اختر','Choose')],...reg.nodes.filter(n=>!n.trigger).map(n=>[n.type,graphNodeNames[n.type]||n.type])],'')+
+    '<button type="button" class="light" id="graph-delete-edge">'+sv('حذف الرابط','Delete link')+'</button>';
+   inspector.querySelector('[name=insert]').onchange=ev=>{if(ev.target.value){const s=graph.nodes.find(n=>n.id===e.source).position,t=graph.nodes.find(n=>n.id===e.target).position;addNode(ev.target.value,{x:Math.round((s.x+t.x)/2),y:Math.round((s.y+t.y)/2)+NODE_H},e)}};
+   inspector.querySelector('#graph-delete-edge').onclick=removeSelected;return;
+  }
+  if(selected.size!==1){inspector.innerHTML='<h2>'+sv('الخصائص','Settings')+'</h2><p>'+(selected.size?sv('حُددت عدة عقد. استخدم Delete للحذف أو Ctrl+C للنسخ.','Several nodes are selected. Press Delete to remove them or Ctrl+C to copy.'):sv('اختر عقدة لتعديل خصائصها، أو اسحب من مخرج عقدة إلى أخرى لربطهما.','Select a node to edit it, or drag from a node output to another node to link them.'))+'</p>';return}
+  const n=graph.nodes.find(x=>x.id===[...selected][0]);if(!n){inspector.innerHTML='';return}
+  const spec=registry[n.type],cfg=n.config;
+  const prior=graph.nodes.filter(o=>o.id!==n.id&&graphTools.reaches(graph,o.id,n.id));
+  const vars=[...graphVariables,...prior.flatMap(o=>o.type==='wait_for_reply'?['nodes.'+o.id+'.output.text']:o.type==='execute_sub_workflow'?['nodes.'+o.id+'.output']:[])];
+  const control=f=>{
+   const v=cfg[f.name],label=graphFieldNames[f.name]||f.name;
+   if(f.kind==='template')return '<label class="field full">'+label+'<textarea dir="auto" data-f="'+f.name+'" maxlength="'+f.max+'">'+esc(v||'')+'</textarea></label><div class="graph-vars" aria-label="'+sv('المتغيرات','Variables')+'">'+vars.map(x=>'<button type="button" class="light small" data-var="'+esc(x)+'" data-for="'+f.name+'">{{'+esc(x)+'}}</button>').join('')+'</div>';
+   if(f.kind==='text')return '<label class="field">'+label+'<input dir="auto" data-f="'+f.name+'" maxlength="'+f.max+'" value="'+esc(v||'')+'"></label>';
+   if(f.kind==='int')return '<label class="field">'+label+'<input type="number" data-f="'+f.name+'" min="'+f.min+'" max="'+f.max+'" value="'+esc(v??'')+'"></label>';
+   if(f.kind==='choice')return '<label class="field">'+label+'<select data-f="'+f.name+'">'+f.options.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
+   if(f.kind==='tag')return '<label class="field">'+label+'<input list="graph-tag-list" dir="auto" data-f="'+f.name+'" maxlength="40" value="'+esc(v||'')+'"></label>';
+   const opts=f.kind==='stage'?[['',sv('اختر','Choose')],...stages]:f.kind==='assignee'?assignees:f.kind==='workflow'?subflows:null;
+   if(opts)return '<label class="field">'+label+'<select data-f="'+f.name+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
+   if(f.kind==='condition')return '<div class="graph-condition" data-cond="'+f.name+'"><h3>'+label+'</h3>'+graphCondition(v)+'</div>';
+   if(f.kind==='cases')return '<div data-cases><h3>'+label+'</h3>'+(v||[]).map((c,i)=>'<div class="graph-case" data-case="'+i+'"><label class="field">'+sv('اسم المخرج','Output name')+'<input dir="ltr" data-port value="'+esc(c.port||'')+'" pattern="[a-z0-9_]{1,20}"></label>'+graphCondition(c.condition)+'<button type="button" class="light" data-remove-case="'+i+'">'+sv('حذف الحالة','Remove case')+'</button></div>').join('')+'<button type="button" class="light" data-add-case>'+sv('إضافة حالة','Add case')+'</button></div>';
+   if(f.kind==='fields')return '<div data-fields><h3>'+label+'</h3>'+Object.entries(v||{}).map(([k,x])=>'<div class="graph-clause"><input dir="ltr" aria-label="'+sv('الاسم','Name')+'" data-fk value="'+esc(k)+'"><input dir="auto" aria-label="'+sv('القيمة','Value')+'" data-fv value="'+esc(x)+'"></div>').join('')+'<button type="button" class="light" data-add-field>'+sv('إضافة حقل','Add field')+'</button></div>';
+   return '';
+  };
+  inspector.innerHTML='<h2>'+esc(graphNodeNames[n.type]||n.type)+'</h2><p class="small-text" dir="ltr">'+esc(n.id)+'</p><form id="graph-node-form">'+spec.fields.map(control).join('')+
+   (spec.trigger?'':select('error_policy',sv('عند الفشل','On failure'),[['fail',sv('أوقف التشغيل أو اتبع مخرج الخطأ','Stop, or follow the error output')],['continue',sv('تابع إلى المخرج التالي','Continue to the next output')]],cfg.error_policy||'fail'))+
+   '<h3>'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>'<div class="graph-link-row"><span>'+esc(graphPortNames[p]||p)+'</span>'+graph.edges.filter(e=>e.source===n.id&&(e.port||'out')===p).map(e=>'<button type="button" class="light small" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+sv('حذف الرابط إلى ','Remove link to ')+esc(e.target)+'">→ '+esc(e.target)+' ×</button>').join('')+
+    '<select data-link="'+esc(p)+'" aria-label="'+sv('ربط ','Link ')+esc(graphPortNames[p]||p)+'"><option value="">'+sv('ربط بـ…','Link to…')+'</option>'+graph.nodes.filter(o=>o.id!==n.id&&!registry[o.type]?.trigger).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.id+' · '+(graphNodeNames[o.type]||o.type))+'</option>').join('')+'</select></div>').join('')+
+   '<div class="actions"><button type="button" class="light" id="graph-delete-node">'+sv('حذف العقدة','Delete node')+'</button></div></form>';
+  const form=inspector.querySelector('form');
+  const commit=()=>change(()=>{
+   const next={};
+   form.querySelectorAll('[data-f]').forEach(el=>{const f=spec.fields.find(x=>x.name===el.dataset.f);let val=el.value;if(f.kind==='int')val=val===''?'':Number(val);if(val!=='')next[f.name]=val});
+   form.querySelectorAll('[data-cond]').forEach(el=>{next[el.dataset.cond]=readCondition(el.querySelector('fieldset.graph-cond'))});
+   const cases=form.querySelector('[data-cases]');if(cases)next.cases=[...cases.querySelectorAll('.graph-case')].map(c=>({port:c.querySelector('[data-port]').value.trim(),condition:readCondition(c.querySelector('fieldset.graph-cond'))}));
+   const fl=form.querySelector('[data-fields]');if(fl){next.fields={};fl.querySelectorAll('.graph-clause').forEach(r=>{const k=r.querySelector('[data-fk]').value.trim();if(k)next.fields[k]=r.querySelector('[data-fv]').value})}
+   const policy=form.querySelector('[name=error_policy]');if(policy&&policy.value==='continue')next.error_policy='continue';
+   n.config=next;
+  });
+  form.onchange=e=>{if(e.target.matches('[data-link]')){if(e.target.value)connect(n.id,e.target.dataset.link,e.target.value);return}commit()};
+  form.onclick=e=>{
+   const t=e.target.closest('button');if(!t)return;
+   if(t.dataset.var!==undefined){const ta=form.querySelector('[data-f="'+t.dataset.for+'"]'),at=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,at)+'{{'+t.dataset.var+'}}'+ta.value.slice(ta.selectionEnd??at);commit();return}
+   if(t.dataset.unlink){const [p,target]=t.dataset.unlink.split('|');change(()=>{graph.edges=graph.edges.filter(x=>!(x.source===n.id&&(x.port||'out')===p&&x.target===target))});return}
+   if(t.matches('[data-add-clause]')){t.closest('fieldset').querySelector('.actions').insertAdjacentHTML('beforebegin',graphCondition({all:[{field:'',op:'eq',value:''}]}).replace(/^[\s\S]*?<\/legend>/,'').replace(/<div class="actions">[\s\S]*$/,''));return}
+   if(t.matches('[data-add-group]')){t.closest('fieldset').querySelector('.actions').insertAdjacentHTML('beforebegin',graphCondition({any:[{field:'',op:'eq',value:''}]},1));return}
+   if(t.matches('[data-remove-clause]')){t.closest('.graph-clause').remove();commit();return}
+   if(t.matches('[data-add-case]')){change(()=>{n.config.cases=[...(n.config.cases||[]),{port:'case'+((n.config.cases||[]).length+1),condition:{all:[]}}]});return}
+   if(t.dataset.removeCase!==undefined){change(()=>{n.config.cases.splice(Number(t.dataset.removeCase),1);graph.edges=graph.edges.filter(x=>x.source!==n.id||graphTools.ports(spec,n).includes(x.port||'out')||x.port==='error')});return}
+   if(t.matches('[data-add-field]')){t.insertAdjacentHTML('beforebegin','<div class="graph-clause"><input dir="ltr" aria-label="'+sv('الاسم','Name')+'" data-fk><input dir="auto" aria-label="'+sv('القيمة','Value')+'" data-fv></div>');return}
+   if(t.id==='graph-delete-node')removeSelected();
+  };
+  form.onsubmit=e=>e.preventDefault();
+ }
+ // Keyboard: Delete, arrows, undo/redo, copy/paste, Escape. Text inputs keep their own keys.
+ main.querySelector('.graph-workflow').addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select'))return;
+  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(mod&&k==='z'&&!e.shiftKey){e.preventDefault();history(undo,redo);return}
+  if(mod&&(k==='y'||(k==='z'&&e.shiftKey))){e.preventDefault();history(redo,undo);return}
+  if(mod&&k==='c'&&selected.size){clip={nodes:graph.nodes.filter(n=>selected.has(n.id)&&!registry[n.type]?.trigger),edges:graph.edges.filter(x=>selected.has(x.source)&&selected.has(x.target))};toast(sv('نُسخت العقد','Nodes copied'));return}
+  if(mod&&k==='v'&&clip?.nodes.length){e.preventDefault();change(()=>{selected=new Set(graphTools.paste(graph,clip))});return}
+  if(mod&&k==='a'){e.preventDefault();selected=new Set(graph.nodes.map(n=>n.id));draw();return}
+  if(e.key==='Delete'||e.key==='Backspace'){if(selected.size||selectedEdge){e.preventDefault();removeSelected()}return}
+  if(e.key==='Escape'){selected=new Set;selectedEdge=null;draw();viewport.focus();return}
+  const step={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];
+  if(step&&selected.size){e.preventDefault();const focusId=document.activeElement?.dataset?.id;change(()=>{for(const n of graph.nodes)if(selected.has(n.id))n.position={x:Math.max(0,n.position.x+step[0]),y:Math.max(0,n.position.y+step[1])}});if(focusId)main.querySelector('.graph-node[data-id="'+CSS.escape(focusId)+'"]')?.focus();return}
+  if(e.key==='Enter'&&document.activeElement?.classList.contains('graph-node')){selected=new Set([document.activeElement.dataset.id]);draw();inspector.querySelector('input,textarea,select')?.focus()}
+ });
+ function history(from,to){if(!from.length)return;to.push(snapshot());graph=JSON.parse(from.pop());selected=new Set([...selected].filter(id=>graph.nodes.some(n=>n.id===id)));selectedEdge=null;markDirty();draw()}
+ function setZoom(z){zoom=Math.min(2,Math.max(0.3,Math.round(z*100)/100));draw()}
+ viewport.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZoom(zoom*(e.deltaY<0?1.1:0.9))},{passive:false});
+ viewport.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('text/labbily-node'))e.preventDefault()});
+ viewport.addEventListener('drop',e=>{const type=e.dataTransfer.getData('text/labbily-node');if(!type)return;e.preventDefault();const r=plane.getBoundingClientRect();addNode(type,{x:Math.max(0,Math.round((e.clientX-r.left)/zoom-NODE_W/2)),y:Math.max(0,Math.round((e.clientY-r.top)/zoom-NODE_H/2))})});
+ viewport.addEventListener('pointerdown',e=>{
+  if(e.target!==viewport&&e.target!==plane&&e.target!==edgesSvg&&e.target!==nodesBox)return;
+  const start={x:e.clientX,y:e.clientY,l:viewport.scrollLeft,t:viewport.scrollTop};
+  const move=ev=>{viewport.scrollLeft=start.l-(ev.clientX-start.x);viewport.scrollTop=start.t-(ev.clientY-start.y)};
+  const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up)};
+  addEventListener('pointermove',move);addEventListener('pointerup',up);
+  if(selected.size||selectedEdge){selected=new Set;selectedEdge=null;draw()}
+ });
+ $('#graph-search').oninput=library;
+ $('[name=graph-name]').oninput=()=>markDirty();
+ $('#graph-undo').onclick=()=>history(undo,redo);
+ $('#graph-redo').onclick=()=>history(redo,undo);
+ $('#graph-layout').onclick=()=>change(()=>graphTools.layout(graph,registry));
+ $('#graph-zoom-in').onclick=()=>setZoom(zoom*1.2);
+ $('#graph-zoom-out').onclick=()=>setZoom(zoom/1.2);
+ $('#graph-fit').onclick=()=>{const w=Math.max(...graph.nodes.map(n=>n.position.x+NODE_W)),h=Math.max(...graph.nodes.map(n=>n.position.y+NODE_H));setZoom(Math.min(1,viewport.clientWidth/(w+40),viewport.clientHeight/(h+40)));viewport.scrollTo({left:0,top:0})};
+ $('#flow-back').onclick=studioActions(main,async()=>{await save();if(dirty&&!confirm(sv('تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?')))return;await workflowDirectory(main)});
+ $('#graph-export').onclick=studioActions(main,async()=>{await save();const doc=await api('/v2/workflows/'+ident+'/graph/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.download=(doc.name||'workflow').replace(/[^\p{L}\p{N}_-]+/gu,'-')+'.labbily-workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+ $('#graph-publish').onclick=studioActions(main,async()=>{
+  await save();if(dirty)return;
+  try{const r=await send('/v2/workflows/'+ident+'/graph/publish','POST',{revision});problems([]);$('#graph-state').textContent=sv('نشط','Active')+' · v'+r.version;toast(sv('نُشر الإصدار ','Published version ')+r.version);await versions()}
+  catch(e){if(e.status===422){problems([e.message]);return}throw e}
+ });
+ $('#graph-test').onclick=()=>{
+  const sample={contact:{first_name:'Sara',name:'Sara Ali',tags:['VIP'],stage:'new'},conversation:{channel:'whatsapp',status:'open',assigned:false},trigger:{text:'Hello'},replies:{}};
+  openFormDialog(dialog,sv('اختبار تجريبي بدون إرسال','Dry run without sending'),'<label class="field full">'+sv('بيانات الاختبار (JSON)','Test data (JSON)')+'<textarea name="fixture" dir="ltr" rows="10">'+esc(JSON.stringify(sample,null,2))+'</textarea></label>',async d=>{
+   let fixture;try{fixture=JSON.parse(d.fixture)}catch{throw new Error(sv('صيغة JSON غير صحيحة','Invalid JSON'))}
+   await save();const r=await send('/v2/workflows/'+ident+'/graph/test','POST',{fixture});dialog.close();
+   main.querySelectorAll('.graph-node').forEach(el=>el.classList.toggle('on-path',r.path.some(p=>p.node===el.dataset.id)));
+   $('#graph-test-result').innerHTML='<h2 tabindex="-1">'+sv('نتيجة الاختبار','Test result')+' · '+(r.state==='succeeded'?sv('اكتمل','Succeeded'):sv('فشل','Failed'))+'</h2>'+table([sv('العقدة','Node'),sv('المخرج','Port'),sv('الناتج','Output')],r.path.map(p=>'<tr><td><bdi dir="ltr">'+esc(p.node)+'</bdi> '+esc(graphNodeNames[p.type]||p.type)+'</td><td>'+esc(graphPortNames[p.port]||p.port||'—')+'</td><td><code dir="ltr">'+esc(JSON.stringify(p.output))+'</code></td></tr>'));
+   $('#graph-test-result h2').focus();
+  });
+ };
+ async function versions(){
+  const list=await api('/v2/workflows/'+ident+'/graph/versions'),box=$('#graph-versions');
+  box.innerHTML='<h2>'+sv('الإصدارات المنشورة','Published versions')+'</h2>'+(list.length?table([sv('الإصدار','Version'),sv('بواسطة','By'),sv('التاريخ','Date'),''],list.map(v=>'<tr><td>v'+v.version+(v.current?' · '+sv('الحالي','current'):'')+'</td><td>'+esc(v.created_by)+'</td><td>'+graphTime(v.created_at)+'</td><td>'+(v.current?'':'<button type="button" class="light" data-rollback="'+v.version+'">'+sv('استرجاع','Roll back')+'</button>')+'</td></tr>')):empty(sv('لم يُنشر بعد','Not published yet'),''));
+  box.querySelectorAll('[data-rollback]').forEach(b=>b.onclick=studioActions(box,async()=>{if(!confirm(sv('نشر هذا الإصدار كإصدار جديد؟ العمليات الجارية تكمل على إصدارها.','Publish this version as a new one? Running runs finish on their own version.')))return;await save();const r=await send('/v2/workflows/'+ident+'/graph/rollback','POST',{version:Number(b.dataset.rollback),revision});revision=r.revision;await graphWorkflowView(main,ident);toast(sv('نُشر الإصدار ','Published version ')+r.version)}));
+ }
+ $('#graph-show-versions').onclick=()=>{const h=$('#graph-versions h2');h.tabIndex=-1;h.scrollIntoView({block:'nearest'});h.focus()};
+ main.querySelector('#graph-restore')?.addEventListener('click',()=>{undo.push(snapshot());graph=JSON.parse(recovered);$('#graph-recover').remove();markDirty();draw()});
+ main.querySelector('#graph-discard')?.addEventListener('click',()=>{sessionStorage.removeItem(recoveryKey);$('#graph-recover').remove()});
+ addEventListener('beforeunload',e=>{if(dirty&&document.contains(main.querySelector('.graph-workflow'))){e.preventDefault()}},{once:true});
+ draw();problems(loaded.warnings);
+ await Promise.all([versions(),graphRunsPanel($('#graph-runs'),ident)]);
 }
