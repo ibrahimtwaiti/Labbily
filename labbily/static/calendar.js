@@ -48,7 +48,7 @@ async function tasksView(main){
   main.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===s.view)));
   if(!period){
    body.innerHTML=s.view==='board'?'<div class="task-board">'+states.map(([k,l])=>'<section><h3>'+l+' <small>'+matches.filter(t=>t.status===k).length+'</small></h3>'+matches.filter(t=>t.status===k).map(t=>'<div><small>'+fmt(t.wall.slice(0,10),{day:'numeric',month:'long'})+'</small>'+card(t)+'</div>').join('')+'</section>').join('')+'</div>':
-    matches.length?table([sv('المهمة','Task'),sv('الموعد','Due'),sv('المسؤول','Assignee'),sv('الأولوية','Priority'),sv('الحالة','Status')],matches.map(t=>'<tr><td><button class="light" data-task="'+esc(t.id)+'">'+esc(t.title)+'</button></td><td dir="ltr">'+t.wall.replace('T',' ')+'</td><td>'+esc(t.owner_name)+'</td><td>'+priorities.find(([k])=>k===t.priority)[1]+'</td><td>'+states.find(([k])=>k===t.status)[1]+'</td></tr>')):empty(sv('لا توجد مهام مطابقة','No matching tasks'));
+    matches.length?table([sv('المهمة','Task'),sv('الموعد','Due'),sv('المسؤول','Assignee'),sv('الأولوية','Priority'),sv('الحالة','Status')],matches.map(t=>'<tr><td><button class="light" data-task="'+esc(t.id)+'">'+esc(t.title)+'</button></td><td dir="ltr">'+t.wall.replace('T',' ')+'</td><td>'+esc(t.owner_name)+'</td><td>'+priorities.find(([k])=>k===t.priority)[1]+'</td><td>'+states.find(([k])=>k===t.status)[1]+'</td></tr>')):empty(sv('لا توجد مهام مطابقة','No matching tasks'),undefined,'search');
    return;
   }
   const days=Array.from({length:7},(_,i)=>offsetDay(start,i));

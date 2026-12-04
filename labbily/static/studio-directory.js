@@ -46,7 +46,7 @@ async function workflowDirectory(main){
     '<span class="flow-pill" data-active="'+(active?'1':'0')+'">'+(active?sv('نشط','Active'):aw('draft'))+'</span><dl><div><dt>'+sv('المراجعة','Revision')+'</dt><dd>'+f.revision+'</dd></div></dl>'+
     '<button type="button" class="light" data-flow="'+esc(f.id)+'">'+sv('فتح المحرر','Open editor')+'</button></article>';
   }).join('');
-  if(!filtered.length)list.innerHTML=empty(flows.length?sv('لا توجد نتائج مطابقة','No matching workflows'):sv('لم تنشئ أي سير عمل بعد','Create your first workflow'),sv('ابدأ بقالب أو أنشئ مسارًا مخصصًا.','Start from a template or build a custom workflow.'));
+  if(!filtered.length)list.innerHTML=empty(flows.length?sv('لا توجد نتائج مطابقة','No matching workflows'):sv('لم تنشئ أي سير عمل بعد','Create your first workflow'),sv('ابدأ بقالب أو أنشئ مسارًا مخصصًا.','Start from a template or build a custom workflow.'),flows.length?'search':'flow');
   list.querySelectorAll('[data-flow]').forEach(b=>b.onclick=studioActions(main,()=>open(b.dataset.flow)));
  }
  main.querySelector('#flow-search').oninput=draw;main.querySelector('[name=active]').onchange=draw;

@@ -18,5 +18,3 @@
 @media (prefers-reduced-motion:reduce){.message-highlight{transition:none}}
 
 /* RP-01/RP-04 outcome tables */
-.report-outcomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-block:16px}
-.report-outcomes .card{margin:0}

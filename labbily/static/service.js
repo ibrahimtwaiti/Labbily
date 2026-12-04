@@ -220,7 +220,7 @@ inboxView=async function(main){
   main.querySelector('.inbox-quick').classList.toggle('active',main.querySelector('[data-quick][aria-checked=true]')!==null);
   main.querySelector('#inbox-total').textContent=data.length+(hasMore?'+':'');
   main.querySelector('#more-tickets').hidden=!hasMore;
-  main.querySelector('#service-list').innerHTML=data.map(inboxRow).join('')||(empty(filtered?sv('لا توجد محادثات مطابقة','No matching conversations'):sv('لا توجد محادثات بعد','No conversations yet'))+(!filtered&&me.role==='admin'?'<a class="button light" href="/app/channels">'+sv('إضافة قناة','Add channel')+'</a>':''));main.querySelectorAll('[data-ticket]').forEach(item=>item.onclick=async event=>{
+  main.querySelector('#service-list').innerHTML=data.map(inboxRow).join('')||(empty(filtered?sv('لا توجد محادثات مطابقة','No matching conversations'):sv('لا توجد محادثات بعد','No conversations yet'),undefined,filtered?'search':'inbox')+(!filtered&&me.role==='admin'?'<a class="button light" href="/app/channels">'+sv('إضافة قناة','Add channel')+'</a>':''));main.querySelectorAll('[data-ticket]').forEach(item=>item.onclick=async event=>{
    await open(item.dataset.ticket);
    if(event.detail===0 && serviceSelection===item.dataset.ticket) main.querySelector('.service-messages')?.focus();
   });

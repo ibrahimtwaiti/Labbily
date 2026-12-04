@@ -66,17 +66,39 @@ function uiSelect(name,label,options,value='') {
     `<option value="${esc(key)}"${key===value?' selected':''}>${esc(text)}</option>`).join('');
   return `<label class="field">${esc(label)}<select name="${esc(name)}">${choices}</select></label>`;
 }
-const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),illustration='/static/labbily/digital/light/empty.svg')=>
-  `<div class="empty"><img class="state-art" src="${esc(illustration)}" width="96" height="80" alt=""><h3>${title}</h3><p>${body}</p></div>`;
-// Empty-state artwork is optional. Keep the message and actions in normal document flow.
-document.addEventListener('error', event => {
-  if (event.target instanceof HTMLImageElement && event.target.matches('.empty .state-art')) event.target.hidden = true;
-}, true);
+// P8k: original state artwork drawn inline so it follows the workspace theme (light, dark) and the screen it explains.
+const stateScenes={
+ inbox:'<path class="b" d="M16 46 26 30h44l10 16v14q0 6-6 6H22q-6 0-6-6z"/><path class="a" d="M16 46h18l5 7h18l5-7h18v14q0 6-6 6H22q-6 0-6-6z"/><path class="b" d="M40 8h24q5 0 5 5v10q0 5-5 5h-8l-7 6v-6h-9q-5 0-5-5V13q0-5 5-5z"/><path class="m" d="M43 15h17m-17 6h10"/><path class="g" d="M43 59h10"/>',
+ search:'<rect class="b" x="14" y="14" width="50" height="50" rx="7"/><path class="m" d="M23 26h30m-30 9h22m-22 9h26m-26 9h14"/><circle class="b" cx="62" cy="48" r="13"/><circle class="s" cx="62" cy="48" r="8"/><path class="l" d="m71 57 10 10"/><path class="g" d="m71 57 10 10"/>',
+ people:'<rect class="b" x="10" y="20" width="44" height="46" rx="8"/><circle class="a" cx="32" cy="36" r="8"/><path class="l" d="M20 58q12-14 24 0"/><rect class="b" x="44" y="12" width="42" height="44" rx="8"/><circle class="s" cx="65" cy="27" r="7"/><path class="l" d="M54 48q11-13 22 0"/><path class="g" d="M54 64h22"/>',
+ flow:'<rect class="b" x="8" y="12" width="28" height="18" rx="6"/><rect class="a" x="34" y="50" width="28" height="18" rx="6"/><rect class="b" x="60" y="12" width="28" height="18" rx="6"/><path class="l d" d="M22 30v8q0 6 6 6h6m26-14v8q0 6-6 6h-6"/><path class="m" d="M15 21h14m38 0h14"/><path class="g" d="M42 59h12"/>',
+ agent:'<path class="l" d="M48 6v8"/><circle class="a" cx="48" cy="6" r="3"/><rect class="b" x="20" y="14" width="56" height="42" rx="14"/><rect class="s" x="28" y="24" width="40" height="20" rx="10"/><circle class="a" cx="39" cy="34" r="4"/><circle class="a" cx="57" cy="34" r="4"/><path class="m" d="M30 66h36"/><path class="g" d="M80 18l4-4m-2 12h6"/>',
+ chart:'<rect class="b" x="10" y="10" width="76" height="56" rx="8"/><rect class="s" x="22" y="40" width="10" height="18" rx="2"/><rect class="s" x="38" y="32" width="10" height="26" rx="2"/><rect class="a" x="54" y="22" width="10" height="36" rx="2"/><path class="m" d="M20 58h56"/><path class="g" d="M22 34l16-8 16 4 16-12"/>',
+ campaigns:'<path class="b" d="M14 36h12l34-18v44L26 46H14q-4 0-4-4v-2q0-4 4-4z"/><path class="a" d="M26 36v10l-2 16h10l2-16"/><path class="l" d="M70 30q6 10 0 20"/><path class="g" d="M78 24q10 16 0 32"/>',
+ billing:'<path class="b" d="M22 8h52v60l-7-5-6 5-7-5-6 5-7-5-6 5-7-5-6 5z"/><path class="m" d="M32 22h32m-32 10h20m-20 10h26"/><circle class="a" cx="62" cy="50" r="9"/><path class="g" d="M58 50l3 3 5-6"/>',
+ channels:'<rect class="b" x="8" y="26" width="30" height="28" rx="8"/><rect class="b" x="58" y="26" width="30" height="28" rx="8"/><path class="l d" d="M38 40h20"/><circle class="a" cx="48" cy="40" r="6"/><path class="m" d="M16 36h14m-14 8h10m36-8h14m-14 8h10"/><path class="g" d="M44 64h8"/>',
+ calendar:'<rect class="b" x="12" y="14" width="72" height="54" rx="8"/><path class="a" d="M12 22q0-8 8-8h56q8 0 8 8v6H12z"/><path class="l" d="M30 8v12m36-12v12"/><rect class="s" x="22" y="36" width="12" height="10" rx="2"/><rect class="s" x="42" y="36" width="12" height="10" rx="2"/><rect class="s" x="62" y="36" width="12" height="10" rx="2"/><rect class="s" x="22" y="52" width="12" height="10" rx="2"/><path class="g" d="m44 57 4 4 8-9"/>',
+ keys:'<circle class="b" cx="30" cy="40" r="16"/><circle class="s" cx="30" cy="40" r="6"/><path class="b" d="M44 36h38v8h-8v8h-8v-8H44z"/><path class="g" d="M58 26h18"/>',
+ support:'<path class="b" d="M10 24q0-6 6-6h64q6 0 6 6v6q-6 0-6 10t6 10v6q0 6-6 6H16q-6 0-6-6v-6q6 0 6-10t-6-10z"/><path class="l d" d="M62 20v40"/><path class="m" d="M24 34h28m-28 10h20"/><circle class="a" cx="74" cy="40" r="4"/>',
+ page:'<path class="b" d="M24 8h34l16 16v44q0 4-4 4H24q-4 0-4-4V12q0-4 4-4z"/><path class="s" d="M58 8v16h16"/><path class="m" d="M30 34h30m-30 10h22m-22 10h26"/><path class="g" d="M30 62h10"/>',
+ error:'<circle class="s" cx="48" cy="40" r="30"/><path class="b" d="M48 14 76 62H20z"/><path class="l" d="M48 32v14"/><circle class="a" cx="48" cy="54" r="2.6"/>',
+ success:'<circle class="s" cx="48" cy="40" r="30"/><circle class="b" cx="48" cy="40" r="20"/><path class="l" d="m39 40 7 7 12-13"/><path class="g" d="M78 18l5-5m-3 15h7M16 58l-5 5"/>'
+};
+const stateSceneFor={inbox:'inbox',overview:'inbox',contacts:'people',team:'people',tenants:'people',tasks:'calendar',
+ workflows:'flow',agents:'agent',agentpolicy:'agent',reports:'chart',campaigns:'campaigns',billing:'billing',commerce:'billing',
+ channels:'channels',integrations:'channels',settings:'keys',support:'support',requests:'support',audit:'page',privacy:'page',
+ privacyops:'page',operations:'chart',metadata:'chart',projects:'page',lifecycle:'people',setup:'channels'};
+function stateArt(scene){
+  const name=stateScenes[scene]?scene:stateSceneFor[location.pathname.split('/')[2]]||'inbox';
+  return `<svg class="state-art" data-scene="${name}" viewBox="0 0 96 80" width="96" height="80" aria-hidden="true" focusable="false"><ellipse class="sh" cx="48" cy="73" rx="30" ry="3.5"/>${stateScenes[name].replace(/class="(g|l)"/g,'class="$1" pathLength="100"')}</svg>`;
+}
+const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),scene)=>
+  `<div class="empty">${stateArt(scene)}<h3>${title}</h3><p>${body}</p></div>`;
 const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
 function button(id,label,cls='',{type='button',disabled=false,pressed,ariaLabel}={}) {
   return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}${ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ''}>${label}</button>`;
 }
-const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${icon('expand')} ${sv('توسيع الجدول','Expand table')}</button></div><div class="table-scroll" tabindex="0" role="region" aria-label="${sv('جدول قابل للتمرير','Scrollable table')}"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
+const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet" aria-label="${sv('توسيع الجدول','Expand table')}" title="${sv('توسيع الجدول','Expand table')}">${icon('expand')}</button></div><div class="table-scroll" tabindex="0" role="region" aria-label="${sv('جدول قابل للتمرير','Scrollable table')}"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
 const errorBox='<div class="error" role="alert"></div>';
 let toastTimer;
 function toast(message) {
@@ -138,7 +160,7 @@ const uiCard = (body, variant='') => `<article class="card ${esc(variant)}">${bo
 const uiBadge = (label, variant='') => `<span class="status ${esc(variant)}">${esc(label)}</span>`;
 const filterBar = (label, body, variant='') =>
   `<div class="service-toolbar ${esc(variant)}" role="group" aria-label="${esc(label)}">${body}</div>`;
-const searchField = (id,label) => `<label class="field">${esc(label)}<input type="search" class="search" id="${esc(id)}"></label>`;
+const searchField = (id,label) => `<label class="field search-field"><span class="visually-hidden">${esc(label)}</span>${icon('search')}<input type="search" class="search" id="${esc(id)}" placeholder="${esc(label)}…"></label>`;
 function wireTableFilters(root,searchId,label,facets=[]){
   const input=root.querySelector('#'+searchId);
   const body=root.querySelector('tbody');
@@ -180,7 +202,7 @@ function loadingStatus(text,variant='loading') {
 }
 
 const errorState = (message,action='') =>
-  `<div class="ui-feedback"><div class="error" role="alert">${esc(message)}</div>${action}</div>`;
+  `<div class="ui-feedback">${stateArt('error')}<div class="error" role="alert">${esc(message)}</div>${action}</div>`;
 
 function openFormDialog(dialog,title,body,onSubmit) {
   dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2>

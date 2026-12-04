@@ -48,14 +48,15 @@ async function campaignDirectory(main){
  const states=[['draft',aw('draft')],['planned',sv('مخططة','Planned')],['paused',aw('paused')]],names=new Map(states);
  const channels=[['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger']];
  const metrics=[['queued',sv('في الانتظار','Queued')],['accepted',sv('مقبولة','Accepted')],['sent',sv('مرسلة','Sent')],['delivered',sv('مسلّمة','Delivered')],['read',sv('مقروءة','Read')],['failed',sv('فشلت','Failed')]];
- main.innerHTML=heading(sv('الحملات','Campaigns'),
+ main.innerHTML='<div class="campaigns-page">'+heading(sv('الحملات','Campaigns')+' <span class="flows-count">'+data.items.length+'</span>',
   sv('خطط الحملات ورسائل المحادثات المنسوبة إليها','Campaign plans and their attributed conversation messages'),
   studioButton('new-campaign',sv('حملة جديدة','New campaign'),false,'plus'))+
+  '<section class="card campaign-funnel-card"><header class="campaign-funnel-head"><h2>'+sv('حالات الرسائل المنسوبة إلى الخطط المعروضة','Message statuses for the listed plans')+'</h2><small>'+sv('تتبع الفلاتر أدناه','Follows the filters below')+'</small></header>'+
+  '<div id="campaign-metrics" class="campaign-funnel"></div></section>'+
   filterBar(sv('فلاتر الحملات','Campaign filters'),searchField('campaign-search',sv('بحث الحملات','Search campaigns'))+
    select('state',sv('حالة الخطة','Plan status'),[['',sv('الكل','All')],...states])+
-   select('campaign-channel',sv('القناة','Channel'),[['',sv('كل القنوات','All channels')],...channels]))+
-  '<section id="campaign-list"></section><section class="card"><h2>'+sv('حالات الرسائل المنسوبة إلى الخطط المعروضة','Message statuses for the listed plans')+'</h2>'+
-  '<div id="campaign-metrics" class="service-kpis"></div></section>';
+   select('campaign-channel',sv('القناة','Channel'),[['',sv('كل القنوات','All channels')],...channels]),'list-toolbar')+
+  '<section id="campaign-list"></section></div>';
  function edit(c){
   let picture=null;
   const current=c?.has_image?'/api/v2/campaigns/'+encodeURIComponent(c.id)+'/image':'';
@@ -99,12 +100,14 @@ async function campaignDirectory(main){
   for(const item of data.metrics){
    if(campaignNames.has(item.campaign))totals[item.status]=(totals[item.status]||0)+Number(item.total);
   }
+  const peak=Math.max(1,...metrics.map(([key])=>totals[key]||0));
   main.querySelector('#campaign-metrics').innerHTML=Object.keys(totals).length?metrics.map(([key,label])=>
-   `<div><strong>${totals[key]||0}</strong><span>${label}</span></div>`).join(''):
-   '<p>'+sv('لا توجد رسائل منسوبة إلى الخطط المعروضة','No messages attributed to the listed plans')+'</p>';
-  list.innerHTML=table([sv('الحملة','Campaign'),sv('القناة','Channel'),sv('الشريحة','Segment'),sv('الموعد المخطط','Planned time'),sv('حالة الخطة','Plan status'),sv('الإرسال','Delivery'),''],items.map(c=>'<tr><td>'+(c.has_image?'<img class="campaign-thumb" loading="lazy" alt="" src="/api/v2/campaigns/'+esc(c.id)+'/image">':'')+esc(c.name)+'</td><td>'+esc(c.channel)+'</td><td>'+esc(c.segment||sv('كل العملاء','All contacts'))+'</td><td>'+esc(c.planned_at?riyadhWall(c.planned_at).replace('T',' '):'—')+'</td><td>'+names.get(c.state)+'</td><td>'+campaignRunNames()[c.run_state||'draft']+'</td><td>'+
+   `<div data-metric="${key}"><span>${label}</span><strong>${totals[key]||0}</strong><i data-share="${Math.round((totals[key]||0)/peak*100)}"></i></div>`).join(''):
+   '<p class="campaign-funnel-empty">'+sv('لا توجد رسائل منسوبة إلى الخطط المعروضة','No messages attributed to the listed plans')+'</p>';
+  main.querySelectorAll('#campaign-metrics [data-share]').forEach(bar=>bar.style.inlineSize=bar.dataset.share+'%');
+  list.innerHTML=!items.length?'':table([sv('الحملة','Campaign'),sv('القناة','Channel'),sv('الشريحة','Segment'),sv('الموعد المخطط','Planned time'),sv('حالة الخطة','Plan status'),sv('الإرسال','Delivery'),''],items.map(c=>'<tr><td>'+(c.has_image?'<img class="campaign-thumb" loading="lazy" alt="" src="/api/v2/campaigns/'+esc(c.id)+'/image">':'')+esc(c.name)+'</td><td><span class="channel-pill" data-channel="'+esc(c.channel)+'">'+esc((channels.find(x=>x[0]===c.channel)||[0,c.channel])[1])+'</span></td><td>'+esc(c.segment||sv('كل العملاء','All contacts'))+'</td><td>'+esc(c.planned_at?riyadhWall(c.planned_at).replace('T',' '):'—')+'</td><td><span class="flow-pill" data-active="'+(c.state==='planned'?1:0)+'">'+names.get(c.state)+'</span></td><td>'+campaignRunNames()[c.run_state||'draft']+'</td><td>'+
    ((c.run_state||'draft')==='draft'?'<button class="light" data-campaign="'+esc(c.id)+'">'+sv('تعديل','Edit')+'</button>'+(c.channel==='whatsapp'?' <button class="light" data-launch="'+esc(c.id)+'">'+sv('إطلاق','Launch')+'</button>':''):'<button class="light" data-report="'+esc(c.id)+'">'+sv('التقرير','Report')+'</button>')+'</td></tr>'));
-  if(!items.length)list.insertAdjacentHTML('beforeend',empty(data.items.length?sv('لا توجد نتائج','No matching campaigns'):sv('لا توجد حملات بعد','No campaigns yet')));
+  if(!items.length)list.insertAdjacentHTML('beforeend',empty(data.items.length?sv('لا توجد نتائج','No matching campaigns'):sv('لا توجد حملات بعد','No campaigns yet'),undefined,data.items.length?'search':'campaigns'));
   list.querySelectorAll('[data-campaign]').forEach(b=>b.onclick=()=>edit(items.find(c=>c.id===b.dataset.campaign)));
   list.querySelectorAll('[data-launch]').forEach(b=>b.onclick=studioActions(list,()=>campaignLaunch(items.find(c=>c.id===b.dataset.launch))));
   list.querySelectorAll('[data-report]').forEach(b=>b.onclick=studioActions(list,()=>campaignReport(main,b.dataset.report)));

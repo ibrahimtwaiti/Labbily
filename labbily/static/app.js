@@ -339,7 +339,7 @@ if(path==='/faq')body=`<section class="marketing-masthead">${intro(tr("المع�
     </aside>
   </div>`;
 if(path==='/privacy'||path==='/terms'){policyPage(path);return}
-publicShell(body||empty(tr("الصفحة غير موجودة")))}
+publicShell(body||empty(tr("الصفحة غير موجودة"),undefined,'search'))}
 function notFound(){publicShell(intro('404',tr("لم نجد هذه الصفحة."),tr("يمكنك العودة للرئيسية أو استكشاف الخدمات."))+tMarkup("<a class=\"button\" href=\"/\">الرئيسية</a>"))}
 const menus={provider:[['overview',tr("نظرة عامة")],['integrations',LANG==='en'?'Integrations center':'مركز الربط والمنصات'],['requests',tr("طلبات الخدمات")],['projects',tr("المشروعات")],['tenants',tr("الشركات")],['content',tr("محتوى الموقع")],['operations',tr("صحة التشغيل")],['audit',tr("سجل التدقيق")]],admin:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['projects',tr("مشروعات الخدمات")],['reports',tr("التقارير")],['team',tr("الفريق")],['channels',tr("القنوات")],['audit',tr("سجل التدقيق")]],supervisor:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['reports',tr("التقارير")]],sales:[['overview',tr("نظرة عامة")],['inbox',tr("محادثاتي")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")]],marketing:[['contacts',sv('جهات الاتصال','Contacts')]],services:[['projects',tr("مشروعات الخدمات")]],reader:[['reports',tr("التقارير")]]};
 // Desktop: the rail is labelled and can collapse to icons (remembered for the session; tablets start collapsed).
@@ -799,7 +799,10 @@ async function renderDashboard(view, {focus=false}={}) {
         link.href = '/provider/' + target.pathname.slice(5) + target.search + target.hash;
       });
     }
-    document.title = (activeRoot.querySelector('h1')?.textContent || app.querySelector('.ws-page-title').textContent) + ' | ' + brandName();
+    const pageHeading = activeRoot.querySelector('h1');
+    // Counts shown beside a heading are not part of the page name.
+    const pageName = pageHeading ? [...pageHeading.childNodes].filter(node => !node.classList?.contains('flows-count')).map(node => node.textContent).join('').trim() : '';
+    document.title = (pageName || app.querySelector('.ws-page-title').textContent) + ' | ' + brandName();
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { redirectToWorkspaceLogin(); return; }

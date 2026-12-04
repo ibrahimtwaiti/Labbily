@@ -132,12 +132,17 @@ for (const mode of ['reduced','low-capacity','save-data','no-webgl','link-failur
   });
 }
 
-test('motion preference changes live and missing empty artwork preserves actions', async ({page}) => {
+test('motion preference changes live and empty artwork needs no network request', async ({page}) => {
   await capacity(page);
-  await page.route('**/digital/light/empty.svg', route => route.abort());
+  const artwork = [];
+  page.on('request', req => { if (/digital\/light\/empty\.svg/.test(req.url())) artwork.push(req.url()); });
   await page.goto('/__test__/components?lang=en');
   await expect(page.locator('.empty h3')).toHaveText('No results');
-  await expect(page.locator('.empty img')).toBeHidden();
+  // The state scene is inline SVG painted from theme tokens, so it cannot fail to load and is hidden from assistive technology.
+  await expect(page.locator('.empty svg.state-art')).toBeVisible();
+  await expect(page.locator('.empty svg.state-art')).toHaveAttribute('aria-hidden','true');
+  await expect(page.locator('.empty img')).toHaveCount(0);
+  expect(artwork).toEqual([]);
   await page.locator('#retry-example').click();
   await expect(page.locator('#toast')).toBeVisible();
   const loading = page.locator('#gallery-loading [role=status]');

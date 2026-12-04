@@ -7,7 +7,8 @@ function channelLogo(key){
   snapchat:'<path fill="white" stroke="currentColor" stroke-width="1.35" d="M6.9 10c-.6-3.8 1.3-7 5.1-7s5.7 3.2 5.1 7c1.2.3 2-.9 2.5-.1.5 1-1.4 1.7-2.2 2.1.4 2.2 2.3 3.9 4.1 4.4-.3 1-1.4 1.2-2.6 1.4l-.5 1.4c-1.3-.3-2.2-.4-3.3.4-1.8 1.5-4.4 1.5-6.2 0-1.1-.8-2-.7-3.3-.4l-.5-1.4c-1.2-.2-2.3-.4-2.6-1.4 1.8-.5 3.7-2.2 4.1-4.4-.8-.4-2.7-1.1-2.2-2.1.5-.8 1.3.4 2.5.1Z"/>',
   tiktok:'<path fill="currentColor" d="M14 2h3.2c.2 2.5 1.7 4.3 4.4 4.6v3.3a8.5 8.5 0 0 1-4.4-1.6V16a6 6 0 1 1-7-5.9v3.4a2.8 2.8 0 1 0 3.8 2.6Z"/>'
  };
- return '<svg viewBox="0 0 24 24" aria-hidden="true">'+shapes[key]+'</svg>';
+ // Channels without a brand mark (website chat) use the workspace chat icon.
+ return shapes[key]?'<svg viewBox="0 0 24 24" aria-hidden="true">'+shapes[key]+'</svg>':icon('chat');
 }
 const connectedChannelDetails=channelsView;
 channelsView=async function(main){
@@ -25,9 +26,9 @@ channelsView=async function(main){
  sections.filter(el=>!setupPanels.includes(el)).forEach(el=>ops.append(el));
  const detail=document.createElement('div');detail.className='channel-details';catalog.append(grid,detail);
  for(const panel of setupPanels)if(panel){panel.hidden=true;detail.append(panel)}
- const names={whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',snapchat:'Snapchat',tiktok:'TikTok'};
+ const names={whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',snapchat:'Snapchat',tiktok:'TikTok',webchat:sv('نافذة دردشة الموقع','Website chat widget')};
  const selectors={whatsapp:'#meta-prepare',instagram:'#instagram-connect',messenger:'#facebook-prepare'};
- const order=['whatsapp','messenger','instagram','snapchat','tiktok'];
+ const order=['whatsapp','messenger','instagram','webchat','snapchat','tiktok'];
  const cards=Array.from(grid.querySelectorAll('article')).sort((a,b)=>order.indexOf(a.querySelector('.service-channel').textContent)-order.indexOf(b.querySelector('.service-channel').textContent));
  cards.forEach(card=>grid.append(card));
  for(const card of cards){

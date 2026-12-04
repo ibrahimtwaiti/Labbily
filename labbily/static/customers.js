@@ -120,7 +120,7 @@ async function contactsView(main) {
       main.querySelector('#contacts-'+mode).setAttribute('aria-pressed',String((mode==='board')===board));
     }
     const focused=document.activeElement?.closest('#contacts-table [data-profile]')?.dataset.profile;
-    const blank=items.length ? '' : empty(active?tr("لا توجد نتائج مطابقة"):tr("لا توجد جهات اتصال"),active?tr("جرّب اسمًا أو رقم هاتف آخر."):tr("أضف أول عميل. رقم الهاتف وحده لا يعني موافقة تسويقية."),'/static/labbily/contact-book.svg');
+    const blank=items.length ? '' : empty(active?tr("لا توجد نتائج مطابقة"):tr("لا توجد جهات اتصال"),active?tr("جرّب اسمًا أو رقم هاتف آخر."):tr("أضف أول عميل. رقم الهاتف وحده لا يعني موافقة تسويقية."),active?'search':'people');
     const count=main.querySelector('#contact-count');
     count.textContent=items.length+(cursor?'+':'');
     const stageIndex=id=>Math.max(0,stages.findIndex(s=>s[0]===id));

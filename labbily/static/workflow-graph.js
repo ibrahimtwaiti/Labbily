@@ -193,7 +193,7 @@ async function graphWorkflowView(main,ident){
   $('#graph-library').innerHTML=Object.entries(graphCategories).map(([cat,label])=>{
    const items=reg.nodes.filter(n=>n.category===cat&&(graphNodeNames[n.type]||n.type).toLowerCase().includes(q));
    return items.length?'<section class="graph-lib-group" data-cat="'+cat+'"><h3>'+label+'</h3>'+(cat==='trigger'&&hasTrigger?'<p class="graph-lib-note">'+sv('لهذا المسار محفّز. احذفه من اللوحة لاستبداله.','This workflow has a trigger. Delete it on the canvas to choose another.')+'</p>':'')+items.map(n=>'<button type="button" class="graph-lib-item" draggable="true" data-add="'+n.type+'"'+(n.trigger&&hasTrigger?' disabled title="'+sv('مسموح بمحفّز واحد','One trigger per workflow')+'"':'')+'><span class="graph-node-icon" aria-hidden="true">'+icon(graphCategoryIcons[cat]||'workflow')+'</span>'+esc(graphNodeNames[n.type]||n.type)+'</button>').join('')+'</section>':'';
-  }).join('')||empty(sv('لا توجد عقد مطابقة','No matching nodes'),'');
+  }).join('')||empty(sv('لا توجد عقد مطابقة','No matching nodes'),'','search');
   $('#graph-library').querySelectorAll('[data-add]').forEach(b=>{
    b.onclick=()=>addNode(b.dataset.add);
    b.ondragstart=e=>e.dataTransfer.setData('text/labbily-node',b.dataset.add);

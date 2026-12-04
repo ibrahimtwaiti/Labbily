@@ -59,7 +59,9 @@ class ChannelPolicy(unittest.TestCase):
     def test_blocked_disconnected_and_capability_mismatch(self):
         clock = int(time.time())
         self.assertEqual(self.check(self.prepare(clock, blocked=1), {'kind': 'text', 'body': 'hi'}), 'contact_messages_blocked')
-        self.assertEqual(self.check(self.prepare(clock), {'kind': 'audio'}), 'unsupported_message_type')
+        self.assertEqual(self.check(self.prepare(clock), {'kind': 'video', 'attachment_id': 'x'}), 'unsupported_message_type')
+        # WhatsApp voice notes are supported since P8e-R, but only from a scanned attachment.
+        self.assertEqual(self.check(self.prepare(clock), {'kind': 'audio'}), 'clean_attachment_required')
         self.assertEqual(self.check(self.prepare(clock), {'kind': 'image', 'attachment_id': 'missing'}), 'clean_attachment_required')
         self.assertEqual(self.check(self.prepare(clock, state='disconnected'), {'kind': 'text', 'body': 'hi'}), 'channel_requires_connection_check')
         with transaction() as db:

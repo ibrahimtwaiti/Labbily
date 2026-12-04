@@ -36,7 +36,8 @@ test('channel evidence, report filters and separate cost sources',async({page})=
  await panel.getByRole('link',{name:'AI costs',exact:true}).click();
  await expect(panel).toContainText('No metered usage this month');
  await panel.getByRole('link',{name:'Labbily subscription',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Labbily subscription and usage'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Plan and usage',level:1})).toBeVisible();
+ await expect(page.locator('.billing-plan')).toContainText('Labbily subscription and usage');
 });
 
 test('shared settings and campaign filters retain their scope',async({page})=>{

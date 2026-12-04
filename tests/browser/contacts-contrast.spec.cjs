@@ -11,9 +11,8 @@ for(const lang of ['ar','en']){
     await page.goto('/app/contacts?lang='+lang);
     const card=page.locator('#contacts-table > .empty');
     await expect(card.locator('h3')).toHaveText(lang==='ar'?'لا توجد جهات اتصال':'No contacts');
-    const icon=card.locator('img');
-    await expect(icon).toHaveAttribute('src','/static/labbily/contact-book.svg');
-    await icon.evaluate(el=>el.decode());
+    const icon=card.locator('svg.state-art');
+    await expect(icon).toHaveAttribute('data-scene','people');
     await expect(icon).toHaveCSS('width','88px');
     await expect(card).toHaveCSS('background-color','rgb(255, 255, 255)');
     const contrast=async (selector,background)=>page.evaluate(({selector,background})=>{
@@ -48,12 +47,11 @@ for(const lang of ['ar','en']){
     if(lang==='ar')await testInfo.attach('contacts-empty',{body:await page.screenshot(),contentType:'image/png'});
     await page.locator('#contact-search').fill('999');
     await expect(card.locator('h3')).toHaveText(lang==='ar'?'لا توجد نتائج مطابقة':'No matching contacts');
+    await expect(card.locator('svg.state-art')).toHaveAttribute('data-scene','search');
     await page.locator('#contact-search').fill('');
     await expect(card.locator('h3')).toHaveText(lang==='ar'?'لا توجد جهات اتصال':'No contacts');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-    const art=await page.request.get('/static/labbily/digital/light/empty.svg');
-    expect(art.ok()).toBeTruthy();
-    expect(await art.text()).not.toContain('<text');
+    expect(await card.locator('svg.state-art').evaluate(el=>el.querySelector('text')===null&&el.getAttribute('aria-hidden')==='true')).toBe(true);
   });
 }
 
