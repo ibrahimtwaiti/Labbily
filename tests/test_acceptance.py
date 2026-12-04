@@ -243,8 +243,8 @@ class Acceptance(unittest.TestCase):
         data=self.client.get('/api/projects').json();self.assertEqual(len(data),1);self.assertEqual(len(data[0]['milestones']),4)
     def test_tenant_and_user_provisioning(self):
         self.login('provider');r=self.post('/admin/tenants',{'name':'New company','owner':'Owner','email':'new@example.test','password':PASSWORD});self.assertEqual(r.status_code,201,r.text)
-        self.login();r=self.post('/team',{'name':'Member','email':'member@example.test','password':PASSWORD,'role':'marketing'});self.assertEqual(r.status_code,201,r.text)
-        self.assertEqual(self.patch('/team/'+r.json()['id'],{'role':'marketing','active':False}).status_code,200)
+        self.login();r=self.post('/team',{'name':'Member','email':'member@example.test','password':PASSWORD,'role':'marketing'});self.assertEqual(r.status_code,410,r.text)
+        self.assertEqual(self.patch('/team/sales-a',{'role':'marketing','active':False}).status_code,200)
     def test_suspended_tenant_blocks_existing_session(self):
         self.login()
         with transaction() as db:db.execute("UPDATE tenants SET status='suspended' WHERE id='a'")

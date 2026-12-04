@@ -160,7 +160,7 @@ class Memberships(unittest.TestCase):
         self.assertEqual(accepted.status_code, 409)
         guest.close()
         created = self.client.post('/api/team', json={'name': 'Existing', 'email': 'admin-b@example.test', 'password': PASSWORD, 'role': 'sales'})
-        self.assertEqual((created.status_code, created.json()['detail']), (409, 'email_requires_invitation'))
+        self.assertEqual((created.status_code, created.json()['detail']), (410, 'member_creation_uses_invitations'))
         with transaction() as db:
             self.assertIsNone(one(db, "SELECT id FROM users WHERE tenant_id='a' AND email IN ('provider@example.test','admin-b@example.test')"))
 

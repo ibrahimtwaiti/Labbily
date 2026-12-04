@@ -6,7 +6,7 @@ from decimal import Decimal
 from urllib.parse import urlparse
 from fastapi import Depends, HTTPException, Request
 from .db import transaction, one, rows, audit, now
-from .main import user, provider, text, team, team_create, team_update
+from .main import user, provider, text, team, team_update
 from .service_api import router, get
 from . import service_api as api, service as s
 from .service_oauth import cipher
@@ -127,7 +127,12 @@ def workspace_members(tenant_id:str,u=Depends(user)):
 
 @router.post('/api/admin/workspaces/{tenant_id}/members',status_code=201)
 def add_workspace_member(tenant_id:str,data:dict,u=Depends(user)):
-    return team_create(data,scoped_provider(tenant_id,u))
+    """The provider adds a member by invitation, like a workspace admin; no password is set for anyone."""
+    from pydantic import ValidationError
+    from .workspace_members import Invite, invite
+    try:request=Invite(email=str(data.get('email','')),role=data.get('role'))
+    except ValidationError:raise HTTPException(422,'invalid_invitation') from None
+    return invite(request,scoped_provider(tenant_id,u))
 
 
 @router.patch('/api/admin/workspaces/{tenant_id}/members/{ident}')

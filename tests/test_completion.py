@@ -63,8 +63,8 @@ class Completion(unittest.TestCase):
         plan=self.plan(seats=4,channels=0,meta_accounts=0,api_requests=1)
         self.assertEqual(self.client.put('/api/admin/commerce/subscriptions/a',json={'plan_id':plan,'status':'trial'}).status_code,200)
         self.login()
-        r=self.client.post('/api/team',json={'name':'Extra','email':'extra@example.test','role':'reader','password':'long-team-password-123'})
-        self.assertEqual(r.status_code,409,r.text)
+        r=self.client.post('/api/v2/workspace/invitations',json={'email':'extra@example.test','role':'reader'})
+        self.assertEqual(r.status_code,409,r.text)  # no seat left: the invitation itself is refused
         self.assertEqual(self.client.post('/api/v2/accounts',json={'channel':'whatsapp','provider_id':'555','label':'Extra','api_version':'v26.0'}).status_code,409)
         self.assertEqual(self.client.post('/api/channels',json={'phone_id':'555'}).status_code,409)
         with transaction() as db:entitlements.consume_api(db,'a')

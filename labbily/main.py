@@ -445,19 +445,10 @@ def team(u=Depends(user)):
 
 @app.post('/api/team',status_code=201)
 def team_create(data:dict,u=Depends(user)):
-    permit(u,'team'); name=text(data,'name'); address=email(text(data,'email')); role=choice(data,'role',ROLES)
-    password_hash=hash_password(text(data,'password',12,128)); ident=uid()
-    with transaction() as db: limit(db,'team-create:'+u['tenant_id'],30,3600)
-    with transaction() as db:
-        from .entitlements import capacity
-        capacity(db,u['tenant_id'],'seat')
-        from .identity import create_account
-        try: create_account(db,ident,u['tenant_id'],address,name,password_hash,role)
-        except HTTPException as error:
-            # Registered people join through an invitation they accept with their own password (ADR-001).
-            raise HTTPException(409,'email_requires_invitation') from error
-        audit(db,u,'user.created',ident,role)
-    return {'id':ident}
+    """Retired (owner decision 2026-12-04): members join only through invitations they accept
+    with their own password. The same answer for every email, so nothing reveals a registration."""
+    permit(u,'team')
+    raise HTTPException(410,'member_creation_uses_invitations')
 
 @app.patch('/api/team/{ident}')
 def team_update(ident:str,data:dict,u=Depends(user)):

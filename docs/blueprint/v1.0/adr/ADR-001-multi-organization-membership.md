@@ -20,7 +20,7 @@
    - Creating an invitation answers the same way whether or not the email is registered, so the inviting admin learns nothing.
    - Only the holder of the one-time link sees `account: existing|new`. An email with an active account must confirm that account's password; a wrong password returns 403 and attaches nothing.
    - An email with no active membership, such as an unverified signup, is proven by the link itself and sets the password, which is equivalent to a reset.
-7. **Direct creation** (`POST /api/team` with a password) never links an existing person. A registered email returns `409 email_requires_invitation`. This is limited to 30 attempts per tenant per hour and is the one remaining disclosure, available only to tenant admins (see Risks).
+7. **Direct creation removed** (owner decision 2026-12-04): `POST /api/team` answers `410 member_creation_uses_invitations` for every email, and the provider console adds members by invitation too. No path reveals whether an email is registered. Tenant creation (signup, provider bootstrap) still sets the first admin's own password.
 8. **Deletion.**
    - Deleting a user's data retires only that membership: the row is anonymized and moved to a tombstone identity.
    - The person's identity is removed when no membership remains.
@@ -58,6 +58,6 @@
   - switching changes the organization and role, and another open tab reloads.
 
 ## Risks and follow-ups
-- Direct creation can still reveal that an email is registered to a tenant admin; it is rate limited. Disabling direct creation in favour of invitations only is an owner product decision.
+- Resolved 2026-12-04: direct creation was removed; members join by invitation only, so no path discloses a registration.
 - WS-05 per-organization preferences beyond the existing organization settings are unchanged.
 - Realtime streams reconnect only after the page loads again; there is no live migration of streams across organizations, by design.

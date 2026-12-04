@@ -200,21 +200,25 @@ async function providerMembers(main,id,name){
   const rights=Object.entries(labels).filter(([key])=>['admin','supervisor','sales','marketing','services','reader'].includes(key));
   const edit=(member)=>{
    const fields=select('role',sv('الدور','Role'),rights,member?.role||'reader');
-   modal(member?sv('تعديل صلاحيات المستخدم','Edit user access'):sv('إضافة مستخدم للشركة','Add workspace user'),
+   modal(member?sv('تعديل صلاحيات المستخدم','Edit user access'):sv('دعوة مستخدم للشركة','Invite workspace user'),
     '<p class="full">'+esc(name)+'</p>'+fields+
     (member?select('active',sv('حالة الدخول','Sign-in access'),[['true',sv('نشط','Active')],['false',sv('موقوف','Disabled')]],String(Boolean(member.active))):
-     field('name',tr("الاسم"))+field('email',tr("البريد الإلكتروني"),'email')+field('password',sv('كلمة مرور أولية من 16 حرفًا على الأقل','Initial password, at least 16 characters'),'password')),
+     field('email',tr("البريد الإلكتروني"),'email')+'<p class="full micro">'+sv('يختار المستخدم كلمة مروره بنفسه عند قبول الدعوة. انسخ الرابط وأرسله له.','The user sets their own password when accepting. Copy the link and send it to them.')+'</p>'),
     async data=>{
      try{
       if(member)await send(path+'/'+encodeURIComponent(member.id),'PATCH',{role:data.role,active:data.active==='true'});
-      else await send(path,'POST',data);
+      else{
+       const created=await send(path,'POST',{email:data.email,role:data.role});
+       const link=location.origin+created.accept_path;
+       setTimeout(()=>{dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('رابط الدعوة','Invitation link')+'</h2></div><p>'+sv('يظهر مرة واحدة ويُستخدم مرة واحدة وينتهي بعد 7 أيام.','Shown once, works once, expires after 7 days.')+'</p><input readonly dir="ltr" value="'+esc(link)+'" aria-label="'+sv('رابط الدعوة','Invitation link')+'"><div class="actions">'+button('close-invite-link',sv('إغلاق','Close'),'light')+'</div>';dialog.querySelector('#close-invite-link').onclick=()=>dialog.close();if(!dialog.open)dialog.showModal();dialog.querySelector('input').select()},0);
+      }
      }catch(error){throw Error(serviceError(error))}
     });
   };
   dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('مستخدمو الشركة','Workspace users')+' · '+esc(name)+'</h2>'+
    button('close-members',sv('إغلاق','Close'),'light')+'</div>'+
    filterBar(sv('فلاتر المستخدمين','User filters'),searchField('provider-member-search',sv('بحث بالاسم أو البريد','Search by name or email'))+
-    button('add-provider-member',sv('إضافة مستخدم','Add user')))+
+    button('add-provider-member',sv('دعوة مستخدم','Invite user')))+
    table([tr("الاسم"),tr("البريد"),sv('الدور','Role'),sv('حالة الدخول','Sign-in access'),''],users.map(member=>
     `<tr><td>${esc(member.name)}</td><td>${esc(member.email)}</td><td>${esc(labels[member.role]||member.role)}</td><td>${member.active?sv('نشط','Active'):sv('موقوف','Disabled')}</td><td><button class="light small" type="button" data-provider-member="${esc(member.id)}">${sv('تعديل','Edit')}</button></td></tr>`));
   dialog.querySelector('#close-members').onclick=()=>dialog.close();

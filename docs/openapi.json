@@ -1306,6 +1306,7 @@
       },
       "post": {
         "summary": "Team Create",
+        "description": "Retired (owner decision 2026-12-04): members join only through invitations they accept\nwith their own password. The same answer for every email, so nothing reveals a registration. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
         "operationId": "team_create_api_team_post",
         "requestBody": {
           "content": {
@@ -1365,8 +1366,7 @@
             "SessionCookie": [],
             "CSRF": []
           }
-        ],
-        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+        ]
       }
     },
     "/api/team/{ident}": {
@@ -6264,6 +6264,7 @@
       },
       "post": {
         "summary": "Add Workspace Member",
+        "description": "The provider adds a member by invitation, like a workspace admin; no password is set for anyone. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
         "operationId": "add_workspace_member_api_admin_workspaces__tenant_id__members_post",
         "parameters": [
           {
@@ -6334,8 +6335,7 @@
             "SessionCookie": [],
             "CSRF": []
           }
-        ],
-        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+        ]
       }
     },
     "/api/admin/workspaces/{tenant_id}/members/{ident}": {

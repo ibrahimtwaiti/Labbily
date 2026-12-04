@@ -140,7 +140,13 @@ class ProviderConsole(unittest.TestCase):
         self.assertEqual(self.client.post(path,json={**data,'role':'provider'}).status_code,422)
         created=self.client.post(path,json={**data,'role':'reader'})
         created.raise_for_status()
-        ident=created.json()['id']
+        # Provider additions are invitations: the person sets their own password when accepting.
+        from fastapi.testclient import TestClient
+        from labbily.main import app
+        guest=TestClient(app);guest.headers.update({'Origin':'http://localhost:8000'})
+        guest.post('/api/auth/invitations/accept',json={'token':created.json()['accept_path'].split('#',1)[1],'name':'Added by provider','password':data['password']}).raise_for_status()
+        guest.close()
+        ident=next(m['id'] for m in self.client.get(path).json() if m['email']==data['email'])
         self.assertEqual(self.client.patch('/api/admin/workspaces/b/members/'+ident,json={'role':'admin','active':True}).status_code,404)
         self.client.patch(path+'/'+ident,json={'role':'admin','active':True}).raise_for_status()
         self.client.patch(path+'/'+current,json={'role':'reader','active':True}).raise_for_status()
