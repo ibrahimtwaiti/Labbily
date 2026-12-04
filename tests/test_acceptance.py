@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from labbily.main import app
 from labbily.db import initialize, transaction, now, uid, path
 from labbily.security import hash_password
+from labbily.identity import create_account
 from labbily.worker import process_one
 from scripts.retention_cleanup import execute as apply_retention
 
@@ -29,7 +30,7 @@ class Acceptance(unittest.TestCase):
         with transaction() as db:
             for tid in ['a','b']: db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tid,'Company '+tid,now()))
             for ident,tid,role in [('provider',None,'provider'),('admin-a','a','admin'),('admin-b','b','admin'),('sales-a','a','sales'),('services-a','a','services'),('reader-a','a','reader')]:
-                db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(ident,tid,ident+'@example.test',ident,HASH,role,now()))
+                create_account(db, *(ident,tid,ident+'@example.test',ident,HASH,role,now()))
         self.client=TestClient(app); self.client.__enter__()
         self.client.headers.update({'Origin':'http://localhost:8000'})
     def tearDown(self):

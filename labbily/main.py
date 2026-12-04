@@ -119,15 +119,17 @@ def session_hash(request):
 
 
 def session_identity(db, token_hash, timestamp):
-    record = one(db, """SELECT u.*, s.csrf, a.issued_at, a.last_seen_at, t.status AS tenant_status
+    # The session is bound to one membership row; the password comes from the platform identity (ADR-001).
+    record = one(db, """SELECT u.*, i.password_hash AS identity_password, s.csrf, s.expires_at AS session_expires_at, a.issued_at, a.last_seen_at, t.status AS tenant_status
         FROM sessions s JOIN session_activity a ON a.token_hash=s.token_hash
-        JOIN users u ON s.user_id=u.id LEFT JOIN tenants t ON t.id=u.tenant_id
+        JOIN users u ON s.user_id=u.id JOIN identities i ON i.id=u.identity_id LEFT JOIN tenants t ON t.id=u.tenant_id
         WHERE s.token_hash=? AND s.expires_at>? AND u.active=1""", (token_hash, timestamp))
     if not record:
         raise HTTPException(401, 'يرجى تسجيل الدخول')
     if (timestamp - record['last_seen_at'] >= SESSION_IDLE_SECONDS
             or timestamp - record['issued_at'] >= SESSION_ABSOLUTE_SECONDS):
         raise HTTPException(401, 'انتهت جلسة الدخول؛ سجّل الدخول مجددًا')
+    record['password_hash'] = record.pop('identity_password')
     status = record.pop('tenant_status')
     if record['tenant_id'] and status in {None, 'suspended'}:
         raise HTTPException(403, 'اشتراك الشركة معلق؛ تواصل مع الإدارة')
@@ -280,7 +282,8 @@ def first_provider(data:dict,request:Request):
         if one(db,"SELECT id FROM users WHERE role='provider' LIMIT 1"):
             raise HTTPException(409,'تم تفعيل حساب الإدارة مسبقًا')
         ident=uid()
-        db.execute('INSERT INTO users VALUES(?,NULL,?,?,?,?,1,?)',(ident,address,name,encoded,'provider',now()))
+        from .identity import create_account
+        create_account(db,ident,None,address,name,encoded,'provider')
         audit(db,{'id':ident,'tenant_id':None},'provider.initialized',ident)
         for key,value in [('legal_entity',entity),('contact_email',contact)]:
             db.execute('INSERT INTO content VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',(key,value,now()))
@@ -293,10 +296,12 @@ def login(data:dict,request:Request,response:Response):
         limit(db,'login-ip:'+digest(request.client.host),30,900)
         limit(db,'login-email:'+digest(address),10,900)
     with transaction() as db:
-        u=one(db,'SELECT * FROM users WHERE email=? AND active=1',(address,))
+        from .identity import identity_by_email,login_membership
+        person=identity_by_email(db,address)
         # Run a real password KDF even for unknown identities.
-        encoded=u['password_hash'] if u else 'scrypt$invalid-user-salt$'+'0'*128
+        encoded=person['password_hash'] if person and person['password_hash'] else 'scrypt$invalid-user-salt$'+'0'*128
         ok=verify_password(password,encoded)
+        u=login_membership(db,person) if ok and person else None
         if not ok or not u: raise HTTPException(401,'بيانات الدخول غير صحيحة')
         token=secrets.token_urlsafe(32); csrf=secrets.token_urlsafe(24)
         timestamp=int(time.time())
@@ -321,8 +326,8 @@ def password(data:dict,u=Depends(user)):
     if not verify_password(text(data,'current_password',1,128),u['password_hash']): raise HTTPException(400,'كلمة المرور الحالية غير صحيحة')
     new_hash=hash_password(text(data,'new_password',16,128))
     with transaction() as db:
-        db.execute('UPDATE users SET password_hash=? WHERE id=?',(new_hash,u['id']))
-        db.execute('DELETE FROM sessions WHERE user_id=?',(u['id'],)); audit(db,u,'auth.password',u['id'])
+        from .identity import set_password
+        set_password(db,u['identity_id'],new_hash); audit(db,u,'auth.password',u['id'])
     return {'ok':True}
 
 @app.get('/api/admin/requests')
@@ -360,7 +365,8 @@ def tenant_create(data:dict,u=Depends(user)):
     password_hash=hash_password(text(data,'password',12,128)); ident=uid()
     with transaction() as db:
         db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(ident,name,now()))
-        db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(uid(),ident,address,owner,password_hash,'admin',now()))
+        from .identity import create_account
+        create_account(db,uid(),ident,address,owner,password_hash,'admin')
         audit(db,u,'tenant.created',ident)
     return {'id':ident}
 
@@ -426,10 +432,16 @@ def team(u=Depends(user)):
 def team_create(data:dict,u=Depends(user)):
     permit(u,'team'); name=text(data,'name'); address=email(text(data,'email')); role=choice(data,'role',ROLES)
     password_hash=hash_password(text(data,'password',12,128)); ident=uid()
+    with transaction() as db: limit(db,'team-create:'+u['tenant_id'],30,3600)
     with transaction() as db:
         from .entitlements import capacity
         capacity(db,u['tenant_id'],'seat')
-        db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(ident,u['tenant_id'],address,name,password_hash,role,now())); audit(db,u,'user.created',ident,role)
+        from .identity import create_account
+        try: create_account(db,ident,u['tenant_id'],address,name,password_hash,role)
+        except HTTPException as error:
+            # Registered people join through an invitation they accept with their own password (ADR-001).
+            raise HTTPException(409,'email_requires_invitation') from error
+        audit(db,u,'user.created',ident,role)
     return {'id':ident}
 
 @app.patch('/api/team/{ident}')

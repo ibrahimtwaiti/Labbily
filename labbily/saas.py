@@ -133,9 +133,11 @@ def register(data:Registration,request:Request):
         from .entitlements import DEFAULT
         plan['limits']=json.loads(limitrow['limits_json']) if limitrow else DEFAULT
         # Uniform result for existing addresses, no password reset or account takeover.
-        if not one(db,'SELECT id FROM users WHERE email=?',(address,)):
+        if not one(db,'SELECT id FROM identities WHERE email=?',(address,)):
             db.execute("INSERT INTO tenants(id,name,status,created_at) VALUES(?,?,'setup',?)",(tid,data.company,now()))
-            inserted=db.execute("INSERT INTO users VALUES(?,?,?,?,?,'admin',0,?) ON CONFLICT(email) DO NOTHING",(ident,tid,address,data.name,hashed,now())).rowcount
+            inserted=db.execute('INSERT INTO identities(id,email,name,password_hash,created_at) VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING',(ident,address,data.name,hashed,now())).rowcount
+            if inserted:
+                db.execute("INSERT INTO users(id,tenant_id,email,name,password_hash,role,active,created_at,identity_id) VALUES(?,?,?,?,'','admin',0,?,?)",(ident,tid,address,data.name,now(),ident))
             if not inserted:
                 db.execute("DELETE FROM tenants WHERE id=?",(tid,))
                 return {"status":"pending_email_verification","mode":policy['mode']}

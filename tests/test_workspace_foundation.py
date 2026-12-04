@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 import test_acceptance as base
 from labbily import email_verification as mail, service
 from labbily.access_policy import notify
+from labbily.identity import create_account
 from labbily.db import now, one, rows, transaction, uid
 from labbily.main import app
 from labbily.service_oauth import cipher
@@ -23,7 +24,7 @@ class WorkspaceFoundation(unittest.TestCase):
         os.environ.update(LABBILY_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode(), LABBILY_EMAIL_MODE='local')
         with transaction() as db:
             for ident, role in [('sup-a', 'supervisor'), ('sup-a2', 'supervisor'), ('sales-a2', 'sales')]:
-                db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)', (ident, 'a', ident + '@example.test', ident, base.HASH, role, now()))
+                create_account(db, *(ident, 'a', ident + '@example.test', ident, base.HASH, role, now()))
             for aid, tid, pid in [('acc-1', 'a', '901'), ('acc-2', 'a', '902'), ('acc-b', 'b', '903')]:
                 db.execute('INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,?,?,?,?,?,?)',
                            (aid, tid, 'messenger', pid, 'Account ' + aid, 'v26.0', 'verified', now()))

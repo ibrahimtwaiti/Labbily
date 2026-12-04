@@ -46,7 +46,7 @@ def resend(data:Resend,request:Request):
         limit(db,'verify-ip:'+digest(request.client.host),10,3600)
         limit(db,'verify-address:'+digest(address),3,3600)
     with transaction() as db:
-        u=one(db,'SELECT u.id,u.tenant_id,e.verified_at FROM users u LEFT JOIN email_verifications e ON e.user_id=u.id WHERE email=?',(address,))
+        u=one(db,'SELECT u.id,u.tenant_id,e.verified_at FROM users u JOIN service_registrations r ON r.user_id=u.id LEFT JOIN email_verifications e ON e.user_id=u.id WHERE u.email=? ORDER BY u.created_at LIMIT 1',(address,))
         if u and u['tenant_id'] and not u['verified_at']:
             from .saas import lock_tenant
             lock_tenant(db,u['tenant_id'])

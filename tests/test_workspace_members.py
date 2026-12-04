@@ -102,14 +102,16 @@ class WorkspaceMembers(unittest.TestCase):
         with transaction() as db:
             self.assertIsNone(one(db, "SELECT id FROM users WHERE email='new-member@example.test'"))
 
-    def test_existing_account_is_never_linked_and_seats_are_enforced(self):
+    def test_existing_account_needs_its_password_and_seats_are_enforced(self):
         self.login()
         _, token = self.invite('admin-b@example.test')
         guest = self.guest()
+        # The holder of the link learns the address has an account; a wrong password attaches nothing.
+        self.assertEqual(guest.post('/api/auth/invitations/inspect', json={'token': token}).json()['account'], 'existing')
         r = guest.post('/api/auth/invitations/accept', json={'token': token, 'name': 'Takeover', 'password': NEW_PASSWORD})
-        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.status_code, 403)
         with transaction() as db:
-            self.assertEqual(one(db, "SELECT tenant_id FROM users WHERE email='admin-b@example.test'")['tenant_id'], 'b')
+            self.assertEqual([m['tenant_id'] for m in rows(db, "SELECT tenant_id FROM users WHERE email='admin-b@example.test'")], ['b'])
         self.assertEqual(guest.get('/api/me').status_code, 401)
         guest.close()
         from unittest.mock import patch

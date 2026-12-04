@@ -457,7 +457,7 @@ function dashboardShell(view) {
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
         <span class="avatar">${esc(me.name[0])}</span><span class="profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span><span class="profile-caret" aria-hidden="true">⌃</span>
-      </summary><div class="profile-menu"><a href="${workspaceHref('account')}">${tr("إعدادات حسابي")}</a><a href="/">${tr("زيارة الموقع ←")}</a>${languageLink()}<button id="logout" class="light small">${tr("خروج")}</button></div></details></div>
+      </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${tr("إعدادات حسابي")}</a><a href="/">${tr("زيارة الموقع ←")}</a>${languageLink()}<button id="logout" class="light small">${tr("خروج")}</button></div></details></div>
     </aside><div class="workspace-body"><header class="app-top">
       <button id="sidebar-toggle" type="button" class="outline small" aria-controls="workspace-nav">
         ${icon('sidebar')}</button>
@@ -468,12 +468,39 @@ function dashboardShell(view) {
   bindSidebar();
   bindNotifications();
   const profile = app.querySelector('.profile-dock details');
+  bindWorkspaceSwitcher(profile);
   profile.addEventListener('keydown', event => {
     if (event.key === 'Escape') { profile.open = false; profile.querySelector('summary').focus(); }
   });
   document.querySelector('#logout').onclick = async () => {
     try { await send('/auth/logout','POST',{}); sessionStorage.removeItem('labbily.login.next'); location.replace(workspaceLoginPath()); } catch(e) { toast(e.message); }
   };
+}
+// WS-05 / ADR-001: organizations are listed when the profile menu opens; switching
+// clears every cached read, closes streams and tells other tabs to reload.
+function bindWorkspaceSwitcher(profile) {
+  const box = profile.querySelector('.workspace-switcher');
+  if (!box) return;
+  let loaded = false;
+  profile.addEventListener('toggle', async () => {
+    if (!profile.open || loaded) return;
+    loaded = true;
+    try {
+      const list = await requestJson('/v2/workspace/memberships', {});
+      if (list.length < 2) return;
+      box.innerHTML = `<small>${sv('المؤسسات','Organizations')}</small>` + list.map(m =>
+        `<button type="button" class="light small" data-switch-workspace="${esc(m.tenant_id)}" ${m.current ? 'aria-current="true" disabled' : ''}><span>${esc(m.workspace)}</span><small>${esc(labels[m.role] || m.role)}</small></button>`).join('');
+      box.hidden = false;
+      box.querySelectorAll('[data-switch-workspace]').forEach(button => button.onclick = async () => {
+        button.disabled = true;
+        try {
+          await send('/auth/switch-workspace', 'POST', {tenant_id: button.dataset.switchWorkspace});
+          app.replaceChildren();
+          location.replace('/app');
+        } catch (error) { button.disabled = false; toast(error.message); }
+      });
+    } catch { loaded = false; }
+  });
 }
 function wireRows(attr,callback){document.querySelectorAll(`[${attr}]`).forEach(el=>el.onclick=()=>{Promise.resolve(callback(el.getAttribute(attr))).catch(e=>toast(e.message))})}
 function overviewHero(title,accent,description,actions,metrics,period='') {

@@ -42,7 +42,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 23)) - applied
+        missing = set(range(1, 24)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -237,6 +237,42 @@ def migrate():
             if conn.execute('SELECT version FROM schema_migrations WHERE version=22').fetchone() is None:
                 for statement in (ROOT / 'migrations/023_workspace_foundation.sql').read_text().split(';'):
                     if statement.strip(): conn.execute(statement)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=23').fetchone() is None:
+                _pg_memberships(conn)
+
+USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
+             "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "
+             "active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, identity_id TEXT REFERENCES identities(id), "
+             "CHECK((role='provider' AND tenant_id IS NULL) OR (role!='provider' AND tenant_id IS NOT NULL)));")
+
+
+def _pg_memberships(conn):
+    # Multi-organization membership (ADR-001): email becomes unique per identity, not per user row.
+    for (name,) in conn.execute("""SELECT c.conname FROM pg_constraint c JOIN pg_attribute a
+            ON a.attrelid=c.conrelid AND a.attnum=ANY(c.conkey) WHERE c.conrelid='users'::regclass
+            AND c.contype='u' AND a.attname='email' AND array_length(c.conkey,1)=1""").fetchall():
+        conn.execute(f'ALTER TABLE users DROP CONSTRAINT "{name}"')
+    conn.execute('ALTER TABLE users ADD COLUMN identity_id TEXT')
+    for statement in (ROOT / 'migrations/024_multi_org_membership.sql').read_text().split(';'):
+        if statement.strip(): conn.execute(statement)
+    conn.execute('ALTER TABLE users ALTER COLUMN identity_id SET NOT NULL')
+    conn.execute('ALTER TABLE users ADD CONSTRAINT users_identity_fk FOREIGN KEY(identity_id) REFERENCES identities(id)')
+
+
+def _sqlite_memberships(db):
+    """SQLite cannot drop a column UNIQUE constraint, so users is rebuilt (foreign keys are off on this connection).
+
+    Ids are copied unchanged, so every reference to users stays valid; the new rows are checked before commit.
+    """
+    db.executescript('PRAGMA foreign_keys=OFF;BEGIN IMMEDIATE;' + USERS_V23 +
+                     'INSERT INTO users_v23(id,tenant_id,email,name,password_hash,role,active,created_at) SELECT id,tenant_id,email,name,password_hash,role,active,created_at FROM users;'
+                     'DROP TABLE users;ALTER TABLE users_v23 RENAME TO users;' +
+                     (ROOT / 'migrations/024_multi_org_membership.sql').read_text())
+    if db.execute('PRAGMA foreign_key_check(users)').fetchone() or db.execute('SELECT 1 FROM users WHERE identity_id IS NULL').fetchone():
+        db.execute('ROLLBACK')
+        raise RuntimeError('Membership migration check failed; nothing was changed')
+    db.execute('COMMIT')
+
 
 def initialize():
     if postgres():
@@ -310,6 +346,8 @@ def initialize():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/022_workspace_invitations.sql').read_text() + 'COMMIT;')
         if not db.execute('SELECT version FROM schema_migrations WHERE version=22').fetchone():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/023_workspace_foundation.sql').read_text() + 'COMMIT;')
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=23').fetchone():
+            _sqlite_memberships(db)
 
 def audit(db, user, action, entity, detail=''):
     db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)',

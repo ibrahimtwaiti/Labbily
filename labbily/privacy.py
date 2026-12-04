@@ -164,7 +164,8 @@ def purge(db,job,targets):
     for table in ['password_resets','workspace_team_members','inbox_preferences','email_jobs','email_verifications','service_registrations','sessions','notifications','meta_signup_sessions','meta_page_sessions','meta_data_sessions','service_oauth_states']:remove(db,table,'user_id',ids)
     if job['scope']=='user':
         remove(db,'retention_holds','entity_id',ids)
-        db.execute("UPDATE users SET email=?,name='Deleted user',password_hash='',active=0 WHERE id=?",('deleted-'+uid()+'@invalid.example',job['requester_id']))
+        from .identity import retire_membership
+        retire_membership(db,job['requester_id'])
         db.execute("UPDATE audit SET actor_id=NULL,detail='' WHERE actor_id=?",(job['requester_id'],));return
     if job['scope']!='tenant':return
     projectids=identifiers(db,'projects','tenant_id',[tid]);requests=identifiers(db,'projects','tenant_id',[tid],field='request_id')
@@ -186,7 +187,10 @@ def purge(db,job,targets):
     remove(db,'service_oauth_states','user_id',ids)
     db.execute('UPDATE audit SET actor_id=NULL,detail=? WHERE actor_id IN ('+marks(ids)+')',('',*ids)) if ids else None
     remove(db,'audit','tenant_id',[tid]);remove(db,'retention_holds','entity_id',[tid]+ids)
+    people=[r['identity_id'] for r in rows(db,'SELECT identity_id FROM users WHERE tenant_id=?',(tid,))]
     remove(db,'users','id',ids);remove(db,'tenants','id',[tid])
+    from .identity import prune_identities
+    prune_identities(db,people)
 
 def process_deletion(job_id=None):
     clock=int(time.time())

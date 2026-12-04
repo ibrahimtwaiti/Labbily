@@ -15,7 +15,8 @@ from pydantic import Field, SecretStr
 from .agent_api import Input
 from .db import audit, now, one, rows, transaction, uid
 from .main import SESSION_ABSOLUTE_SECONDS, email, hosted_https, user
-from .security import ROLES, digest, hash_password, limit, permit
+from .identity import add_membership, identity_by_email, set_password
+from .security import ROLES, digest, hash_password, limit, permit, verify_password
 from .service_api import router
 
 INVITATION_SECONDS = 7 * 24 * 60 * 60
@@ -34,7 +35,7 @@ class Token(Input):
 
 class Accept(Input):
     token: SecretStr
-    name: str = Field(min_length=2, max_length=100)
+    name: str = Field(default='', max_length=100)
     password: SecretStr
 
 
@@ -155,6 +156,14 @@ def _pending(db, token, clock):
     return row
 
 
+def _active_identity(db, address):
+    """The identity for this email if it has an active membership; None for new or unclaimed addresses."""
+    found = identity_by_email(db, address)
+    if found and one(db, 'SELECT id FROM users WHERE identity_id=? AND active=1 LIMIT 1', (found['id'],)):
+        return found
+    return None
+
+
 @router.post('/api/auth/invitations/inspect')
 def inspect(data: Token, request: Request):
     token = _token(data.token)
@@ -163,19 +172,38 @@ def inspect(data: Token, request: Request):
         limit(db, 'invite-inspect:' + digest(request.client.host), 30, 900)
     with transaction() as db:
         row = _pending(db, token, clock)
-    return {'workspace': row['workspace_name'], 'email': row['email'], 'role': row['role'], 'expires_at': row['expires_at']}
+        # Only the holder of the emailed or copied link sees this; it tells the page whether to ask for the existing password.
+        account = 'existing' if _active_identity(db, row['email']) else 'new'
+    return {'workspace': row['workspace_name'], 'email': row['email'], 'role': row['role'], 'expires_at': row['expires_at'], 'account': account}
 
 
 @router.post('/api/auth/invitations/accept')
 def accept(data: Accept, request: Request, response: Response):
+    """Accept an invitation (ADR-001).
+
+    A new address creates an identity and its first membership. An address with an
+    active account must confirm that account's password, so a leaked link cannot
+    attach someone else's account; an unclaimed address (no active membership) is
+    proven by the link itself and sets the password, like a reset would.
+    """
     token = _token(data.token)
     name = data.name.strip()
-    if len(name) < 2:
-        raise HTTPException(422, 'يرجى التحقق من الحقل: name')
-    encoded = hash_password(data.password.get_secret_value())
+    password = data.password.get_secret_value()
     with transaction() as db:
         limit(db, 'invite-accept:' + digest(request.client.host), 10, 900)
     clock = int(time.time())
+    with transaction() as db:
+        row = _pending(db, token, clock)
+        person = identity_by_email(db, row['email'])
+        active = _active_identity(db, row['email'])
+    if active:
+        if not verify_password(password, active['password_hash']):
+            raise HTTPException(403, 'invitation_password_mismatch')
+        encoded = None
+    else:
+        if len(name) < 2:
+            raise HTTPException(422, 'يرجى التحقق من الحقل: name')
+        encoded = hash_password(password)
     with transaction() as db:
         row = _pending(db, token, clock)
         _lock_tenant(db, row['tenant_id'])
@@ -186,13 +214,30 @@ def accept(data: Accept, request: Request, response: Response):
             raise HTTPException(404, 'invitation_not_available')
         if row['role'] not in ROLES:
             raise HTTPException(409, 'invitation_not_available')
-        if one(db, 'SELECT id FROM users WHERE email=?', (row['email'],)):
-            # Email addresses are globally unique; never attach an invite to an existing account.
+        current = identity_by_email(db, row['email'])
+        if (current and current['id']) != (person and person['id']):
+            raise HTTPException(409, 'invitation_not_available')
+        if current and one(db, 'SELECT id FROM users WHERE identity_id=? AND tenant_id IS NULL', (current['id'],)):
+            # Provider operator accounts never join a customer organization.
             raise HTTPException(409, 'invitation_email_unavailable')
         from .entitlements import capacity
         capacity(db, row['tenant_id'], 'seat')
-        ident = uid()
-        db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)', (ident, row['tenant_id'], row['email'], name, encoded, row['role'], now()))
+        if current:
+            identity_id = current['id']
+            if encoded:
+                set_password(db, identity_id, encoded)
+                db.execute('UPDATE identities SET name=? WHERE id=?', (name, identity_id))
+            display = name if encoded else current['name']
+        else:
+            identity_id = uid()
+            if not db.execute('INSERT INTO identities(id,email,name,password_hash,created_at) VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING',
+                              (identity_id, row['email'], name, encoded, now())).rowcount:
+                raise HTTPException(409, 'invitation_not_available')
+            display = name
+        if one(db, 'SELECT id FROM users WHERE identity_id=? AND tenant_id=?', (identity_id, row['tenant_id'])):
+            raise HTTPException(409, 'member_already_exists')
+        ident = add_membership(db, identity_id, row['tenant_id'], row['role'], display, row['email'])
+        db.execute('UPDATE identities SET last_tenant_id=? WHERE id=?', (row['tenant_id'], identity_id))
         db.execute('UPDATE workspace_invitations SET accepted_user_id=? WHERE id=?', (ident, row['id']))
         from .access_policy import notify
         notify(db, row['invited_by'], 'انضم عضو جديد إلى مساحة العمل', ident, 'member', 'invitation:' + row['id'])
@@ -299,3 +344,50 @@ def notification_read_all(u=Depends(user)):
     with transaction() as db:
         changed = db.execute('UPDATE notifications SET read=1 WHERE user_id=? AND read=0', (u['id'],)).rowcount
     return {'ok': True, 'updated': changed}
+
+
+# ---- WS-05 organization switch (ADR-001) -------------------------------
+class Switch(Input):
+    tenant_id: str = Field(min_length=1, max_length=120)
+
+
+@router.get('/api/v2/workspace/memberships')
+def workspace_memberships(u=Depends(user)):
+    if not u['tenant_id']:
+        return []
+    from .identity import memberships
+    with transaction() as db:
+        found = memberships(db, u['identity_id'])
+    return [{'tenant_id': m['tenant_id'], 'workspace': m['workspace'], 'role': m['role'], 'current': m['tenant_id'] == u['tenant_id']} for m in found]
+
+
+@router.post('/api/auth/switch-workspace')
+def switch_workspace(data: Switch, request: Request, response: Response, u=Depends(user)):
+    """Move this browser to another membership of the same identity.
+
+    The old session is deleted and a new one is issued for the target membership,
+    keeping the original sign-in time and expiry so switching never extends a session.
+    Unknown, inactive, suspended or foreign organizations answer the same 404.
+    """
+    if not u['tenant_id']:
+        raise HTTPException(404, 'membership_not_found')
+    with transaction() as db:
+        limit(db, 'switch:' + u['identity_id'], 60, 3600)
+    with transaction() as db:
+        target = one(db, """SELECT u.* FROM users u JOIN tenants t ON t.id=u.tenant_id WHERE u.identity_id=? AND u.tenant_id=?
+            AND u.active=1 AND t.status IS NOT NULL AND t.status<>'suspended'""", (u['identity_id'], data.tenant_id))
+        if not target:
+            raise HTTPException(404, 'membership_not_found')
+        old = digest(request.cookies.get('labbily_session', request.cookies.get('wasla_session', '')))
+        if not db.execute('DELETE FROM sessions WHERE token_hash=? AND user_id=?', (old, u['id'])).rowcount:
+            raise HTTPException(401, 'يرجى تسجيل الدخول')
+        session = secrets.token_urlsafe(32)
+        csrf = secrets.token_urlsafe(24)
+        clock = int(time.time())
+        db.execute('INSERT INTO sessions VALUES(?,?,?,?)', (digest(session), target['id'], csrf, u['session_expires_at']))
+        db.execute('INSERT INTO session_activity(token_hash,issued_at,last_seen_at) VALUES(?,?,?)', (digest(session), u['issued_at'], clock))
+        db.execute('UPDATE identities SET last_tenant_id=? WHERE id=?', (target['tenant_id'], u['identity_id']))
+        audit(db, u, 'auth.workspace_left', u['tenant_id'])
+        audit(db, target, 'auth.workspace_switched', target['tenant_id'])
+    response.set_cookie('labbily_session', session, max_age=max(1, u['session_expires_at'] - clock), httponly=True, secure=hosted_https(), samesite='strict', path='/')
+    return {'ok': True, 'next': '/app'}

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from labbily.db import initialize, now, uid, transaction, postgres
 from labbily.main import app
 from labbily.security import hash_password
+from labbily.identity import create_account
 from labbily.worker import process_one
 
 TEST_URL=os.getenv('LABBILY_TEST_DATABASE_URL')
@@ -31,8 +32,7 @@ class PostgreSQLAcceptance(unittest.TestCase):
                 db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',
                            (ident,'company-'+ident,now()))
             for ident,address in ((cls.a,cls.email_a),(cls.b,cls.email_b)):
-                db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',
-                           (uid(),ident,address,'Admin',hashed,'admin',now()))
+                create_account(db, *(uid(),ident,address,'Admin',hashed,'admin',now()))
     @classmethod
     def tearDownClass(cls):
         os.environ.clear(); os.environ.update(cls.old)
@@ -213,7 +213,7 @@ class PostgreSQLCompletion(unittest.TestCase):
         initialize();self.tid=uid();self.user=uid()
         with transaction() as db:
             db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(self.tid,'Completion PG',now()))
-            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(self.user,self.tid,uid()+'@example.test','Admin',hash_password('postgres-completion-password'),'admin',now()))
+            create_account(db, *(self.user,self.tid,uid()+'@example.test','Admin',hash_password('postgres-completion-password'),'admin',now()))
     def tearDown(self):os.environ.clear();os.environ.update(self.old)
     def test_migration_is_repeatable_and_fk_rejects_cross_tenant_records(self):
         import psycopg
@@ -233,7 +233,7 @@ class PostgreSQLCompletion(unittest.TestCase):
             try:
                 with transaction() as db:
                     capacity(db,self.tid,'seat')
-                    db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(uid(),self.tid,uid()+'@example.test','Seat','not-login','reader',now()))
+                    create_account(db, *(uid(),self.tid,uid()+'@example.test','Seat','not-login','reader',now()))
                 return 200
             except HTTPException as e:return e.status_code
         with ThreadPoolExecutor(4) as pool:self.assertEqual(sorted(pool.map(seat,range(4))),[200,409,409,409])
@@ -280,6 +280,28 @@ class PostgreSQLCompletion(unittest.TestCase):
         with transaction() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM users WHERE email=?',(address,)).fetchone()[0],1)
             self.assertEqual(one(db,'SELECT status FROM workspace_invitations WHERE email=?',(address,))['status'],'accepted')
+    def test_concurrent_invitations_from_two_organizations_share_one_identity(self):
+        import secrets as _secrets
+        from time import time
+        from labbily.security import digest
+        other=uid();address='multi-'+uid()+'@example.test';tokens=[]
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(other,'Second org',now()))
+            for tenant in (self.tid,other):
+                token=_secrets.token_urlsafe(32);tokens.append(token)
+                db.execute("INSERT INTO workspace_invitations(id,tenant_id,email,role,token_hash,invited_by,expires_at,created_at,updated_at) VALUES(?,?,?,'sales',?,?,?,?,?)",
+                           (uid(),tenant,address,digest(token),self.user,int(time())+600,int(time()),int(time())))
+        def accept(token):
+            with TestClient(app) as client:
+                return client.post('/api/auth/invitations/accept',json={'token':token,'name':'Multi','password':'invited-postgres-password'},headers={'Origin':'http://localhost:8000'}).status_code
+        with ThreadPoolExecutor(2) as pool:results=sorted(pool.map(accept,tokens))
+        with transaction() as db:
+            identities=db.execute('SELECT count(*) FROM identities WHERE email=?',(address,)).fetchone()[0]
+            members=db.execute('SELECT count(*) FROM users WHERE email=?',(address,)).fetchone()[0]
+        # Either both joined one identity, or the racer lost cleanly with no orphan rows.
+        self.assertEqual(identities,1)
+        self.assertEqual(members,results.count(200))
+        self.assertIn(results,[[200,200],[200,409]])
     def test_team_routing_capacity_and_reset_under_concurrency(self):
         import secrets as _secrets
         from time import time
@@ -291,7 +313,7 @@ class PostgreSQLCompletion(unittest.TestCase):
             db.execute("INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,'messenger',?,'Routing','v26.0','verified',?)",(aid,self.tid,uid(),now()))
             db.execute("INSERT INTO workspace_teams(id,tenant_id,name,routing) VALUES(?,?,?,'round_robin')",(team,self.tid,'routing-'+team))
             for member in members:
-                db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(member,self.tid,member+'@example.test','Member','not-login','sales',now()))
+                create_account(db, *(member,self.tid,member+'@example.test','Member','not-login','sales',now()))
                 db.execute('INSERT INTO workspace_team_members(team_id,user_id) VALUES(?,?)',(team,member))
             for _ in range(4):
                 identity,ticket=uid(),uid();tickets.append(ticket)
@@ -309,7 +331,7 @@ class PostgreSQLCompletion(unittest.TestCase):
         from labbily.db import rows
         manager=uid()
         with transaction() as db:
-            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(manager,self.tid,manager+'@example.test','Lead','not-login','supervisor',now()))
+            create_account(db, *(manager,self.tid,manager+'@example.test','Lead','not-login','supervisor',now()))
             db.execute("INSERT INTO workspace_channel_grants(id,tenant_id,account_id,subject_type,subject_id,created_at) VALUES(?,?,?,'team',?,0)",(uid(),self.tid,aid,team))
             base_sql='SELECT t.id FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND a.id=?'
             sql,args=ticket_scope({'id':manager,'role':'supervisor','tenant_id':self.tid})
@@ -410,13 +432,11 @@ class PostgreSQLCompletion(unittest.TestCase):
 
         second=uid()
         with transaction() as db:
-            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',
-                       (second,self.tid,uid()+'@example.test','Second admin','unused','admin',now()))
+            create_account(db, *(second,self.tid,uid()+'@example.test','Second admin','unused','admin',now()))
             existing=one(db,"SELECT id FROM users WHERE role='provider'")
             provider_id=existing['id'] if existing else uid()
             if not existing:
-                db.execute('INSERT INTO users VALUES(?,NULL,?,?,?,?,1,?)',
-                           (provider_id,uid()+'@example.test','Provider fixture','unused','provider',now()))
+                create_account(db, *(provider_id,None,uid()+'@example.test','Provider fixture','unused','provider',now()))
         def disable(member):
             try:
                 update_workspace_member(self.tid,member,{'role':'reader','active':False},

@@ -16571,6 +16571,7 @@
     "/api/auth/invitations/accept": {
       "post": {
         "summary": "Accept",
+        "description": "Accept an invitation (ADR-001).\n\nA new address creates an identity and its first membership. An address with an\nactive account must confirm that account's password, so a leaked link cannot\nattach someone else's account; an unclaimed address (no active membership) is\nproven by the link itself and sets the password, like a reset would. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
         "operationId": "accept_api_auth_invitations_accept_post",
         "requestBody": {
           "content": {
@@ -16628,8 +16629,7 @@
             "SessionCookie": [],
             "CSRF": []
           }
-        ],
-        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+        ]
       }
     },
     "/api/v2/workspace/activity": {
@@ -16968,6 +16968,115 @@
           }
         ],
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/workspace/memberships": {
+      "get": {
+        "summary": "Workspace Memberships",
+        "operationId": "workspace_memberships_api_v2_workspace_memberships_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/auth/switch-workspace": {
+      "post": {
+        "summary": "Switch Workspace",
+        "description": "Move this browser to another membership of the same identity.\n\nThe old session is deleted and a new one is issued for the target membership,\nkeeping the original sign-in time and expiry so switching never extends a session.\nUnknown, inactive, suspended or foreign organizations answer the same 404. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "switch_workspace_api_auth_switch_workspace_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Switch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
       }
     },
     "/api/v2/workspace/teams/{ident}/availability": {
@@ -17627,8 +17736,8 @@
           "name": {
             "type": "string",
             "maxLength": 100,
-            "minLength": 2,
-            "title": "Name"
+            "title": "Name",
+            "default": ""
           },
           "password": {
             "type": "string",
@@ -17641,7 +17750,6 @@
         "type": "object",
         "required": [
           "token",
-          "name",
           "password"
         ],
         "title": "Accept"
@@ -19425,6 +19533,22 @@
           "status"
         ],
         "title": "Subscription"
+      },
+      "Switch": {
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Tenant Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tenant_id"
+        ],
+        "title": "Switch"
       },
       "Sync": {
         "properties": {
