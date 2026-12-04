@@ -100,6 +100,13 @@ class ServiceV2(unittest.TestCase):
             db.execute('UPDATE service_outbox SET next_attempt=0')
         with patch('labbily.service.provider_request',return_value=httpx.Response(401)):s.send_outbox()
         with transaction() as db:self.assertEqual(one(db,'SELECT state FROM service_accounts')['state'],'reauthorize')
+        # SU-01: the tenant's admins are alerted once; sales users and other tenants are not.
+        with transaction() as db:
+            alerts=db.execute("SELECT n.title,u.tenant_id,u.role FROM notifications n JOIN users u ON u.id=n.user_id WHERE n.kind='channel'").fetchall()
+            self.assertTrue(alerts);self.assertEqual({(a[1],a[2]) for a in alerts},{('a','admin')})
+            self.assertTrue(all('reauthorization' in a[0] and 'token' not in a[0].lower() for a in alerts))
+            from labbily.access_policy import alert_channel_reauthorization
+            self.assertEqual(alert_channel_reauthorization(db,aid),0)              # same day: no duplicate
 
     def test_worker_crash_stale_claim_requires_reconciliation(self):
         aid,t,*_=self.incoming();self.enqueue(t)

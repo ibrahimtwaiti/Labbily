@@ -136,3 +136,15 @@ def notify(db, user_id, title, entity_id, kind='general', dedupe_key=None):
                         ' ON CONFLICT(user_id,dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING',
                         (uid(), user_id, title, entity_id, now(), kind, dedupe_key, int(silent)))
     return result.rowcount == 1
+
+
+def alert_channel_reauthorization(db, account_id):
+    """SU-01: tell the workspace admins once a day per account that a channel lost its authorization.
+    The title names the account label only; no token, provider payload or customer content."""
+    account = one(db, 'SELECT tenant_id,label FROM service_accounts WHERE id=?', (account_id,))
+    if not account:
+        return 0
+    day = str(int(time.time()) // 86400)
+    admins = rows(db, "SELECT id FROM users WHERE tenant_id=? AND role='admin' AND active=1", (account['tenant_id'],))
+    title = 'قناة تحتاج إعادة التفويض / Channel needs reauthorization: ' + (account['label'] or '')[:80]
+    return sum(notify(db, admin['id'], title, account_id, 'channel', 'channel-reauth:' + account_id + ':' + day) for admin in admins)

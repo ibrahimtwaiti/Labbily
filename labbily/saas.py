@@ -100,7 +100,28 @@ def billing(u=Depends(user)):
         from .entitlements import DEFAULT,counts
         limits={**DEFAULT,**(sub['snapshot'].get('limits',{}) if sub else {})}
         return {'limits':limits,'counts':counts(db,u['tenant_id']),'mode':'sandbox','payment_collection_enabled':False,'meta_charges_included':False,'subscription':sub,'period':period(),
-            'usage':rows(db,'SELECT metric,used FROM service_usage_counters WHERE tenant_id=? AND period=?',(u['tenant_id'],period())),'invoices':invoices}
+            'usage':rows(db,'SELECT metric,used FROM service_usage_counters WHERE tenant_id=? AND period=?',(u['tenant_id'],period())),'invoices':invoices,
+            **usage_summary(db,u['tenant_id'],sub)}
+
+def usage_summary(db,tid,sub):
+    """BL-02/BL-05: read-only resource counts and cost categories kept apart. Each category comes from its own
+    source (plan snapshot, metered AI calls); Meta fees are billed by Meta and are only linked, never summed here."""
+    count=lambda sql:db.execute(sql,(tid,)).fetchone()[0]
+    month=period()+'-01'
+    ai=one(db,'SELECT COUNT(*) AS calls,COALESCE(SUM(input_tokens),0)+COALESCE(SUM(output_tokens),0) AS tokens,SUM(CAST(estimated_usd AS NUMERIC)) AS cost,COUNT(estimated_usd) AS priced FROM agent_meter WHERE tenant_id=? AND created_at>=?',(tid,month))
+    plan=sub['snapshot'] if sub else {}
+    return {'resources':{'contacts':count('SELECT count(*) FROM contacts WHERE tenant_id=?'),
+                         'teams':count('SELECT count(*) FROM workspace_teams WHERE tenant_id=?'),
+                         'workflows':count('SELECT count(*) FROM workspace_flows WHERE tenant_id=?'),
+                         'published_workflows':count('SELECT count(*) FROM workspace_flows WHERE tenant_id=? AND published_revision IS NOT NULL AND published_revision>0'),
+                         'agents':count('SELECT count(*) FROM ai_agents WHERE tenant_id=?'),
+                         'knowledge_documents':count('SELECT count(*) FROM agent_documents WHERE tenant_id=?'),
+                         'ai_calls':ai['calls'],'ai_tokens':int(ai['tokens'] or 0)},
+            'cost_categories':[
+                {'category':'platform_subscription','amount_minor':plan.get('monthly_amount_minor'),'currency':plan.get('currency'),'source':'plan_snapshot','collected':False},
+                {'category':'ai_provider','amount':float(ai['cost'] or 0),'currency':'USD','source':'agent_meter','complete':ai['priced']==ai['calls'],'estimated':True},
+                {'category':'meta_messaging','amount':None,'currency':None,'source':'meta_business_account','billed_by':'meta'},
+                {'category':'automation_infrastructure','amount':None,'currency':None,'source':'included_in_plan'}]}
 
 @router.post('/api/v2/billing/invoice')
 def invoice(u=Depends(user)):

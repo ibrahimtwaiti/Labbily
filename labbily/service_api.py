@@ -90,6 +90,9 @@ def check_account(ident:str,u=Depends(user)):
         if current['state']=='disconnected' or current['token_ref']!=a['token_ref'] or current['api_version']!=a['api_version'] or credential!=one(db,'SELECT ciphertext,issued_at FROM service_secrets WHERE account_id=?',(ident,)):
             raise HTTPException(409,'meta_connection_changed_retry')
         db.execute('UPDATE service_accounts SET state=?,checked_at=? WHERE id=?',('verified' if valid else 'reauthorize',now(),ident))
+        if not valid and current['state']!='reauthorize':
+            from .access_policy import alert_channel_reauthorization
+            alert_channel_reauthorization(db,ident)
         audit(db,u,'service.account.checked',ident,'verified_asset' if valid else 'failed')
     if not valid: raise HTTPException(409,'asset_verification_failed')
     return {'asset_verified':True,'live_messaging_verified':bool(a['last_inbound_at'] and a['last_outbound_at'])}

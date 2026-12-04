@@ -359,7 +359,9 @@ def send_outbox():
     with transaction() as db:
         db.execute('UPDATE service_outbox SET state=?,error=?,next_attempt=? WHERE id=?',(state,error,int(time.time())+retry+random.randint(0,5),o['id']))
         db.execute('UPDATE service_messages SET status=?,provider_id=? WHERE id=?',(state,pid,m['id']))
-        if reauth: db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=? AND state!='disconnected'",(a['id'],))
+        if reauth and db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=? AND state NOT IN ('disconnected','reauthorize')",(a['id'],)).rowcount:
+            from .access_policy import alert_channel_reauthorization
+            alert_channel_reauthorization(db,a['id'])
         if pid:
             db.execute('UPDATE service_accounts SET last_outbound_at=? WHERE id=?',(now(),a['id']))
             if 'flow_run_id' in p:
