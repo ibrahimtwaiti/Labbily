@@ -361,7 +361,7 @@ function bindSidebar() {
 }
 function navigationGroups(menu, view) {
   const sections = me.role === 'provider' ? [
-    [sv('مكتب الخدمة','Service desk'), ['overview','requests','projects','tenants']],
+    [sv('مكتب الخدمة','Service desk'), ['overview','requests','support','projects','tenants']],
     [sv('الخدمات والتكاملات','Services & integrations'), ['integrations','metadata','agentpolicy','commerce']],
     [sv('التشغيل والحوكمة','Operations & governance'), ['operations','privacyops','audit','content']]
   ] : [
@@ -628,7 +628,7 @@ const workspaceRenderers = {
   campaigns: main => campaignDirectory(main), lifecycle: main => lifecycleReport(main),
   workflows: main => workflowDirectory(main), agents: main => agentStudioView(main),
   agentpolicy: main => agentPolicyView(main), metadata: main => metaDataView(main),
-  privacy: main => privacyView(main), privacyops: main => privacyOpsView(main),
+  privacy: main => privacyView(main), privacyops: main => privacyOpsView(main), support: main => supportView(main),
   billing: main => billingView(main), commerce: main => commerceView(main),
   integrations: main => providerIntegrationsView(main), overview: main => overview(main),
   requests: main => requestsView(main), tenants: main => providerTenantsView(main),

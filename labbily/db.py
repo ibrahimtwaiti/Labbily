@@ -42,7 +42,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 24)) - applied
+        missing = set(range(1, 25)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -239,6 +239,9 @@ def migrate():
                     if statement.strip(): conn.execute(statement)
             if conn.execute('SELECT version FROM schema_migrations WHERE version=23').fetchone() is None:
                 _pg_memberships(conn)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=24').fetchone() is None:
+                for statement in (ROOT / 'migrations/025_support_tickets.sql').read_text().split(';'):
+                    if statement.strip(): conn.execute(statement)
 
 USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
              "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "
@@ -348,6 +351,8 @@ def initialize():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/023_workspace_foundation.sql').read_text() + 'COMMIT;')
         if not db.execute('SELECT version FROM schema_migrations WHERE version=23').fetchone():
             _sqlite_memberships(db)
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=24').fetchone():
+            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/025_support_tickets.sql').read_text() + 'COMMIT;')
 
 def audit(db, user, action, entity, detail=''):
     db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)',

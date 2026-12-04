@@ -29,6 +29,7 @@ const workspaceIcons = Object.freeze({
   billing: 'credit-card',
   commerce: 'plans',
   operations: 'pulse',
+  support: 'help-center',
 });
 const settingIcons = Object.freeze({
   organization: 'organization',

@@ -6,6 +6,7 @@ menus.provider.push(['commerce',sv('الخطط والتسجيل','Plans and regi
 for (const role of Object.keys(menus)) {
   if (role !== 'provider') menus[role].push(['privacy',sv('الخصوصية وحذف البيانات','Privacy and deletion')]);
 }
+for (const role of Object.keys(menus)) menus[role].push(['support',role==='provider'?sv('مكتب الدعم','Support desk'):sv('الدعم والمساعدة','Help and support')]);
 menus.provider.push(['privacyops',sv('البريد وطلبات الحذف','Email and deletion jobs')]);
 menus.admin.push(['metadata',sv('الكتالوج والعملاء المحتملون والإعلانات','Catalogs, leads and ad reports')]);
 menus.provider.push(['metadata',sv('بيانات Meta للشركات','Workspace Meta data')]);
@@ -38,6 +39,7 @@ const routeScripts = Object.freeze({
   reports: ['studio-tools','service-reports'],
   privacy: ['completion'],
   privacyops: ['completion'],
+  support: ['support'],
   commerce: ['commerce'],
   billing: ['commerce']
 });

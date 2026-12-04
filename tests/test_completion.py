@@ -79,6 +79,9 @@ class Completion(unittest.TestCase):
             db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',(uid(),'a',ticket,'a/private-object','image/png',1,'hash','clean',int(time.time())))
             db.execute("INSERT INTO retention_holds VALUES('tenant','a','legal dispute',NULL,?)",(now(),))
             db.execute("INSERT INTO workspace_invitations(id,tenant_id,email,role,token_hash,invited_by,expires_at,created_at,updated_at) VALUES('inv-a','a','x@example.test','sales','h','admin-a',1,1,1)")
+            db.execute("INSERT INTO support_tickets(id,tenant_id,requester_id,reference,kind,subject,created_at,updated_at) VALUES('sup-a','a','admin-a','LB-TEST','problem','Subject',1,1)")
+            db.execute("INSERT INTO support_messages(id,ticket_id,tenant_id,author_id,side,body,created_at) VALUES('supm-a','sup-a','a','admin-a','customer','Body',1)")
+            db.execute("INSERT INTO support_attachments(id,ticket_id,tenant_id,message_id,content,size_bytes,created_at) VALUES('supf-a','sup-a','a','supm-a','AA==',1,1)")
             db.execute("INSERT INTO workspace_channel_grants(id,tenant_id,account_id,subject_type,subject_id,created_at) VALUES('g-a','a',?,'user','sales-a',1)",(aid,))
             db.execute("INSERT INTO workspace_tags(id,tenant_id,name,name_key,created_at) VALUES('tag-a','a','VIP','vip',1)")
             db.execute("INSERT INTO password_resets VALUES('sales-a','reset-hash',1,1)")
@@ -98,7 +101,7 @@ class Completion(unittest.TestCase):
         with transaction() as db:
             self.assertIsNone(one(db,"SELECT id FROM tenants WHERE id='a'"));self.assertIsNotNone(one(db,"SELECT id FROM tenants WHERE id='b'"))
             self.assertIsNone(one(db,'SELECT entity_id FROM retention_holds WHERE entity_id=?',(ticket,)))
-            for table in ['service_messages','service_accounts','users','contacts','audit','workspace_invitations','workspace_channel_grants','workspace_tags']:
+            for table in ['service_messages','service_accounts','users','contacts','audit','workspace_invitations','workspace_channel_grants','workspace_tags','support_tickets','support_messages','support_attachments']:
                 self.assertEqual(db.execute('SELECT count(*) FROM '+table+' WHERE tenant_id=?',('a',)).fetchone()[0],0)
     def test_user_deletion_last_admin_and_reauthentication(self):
         self.login();body={'scope':'user','password':base.PASSWORD,'confirm':'DELETE'}
