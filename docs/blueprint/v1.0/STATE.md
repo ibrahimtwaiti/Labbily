@@ -4,7 +4,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
 - **Active workpack:** P3 (channels, API, webhooks) delivered; next is P4a. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
-- **Last implementation commit:** P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
+- **Last implementation commit:** P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## P0 inventory (at 4a2bf5f)
@@ -82,7 +82,7 @@ Migration 027 (schema v26): `service_tickets.archived_at`, `service_messages.rep
 
 Evidence (local, synthetic): unittest 320 OK (22 skipped); PG16 disposable 23 OK incl. P2 queries; Node 6 OK; i18n OK; Playwright Chromium `inbox-crm` 5/5 (+1 mobile skip for drag), and service, contacts-contrast, workspace-*, navigation, agents, completion and route-assets on desktop pass.
 
-## P3 (channels, public API, webhooks) — delivered at `P3_SHA`
+## P3 (channels, public API, webhooks) — delivered at `6bef7ae`
 Migration 028 (schema v27): `api_keys`, `outbox_events`, `webhook_subscriptions`, `webhook_deliveries`. Production needs 022–028 at release (D3).
 | ID | State |
 |---|---|
