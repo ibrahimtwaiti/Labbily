@@ -333,6 +333,7 @@ class PostgreSQLCompletion(unittest.TestCase):
         with transaction() as db:
             create_account(db, *(manager,self.tid,manager+'@example.test','Lead','not-login','supervisor',now()))
             db.execute("INSERT INTO workspace_channel_grants(id,tenant_id,account_id,subject_type,subject_id,created_at) VALUES(?,?,?,'team',?,0)",(uid(),self.tid,aid,team))
+            db.execute('UPDATE service_accounts SET grants_restricted=1 WHERE id=?',(aid,))
             base_sql='SELECT t.id FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND a.id=?'
             sql,args=ticket_scope({'id':manager,'role':'supervisor','tenant_id':self.tid})
             self.assertEqual(rows(db,base_sql+sql,(self.tid,aid,*args)),[])

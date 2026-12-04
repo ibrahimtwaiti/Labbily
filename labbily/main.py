@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import uuid
 import secrets
 import sqlite3
 import psycopg
@@ -17,7 +18,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
 from .static_assets import ApplicationAssets
-from .db import DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres
+from .db import REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
 from .catalog_en import SERVICES_EN, CONSENT_EN
@@ -63,7 +64,11 @@ async def validated_response(request, call_next):
 @app.middleware('http')
 async def protect(request, call_next):
     started = time.perf_counter()
+    supplied = request.headers.get('x-request-id', '')
+    request_id = supplied if re.fullmatch(r'[A-Za-z0-9-]{8,64}', supplied) else uuid.uuid4().hex
+    REQUEST_ID.set(request_id)
     response = await validated_response(request, call_next)
+    response.headers['X-Request-ID'] = request_id
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['X-Frame-Options']='DENY'
     response.headers['Referrer-Policy']='same-origin'
@@ -158,6 +163,16 @@ def scoped(db,table,ident,u):
 
 def owned(r,u):
     if u['role']=='sales' and r['owner_id']!=u['id']: raise HTTPException(403,'السجل غير مسند إليك')
+
+def legacy_restricted(db,u):
+    """WS-08: legacy channels predate channel grants and cannot be granted. Once a workspace
+    restricts any channel, non-admin members see only legacy conversations they own."""
+    if u['role'] in {'admin','provider'}: return False
+    return one(db,'SELECT 1 x FROM service_accounts WHERE tenant_id=? AND grants_restricted=1 LIMIT 1',(u['tenant_id'],)) is not None
+
+def owned_conversation(db,r,u):
+    owned(r,u)
+    if legacy_restricted(db,u) and r['owner_id']!=u['id']: raise HTTPException(404,'السجل غير موجود')
 
 def assignee(db,ident,u):
     r=one(db,'SELECT id FROM users WHERE id=? AND tenant_id=? AND active=1',(ident,u['tenant_id']))
@@ -259,7 +274,7 @@ def submit_request(data:dict,request:Request):
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',(ident,reference,key,payload_hash,normalized['name'],normalized['company'],normalized['phone'],normalized['country'],normalized['activity'],normalized['email'],normalized['service'],normalized['need'],normalized['source'],CONSENT,int(normalized['marketing_consent']),stamp,owner['id'],stamp,stamp))
         db.execute('INSERT INTO provider_opportunities(id,request_id,owner_id) VALUES(?,?,?)',(uid(),ident,owner['id']))
         db.execute('INSERT INTO notifications(id,user_id,title,entity_id,read,created_at,kind) VALUES(?,?,?,?,0,?,?)',(uid(),owner['id'],'طلب خدمة جديد '+reference,ident,stamp,'request'))
-        db.execute('INSERT INTO audit VALUES(?,NULL,NULL,?,?,?,?)',(uid(),'request.created',ident,'consent:v1',stamp))
+        db.execute('INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at,correlation_id) VALUES(?,NULL,NULL,?,?,?,?,?)',(uid(),'request.created',ident,'consent:v1',stamp,REQUEST_ID.get()))
     return {'reference':reference}
 
 @app.post('/api/auth/setup',status_code=201)
@@ -457,9 +472,35 @@ def team_update(ident:str,data:dict,u=Depends(user)):
         if target['active'] and target['role']=='admin' and (not active or role!='admin'):
             remaining=one(db,"SELECT id FROM users WHERE tenant_id=? AND id<>? AND role='admin' AND active=1 LIMIT 1",(u['tenant_id'],ident))
             if not remaining:raise HTTPException(409,'last_workspace_admin_required')
+        successor=None
+        if data.get('transfer_to'):
+            successor=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND id<>? AND role IN ('admin','supervisor','sales')",(str(data['transfer_to']),u['tenant_id'],ident))
+            if not successor: raise HTTPException(422,'transfer_member_unavailable')
         db.execute('UPDATE users SET role=?,active=? WHERE id=?',(role,int(active),target['id']))
-        db.execute('DELETE FROM sessions WHERE user_id=?',(ident,)); audit(db,u,'user.updated',ident,role)
+        moved=release_responsibilities(db,u['tenant_id'],ident,successor) if not active and target['active'] else 0
+        db.execute('DELETE FROM sessions WHERE user_id=?',(ident,)); audit(db,u,'user.updated',ident,role+(' moved:'+str(moved) if moved else ''))
     return {'ok':True}
+
+def release_responsibilities(db,tenant_id,ident,successor=None):
+    """WS-06: a deactivated member keeps no grants, team seats or open assignments.
+
+    Open conversations go to the successor when they may use the channel, otherwise back
+    to the queue; open tasks move to the successor. Returns the number of records moved.
+    """
+    from .access_policy import can_use_account, notify, ticket_account
+    db.execute("DELETE FROM workspace_channel_grants WHERE tenant_id=? AND subject_type='user' AND subject_id=?",(tenant_id,ident))
+    db.execute('DELETE FROM workspace_team_members WHERE user_id=? AND team_id IN (SELECT id FROM workspace_teams WHERE tenant_id=?)',(ident,tenant_id))
+    db.execute('UPDATE workspace_teams SET manager_id=NULL WHERE tenant_id=? AND manager_id=?',(tenant_id,ident))
+    moved=0
+    clock=int(time.time())
+    for ticket in rows(db,"SELECT id FROM service_tickets WHERE tenant_id=? AND assignee_id=? AND status NOT IN ('closed','resolved')",(tenant_id,ident)):
+        owner=successor['id'] if successor and can_use_account(db,successor['id'],successor['role'],ticket_account(db,ticket['id'])) else None
+        db.execute('UPDATE service_tickets SET assignee_id=?,version=version+1,updated_at=? WHERE id=?',(owner,clock,ticket['id']))
+        if owner: notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ticket['id'],'assignment','handover:'+ticket['id']+':'+ident)
+        moved+=1
+    if successor:
+        moved+=db.execute("UPDATE tasks SET owner_id=? WHERE tenant_id=? AND owner_id=? AND status='open'",(successor['id'],tenant_id,ident)).rowcount
+    return moved
 
 @app.get('/api/contacts')
 def contacts(q:str='',u=Depends(user)):
@@ -471,6 +512,8 @@ def contact_create(data:dict,u=Depends(user)):
     permit(u,'contacts'); name=text(data,'name'); number=phone(text(data,'phone')); tags=text(data,'tags',0,400)
     consent=data.get('marketing_consent') is True; source=text(data,'consent_source',1 if consent else 0,400); ident=uid()
     with transaction() as db:
+        from .tags import canonical
+        tags=canonical(db,u['tenant_id'],tags)
         db.execute('INSERT INTO contacts VALUES(?,?,?,?,?,?,?,?,?,?)',(ident,u['tenant_id'],name,number,tags,int(consent),source,now() if consent else None,None,now()))
         from .flow_runtime import on_contact_created
         on_contact_created(db,u['tenant_id'],ident,'manual')
@@ -631,7 +674,8 @@ def conversations(q:str='',status:str='',u=Depends(user)):
     permit(u,'inbox')
     sql='SELECT v.*,c.name contact_name,c.phone FROM conversations v JOIN contacts c ON c.id=v.contact_id WHERE v.tenant_id=?'
     args=[u['tenant_id']]
-    if u['role']=='sales': sql+=' AND v.owner_id=?'; args.append(u['id'])
+    with transaction() as db: restricted=legacy_restricted(db,u)
+    if u['role']=='sales' or restricted: sql+=' AND v.owner_id=?'; args.append(u['id'])
     if status: sql+=' AND v.status=?'; args.append(status)
     sql+=' AND (c.name LIKE ? OR c.phone LIKE ?) ORDER BY v.updated_at DESC LIMIT 200'; args.extend(['%'+q[:100]+'%']*2)
     with transaction() as db: return rows(db,sql,args)
@@ -640,7 +684,7 @@ def conversations(q:str='',status:str='',u=Depends(user)):
 def messages(ident:str,u=Depends(user)):
     permit(u,'inbox')
     with transaction() as db:
-        r=scoped(db,'conversations',ident,u); owned(r,u)
+        r=scoped(db,'conversations',ident,u); owned_conversation(db,r,u)
         return rows(db,'SELECT * FROM messages WHERE tenant_id=? AND conversation_id=? ORDER BY created_at LIMIT 1000',(u['tenant_id'],ident))
 
 @app.patch('/api/conversations/{ident}')
@@ -648,7 +692,7 @@ def conversation_update(ident:str,data:dict,u=Depends(user)):
     permit(u,'inbox'); status=choice(data,'status',{'open','waiting','closed'}); reason=text(data,'close_reason',0,1000)
     if status=='closed' and not reason: raise HTTPException(422,'سبب الإغلاق مطلوب')
     with transaction() as db:
-        r=scoped(db,'conversations',ident,u); owned(r,u); owner=text(data,'owner_id',0) or None
+        r=scoped(db,'conversations',ident,u); owned_conversation(db,r,u); owner=text(data,'owner_id',0) or None
         if owner: assignee(db,owner,u)
         if u['role']=='sales' and owner!=r['owner_id']: raise HTTPException(403,'الإسناد للمشرف')
         db.execute('UPDATE conversations SET status=?,owner_id=?,close_reason=?,updated_at=? WHERE id=?',(status,owner,reason,now(),ident)); audit(db,u,'conversation.updated',ident,status)
@@ -658,7 +702,7 @@ def conversation_update(ident:str,data:dict,u=Depends(user)):
 def send_message(ident:str,data:dict,request:Request,u=Depends(user)):
     permit(u,'inbox'); body=text(data,'body',1,4000); direction=choice(data,'direction',{'out','note'}); key=operation(request)
     with transaction() as db:
-        conv=scoped(db,'conversations',ident,u); owned(conv,u)
+        conv=scoped(db,'conversations',ident,u); owned_conversation(db,conv,u)
         old=one(db,'SELECT * FROM messages WHERE tenant_id=? AND operation_key=?',(u['tenant_id'],key))
         if old:
             if old['conversation_id']!=ident or old['body']!=body or old['direction']!=direction: raise HTTPException(409,'معرف عملية مستخدم لمحتوى آخر')

@@ -4,9 +4,10 @@ One place decides which service tickets a member may see and who may be
 assigned to them, so list, detail, stream, search, assignment and mentions
 cannot drift apart.
 
-* Channel grants (WS-08): a channel account with no grants stays open to every
-  inbox role, which preserves existing workspaces. Once an account has grants,
-  only workspace admins and the granted users or team members can reach it.
+* Channel grants (WS-08): an unrestricted channel account stays open to every
+  inbox role, which preserves existing workspaces. Once an admin saves grants,
+  the account is restricted: only workspace admins and the granted users or team
+  members can reach it, even after every granted member has left.
 * Team managers (WS-07): a supervisor who manages at least one team sees the
   tickets routed to those teams, tickets assigned to their members, and their
   own. A supervisor who manages no team keeps the tenant-wide view.
@@ -24,7 +25,9 @@ INBOX_ROLES = ('admin', 'supervisor', 'sales')
 
 
 def _grant_clause(account, user_param='?'):
-    return (f"(NOT EXISTS (SELECT 1 FROM workspace_channel_grants g WHERE g.account_id={account})"
+    # An account is restricted once an admin saved grants for it; it stays restricted (admins only)
+    # even if every granted member later leaves, until an admin clears the restriction.
+    return (f"(NOT EXISTS (SELECT 1 FROM service_accounts ra WHERE ra.id={account} AND ra.grants_restricted=1)"
             f" OR EXISTS (SELECT 1 FROM workspace_channel_grants g WHERE g.account_id={account} AND"
             f" ((g.subject_type='user' AND g.subject_id={user_param}) OR (g.subject_type='team' AND g.subject_id IN"
             f" (SELECT team_id FROM workspace_team_members WHERE user_id={user_param})))))")

@@ -16704,6 +16704,33 @@
             }
           },
           {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "",
+                "success",
+                "denied",
+                "failed"
+              ],
+              "type": "string",
+              "default": "",
+              "title": "Outcome"
+            }
+          },
+          {
+            "name": "correlation_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "",
+              "title": "Correlation Id"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -20123,7 +20150,7 @@
               "green",
               "amber",
               "red",
-              "purple"
+              "navy"
             ],
             "title": "Color",
             "default": "neutral"

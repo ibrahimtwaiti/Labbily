@@ -161,7 +161,7 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 .settings-content .tag-chip[data-color=green] { border-color: var(--success-text); background: var(--success-surface); color: var(--success-text); }
 .settings-content .tag-chip[data-color=amber] { border-color: var(--warning-text); background: var(--warning-surface); color: var(--warning-text); }
 .settings-content .tag-chip[data-color=red] { border-color: var(--danger-text); background: var(--danger-surface); color: var(--danger-text); }
-.settings-content .tag-chip[data-color=purple] { border-style: dashed; }
+.settings-content .tag-chip[data-color=navy] { border-color: var(--sidebar); background: var(--sidebar); color: var(--sidebar-text); }
 .profile-menu .workspace-switcher {display:grid;gap:3px;padding-bottom:6px;margin-bottom:3px;border-bottom:1px solid var(--edge)}
 .profile-menu .workspace-switcher > small {padding:2px 10px;color:var(--muted)}
 .profile-menu .workspace-switcher button {display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;min-width:0}

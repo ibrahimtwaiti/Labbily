@@ -48,9 +48,8 @@ def update_contact_step(db, contact, kind, value):
     profile=one(db,'SELECT stage FROM contact_profiles WHERE contact_id=?',(cid,)) or {'stage':'new'}
     stage=value if kind=='stage' else profile['stage']
     if kind=='tag':
-        tags=[x.strip() for x in contact['tags'].split(',') if x.strip()]
-        if value not in tags:tags.append(value)
-        joined=', '.join(tags)
+        from .tags import canonical
+        joined=canonical(db,contact['tenant_id'],contact['tags']+', '+value)
         if len(joined)>400:raise HTTPException(409,'tag_limit')
         db.execute('UPDATE contacts SET tags=? WHERE id=?',(joined,cid))
     elif stage!=profile['stage']:
@@ -72,7 +71,7 @@ def on_contact_created(db, tenant, ident, source):
         while pos<len(steps):
             step=steps[pos]
             if step['action']!='condition':
-                contact=one(db,'SELECT id,tags FROM contacts WHERE tenant_id=? AND id=?',(tenant,ident))
+                contact=one(db,'SELECT id,tenant_id,tags FROM contacts WHERE tenant_id=? AND id=?',(tenant,ident))
                 update_contact_step(db,contact,step['action'],step['value'])
             target=advance(step,pos,{'source':source})
             trace.append({'step':pos+1,'action':step['action'],'next':target+1 if target<len(steps) else None,'state':'done','detail':''})

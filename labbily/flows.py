@@ -111,6 +111,11 @@ def validate_references(db, tenant, steps):
             raise HTTPException(422,'published_workspace_agent_required')
         if step['action']=='stage':
             validate_stage(db,tenant,step['value'])
+        if step['action']=='tag':
+            from .tags import canonical
+            if ',' in step['value'] or not step['value'].strip():raise HTTPException(422,'tag_name_invalid')
+            # Store the catalogue spelling so later renames keep this step in sync.
+            step['value']=canonical(db,tenant,step['value'])
 
 
 def save_flow(db, ident, data, u):

@@ -1,4 +1,5 @@
 """SQLite local storage; PostgreSQL storage for serverless deployments."""
+from contextvars import ContextVar
 import os
 import re
 import sqlite3
@@ -42,7 +43,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 25)) - applied
+        missing = set(range(1, 26)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -242,6 +243,9 @@ def migrate():
             if conn.execute('SELECT version FROM schema_migrations WHERE version=24').fetchone() is None:
                 for statement in (ROOT / 'migrations/025_support_tickets.sql').read_text().split(';'):
                     if statement.strip(): conn.execute(statement)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=25').fetchone() is None:
+                for statement in (ROOT / 'migrations/026_access_and_audit.sql').read_text().split(';'):
+                    if statement.strip(): conn.execute(statement)
 
 USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
              "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "
@@ -353,10 +357,19 @@ def initialize():
             _sqlite_memberships(db)
         if not db.execute('SELECT version FROM schema_migrations WHERE version=24').fetchone():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/025_support_tickets.sql').read_text() + 'COMMIT;')
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=25').fetchone():
+            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/026_access_and_audit.sql').read_text() + 'COMMIT;')
 
-def audit(db, user, action, entity, detail=''):
-    db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)',
-               (uid(), user['tenant_id'], user['id'], action, entity, detail, now()))
+# WS-09: one id per HTTP request, set by the middleware, ties audit entries to the request that wrote them.
+REQUEST_ID = ContextVar('labbily_request_id', default='')
+
+
+def audit(db, user, action, entity, detail='', outcome='success'):
+    # WS-13: changes a provider makes inside a workspace are labelled in that workspace's log.
+    if user.get('provider_delegated'):
+        detail = ('provider_delegated ' + detail).strip()
+    db.execute('INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at,outcome,correlation_id) VALUES(?,?,?,?,?,?,?,?,?)',
+               (uid(), user['tenant_id'], user['id'], action, entity, detail, now(), outcome, REQUEST_ID.get()))
 
 def one(db, sql, args=()):
     row = db.execute(sql, args).fetchone()

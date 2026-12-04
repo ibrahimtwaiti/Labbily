@@ -11,6 +11,7 @@ from fastapi import Depends, HTTPException
 from pydantic import Field
 
 from .access_policy import route_to_team, ticket_account
+from .tags import flow_references, rename_in_flows
 from .agent_api import Input
 from .db import audit, one, rows, transaction, uid
 from .main import user
@@ -88,11 +89,11 @@ class Grants(Input):
 def channel_grants(u=Depends(user)):
     _admin(u)
     with transaction() as db:
-        accounts = rows(db, "SELECT id,channel,label,state FROM service_accounts WHERE tenant_id=? AND state!='disconnected' ORDER BY channel,label", (u['tenant_id'],))
+        accounts = rows(db, "SELECT id,channel,label,state,grants_restricted FROM service_accounts WHERE tenant_id=? AND state!='disconnected' ORDER BY channel,label", (u['tenant_id'],))
         grants = rows(db, 'SELECT account_id,subject_type,subject_id FROM workspace_channel_grants WHERE tenant_id=?', (u['tenant_id'],))
     for account in accounts:
         mine = [g for g in grants if g['account_id'] == account['id']]
-        account['restricted'] = bool(mine)
+        account['restricted'] = bool(account.pop('grants_restricted'))
         account['users'] = sorted(g['subject_id'] for g in mine if g['subject_type'] == 'user')
         account['teams'] = sorted(g['subject_id'] for g in mine if g['subject_type'] == 'team')
     return accounts
@@ -115,12 +116,13 @@ def save_channel_grants(account_id: str, data: Grants, u=Depends(user)):
             for ident in sorted(ids):
                 db.execute('INSERT INTO workspace_channel_grants(id,tenant_id,account_id,subject_type,subject_id,created_at) VALUES(?,?,?,?,?,?)',
                            (uid(), u['tenant_id'], account_id, kind, ident, clock))
+        db.execute('UPDATE service_accounts SET grants_restricted=? WHERE id=? AND tenant_id=?', (int(bool(users or teams)), account_id, u['tenant_id']))
         audit(db, u, 'workspace.channel_grants.saved', account_id, f'users:{len(users)} teams:{len(teams)}')
     return {'ok': True, 'restricted': bool(users or teams)}
 
 
 # ---- WS-10 tag catalogue -----------------------------------------------
-COLORS = Literal['neutral', 'blue', 'green', 'amber', 'red', 'purple']
+COLORS = Literal['neutral', 'blue', 'green', 'amber', 'red', 'navy']
 
 
 class Tag(Input):
@@ -207,8 +209,9 @@ def update_tag(ident: str, data: Tag, u=Depends(user)):
         db.execute('UPDATE workspace_tags SET name=?,name_key=?,color=?,position=?,revision=revision+1 WHERE id=?',
                    (name, key, data.color, data.position, ident))
         renamed = _rewrite(db, u['tenant_id'], tag['name_key'], name) if name != tag['name'] else 0
-        audit(db, u, 'workspace.tag.updated', ident, f'contacts:{renamed}')
-    return {'ok': True, 'revision': tag['revision'] + 1, 'contacts_updated': renamed}
+        flows = rename_in_flows(db, u['tenant_id'], tag['name_key'], name) if name != tag['name'] else 0
+        audit(db, u, 'workspace.tag.updated', ident, f'contacts:{renamed} workflows:{flows}')
+    return {'ok': True, 'revision': tag['revision'] + 1, 'contacts_updated': renamed, 'workflows_updated': flows}
 
 
 @router.delete('/api/v2/workspace/tags/{ident}')
@@ -216,6 +219,9 @@ def delete_tag(ident: str, u=Depends(user)):
     _admin(u)
     with transaction() as db:
         tag = get(db, 'workspace_tags', ident, u, True)
+        # Deleting a tag a workflow still adds would let automation re-create it unmanaged.
+        if flow_references(db, u['tenant_id'], tag['name_key']):
+            raise HTTPException(409, 'tag_used_by_workflows')
         db.execute('DELETE FROM workspace_tags WHERE id=?', (ident,))
         removed = _rewrite(db, u['tenant_id'], tag['name_key'], None)
         audit(db, u, 'workspace.tag.deleted', ident, f'contacts:{removed}')

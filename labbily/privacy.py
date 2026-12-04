@@ -9,7 +9,7 @@ import httpx
 from fastapi import Depends,HTTPException,Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel,SecretStr,Field,ConfigDict
-from .db import transaction,one,rows,uid,now,postgres
+from .db import transaction,one,rows,uid,now,postgres,audit
 from .main import user,provider
 from .security import permit,verify_password,limit,digest
 from .service_api import router,get
@@ -44,6 +44,9 @@ def queue(db,tid,requester,scope,accounts=None,data_accounts=None,source=None):
     userids=identifiers(db,'users','tenant_id',[tid]) if scope=='tenant' else [requester] if scope=='user' else []
     for user_id in userids:
         db.execute('UPDATE users SET active=0 WHERE id=?',(user_id,));remove(db,'sessions','user_id',[user_id])
+        if scope=='user':
+            from .main import release_responsibilities
+            release_responsibilities(db,tid,user_id)
     local_replay=bool(source and source.startswith('restore:'))
     remote=[];objects=[]
     for aid in accounts:
@@ -115,7 +118,8 @@ def admin_deletions(u=Depends(user)):
 def retry(ident:str,u=Depends(user)):
     provider(u)
     with transaction() as db:
-        db.execute("UPDATE deletion_jobs SET state='pending',next_attempt=0 WHERE id=? AND state!='completed'",(ident,))
+        changed=db.execute("UPDATE deletion_jobs SET state='pending',next_attempt=0 WHERE id=? AND state!='completed'",(ident,)).rowcount
+        if changed:audit(db,u,'provider.privacy.deletion_retry',ident)
     return {'ok':True}
 
 @router.post('/api/webhooks/instagram/data-deletion')

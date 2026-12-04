@@ -158,7 +158,8 @@ def update_profile(ident: str, data: Profile, u=Depends(user)):
         db.execute("""INSERT INTO contact_profiles(contact_id,stage,email,revision,blocked) VALUES(?,?,?,?,?) ON CONFLICT(contact_id)
                       DO UPDATE SET stage=excluded.stage,email=excluded.email,revision=excluded.revision,blocked=excluded.blocked""",
                    (ident, data.stage, address, data.revision + 1, blocked))
-        db.execute('UPDATE contacts SET tags=? WHERE id=? AND tenant_id=?', (data.tags.strip(), ident, u['tenant_id']))
+        from .tags import canonical
+        db.execute('UPDATE contacts SET tags=? WHERE id=? AND tenant_id=?', (canonical(db, u['tenant_id'], data.tags), ident, u['tenant_id']))
         if previous['stage'] != data.stage:
             db.execute('INSERT INTO contact_stage_history VALUES(?,?,?,?)', (uid(), ident, data.stage, now()))
         triggers=[]
@@ -209,7 +210,10 @@ def import_contacts(data: ImportFile, u=Depends(user)):
         if any(row['status'] == 'invalid' for row in result):
             raise HTTPException(422, 'correct_invalid_rows')
         added = 0
+        from .tags import canonical, catalogue
+        known = catalogue(db, u['tenant_id'])
         for row in result:
+            row['tags'] = canonical(db, u['tenant_id'], row['tags'], known)
             if row['status'] == 'ready':
                 ident=uid()
                 inserted=db.execute("""INSERT INTO contacts(id,tenant_id,name,phone,tags,marketing_consent,created_at)

@@ -268,6 +268,7 @@ def redact(value):
 def activity(action: str = Query('', max_length=80), actor_id: str = Query('', max_length=80),
              entity_id: str = Query('', max_length=120), since: str = Query('', max_length=32),
              until: str = Query('', max_length=32), before: str = Query('', max_length=120),
+             outcome: Literal['', 'success', 'denied', 'failed'] = '', correlation_id: str = Query('', max_length=64),
              limit_: int = Query(50, alias='limit', ge=1, le=200), u=Depends(user)):
     if u['role'] not in {'admin', 'provider'}:
         raise HTTPException(403, 'غير مسموح')
@@ -276,7 +277,7 @@ def activity(action: str = Query('', max_length=80), actor_id: str = Query('', m
             raise HTTPException(422, 'invalid_time_filter')
     if action and not re.fullmatch(r'[a-z_.*-]+', action):
         raise HTTPException(422, 'invalid_action_filter')
-    sql = 'SELECT a.id,a.action,a.entity_id,a.detail,a.created_at,a.actor_id,u.name actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor_id WHERE '
+    sql = 'SELECT a.id,a.action,a.entity_id,a.detail,a.created_at,a.actor_id,a.outcome,a.correlation_id,u.name actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor_id WHERE '
     if u['role'] == 'provider':
         # Provider console sees platform-level entries and its own actions, never tenant business logs.
         sql += '(a.tenant_id IS NULL OR a.actor_id=?)'
@@ -292,7 +293,7 @@ def activity(action: str = Query('', max_length=80), actor_id: str = Query('', m
         else:
             sql += ' AND a.action=?'
             args.append(action)
-    for column, value in (('a.actor_id', actor_id), ('a.entity_id', entity_id)):
+    for column, value in (('a.actor_id', actor_id), ('a.entity_id', entity_id), ('a.outcome', outcome), ('a.correlation_id', correlation_id)):
         if value:
             sql += f' AND {column}=?'
             args.append(value)

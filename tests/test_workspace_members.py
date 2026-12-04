@@ -140,8 +140,8 @@ class WorkspaceMembers(unittest.TestCase):
         self.login()
         with transaction() as db:
             for i in range(5):
-                db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)', (f'log-{i}', 'a', 'admin-a', 'contact.updated', f'c{i}', f'mail owner{i}@corp.example phone +966 500 000 00{i} token=abc{i}', f'2026-12-0{i + 1}T00:00:00+00:00'))
-            db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)', ('log-b', 'b', 'admin-b', 'contact.updated', 'cb', 'other tenant', '2026-12-09T00:00:00+00:00'))
+                db.execute('INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at) VALUES(?,?,?,?,?,?,?)', (f'log-{i}', 'a', 'admin-a', 'contact.updated', f'c{i}', f'mail owner{i}@corp.example phone +966 500 000 00{i} token=abc{i}', f'2026-12-0{i + 1}T00:00:00+00:00'))
+            db.execute('INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at) VALUES(?,?,?,?,?,?,?)', ('log-b', 'b', 'admin-b', 'contact.updated', 'cb', 'other tenant', '2026-12-09T00:00:00+00:00'))
         first = self.client.get('/api/v2/workspace/activity?action=contact.updated&limit=2').json()
         self.assertEqual([i['id'] for i in first['items']], ['log-4', 'log-3'])
         second = self.client.get('/api/v2/workspace/activity', params={'action': 'contact.updated', 'limit': 2, 'before': first['next_cursor']}).json()

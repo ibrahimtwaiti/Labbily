@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 import asyncio
+from .access_policy import ticket_scope
 from .db import transaction, one, rows, audit, now, uid, postgres
 from .main import user, text, choice, operation, assignee, session_hash, session_identity
 from .security import permit
@@ -423,11 +424,13 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
     sql='SELECT t.*,a.channel report_channel FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND t.created_at>=? AND t.created_at<=?'; args=[u['tenant_id'],start,end]
     for value,column in [(channel,'a.channel'),(team,'t.team'),(branch,'t.branch'),(agent,'t.assignee_id'),(category,'t.category'),(priority,'t.priority'),(campaign,'t.campaign')]:
         if value: sql+=' AND '+column+'=?'; args.append(value)
+    # WS-08/WS-07: reports aggregate only the conversations the member may open.
+    scope,scope_args=ticket_scope(u); sql+=scope; args+=scope_args
     with transaction() as db:
         data=rows(db,sql,args); config=s.settings(db,u['tenant_id']); ids={t['id'] for t in data}
         outgoing=[m for m in rows(db,"SELECT m.* FROM service_messages m JOIN service_accounts a ON a.id=m.account_id WHERE m.tenant_id=? AND m.direction='out' AND a.channel='whatsapp' AND m.created_at>=? AND m.created_at<=?",(u['tenant_id'],start,end)) if m['ticket_id'] in ids]
         ratings=[r for r in rows(db,'SELECT * FROM service_ratings WHERE tenant_id=?',(u['tenant_id'],)) if r['ticket_id'] in ids]
-        coverage=one(db,'SELECT min(created_at) start FROM service_tickets WHERE tenant_id=?',(u['tenant_id'],))['start']
+        coverage=one(db,'SELECT min(t.created_at) start FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=?'+scope,(u['tenant_id'],*scope_args))['start']
     response=[t['first_human_at']-t['created_at'] for t in data if t['first_human_at'] is not None]
     resolved=[t['resolved_at']-t['created_at'] for t in data if t['resolved_at'] is not None]
     business=[s.business_seconds(t['created_at'],t['first_human_at'],config) for t in data if t['first_human_at'] is not None]
@@ -457,7 +460,8 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
 def export(u=Depends(user)):
     permit(u,'export'); output=io.StringIO(); writer=csv.writer(output); writer.writerow(['ticket_id','status','category','priority','created_at','resolved_at'])
     with transaction() as db:
-        for t in rows(db,'SELECT * FROM service_tickets WHERE tenant_id=? ORDER BY created_at',(u['tenant_id'],)):
+        scope,scope_args=ticket_scope(u)
+        for t in rows(db,'SELECT t.* FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=?'+scope+' ORDER BY t.created_at',(u['tenant_id'],*scope_args)):
             writer.writerow([("'"+str(t[k])) if str(t[k]).startswith(('=','+','-','@')) else t[k] for k in ['id','status','category','priority','created_at','resolved_at']])
         audit(db,u,'service.exported',u['tenant_id'])
     return PlainTextResponse('\ufeff'+output.getvalue(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=labbily-service.csv'})
