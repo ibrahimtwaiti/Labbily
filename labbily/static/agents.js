@@ -319,32 +319,49 @@ function addInboxControls(main,data,views,list){
  for(const range of widths.querySelectorAll('input')){const key='labbily-inbox-'+range.name;try{range.value=localStorage.getItem(key)||(range.name==='list'?300:range.value)}catch{}const resize=()=>main.querySelector('.service-workspace').style.setProperty('--inbox-'+range.name,Number(range.value)+'px');resize();range.oninput=()=>{resize();try{localStorage.setItem(key,range.value)}catch{}}}
  const channels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['messenger','Messenger'],
   ['instagram','Instagram'],['snapchat','Snapchat'],['tiktok','TikTok']];
- const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')]];
- controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'');
+ const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')],['not_replied',sv('بانتظار ردنا','Not replied')],['ai',sv('مع الذكاء الاصطناعي','With AI')],['archived',sv('المؤرشفة','Archived')]];
+ const people=[['',sv('أي مسؤول','Any assignee')],['none',sv('غير مسند','Unassigned')],...(inboxPeople||[]).map(p=>[p.id,p.name])];
+ controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'');
  main.querySelector('#service-search').oninput=list;main.querySelector('#service-state').onchange=list;
  const scope=controls.querySelector('[name=scope]'),saved=controls.querySelector('[name=saved_view]');
  const channel=controls.querySelector('[name=channel]');
  const team=controls.querySelector('[name=team_filter]'),order=controls.querySelector('[name=order]');
+ const owner=controls.querySelector('[name=assignee]'),tag=controls.querySelector('[name=tag]');tag.maxLength=80;
  const search=main.querySelector('#service-search'),status=main.querySelector('#service-state');
  function edited(){saved.value='';list()}
  search.maxLength=100;team.maxLength=120;
- search.oninput=team.oninput=edited;
- status.onchange=scope.onchange=channel.onchange=order.onchange=edited;
+ search.oninput=team.oninput=tag.oninput=edited;
+ status.onchange=scope.onchange=channel.onchange=order.onchange=owner.onchange=edited;
  saved.onchange=()=>{
   const v=views.find(v=>v.id===saved.value);
   if(!v) return;
   search.value=v.criteria.query;status.value=v.criteria.status;scope.value=v.criteria.scope;
   team.value=v.criteria.team||'';order.value=v.criteria.order||'recent';channel.value=v.criteria.channel||'';
+  owner.value=v.criteria.assignee||'';tag.value=v.criteria.tag||'';
   list();
  };
  controls.querySelector('#save-inbox-view').onclick=()=>modal(sv('حفظ فلتر','Save filter'),field('name',sv('اسم الفلتر','Filter name')),
   d=>send('/v2/inbox-views','POST',{name:d.name,criteria:{scope:scope.value,channel:channel.value,team:team.value.trim(),
-   order:order.value,status:status.value,query:search.value.trim()}}));
+   order:order.value,status:status.value,query:search.value.trim(),assignee:owner.value,tag:tag.value.trim()}}));
  if(controls.querySelector('#inbox-bulk'))controls.querySelector('#inbox-bulk').onclick=()=>{
-  const visible=[...main.querySelectorAll('.service-ticket')].map(x=>data.find(t=>t.id===x.dataset.ticket)).slice(0,50);
+  // IN-11: up to 100 visible conversations; the server reports each item.
+  const visible=[...main.querySelectorAll('.service-ticket')].map(x=>data.find(t=>t.id===x.dataset.ticket)).filter(Boolean).slice(0,100);
   if(!visible.length)return;
-  const fields='<fieldset><legend>'+sv('اختر المحادثات','Select conversations')+'</legend>'+visible.map((t,i)=>`<label class="bulk-choice"><input type="checkbox" name="ticket_${i}">${esc(t.name)}</label>`).join('')+'</fieldset>'+select('action',sv('الإجراء','Action'),[['take',sv('تولّي المحادثات','Take ownership')],['wake',sv('إنهاء التأجيل','Clear snooze')],['close',sv('إغلاق','Close')]])+field('resolution',sv('سبب الإغلاق','Closure reason'),'text','',false);
-  modal(sv('إجراء جماعي','Bulk action'),fields,d=>send('/v2/inbox-actions','POST',{tickets:visible.flatMap((t,i)=>d['ticket_'+i]?[{id:t.id,version:t.version}]:[]),action:d.action,resolution:d.resolution}));
+  const actions=[['take',sv('تولّي المحادثات','Take ownership')],['assign',sv('إسناد إلى','Assign to')],['read',sv('تعليم كمقروءة','Mark as read')],
+   ['tag_add',sv('إضافة وسم للعميل','Add customer tag')],['tag_remove',sv('إزالة وسم','Remove customer tag')],['archive',sv('أرشفة','Archive')],
+   ['unarchive',sv('إلغاء الأرشفة','Unarchive')],['wake',sv('إنهاء التأجيل','Clear snooze')],['close',sv('إغلاق','Close')]];
+  const fields='<fieldset><legend>'+sv('اختر المحادثات','Select conversations')+'</legend><label class="bulk-choice"><input type="checkbox" data-bulk-all>'+sv('تحديد الكل','Select all')+'</label>'+visible.map((t,i)=>`<label class="bulk-choice"><input type="checkbox" name="ticket_${i}"><bdi>${esc(t.name)}</bdi></label>`).join('')+'</fieldset>'+
+   select('action',sv('الإجراء','Action'),actions)+select('assignee_id',sv('المسؤول عند الإسناد','Assignee when assigning'),[['',sv('بدون مسؤول','Nobody')],...(inboxPeople||[]).map(p=>[p.id,p.name])])+
+   field('tag',sv('الوسم','Tag'),'text','',false)+field('resolution',sv('سبب الإغلاق','Closure reason'),'text','',false);
+  modal(sv('إجراء جماعي','Bulk action'),fields,async d=>{
+   const tickets=visible.flatMap((t,i)=>d['ticket_'+i]?[{id:t.id,version:t.version}]:[]);
+   if(!tickets.length)throw new Error(sv('اختر محادثة واحدة على الأقل.','Select at least one conversation.'));
+   const result=await send('/v2/inbox-actions','POST',{tickets,action:d.action,resolution:d.resolution,assignee_id:d.assignee_id,tag:d.tag,partial:true});
+   const refused=(result.items||[]).filter(item=>item.result!=='updated').length;
+   toast(sv(`تم تحديث ${result.updated}`,`Updated ${result.updated}`)+(refused?sv(` · تعذّر ${refused} (تغيرت أو لا يمكن الوصول إليها)`,` · ${refused} skipped (changed or unavailable)`):''));
+  });
+  const all=document.querySelector('dialog [data-bulk-all]');
+  if(all)all.onchange=()=>document.querySelectorAll('dialog .bulk-choice input[name^=ticket_]').forEach(box=>{box.checked=all.checked});
  };
 }
 function inboxTicketActions(main,t,latest){
@@ -354,6 +371,7 @@ function inboxTicketActions(main,t,latest){
  const change=(label,action,extra={})=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className='light small';buttons.append(b);b.onclick=studioActions(buttons,async()=>{await send('/v2/inbox-actions','POST',{action,tickets:[{id:t.id,version:latest().version}],...extra});if(main.isConnected) await renderDashboard('inbox')})};
  if(!t.automation_paused||!t.assignee_id)change(sv('تولّي المحادثة','Take ownership'),'take');
  if(t.automation_paused&&me.role!=='sales')change(sv('إعادة المحادثة إلى الأتمتة','Release to automation'),'resume');
+ if(me.role!=='sales')change(t.archived_at?sv('إلغاء الأرشفة','Unarchive'):sv('أرشفة المحادثة','Archive conversation'),t.archived_at?'unarchive':'archive');
  if(t.snoozed_until>Date.now()/1000)change(sv('إنهاء التأجيل','Clear snooze'),'wake');
  else{const b=document.createElement('button');b.type='button';b.textContent=sv('تأجيل المحادثة','Snooze conversation');b.className='light small';buttons.append(b);
   b.onclick=()=>modal(b.textContent,field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(new Date(d.until).getTime()/1000)}));}

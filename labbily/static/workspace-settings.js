@@ -93,9 +93,38 @@ async function workspaceSettings(main){
   bindForm(panel.querySelector('form'),async d=>{await send('/v2/workspace/organization','PUT',d);toast(sv('تم حفظ اسم المؤسسة','Organization name saved'))});return;
  }
  if(key==='stages'){
+  // CRM-03: default stages are fixed; custom stages can be renamed, reordered and deleted after moving their contacts.
   const crm=await api('/v2/crm/settings'),defaultStages=LANG==='en'?['New','Interested','Awaiting payment','Customer','Not interested']:['جديد','مهتم','بانتظار الدفع','عميل','غير مهتم'];
-  panel.innerHTML=studioButton('create-stage',sv('إضافة مرحلة','Add stage'),false)+table([sv('المرحلة','Stage'),sv('النوع','Type')],[...defaultStages.map(t=>[t,sv('افتراضية','Default')]),...crm.stages.map(s=>[s.name,sv('مخصصة','Custom')])].map(([name,type])=>'<tr><td>'+esc(name)+'</td><td>'+type+'</td></tr>'));
-  action('create-stage',()=>modal(sv('إضافة مرحلة','Add stage'),field('name',sv('اسم المرحلة','Stage name')),d=>send('/v2/crm/stages','POST',d)));return;
+  const codes=['new','interested','payment','customer','uninterested'];
+  const custom=crm.stages;
+  panel.innerHTML=studioButton('create-stage',sv('إضافة مرحلة','Add stage'),false)+table([sv('المرحلة','Stage'),sv('النوع','Type'),''],[
+   ...defaultStages.map(t=>'<tr><td>'+esc(t)+'</td><td>'+sv('افتراضية','Default')+'</td><td></td></tr>'),
+   ...custom.map((s,i)=>'<tr><td>'+esc(s.name)+'</td><td>'+sv('مخصصة','Custom')+'</td><td class="row-actions">'+
+    '<button type="button" class="light small" data-stage-move="-1" data-stage="'+esc(s.id)+'" aria-label="'+sv('أعلى','Move up')+'" '+(i===0?'disabled':'')+'>↑</button>'+
+    '<button type="button" class="light small" data-stage-move="1" data-stage="'+esc(s.id)+'" aria-label="'+sv('أسفل','Move down')+'" '+(i===custom.length-1?'disabled':'')+'>↓</button>'+
+    '<button type="button" class="light small" data-stage-rename="'+esc(s.id)+'">'+sv('إعادة تسمية','Rename')+'</button>'+
+    '<button type="button" class="light small" data-stage-delete="'+esc(s.id)+'">'+sv('حذف','Delete')+'</button></td></tr>')]);
+  const reload=async()=>{if(panel.isConnected) await renderDashboard(currentView)};
+  action('create-stage',()=>modal(sv('إضافة مرحلة','Add stage'),field('name',sv('اسم المرحلة','Stage name')),async d=>{await send('/v2/crm/stages','POST',d);await reload()}));
+  panel.querySelectorAll('[data-stage-move]').forEach(b=>b.onclick=studioActions(panel,async()=>{
+   const ids=custom.map(s=>s.id),i=ids.indexOf(b.dataset.stage),j=i+Number(b.dataset.stageMove);
+   ids.splice(j,0,...ids.splice(i,1));
+   await send('/v2/crm/stages-order','PUT',{ids});await reload();
+  }));
+  panel.querySelectorAll('[data-stage-rename]').forEach(b=>b.onclick=()=>{
+   const stage=custom.find(s=>s.id===b.dataset.stageRename);
+   modal(sv('إعادة تسمية المرحلة','Rename stage'),field('name',sv('اسم المرحلة','Stage name'),'text',stage.name),async d=>{await send('/v2/crm/stages/'+encodeURIComponent(stage.id),'PUT',d);await reload()});
+  });
+  panel.querySelectorAll('[data-stage-delete]').forEach(b=>b.onclick=()=>{
+   const stage=custom.find(s=>s.id===b.dataset.stageDelete);
+   const targets=[...codes.map((c,i)=>[c,defaultStages[i]]),...custom.filter(s=>s.id!==stage.id).map(s=>[s.id,s.name])];
+   modal(sv('حذف المرحلة ','Delete stage ')+stage.name,'<p class="full">'+sv('تُنقل جهات الاتصال في هذه المرحلة إلى المرحلة التي تختارها قبل الحذف.','Contacts in this stage move to the stage you choose before it is deleted.')+'</p>'+
+    select('reassign_to',sv('نقل جهات الاتصال إلى','Move contacts to'),targets),async d=>{
+     const r=await api('/v2/crm/stages/'+encodeURIComponent(stage.id)+'?reassign_to='+encodeURIComponent(d.reassign_to),{method:'DELETE'});
+     toast(sv('حُذفت المرحلة ونُقلت جهات الاتصال: ','Stage deleted; contacts moved: ')+r.moved);await reload();
+    });
+  });
+  return;
  }
  if(key==='teams'){
   const [teams,members]=await Promise.all([api('/v2/workspace/teams'),api('/team')]);

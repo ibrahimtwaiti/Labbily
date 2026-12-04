@@ -1,6 +1,8 @@
 'use strict';
 let serviceSelection=null, serviceStream=null, inboxFilters;
 const inboxDrafts=new Map();
+let inboxPeople=[];
+const TICKET_WINDOW=1000;
 const renderedMessages=new WeakMap();
 
 function reconcileThreadMessages(container,ticket) {
@@ -17,8 +19,9 @@ function reconcileThreadMessages(container,ticket) {
    sender:message.agent_result ? agentResultLabel(message.agent_result) : message.direction==='in' ?
     esc(ticket.identity.name) : message.direction==='note' ? sv('ملاحظة الفريق','Team note') : sv('فريق الخدمة','Service team'),
    body:message.body,source:message.agent_source,
-   metadata:'<span class="message-state">'+ss(message.status)+'</span> · <bdi>'+epoch(message.occurred_at)+'</bdi>'
-  });
+   metadata:'<span class="message-state">'+ss(message.status)+'</span> · <bdi>'+epoch(message.occurred_at)+'</bdi>'+
+    (message.direction!=='note'?` <button type="button" class="link-button" data-reply="${esc(message.id)}">${sv('رد','Reply')}</button>`:'')
+  }).replace(/^(<article[^>]*>)/,'$1'+quoteMarkup(ticket,message));
   let row=previous.get(message.id);
   previous.delete(message.id);
   if(!row || renderedMessages.get(row)!==markup){
@@ -44,9 +47,16 @@ function reconcileThreadMessages(container,ticket) {
  else if(anchor?.isConnected) container.scrollTop+=anchor.getBoundingClientRect().top-offset;
 }
 
+// IN-08: a quoted message links back to the original in the same timeline.
+function quoteMarkup(ticket,message){
+ if(!message.reply_to_id) return '';
+ const quoted=ticket.messages.find(item=>item.id===message.reply_to_id);
+ const text=quoted?quoted.body.slice(0,120):sv('رسالة أقدم','Earlier message');
+ return `<button type="button" class="message-quote" data-jump="${esc(message.reply_to_id)}"><span dir="auto">${esc(text)}</span></button>`;
+}
 // Form values and operation keys live only in the active identity's tab.
 function sameReply(left,right){
- return ['body','direction','mention_id','attachment_id'].every(field=>left[field]===right[field]);
+ return ['body','direction','mention_id','attachment_id','reply_to_id'].every(field=>(left[field]||'')===(right[field]||''));
 }
 function stopTicketUpdates() {
   serviceStream?.stop();
@@ -66,6 +76,7 @@ inboxView=async function(main){
  params.set('limit',pageSize+1);
  const [data,team,replies,views]=await Promise.all([api('/v2/tickets?'+params),api('/team'),api('/v2/replies'),api('/v2/inbox-views')]);
  let hasMore=data.length>pageSize, request=0, ticketRequest=0, timer;
+ inboxPeople=team.filter(a=>a.active&&['admin','supervisor','sales'].includes(a.role));
  const routeSignal=routeReads.signal;
  let saveDraft=()=>{};
  routeSignal.addEventListener('abort',()=>{saveDraft();clearTimeout(timer)},{once:true});
@@ -80,7 +91,7 @@ inboxView=async function(main){
   const counts=[data.length,data.filter(t=>!t.assignee_id).length,data.filter(t=>t.priority==='urgent').length];
   main.querySelectorAll('.service-kpis strong').forEach((el,i)=>{el.textContent=counts[i]});
   main.querySelector('#more-tickets').hidden=!hasMore;
-  main.querySelector('#service-list').innerHTML=data.map(t=>`<button class="service-ticket ${serviceSelection===t.id?'active':''}" data-ticket="${t.id}" aria-pressed="${serviceSelection===t.id}"><span class="service-channel">${esc(t.channel)} · ${esc(t.account_label)}</span><strong><bdi>${esc(t.name)}</bdi>${t.unread_count>0?' <b class="unread-count">'+Number(t.unread_count)+'</b>':''}</strong><small>${esc((t.last_message||'').slice(0,90))}</small>${t.agent_name&&!t.automation_paused&&!t.assignee_id?'<small>'+icon('ai-assistant')+' '+esc(t.agent_name)+'</small>':''}<span>${ss(t.status)} · ${esc(t.team)}</span><small><bdi>${epoch(t.updated_at)}</bdi></small></button>`).join('')||(empty(filtered?sv('لا توجد محادثات مطابقة','No matching conversations'):sv('لا توجد محادثات بعد','No conversations yet'))+(!filtered&&me.role==='admin'?'<a class="button light" href="/app/channels">'+sv('إضافة قناة','Add channel')+'</a>':''));main.querySelectorAll('[data-ticket]').forEach(item=>item.onclick=async event=>{
+  main.querySelector('#service-list').innerHTML=data.map(t=>`<button class="service-ticket ${serviceSelection===t.id?'active':''}" data-ticket="${t.id}" aria-pressed="${serviceSelection===t.id}"><span class="service-channel">${esc(t.channel)} · ${esc(t.account_label)}</span><strong><bdi>${esc(t.name)}</bdi>${t.unread_count>0?' <b class="unread-count">'+Number(t.unread_count)+'</b>':''}${t.has_draft?' <span class="draft-flag">'+sv('مسودة','Draft')+'</span>':''}${t.archived_at?' <span class="draft-flag">'+sv('مؤرشفة','Archived')+'</span>':''}</strong><small>${esc((t.last_message||'').slice(0,90))}</small>${t.agent_name&&!t.automation_paused&&!t.assignee_id?'<small>'+icon('ai-assistant')+' '+esc(t.agent_name)+'</small>':''}<span>${ss(t.status)} · ${esc(t.team)}</span><small><bdi>${epoch(t.updated_at)}</bdi></small></button>`).join('')||(empty(filtered?sv('لا توجد محادثات مطابقة','No matching conversations'):sv('لا توجد محادثات بعد','No conversations yet'))+(!filtered&&me.role==='admin'?'<a class="button light" href="/app/channels">'+sv('إضافة قناة','Add channel')+'</a>':''));main.querySelectorAll('[data-ticket]').forEach(item=>item.onclick=async event=>{
    await open(item.dataset.ticket);
    if(event.detail===0 && serviceSelection===item.dataset.ticket) main.querySelector('.service-messages')?.focus();
   });
@@ -132,8 +143,32 @@ inboxView=async function(main){
      .finally(()=>{if(badge?.isConnected) badge.hidden=false});
   }
   markSeen(t);
- document.querySelector('#service-thread').innerHTML=`<button type="button" id="back-to-tickets" class="light small">${sv('قائمة المحادثات','Conversation list')}</button><header class="service-thread-head"><div><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div>${button('ticket-manage',sv('إدارة الطلب','Manage ticket'),'light small')}</header><div class="thread-status"><span id="stream-status" role="status"></span><span id="ticket-automation"></span></div><div class="service-policy"></div><div id="thread-feedback"></div><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><form id="service-composer" class="composer">${errorBox}<div class="service-toolbar">${select('direction',sv('نوع الرسالة','Message mode'),[['note',sv('ملاحظة داخلية','Internal note')],['out',sv('رد للعميل','Customer reply')]])}${select('saved',sv('رد محفوظ','Saved reply'),[['','—'],...replies.map(r=>[r.id,r.title])])}</div>${disclosure(sv('مرفقات الرسالة','Message attachments'),select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])]),'composer-options')}${area('body',sv('نص الرسالة','Message text'))}<div class="actions"><button type="submit">${sv('حفظ الملاحظة أو إدراج الرد للإرسال','Save note or queue reply')}</button><button type="button" class="light" id="template-reply">${sv('قالب واتساب','WhatsApp template')}</button></div><p class="micro">${sv('الملاحظات لا تصل للعميل. القبول لدى المزود لا يعني التسليم.','Notes stay internal. Provider acceptance is not delivery.')}</p></form><details class="thread-tools"><summary>${sv('المرفقات وإجراءات المحادثة','Attachments and conversation actions')}</summary><div class="service-toolbar"><label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button class="light" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div><div>${t.attachments.map(a=>`<button class="light small" data-download="${a.id}">${esc(a.mime_type)} · ${Math.ceil(a.size_bytes/1024)} KB</button>`).join('')}</div><div class="service-toolbar"><button class="light" id="ticket-consent">${sv('توثيق موافقة','Record consent')}</button><button class="light" id="ticket-rating">${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?button('ticket-hold',sv('حظر الحذف / رفع الحظر','Hold / release deletion'),'light'):''}${me.role==='admin'?button('ticket-crm',sv('ربط عميل CRM','Link CRM customer'),'light'):''}${button('ticket-suggest',sv('اقتراح رد','Suggest reply'),'light')}${me.role!=='sales'?button('reply-create',sv('إضافة رد محفوظ','Add saved reply'),'light'):''}</div></details>`;
+ document.querySelector('#service-thread').innerHTML=`<button type="button" id="back-to-tickets" class="light small">${sv('قائمة المحادثات','Conversation list')}</button><header class="service-thread-head"><div><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div>${button('ticket-manage',sv('إدارة الطلب','Manage ticket'),'light small')}</header><div class="thread-status"><span id="stream-status" role="status"></span><span id="ticket-automation"></span></div><div class="service-policy"></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><form id="service-composer" class="composer">${errorBox}<div class="service-toolbar">${select('direction',sv('نوع الرسالة','Message mode'),[['note',sv('ملاحظة داخلية','Internal note')],['out',sv('رد للعميل','Customer reply')]])}${select('saved',sv('رد محفوظ','Saved reply'),[['','—'],...replies.map(r=>[r.id,r.title])])}</div>${disclosure(sv('مرفقات الرسالة','Message attachments'),select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])]),'composer-options')}<div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text'))}<div class="actions"><button type="submit">${sv('حفظ الملاحظة أو إدراج الرد للإرسال','Save note or queue reply')}</button><button type="button" class="light" id="template-reply">${sv('قالب واتساب','WhatsApp template')}</button></div><p class="micro">${sv('الملاحظات لا تصل للعميل. القبول لدى المزود لا يعني التسليم.','Notes stay internal. Provider acceptance is not delivery.')}</p></form><details class="thread-tools"><summary>${sv('المرفقات وإجراءات المحادثة','Attachments and conversation actions')}</summary><div class="service-toolbar"><label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button class="light" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div><div>${t.attachments.map(a=>`<button class="light small" data-download="${a.id}">${esc(a.mime_type)} · ${Math.ceil(a.size_bytes/1024)} KB</button>`).join('')}</div><div class="service-toolbar"><button class="light" id="ticket-consent">${sv('توثيق موافقة','Record consent')}</button><button class="light" id="ticket-rating">${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?button('ticket-hold',sv('حظر الحذف / رفع الحظر','Hold / release deletion'),'light'):''}${me.role==='admin'?button('ticket-crm',sv('ربط عميل CRM','Link CRM customer'),'light'):''}${button('ticket-suggest',sv('اقتراح رد','Suggest reply'),'light')}${me.role!=='sales'?button('reply-create',sv('إضافة رد محفوظ','Add saved reply'),'light'):''}</div></details>`;
  const messages=thread.querySelector('.service-messages');
+ // IN-04: earlier pages stay above the live window and are never re-fetched as new arrivals.
+ let older=[];
+ const timeline=snapshot=>older.length?{...snapshot,messages:[...older.filter(o=>!snapshot.messages.some(m=>m.id===o.id)),...snapshot.messages]}:snapshot;
+ const earlier=thread.querySelector('#older-messages');
+ earlier.hidden=t.messages.length<TICKET_WINDOW;
+ earlier.onclick=async()=>{
+  const first=timeline(current).messages[0];
+  if(!first) return;
+  earlier.disabled=true;
+  try{
+   const page=await api('/v2/tickets/'+encodeURIComponent(id)+'/messages?before='+encodeURIComponent(first.created_at+'|'+first.id));
+   if(!messages.isConnected) return;
+   older=[...page.messages,...older];
+   earlier.hidden=!page.more;
+   reconcileThreadMessages(messages,timeline(current));
+  }catch(error){toast(serviceError(error))}finally{earlier.disabled=false}
+ };
+ messages.addEventListener('click',event=>{
+  const reply=event.target.closest('[data-reply]');
+  if(reply){setReply(reply.dataset.reply);return}
+  const jump=event.target.closest('[data-jump]');
+  const target=jump&&messages.querySelector(`[data-message="${CSS.escape(jump.dataset.jump)}"]`);
+  if(target){target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});target.classList.add('message-highlight');setTimeout(()=>target.classList.remove('message-highlight'),1600)}
+ });
  paintThreadHeader(t);
  reconcileThreadMessages(messages,t);
  const editor=thread.querySelector('#service-composer');
@@ -148,7 +183,29 @@ inboxView=async function(main){
    inboxDrafts.set(id,{fields:draft,operation});
    if(inboxDrafts.size>20) inboxDrafts.delete(inboxDrafts.keys().next().value);
   }
+  persistDraft(draft);
  };
+ // IN-05: the server keeps one draft per member and conversation, so it survives devices and reloads.
+ let storedDraft=null, draftTimer;
+ function persistDraft(draft=formData(editor)){
+  clearTimeout(draftTimer);
+  const body=(draft.body||'').slice(0,4000);
+  const value={body,direction:draft.direction==='note'?'note':'out',reply_to_id:draft.reply_to_id||''};
+  if(storedDraft && sameReply(storedDraft,value) && storedDraft.direction===value.direction) return;
+  if(!storedDraft && !body) return;
+  storedDraft=value;
+  send('/v2/tickets/'+encodeURIComponent(id)+'/draft','PUT',value).catch(()=>{storedDraft=null});
+ }
+ editor.addEventListener('input',()=>{clearTimeout(draftTimer);draftTimer=setTimeout(()=>{if(editor.isConnected&&serviceSelection===id)persistDraft()},1500)});
+ const replyBox=thread.querySelector('#reply-target');
+ function setReply(messageId){
+  const quoted=timeline(current).messages.find(m=>m.id===messageId);
+  editor.elements.reply_to_id.value=quoted?messageId:'';
+  replyBox.hidden=!quoted;
+  replyBox.querySelector('span').textContent=quoted?sv('رد على: ','Replying to: ')+quoted.body.slice(0,120):'';
+  if(quoted) editor.elements.body.focus();
+ }
+ thread.querySelector('#reply-cancel').onclick=()=>{setReply('');editor.elements.body.focus()};
  thread.querySelector('#ticket-manage').onclick=()=>{
   const t=current;
   const assignment=me.role==='sales'?'':select('assignee_id',sv('إسناد إلى موظف','Assign to teammate'),
@@ -176,7 +233,18 @@ inboxView=async function(main){
      if(input && input.type!=='file')input.value=value;
    }
    form.elements.direction.dispatchEvent(new Event('change'));
+   setReply(previous.fields.reply_to_id||'');
    inboxDrafts.delete(id);
+ }else{
+  api('/v2/tickets/'+encodeURIComponent(id)+'/draft',{signal:detailRead.signal}).then(saved=>{
+   storedDraft={body:saved.body,direction:saved.direction,reply_to_id:saved.reply_to_id||''};
+   // Never overwrite what the member started typing while the draft loaded.
+   if(!saved.body || !form.isConnected || form.elements.body.value) return;
+   form.elements.body.value=saved.body;
+   form.elements.direction.value=saved.direction;
+   form.elements.direction.dispatchEvent(new Event('change'));
+   setReply(saved.reply_to_id||'');
+  }).catch(()=>{});
  }
  bindForm(form,async d=>{
   try{
@@ -185,7 +253,7 @@ inboxView=async function(main){
    const attachment=t.attachments.find(a=>a.id===d.attachment_id);
    await send('/v2/tickets/'+id+'/messages','POST',{
     body:d.body,direction:d.direction,mention_id:d.direction==='note'?d.mention_id:'',
-    version:current.version,attachment_id:d.attachment_id,
+    version:current.version,attachment_id:d.attachment_id,reply_to_id:d.reply_to_id||'',
     kind:attachment?(attachment.mime_type.startsWith('image/')?'image':'document'):'text'
    },{'Idempotency-Key':submitted.key});
    const saved=inboxDrafts.get(id);
@@ -195,6 +263,9 @@ inboxView=async function(main){
    if(sameReply(formData(form),d)){
     form.elements.body.value='';
     form.elements.attachment_id.value='';
+    setReply('');
+    clearTimeout(draftTimer);
+    storedDraft={body:'',direction:d.direction,reply_to_id:''};
    }
    await refreshThread();
   }catch(e){
@@ -274,7 +345,7 @@ inboxView=async function(main){
     if(snapshot.version<current.version) continue;
     current=snapshot;
     paintThreadHeader(snapshot);
-    reconcileThreadMessages(messages,snapshot);
+    reconcileThreadMessages(messages,timeline(snapshot));
     markSeen(snapshot);
     feedback.replaceChildren();
    }
@@ -314,7 +385,8 @@ inboxView=async function(main){
  function criteria(){
   return {q:main.querySelector('#service-search').value.trim(),status:main.querySelector('#service-state').value,
    scope:main.querySelector('[name=scope]').value,channel:main.querySelector('[name=channel]').value,
-   team:main.querySelector('[name=team_filter]').value.trim(),order:main.querySelector('[name=order]').value};
+   team:main.querySelector('[name=team_filter]').value.trim(),order:main.querySelector('[name=order]').value,
+   assignee:main.querySelector('[name=assignee]').value,tag:main.querySelector('[name=tag]').value.trim()};
  }
  const feedback=main.querySelector('#inbox-list-feedback');
  async function loadPage(append=false){
@@ -359,8 +431,9 @@ inboxView=async function(main){
   main.querySelector('#service-search').value=inboxFilters.q;
   main.querySelector('#service-state').value=inboxFilters.status;
   for(const [name,value] of Object.entries({scope:inboxFilters.scope,channel:inboxFilters.channel,
-    team_filter:inboxFilters.team,order:inboxFilters.order})){
-   main.querySelector(`[name="${name}"]`).value=value;
+    team_filter:inboxFilters.team,order:inboxFilters.order,assignee:inboxFilters.assignee||'',tag:inboxFilters.tag||''})){
+   const input=main.querySelector(`[name="${name}"]`);
+   if(input) input.value=value;
   }
  }
  const pane=main.querySelector('.service-list');

@@ -19,7 +19,7 @@ async function contactsView(main) {
     button('add-contact', sv('إضافة جهة اتصال','Add contact'))) +
     '<div class="toolbar"><input class="search" id="contact-search" maxlength="100" aria-label="'+tr("بحث العملاء")+'" placeholder="'+sv('ابحث بالاسم أو الرقم أو الوسم أو البريد','Search name, phone, tag or email')+'">'+
     button('contact-customers',icon('customers')+sv('العملاء الحاليون','Current customers'),'light small',{pressed:false})+
-    (admin ? '<a class="button outline small" href="/api/contacts/export">'+sv('تصدير CSV','Export CSV')+'</a>' + button('import-csv',sv('استيراد CSV','Import CSV'),'light small') : '') +
+    (admin ? button('export-csv',sv('تصدير CSV','Export CSV'),'outline small') + button('import-csv',sv('استيراد CSV','Import CSV'),'light small') : '') +
     '</div>'+filterBar(sv('فلاتر جهات الاتصال','Contact filters'),select('stage',sv('مرحلة العميل','Lifecycle stage'),[all,...stages])+
     select('consent',tr("موافقة التسويق"),[all,['yes',tr("موافق")],['no',tr("غير موافق / منسحب")]])+
     select('segment',sv('الشريحة المحفوظة','Saved segment'),[all,...settings.segments.map(s=>[s.id,s.name])])+
@@ -82,6 +82,34 @@ async function contactsView(main) {
       }
     }
   }
+  // CRM-01: dragging a card moves the contact at once and rolls back if the server refuses.
+  function bindBoardMoves(){
+    let dragged=null;
+    grid.querySelectorAll('.contact-tile[draggable=true]').forEach(tile=>{
+      tile.ondragstart=event=>{dragged=tile.dataset.profile;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',dragged)};
+      tile.ondragend=()=>{dragged=null;grid.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'))};
+    });
+    grid.querySelectorAll('[data-stage-drop]').forEach(column=>{
+      column.ondragover=event=>{if(dragged){event.preventDefault();column.classList.add('drop-target')}};
+      column.ondragleave=()=>column.classList.remove('drop-target');
+      column.ondrop=async event=>{
+        event.preventDefault();
+        column.classList.remove('drop-target');
+        const contact=items.find(c=>c.id===dragged), target=column.dataset.stageDrop;
+        if(!contact || contact.stage===target) return;
+        const before={stage:contact.stage,revision:contact.revision};
+        contact.stage=target;draw();
+        try{
+          const result=await send('/v2/crm/contacts/'+encodeURIComponent(contact.id)+'/stage','PUT',{stage:target,revision:before.revision});
+          contact.revision=result.revision;
+          toast(sv('نُقلت جهة الاتصال إلى ','Moved to ')+stageName(target));
+        }catch(error){
+          Object.assign(contact,before);draw();
+          toast(error.status===409?sv('تغيّرت جهة الاتصال؛ أعد التحميل ثم حاول مجددًا.','The contact changed; reload and try again.'):error.message);
+        }
+      };
+    });
+  }
   function draw() {
     const active=Object.values(filters()).some(Boolean);
     const board=currentBoard();
@@ -92,13 +120,14 @@ async function contactsView(main) {
     const blank=items.length ? '' : empty(active?tr("لا توجد نتائج مطابقة"):tr("لا توجد جهات اتصال"),active?tr("جرّب اسمًا أو رقم هاتف آخر."):tr("أضف أول عميل. رقم الهاتف وحده لا يعني موافقة تسويقية."),'/static/labbily/contact-book.svg');
     grid.innerHTML=board ?'<div class="stage-board">'+stages.filter(([id])=>!stage.value||id===stage.value).map(([id,name])=>{
       const matches=items.filter(c=>c.stage===id);
-      return '<section aria-label="'+esc(name)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<button class="light contact-tile" data-profile="'+esc(c.id)+'"><b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small>'+
+      return '<section aria-label="'+esc(name)+'" data-stage-drop="'+esc(id)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<button class="light contact-tile" draggable="'+editable+'" data-profile="'+esc(c.id)+'"><b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small>'+
         (c.tags?'<small dir="auto">'+esc(c.tags)+'</small>':'')+'</button>').join('')+'</section>';
     }).join('')+'</div>'+(!items.length ? blank : '') : items.length ? table([sv('جهة الاتصال','Contact'),tr("رقم التواصل"),sv('المرحلة','Stage'),tr("الوسوم"),tr("موافقة التسويق"),''],items.map(c=>
       '<tr><td class="table-title">'+esc(c.name)+'<small>'+esc(c.email)+'</small></td><td dir="ltr">'+esc(c.phone)+'</td><td>'+esc(stageName(c.stage))+'</td><td>'+esc(c.tags||'—')+'</td><td>'+
       (c.marketing_consent?tr("موافق"):tr("غير موافق / منسحب"))+'</td><td><button class="small light" data-profile="'+esc(c.id)+'">'+sv('الملف','Profile')+'</button> <button class="small light" data-consent="'+esc(c.id)+'">'+tr("الموافقة")+'</button></td></tr>')) :
       blank;
     if(focused) grid.querySelector(`[data-profile="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
+    if(board && editable) bindBoardMoves();
     wireRows('data-profile',async id=>{
       profileRead?.abort();
       const read=profileRead=new AbortController();
@@ -127,7 +156,9 @@ async function contactsView(main) {
         return;
       }
       const conversations=disclosure(sv('المحادثات المرتبطة','Linked conversations'),
-        '<div id="crm-conversations"></div>','contact-activity');
+        '<div id="crm-conversations"></div>','contact-activity')+
+        disclosure(sv('الملاحظات الداخلية','Internal notes'),'<div id="crm-notes"></div>','contact-activity')+
+        disclosure(sv('المهام','Tasks'),'<div id="crm-tasks"></div>','contact-activity');
       modal(c.name,summary+select('stage',sv('مرحلة العميل','Lifecycle stage'),stages,c.stage)+
         field('email',sv('البريد','Email'),'email',c.email,false)+field('tags',tr("الوسوم"),'text',c.tags,false)+
         (me.role==='sales'?'':select('delivery',sv('الرسائل الصادرة','Outbound messages'),[['allow',sv('مسموحة','Allowed')],
@@ -157,6 +188,8 @@ async function contactsView(main) {
         }finally{loading=false}
       }
       details.ontoggle=loadConversations;
+      contactNotes(dialog.querySelector('#crm-notes'),path);
+      contactTasks(dialog.querySelector('#crm-tasks'),id);
     });
     wireRows('data-consent',id=>{
       const c=items.find(x=>x.id===id);
@@ -189,12 +222,79 @@ async function contactsView(main) {
   if(editable) main.querySelector('#save-segment').onclick=()=>modal(sv('حفظ الشريحة','Save segment'),
     field('name',sv('اسم الشريحة','Segment name')),d=>send('/v2/crm/segments','POST',{...d,filters:filters()}));
   if(admin) {
+    main.querySelector('#export-csv').onclick=()=>{
+      const params=new URLSearchParams(filters());
+      location.assign('/api/v2/crm/contacts/export?'+params);
+    };
     main.querySelector('#add-stage').onclick=()=>modal(sv('مرحلة جديدة','New stage'),field('name',sv('اسم المرحلة','Stage name')),d=>send('/v2/crm/stages','POST',d));
     main.querySelector('#import-csv').onclick=openContactImport;
   }
   main.querySelector('#add-contact').onclick=()=>modal(tr("عميل جديد"),field('name',tr("اسم العميل"))+field('phone',tr("رقم دولي"),'tel')+
     field('tags',tr("الوسوم — اختياري"),'text','',false)+tMarkup("<p class=\"full micro\">يضاف العميل دون موافقة تسويقية افتراضيًا. سجّل الموافقة لاحقًا عند توفر إثباتها.</p>"),d=>send('/contacts','POST',d));
   await load();
+}
+
+// CRM-07: internal notes with one level of replies; they never reach the customer.
+function contactNotes(region,path){
+  const details=region.closest('details');
+  async function load(){
+    region.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+    try{
+      const notes=await api(path+'/notes');
+      if(!region.isConnected) return;
+      const top=notes.filter(n=>!n.parent_id);
+      const item=n=>'<li><p dir="auto">'+esc(n.body)+'</p><small><bdi>'+esc(n.author||'—')+'</bdi> · '+esc(new Date(n.created_at).toLocaleString(LANG==='en'?'en':'ar'))+
+        (n.author_id===me.id||['admin','supervisor'].includes(me.role)?' · <button type="button" class="link-button" data-note-delete="'+esc(n.id)+'">'+sv('حذف','Delete')+'</button>':'')+
+        (!n.parent_id?' · <button type="button" class="link-button" data-note-reply="'+esc(n.id)+'">'+sv('رد','Reply')+'</button>':'')+'</small>'+
+        (!n.parent_id?'<ul>'+notes.filter(r=>r.parent_id===n.id).map(item).join('')+'</ul>':'')+'</li>';
+      region.innerHTML=(top.length?'<ul class="contact-notes">'+top.map(item).join('')+'</ul>':'<p>'+sv('لا توجد ملاحظات بعد.','No notes yet.')+'</p>')+
+        '<div class="contact-note-form"><input type="hidden" data-note-parent value=""><label class="field full">'+sv('ملاحظة داخلية جديدة','New internal note')+
+        '<textarea data-note-body maxlength="4000" rows="2"></textarea></label><p class="micro" data-note-replying hidden></p><button type="button" class="light small" data-note-save>'+sv('حفظ الملاحظة','Save note')+'</button></div>';
+      const body=region.querySelector('[data-note-body]'), parent=region.querySelector('[data-note-parent]'), replying=region.querySelector('[data-note-replying]');
+      region.querySelectorAll('[data-note-reply]').forEach(b=>b.onclick=()=>{parent.value=b.dataset.noteReply;replying.hidden=false;replying.textContent=sv('رد على ملاحظة','Replying to a note');body.focus()});
+      region.querySelectorAll('[data-note-delete]').forEach(b=>b.onclick=async()=>{
+        try{await api(path+'/notes/'+encodeURIComponent(b.dataset.noteDelete),{method:'DELETE'});await load()}catch(error){toast(error.message)}
+      });
+      region.querySelector('[data-note-save]').onclick=async()=>{
+        if(!body.value.trim()) return;
+        try{await send(path+'/notes','POST',{body:body.value,parent_id:parent.value});await load()}catch(error){toast(error.message)}
+      };
+    }catch(error){
+      if(region.isConnected) region.innerHTML=errorState(error.message);
+    }
+  }
+  let started=false;
+  details.addEventListener('toggle',()=>{if(details.open&&!started){started=true;load()}});
+}
+
+// CRM-08: tasks of one contact; done and cancelled remain visible, delete removes the task.
+function contactTasks(region,contactId){
+  const details=region.closest('details');
+  const labels={open:sv('مفتوحة','Open'),done:sv('منجزة','Done'),cancelled:sv('ملغاة','Cancelled')};
+  async function load(){
+    region.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+    try{
+      const scope=['admin','supervisor'].includes(me.role)?'team':'mine';
+      const tasks=await api('/tasks?scope='+scope+'&contact_id='+encodeURIComponent(contactId));
+      if(!region.isConnected) return;
+      region.innerHTML=(tasks.length?'<ul class="contact-notes">'+tasks.map(t=>'<li><p dir="auto">'+esc(t.title)+'</p><small>'+esc(labels[t.status]||t.status)+' · <bdi>'+esc(date(t.due_at))+'</bdi> · <bdi>'+esc(t.owner_name)+'</bdi>'+
+        (t.status==='open'?' · <button type="button" class="link-button" data-task-status="done" data-task="'+esc(t.id)+'">'+sv('إنجاز','Complete')+'</button> · <button type="button" class="link-button" data-task-status="cancelled" data-task="'+esc(t.id)+'">'+sv('إلغاء','Cancel')+'</button>':'')+
+        '</small></li>').join('')+'</ul>':'<p>'+sv('لا توجد مهام لهذه الجهة.','No tasks for this contact.')+'</p>')+
+        '<div class="contact-note-form"><label class="field">'+sv('مهمة جديدة','New task')+'<input data-task-title maxlength="200"></label><label class="field">'+sv('الاستحقاق','Due')+'<input type="datetime-local" data-task-due></label><button type="button" class="light small" data-task-add>'+sv('إضافة مهمة','Add task')+'</button></div>';
+      region.querySelectorAll('[data-task-status]').forEach(b=>b.onclick=async()=>{
+        try{await send('/tasks/'+encodeURIComponent(b.dataset.task),'PATCH',{status:b.dataset.taskStatus});await load()}catch(error){toast(error.message)}
+      });
+      region.querySelector('[data-task-add]').onclick=async()=>{
+        const title=region.querySelector('[data-task-title]').value.trim(), due=region.querySelector('[data-task-due]').value;
+        if(!title||!due){toast(sv('أدخل عنوان المهمة وموعدها.','Enter a task title and due time.'));return}
+        try{await send('/tasks','POST',{title,due_at:new Date(due).toISOString(),contact_id:contactId});await load()}catch(error){toast(error.message)}
+      };
+    }catch(error){
+      if(region.isConnected) region.innerHTML=errorState(error.message);
+    }
+  }
+  let started=false;
+  details.addEventListener('toggle',()=>{if(details.open&&!started){started=true;load()}});
 }
 
 function openContactImport() {

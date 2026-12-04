@@ -178,6 +178,10 @@ def process_event():
                     new_state='new' if ticket['status'] in {'closed','resolved'} and stamp>ticket['last_customer_at'] else ticket['status']
                     db.execute('UPDATE service_tickets SET last_customer_at=?,status=?,version=version+1,updated_at=?,resolved_at=? WHERE id=?',
                         (max(ticket['last_customer_at'],stamp),new_state,clock,None if new_state=='new' else ticket['resolved_at'],ticket_id))
+                blocked=one(db,"""SELECT p.contact_id FROM service_identities i JOIN contact_profiles p ON p.contact_id=i.customer_id
+                                 WHERE i.id=? AND p.blocked=1""",(ident,)) is not None
+                if ticket and ticket.get('archived_at') and not blocked:
+                    db.execute('UPDATE service_tickets SET archived_at=NULL WHERE id=?',(ticket_id,))
                 message_id=uid()
                 db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,provider_id,direction,kind,body,status,occurred_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                            (message_id,tid,ticket_id,aid,e['id'],'in',e['kind'],str(e['body'])[:4000],'received',stamp,clock))
@@ -187,6 +191,11 @@ def process_event():
                 from .agent_engine import handle_inbound
                 from .flow_runtime import on_inbound, requests_human
                 body=str(e['body'])[:4000]
+                if blocked:
+                    # A blocked contact's message is kept for the record only: no AI, workflow or notification.
+                    db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
+                    db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
+                    return True
                 text_event=e['kind']=='text' and not e.get('media')
                 human=text_event and requests_human(body)
                 if human:
@@ -293,6 +302,10 @@ def send_outbox():
                     return True
 
         else: body={'recipient':{'id':identity['provider_user_id']},'message':{'text':m['body']}}
+        if a['channel']=='whatsapp' and m.get('reply_to_id'):
+            # IN-08: WhatsApp quotes the customer-visible message when the provider knows its id.
+            quoted=one(db,'SELECT provider_id FROM service_messages WHERE id=? AND ticket_id=?',(m['reply_to_id'],m['ticket_id']))
+            if quoted and quoted['provider_id']: body['context']={'message_id':quoted['provider_id']}
         if p.get('flow_question'):
             db.execute('UPDATE workspace_flow_runs SET early_answer_id=NULL WHERE id=?',(p['flow_run_id'],))
         db.execute('UPDATE service_messages SET occurred_at=? WHERE id=?',(clock,m['id']))

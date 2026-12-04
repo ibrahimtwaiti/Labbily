@@ -29,7 +29,7 @@ for(const lang of ['ar','en']){
     for(const selector of ['#contacts-table h3','#contacts-table p']){
       expect(await contrast(selector,'#contacts-table .empty')).toBeGreaterThanOrEqual(4.5);
     }
-    const exportSelector='.toolbar [href="/api/contacts/export"]';
+    const exportSelector='.toolbar #export-csv';
     await expect(page.locator(exportSelector)).toBeVisible();
     expect(await contrast(exportSelector,exportSelector)).toBeGreaterThanOrEqual(4.5);
     if(testInfo.project.name==='webkit-mobile'){
@@ -94,7 +94,7 @@ test('Kanban uses readable theme colors and opens an authorized conversation fro
   const moved=page.locator('.stage-board section[aria-label="Interested"]').locator('.contact-tile');
   await expect(moved).toHaveText(/Linked customer/);
   await moved.click();
-  await dialog.locator('details.contact-activity summary').click();
+  await dialog.locator('details.contact-activity summary').first().click();
   await dialog.locator('#crm-conversations a').click();
   await expect(page).toHaveURL(new RegExp('ticket='+ticket.id));
   await expect(page.locator('.service-messages .message')).toBeVisible();

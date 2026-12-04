@@ -571,7 +571,7 @@ def opportunity_update(ident:str,data:dict,u=Depends(user)):
     return {'ok':True}
 
 @app.get('/api/tasks')
-def tasks(scope:str='mine',u=Depends(user)):
+def tasks(scope:str='mine',contact_id:str='',u=Depends(user)):
     permit(u,'crm')
     if scope not in {'mine','team'}: raise HTTPException(422,'نطاق المهام غير صالح')
     if scope=='team' and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'عرض الفريق للمشرف')
@@ -582,8 +582,17 @@ def tasks(scope:str='mine',u=Depends(user)):
     if scope=='mine':
         query += ' AND t.owner_id=?'
         params.append(u['id'])
+    if contact_id:
+        query += ' AND t.contact_id=?'
+        params.append(contact_id[:120])
     with transaction() as db:
         return rows(db,query+' ORDER BY t.due_at,t.id',params)
+
+def task_contact(db,data,u):
+    """CRM-08: a task may belong to one contact of the same organization."""
+    contact=text(data,'contact_id',0,120) or None
+    if contact and not one(db,'SELECT id FROM contacts WHERE id=? AND tenant_id=?',(contact,u['tenant_id'])):raise HTTPException(404,'record_not_found')
+    return contact
 
 def task_owner(db,data,u,default):
     owner = text(data,'owner_id',0) or default
@@ -603,7 +612,7 @@ def task_create(data:dict,u=Depends(user)):
     permit(u,'crm'); title=text(data,'title'); due=valid_date(text(data,'due_at',1,40)); ident=uid()
     with transaction() as db:
         owner=task_owner(db,data,u,u['id'])
-        db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,status,created_at) VALUES(?,?,?,?,?,?,?)',(ident,u['tenant_id'],owner,title,due,'open',now()))
+        db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,status,created_at,contact_id) VALUES(?,?,?,?,?,?,?,?)',(ident,u['tenant_id'],owner,title,due,'open',now(),task_contact(db,data,u)))
         task_priority(db,data,ident)
         audit(db,u,'task.created',ident)
     return {'id':ident}
@@ -611,20 +620,35 @@ def task_create(data:dict,u=Depends(user)):
 @app.patch('/api/tasks/{ident}')
 def task_update(ident:str,data:dict,u=Depends(user)):
     permit(u,'crm')
-    if not set(data).intersection({'status','due_at','title','priority','owner_id'}): raise HTTPException(422,'حدّد التعديل')
+    if not set(data).intersection({'status','due_at','title','priority','owner_id','contact_id'}): raise HTTPException(422,'حدّد التعديل')
     with transaction() as db:
         r=scoped(db,'tasks',ident,u)
         if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
         values={}
-        if 'status' in data: values['status']=choice(data,'status',{'open','done'})
+        if 'status' in data:
+            # Done and cancelled stay in the record with their closing time; deleting is a separate action.
+            values['status']=choice(data,'status',{'open','done','cancelled'})
+            values['closed_at']=None if values['status']=='open' else (r.get('closed_at') if r['status']==values['status'] else now())
         if 'title' in data: values['title']=text(data,'title')
         if 'due_at' in data: values['due_at']=valid_date(text(data,'due_at',1,40))
         if 'owner_id' in data: values['owner_id']=task_owner(db,data,u,r['owner_id'])
+        if 'contact_id' in data: values['contact_id']=task_contact(db,data,u)
         if values:
             assignments=','.join(key+'=?' for key in values)
             db.execute('UPDATE tasks SET '+assignments+' WHERE id=? AND tenant_id=?',(*values.values(),ident,u['tenant_id']))
         task_priority(db,data,ident)
-        audit(db,u,'task.updated',ident)
+        audit(db,u,'task.updated',ident,values.get('status',''))
+    return {'ok':True}
+
+@app.delete('/api/tasks/{ident}')
+def task_delete(ident:str,u=Depends(user)):
+    permit(u,'crm')
+    with transaction() as db:
+        r=scoped(db,'tasks',ident,u)
+        if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
+        db.execute('DELETE FROM task_priorities WHERE task_id=?',(ident,))
+        db.execute('DELETE FROM tasks WHERE id=? AND tenant_id=?',(ident,u['tenant_id']))
+        audit(db,u,'task.deleted',ident,r['title'][:80])
     return {'ok':True}
 
 @app.get('/api/reports')

@@ -1,7 +1,7 @@
 import json
 import time
 from typing import Literal
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Query
 from pydantic import Field
 from .agent_api import Input, Tiny, manager
 from .db import audit, one, rows, transaction, uid
@@ -15,7 +15,10 @@ class Criteria(Input):
     channel:Literal['', 'whatsapp', 'messenger', 'instagram', 'tiktok', 'snapchat']=''
     order:Literal['recent','oldest']='recent'
     team:str=Field(default='',max_length=120)
-    scope:Literal['all','mine','unread','unassigned','human','snoozed']='all'
+    scope:Literal['all','mine','unread','unassigned','human','snoozed','not_replied','ai','archived']='all'
+    assignee:str=Field(default='',max_length=120)
+    tag:str=Field(default='',max_length=80)
+    stage:str=Field(default='',max_length=64)
 
 class View(Input):
     name:Tiny
@@ -26,10 +29,19 @@ class Pick(Input):
     version:int=Field(ge=1)
 
 class Change(Input):
-    tickets:list[Pick]=Field(min_length=1,max_length=50)
-    action:Literal['take','resume','snooze','wake','close']
+    tickets:list[Pick]=Field(min_length=1,max_length=100)
+    action:Literal['take','resume','snooze','wake','close','archive','unarchive','assign','read','tag_add','tag_remove']
     until:int=0
     resolution:str=Field(default='',max_length=120)
+    assignee_id:str=Field(default='',max_length=120)
+    tag:str=Field(default='',max_length=80)
+    # Default is all-or-nothing (existing contract); partial=True skips refused items and reports them.
+    partial:bool=False
+
+class Draft(Input):
+    body:str=Field(default='',max_length=4000)
+    direction:Literal['out','note']='out'
+    reply_to_id:str=Field(default='',max_length=120)
 
 @router.get('/api/v2/inbox-views')
 def views(u=Depends(user)):
@@ -66,36 +78,126 @@ def seen(ident:str,data:dict,u=Depends(user)):
                    (u['tenant_id'],ident,u['id'],count))
         return {'recorded':True}
 
+def _bulk_target(db,u,data):
+    """Validate an assignee or tag once for the whole selection."""
+    if data.action=='assign' and data.assignee_id:
+        member=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','supervisor','sales')",(data.assignee_id,u['tenant_id']))
+        if not member:raise HTTPException(422,'assignee_requires_inbox_access')
+        return member
+    if data.action in ('tag_add','tag_remove') and not data.tag.strip():raise HTTPException(422,'tag_required')
+    return None
+
+def _apply(db,u,data,item,t,clock,member):
+    """One item of an inbox action; raises HTTPException before writing when the item is refused."""
+    if data.action=='take':
+        db.execute("UPDATE service_tickets SET assignee_id=?,automation_paused=1,status='in_progress',resolved_at=NULL,snoozed_until=0 WHERE id=?",(u['id'],item.id))
+    elif data.action=='resume':
+        if t['status'] in ('closed','resolved'):raise HTTPException(409,'reopen_ticket_before_reply')
+        db.execute("UPDATE service_tickets SET assignee_id=NULL,automation_paused=0,snoozed_until=0 WHERE id=?",(item.id,))
+    elif data.action=='close':
+        db.execute("UPDATE service_tickets SET status='closed',resolution_code=?,resolved_at=?,first_resolved_at=COALESCE(first_resolved_at,?),automation_paused=1 WHERE id=?",(data.resolution,clock,clock,item.id))
+    elif data.action in ('archive','unarchive'):
+        db.execute('UPDATE service_tickets SET archived_at=? WHERE id=?',(clock if data.action=='archive' else None,item.id))
+    elif data.action=='assign':
+        from .access_policy import can_use_account,ticket_account
+        if member and member['id']!=t['assignee_id'] and not can_use_account(db,member['id'],member['role'],ticket_account(db,item.id)):
+            raise HTTPException(422,'assignee_lacks_channel_access')
+        db.execute('UPDATE service_tickets SET assignee_id=?,automation_paused=? WHERE id=?',(member['id'] if member else None,1 if member else t['automation_paused'],item.id))
+        if member and member['id']!=t['assignee_id'] and member['id']!=u['id']:
+            from .access_policy import notify
+            notify(db,member['id'],'محادثة جديدة مسندة إليك / Conversation assigned to you',item.id,'assignment','assign:'+item.id+':'+str(item.version+1))
+    elif data.action=='read':
+        count=db.execute("SELECT count(*) FROM service_messages WHERE ticket_id=? AND direction='in'",(item.id,)).fetchone()[0]
+        db.execute('INSERT INTO inbox_seen VALUES(?,?,?,?) ON CONFLICT(ticket_id,user_id) DO UPDATE SET seen_count=excluded.seen_count',(u['tenant_id'],item.id,u['id'],count))
+        return False
+    elif data.action in ('tag_add','tag_remove'):
+        contact=one(db,'SELECT c.id,c.tags FROM service_identities i JOIN contacts c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id WHERE i.id=? AND i.tenant_id=?',(t['identity_id'],u['tenant_id']))
+        if not contact:raise HTTPException(422,'conversation_has_no_contact')
+        from .tags import canonical,split
+        key=data.tag.strip().casefold()
+        current=[part for part in split(contact['tags']) if part.casefold()!=key]
+        value=canonical(db,u['tenant_id'],', '.join(current+([data.tag.strip()] if data.action=='tag_add' else [])))
+        db.execute('UPDATE contacts SET tags=? WHERE id=? AND tenant_id=?',(value,contact['id'],u['tenant_id']))
+        return False
+    else:
+        db.execute('UPDATE service_tickets SET snoozed_until=? WHERE id=?',(data.until if data.action=='snooze' else 0,item.id))
+    return True
+
 @router.post('/api/v2/inbox-actions')
 def update(data:Change,u=Depends(user)):
+    """IN-11: bulk and single inbox actions with a per-item report.
+
+    Each item is checked (access, version, state) before anything is written for it. By default
+    one refused item cancels the whole request; with ``partial`` it is reported and skipped
+    while the others apply in the same transaction.
+    """
     permit(u,'inbox')
-    if len(data.tickets)>1 or data.action in ('resume','close'):manager(u)
+    if len(data.tickets)>1 or data.action in ('resume','close','assign','archive','unarchive'):manager(u)
     if len({t.id for t in data.tickets})!=len(data.tickets):raise HTTPException(422,'duplicate_ticket')
     clock=int(time.time())
     if data.action=='snooze' and not clock<data.until<=clock+366*86400:raise HTTPException(422,'future_snooze_required')
     if data.action=='close' and not data.resolution.strip():raise HTTPException(422,'resolution_code_required')
+    report=[]
     with transaction() as db:
+        member=_bulk_target(db,u,data)
         for item in sorted(data.tickets,key=lambda item:item.id):
-            t=get(db,'service_tickets',item.id,u,True)
-            if t['version']!=item.version:raise HTTPException(409,'ticket_changed_reload_before_action')
-            if data.action=='take':
-                db.execute("UPDATE service_tickets SET assignee_id=?,automation_paused=1,status='in_progress',resolved_at=NULL,snoozed_until=0 WHERE id=?",(u['id'],item.id))
-            elif data.action=='resume':
-                if t['status'] in ('closed','resolved'):raise HTTPException(409,'reopen_ticket_before_reply')
-                db.execute("UPDATE service_tickets SET assignee_id=NULL,automation_paused=0,snoozed_until=0 WHERE id=?",(item.id,))
-            elif data.action=='close':
-                db.execute("UPDATE service_tickets SET status='closed',resolution_code=?,resolved_at=?,first_resolved_at=COALESCE(first_resolved_at,?),automation_paused=1 WHERE id=?",(data.resolution,clock,clock,item.id))
-            else:
-                db.execute('UPDATE service_tickets SET snoozed_until=? WHERE id=?',(data.until if data.action=='snooze' else 0,item.id))
-            db.execute('UPDATE service_tickets SET version=version+1,updated_at=? WHERE id=?',(clock,item.id))
-            if data.action in ('take','close','snooze'):
+            try:
+                t=get(db,'service_tickets',item.id,u,True)
+                if t['version']!=item.version:raise HTTPException(409,'ticket_changed_reload_before_action')
+                changed=_apply(db,u,data,item,t,clock,member)
+            except HTTPException as exc:
+                if not data.partial or len(data.tickets)==1:raise
+                report.append({'id':item.id,'result':'refused','reason':str(exc.detail) if exc.status_code!=403 else 'record_not_found'})
+                continue
+            if changed:db.execute('UPDATE service_tickets SET version=version+1,updated_at=? WHERE id=?',(clock,item.id))
+            if data.action in ('take','close','snooze','assign'):
                 from .flow_runtime import stop_ticket_runs
                 stop_ticket_runs(db,item.id,'human_control')
             if data.action=='close' and t['status'] not in ('closed','resolved'):
                 from .flow_runtime import trigger
                 trigger(db,u['tenant_id'],item.id,'closed','status-'+str(item.version+1))
-            audit(db,u,'inbox.'+data.action,item.id)
-    return {'updated':len(data.tickets)}
+            audit(db,u,'inbox.'+data.action,item.id,data.tag.strip() if data.action.startswith('tag_') else '')
+            report.append({'id':item.id,'result':'updated','version':item.version+(1 if changed else 0)})
+    return {'updated':sum(1 for r in report if r['result']=='updated'),'items':report}
+
+@router.get('/api/v2/tickets/{ident}/draft')
+def draft(ident:str,u=Depends(user)):
+    """IN-05: a draft belongs to one member and one conversation of the active organization."""
+    permit(u,'inbox')
+    with transaction() as db:
+        get(db,'service_tickets',ident,u)
+        found=one(db,'SELECT body,direction,reply_to_id,updated_at FROM inbox_drafts WHERE ticket_id=? AND user_id=? AND tenant_id=?',(ident,u['id'],u['tenant_id']))
+    return found or {'body':'','direction':'out','reply_to_id':None,'updated_at':0}
+
+@router.put('/api/v2/tickets/{ident}/draft')
+def save_draft(ident:str,data:Draft,u=Depends(user)):
+    permit(u,'inbox')
+    with transaction() as db:
+        get(db,'service_tickets',ident,u)
+        if not data.body.strip():
+            db.execute('DELETE FROM inbox_drafts WHERE ticket_id=? AND user_id=?',(ident,u['id']))
+            return {'saved':False}
+        reply=data.reply_to_id or None
+        if reply and not one(db,'SELECT id FROM service_messages WHERE id=? AND ticket_id=? AND tenant_id=?',(reply,ident,u['tenant_id'])):reply=None
+        db.execute("""INSERT INTO inbox_drafts(tenant_id,ticket_id,user_id,body,direction,reply_to_id,updated_at) VALUES(?,?,?,?,?,?,?)
+                      ON CONFLICT(ticket_id,user_id) DO UPDATE SET body=excluded.body,direction=excluded.direction,reply_to_id=excluded.reply_to_id,updated_at=excluded.updated_at""",
+                   (u['tenant_id'],ident,u['id'],data.body,data.direction,reply,int(time.time())))
+    return {'saved':True}
+
+@router.get('/api/v2/tickets/{ident}/messages')
+def older_messages(ident:str,before:str=Query(...,max_length=140),limit:int=Query(50,ge=1,le=100),u=Depends(user)):
+    """IN-04: older timeline page keyed by (created_at,id), stable while new messages arrive."""
+    permit(u,'inbox')
+    stamp,sep,anchor=before.partition('|')
+    if not sep or not anchor or not stamp.isdigit() or len(stamp)>16:raise HTTPException(422,'invalid_cursor')
+    with transaction() as db:
+        get(db,'service_tickets',ident,u)
+        found=rows(db,"""SELECT m.*,r.result AS agent_result,r.source_title AS agent_source FROM service_messages m
+            LEFT JOIN agent_runs r ON r.note_id=m.id AND r.tenant_id=m.tenant_id
+            WHERE m.ticket_id=? AND m.tenant_id=? AND (m.created_at,m.id)<(?,?) ORDER BY m.created_at DESC,m.id DESC LIMIT ?""",
+            (ident,u['tenant_id'],int(stamp),anchor,limit+1))
+    more=len(found)>limit
+    return {'messages':list(reversed(found[:limit])),'more':more}
 
 @router.get('/api/v2/tickets/{ident}/customer-timeline')
 def customer_timeline(ident:str,u=Depends(user)):

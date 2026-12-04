@@ -43,7 +43,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 26)) - applied
+        missing = set(range(1, 27)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -243,9 +243,14 @@ def migrate():
             if conn.execute('SELECT version FROM schema_migrations WHERE version=24').fetchone() is None:
                 for statement in (ROOT / 'migrations/025_support_tickets.sql').read_text().split(';'):
                     if statement.strip(): conn.execute(statement)
-            if conn.execute('SELECT version FROM schema_migrations WHERE version=25').fetchone() is None:
-                for statement in (ROOT / 'migrations/026_access_and_audit.sql').read_text().split(';'):
-                    if statement.strip(): conn.execute(statement)
+            for version, name in LATER_MIGRATIONS:
+                if conn.execute(f'SELECT version FROM schema_migrations WHERE version={version}').fetchone() is None:
+                    for statement in (ROOT / 'migrations' / name).read_text().split(';'):
+                        if statement.strip(): conn.execute(statement)
+
+# Plain migrations after the membership rebuild: (schema version recorded by the file, file name).
+# The recorded version is one below the file number, as for every migration since 004.
+LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'))
 
 USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
              "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "
@@ -357,8 +362,9 @@ def initialize():
             _sqlite_memberships(db)
         if not db.execute('SELECT version FROM schema_migrations WHERE version=24').fetchone():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/025_support_tickets.sql').read_text() + 'COMMIT;')
-        if not db.execute('SELECT version FROM schema_migrations WHERE version=25').fetchone():
-            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/026_access_and_audit.sql').read_text() + 'COMMIT;')
+        for version, name in LATER_MIGRATIONS:
+            if not db.execute('SELECT version FROM schema_migrations WHERE version=?', (version,)).fetchone():
+                db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations' / name).read_text() + 'COMMIT;')
 
 # WS-09: one id per HTTP request, set by the middleware, ties audit entries to the request that wrote them.
 REQUEST_ID = ContextVar('labbily_request_id', default='')
