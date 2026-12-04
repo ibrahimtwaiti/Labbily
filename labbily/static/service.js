@@ -15,7 +15,7 @@ function reconcileThreadMessages(container,ticket) {
  let cursor=container.firstElementChild;
  for(const message of ticket.messages){
   const markup=messageBubble({
-   direction:message.direction,
+   direction:message.agent_result ? message.direction+' ai' : message.direction,
    sender:message.agent_result ? agentResultLabel(message.agent_result) : message.direction==='in' ?
     esc(ticket.identity.name) : message.direction==='note' ? sv('ملاحظة الفريق','Team note') : sv('فريق الخدمة','Service team'),
    body:message.body,source:message.agent_source,
@@ -81,7 +81,7 @@ inboxView=async function(main){
  let saveDraft=()=>{};
  routeSignal.addEventListener('abort',()=>{saveDraft();clearTimeout(timer)},{once:true});
  if(hasMore)data.pop();
- main.innerHTML=heading(sv('صندوق المحادثات','Inbox'),sv('محادثات الفريق عبر القنوات المتصلة.','Team conversations across connected channels.'),'<div class="actions">'+button('new-conversation',sv('محادثة جديدة','New conversation'))+button('legacy-inbox',sv('سجل V1','V1 archive'),'light')+'</div>')+
+ main.innerHTML=heading(sv('صندوق المحادثات','Inbox'),sv('محادثات الفريق عبر القنوات المتصلة.','Team conversations across connected channels.'),'<div class="actions">'+button('new-conversation',icon('plus')+' '+esc(sv('محادثة جديدة','New conversation')))+button('legacy-inbox',sv('سجل V1','V1 archive'),'light')+'</div>')+
  `<div class="service-kpis"><div><strong>${data.length}</strong><span>${sv('الطلبات المعروضة','Visible tickets')}</span></div><div><strong>${data.filter(t=>!t.assignee_id).length}</strong><span>${sv('تحتاج إسنادًا','Unassigned')}</span></div><div><strong>${data.filter(t=>t.priority==='urgent').length}</strong><span>${sv('عاجلة','Urgent')}</span></div></div><div class="service-toolbar"><input id="service-search" type="search" aria-label="${sv('بحث المحادثات','Search conversations')}" placeholder="${sv('ابحث عن عميل أو معرّف…','Search customer or ID…')}"><select id="service-state" aria-label="${sv('الحالة','Status')}"><option value="">${sv('كل الحالات','All statuses')}</option>${Object.keys(sl).slice(0,6).map(x=>`<option value="${x}">${ss(x)}</option>`).join('')}</select><button class="light" id="service-refresh">${sv('تحديث','Refresh')}</button></div>
  <div class="service-workspace"><aside class="service-list"><div id="inbox-list-feedback"></div><div id="service-list"></div><button class="light" id="more-tickets" data-cursor-more hidden>${sv('تحميل المزيد','Load more')}</button></aside><section class="service-thread" id="service-thread">${empty(sv('اختر طلبًا للمتابعة','Choose a ticket'),sv('تظهر المحادثات بعد استقبال أحداث قناة مُعدّة.','Conversations appear after a configured channel receives events.'))}</section><aside class="customer-context" id="customer-context" hidden></aside></div>`;
  document.querySelector('#legacy-inbox').onclick=()=>{stopTicketUpdates();serviceSelection=null;return v1Inbox(main)};

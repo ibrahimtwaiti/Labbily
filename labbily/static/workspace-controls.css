@@ -381,3 +381,50 @@ html[data-theme] body:not(:has(.public-site)) dialog::backdrop { background: #0d
   .app-top .notification-anchor { position: static; }
   .app-top .notification-panel { inset-inline: 12px; inline-size: auto; inset-block-start: calc(100% + 6px); max-block-size: 70dvh; }
 }
+
+/* P8e unified inbox. */
+/* List header: title on its own line, actions in one row under it, never clipped by the column. */
+html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 14px 10px; }
+html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading > div:first-child { flex: 1 1 100%; min-inline-size: 0; }
+html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading h1 { font-size: 20px; }
+html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading > .actions { flex: 1 1 100%; display: flex; gap: 6px; margin: 0; }
+html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading > .actions > button { min-block-size: 34px; padding-inline: 12px; font-size: 13px; white-space: nowrap; }
+html[data-theme] .app-layout[data-view=inbox] .service-list #new-conversation { flex: 1 1 auto; }
+html[data-theme] .app-layout[data-view=inbox] .service-list #legacy-inbox { font-size: 12px; min-block-size: 34px; }
+
+/* Thread: messages sit on the thread surface; no card inside the card. */
+html[data-theme] .app-layout[data-view=inbox] .service-thread .service-messages { background: transparent; border: 0; box-shadow: none; padding: 4px 0 12px; display: flex; flex-direction: column; gap: 10px; }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message {
+  max-inline-size: min(72%, 560px); margin: 0; padding: 10px 14px; border: 1px solid transparent; border-radius: 14px;
+  font-size: 15px; line-height: 1.55; color: var(--text); box-shadow: none;
+}
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message.in { align-self: flex-start; background: var(--panel); border-color: var(--stroke); border-start-start-radius: 4px; }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message.out { align-self: flex-end; background: var(--soft); border-start-end-radius: 4px; }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message.out.ai { border-inline-end: 3px solid var(--action); }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message.note { align-self: flex-end; background: var(--warning-surface); color: var(--warning-text); border: 1px dashed color-mix(in srgb, var(--warning-text) 45%, transparent); }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message .message-sender { font-size: 13px; font-weight: 650; color: inherit; margin-block-end: 2px; }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message.out .message-sender { color: var(--accent-text); }
+html[data-theme] .app-layout[data-view=inbox] .service-messages .message small { display: block; margin-block-start: 6px; font-size: 12px; }
+
+/* Text links styled as links everywhere in the workspace, never as filled buttons. */
+html[data-theme] body:not(:has(.public-site)) :is(a, button).link-button.link-button:not(:disabled) {
+  background: transparent; border: 0; box-shadow: none; padding: 0 2px; min-block-size: 24px; min-inline-size: 24px;
+  color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; border-radius: 4px;
+}
+html[data-theme] body:not(:has(.public-site)) :is(a, button).link-button.link-button:not(:disabled):hover { background: transparent; text-decoration-thickness: 2px; }
+
+/* Customer side panel: one column of equal-width actions. */
+html[data-theme] .app-layout[data-view=inbox] .customer-context { padding-inline: 14px; }
+html[data-theme] .app-layout[data-view=inbox] .customer-context :is(button, .button):not(.link-button) { inline-size: 100%; justify-content: center; }
+/* Tablet: list and conversation become master-detail, so the open conversation keeps a readable width. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  html[data-theme] .app-layout[data-view=inbox] .service-workspace.thread-open > .service-list { display: none; }
+  html[data-theme] .app-layout[data-view=inbox] .app-main > .service-workspace.thread-open { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] .app-layout[data-view=inbox] .app-main > .service-workspace.thread-open:has(.customer-context:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(200px, 26vw, 250px); }
+  html[data-theme] .app-layout[data-view=inbox] .thread-open > .customer-context { grid-column: auto; }
+  html[data-theme] .app-layout[data-view=inbox] .thread-open #back-to-tickets { display: inline-flex; margin-block-end: 8px; }
+  html[data-theme] .app-layout[data-view=inbox] .service-thread { padding-inline: 16px; }
+}
+/* Composer options wrap instead of truncating on narrow columns. */
+html[data-theme] .app-layout[data-view=inbox] #service-composer > .service-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+html[data-theme] .app-layout[data-view=inbox] #service-composer > .service-toolbar > * { min-inline-size: 0; }
