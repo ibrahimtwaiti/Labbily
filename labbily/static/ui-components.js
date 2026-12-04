@@ -50,6 +50,8 @@ const settingIcons = Object.freeze({
   webhooks: 'cable',
   webchat: 'chat',
 });
+// Text arrow for flow notation ("No match → Finish"): it follows the reading direction.
+const flowArrow=()=>document.documentElement.dir==='rtl'?'←':'→';
 // Compatibility names used by the public marketing pages.
 const iconAliases = Object.freeze({grid:'dashboard', trend:'analytics', people:'team', layers:'workflow', link:'integrations'});
 function icon(name) {

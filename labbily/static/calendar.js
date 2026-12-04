@@ -16,7 +16,7 @@ async function tasksView(main){
  const views=[['week',sv('أسبوع','Week')],['month',sv('شهر','Month')],['list',sv('قائمة','List')],['board',sv('لوحة','Board')]];
  const all=sv('الكل','All'),today=riyadhWall(Date.now()).slice(0,10),locale=LANG==='en'?'en-GB':'ar-SA-u-ca-gregory';
  const fmt=(key,options)=>calendarDate(key).toLocaleDateString(locale,{...options,timeZone:'UTC'});
- main.innerHTML=heading(sv('المهام','Tasks'),sv('المواعيد بتوقيت الرياض','Schedule in Riyadh time'),button('add-task',sv('＋ إضافة مهمة','＋ Add task')))+
+ main.innerHTML=heading(sv('المهام','Tasks'),sv('المواعيد بتوقيت الرياض','Schedule in Riyadh time'),button('add-task',icon('plus')+' '+esc(sv('إضافة مهمة','Add task'))))+
  '<div class="studio-tools"><input type="search" id="task-search" class="search" aria-label="'+sv('بحث في المهام','Search tasks')+'" placeholder="'+sv('ابحث في المهام…','Search tasks…')+'" value="'+esc(s.q)+'">'+
  (manager?select('owner',sv('المسؤول','Assignee'),[['',sv('كل الفريق','Entire team')],...owners],s.owner):'')+
  select('priority',sv('الأولوية','Priority'),[['',all],...priorities],s.priority)+select('status',sv('الحالة','Status'),[['',all],...states],s.status)+'</div>'+
@@ -69,7 +69,7 @@ async function tasksView(main){
     const hour=String(h).padStart(2,'0');
     html+='<div class="cal-hour" dir="ltr">'+hour+':00</div>';
     for(const key of days){const slot=key+'T'+hour;
-     html+='<div class="cal-cell '+(key===today?'is-today':'')+'">'+createSlot(slot+':00','＋')+(grouped.get(slot)||[]).map(card).join('')+'</div>';
+     html+='<div class="cal-cell '+(key===today?'is-today':'')+'">'+createSlot(slot+':00',icon('plus'))+(grouped.get(slot)||[]).map(card).join('')+'</div>';
     }
    }
   }

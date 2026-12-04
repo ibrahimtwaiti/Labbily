@@ -361,3 +361,10 @@ html[data-theme] body:not(:has(.public-site)) dialog::backdrop { background: #0d
 .login .login-help a { display: inline-block; min-block-size: 24px; padding-block: 3px; }
 /* Keyboard users can scroll wide tables; show where focus is. */
 .table-scroll:focus-visible { outline: 2px solid var(--focus-ring, #2948c7); outline-offset: 2px; }
+
+/* P8c icon direction rules. The sprite's `arrow` is drawn for RTL (pointing to the reading end) and
+   flips in LTR (product-identity.css). `undo`, `redo` and `quick-reply` are drawn for LTR and flip in RTL.
+   Every other symbol is direction-neutral and never mirrors. */
+[dir=rtl] .ui-icon:is([data-icon=undo], [data-icon=redo], [data-icon=quick-reply]) { transform: scaleX(-1); }
+/* Icons inside text buttons and links sit on the text line at the label's size. */
+:where(body:not(:has(.public-site))) :is(button, .button, .card-link, .profile-menu a) > .ui-icon { inline-size: 1.15em; block-size: 1.15em; flex: none; vertical-align: -0.2em; }

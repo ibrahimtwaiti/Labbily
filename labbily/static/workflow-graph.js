@@ -87,7 +87,7 @@ function graphCondition(cond,depth=0){
  return '<fieldset class="graph-cond" data-depth="'+depth+'"><legend>'+select('mode',sv('المطابقة','Match'),[['all',sv('كل الشروط','All conditions')],['any',sv('أي شرط','Any condition')]],mode)+'</legend>'+
   items.map(c=>c.all||c.any?(depth<1?graphCondition(c,depth+1):''):'<div class="graph-clause"><input list="graph-field-list" dir="ltr" aria-label="'+sv('الحقل','Field')+'" data-k="field" value="'+esc(c.field||'')+'">'+
    '<select aria-label="'+sv('المقارنة','Comparison')+'" data-k="op">'+graphOps.map(([v,l])=>'<option value="'+v+'"'+(v===c.op?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
-   '<input aria-label="'+sv('القيمة','Value')+'" data-k="value" dir="auto" value="'+esc(Array.isArray(c.value)?c.value.join(', '):c.value??'')+'"><button type="button" class="light" data-remove-clause aria-label="'+sv('حذف الشرط','Remove condition')+'">×</button></div>').join('')+
+   '<input aria-label="'+sv('القيمة','Value')+'" data-k="value" dir="auto" value="'+esc(Array.isArray(c.value)?c.value.join(', '):c.value??'')+'"><button type="button" class="light" data-remove-clause aria-label="'+sv('حذف الشرط','Remove condition')+'">'+icon('close')+'</button></div>').join('')+
   '<div class="actions"><button type="button" class="light" data-add-clause>'+sv('إضافة شرط','Add condition')+'</button>'+(depth<1?'<button type="button" class="light" data-add-group>'+sv('إضافة مجموعة','Add group')+'</button>':'')+'</div></fieldset>';
 }
 function readCondition(fs){
@@ -258,7 +258,7 @@ async function graphWorkflowView(main,ident){
  function inspect(){
   if(selectedEdge){
    const e=selectedEdge;
-   inspector.innerHTML='<h2>'+sv('رابط','Link')+'</h2><p dir="ltr">'+esc(e.source)+' · '+esc(graphPortNames[e.port||'out']||e.port)+' → '+esc(e.target)+'</p>'+
+   inspector.innerHTML='<h2>'+sv('رابط','Link')+'</h2><p dir="ltr">'+esc(e.source)+' · '+esc(graphPortNames[e.port||'out']||e.port)+' '+flowArrow()+' '+esc(e.target)+'</p>'+
     select('insert',sv('إدراج عقدة بينهما','Insert a node between'),[['',sv('اختر','Choose')],...reg.nodes.filter(n=>!n.trigger).map(n=>[n.type,graphNodeNames[n.type]||n.type])],'')+
     '<button type="button" class="light" id="graph-delete-edge">'+sv('حذف الرابط','Delete link')+'</button>';
    inspector.querySelector('[name=insert]').onchange=ev=>{if(ev.target.value){const s=graph.nodes.find(n=>n.id===e.source).position,t=graph.nodes.find(n=>n.id===e.target).position;addNode(ev.target.value,{x:Math.round((s.x+t.x)/2),y:Math.round((s.y+t.y)/2)+NODE_H},e)}};
@@ -285,7 +285,7 @@ async function graphWorkflowView(main,ident){
   };
   inspector.innerHTML='<h2>'+esc(graphNodeNames[n.type]||n.type)+'</h2><p class="small-text" dir="ltr">'+esc(n.id)+'</p><form id="graph-node-form">'+spec.fields.map(control).join('')+
    (spec.trigger?'':select('error_policy',sv('عند الفشل','On failure'),[['fail',sv('أوقف التشغيل أو اتبع مخرج الخطأ','Stop, or follow the error output')],['continue',sv('تابع إلى المخرج التالي','Continue to the next output')]],cfg.error_policy||'fail'))+
-   '<h3>'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>'<div class="graph-link-row"><span>'+esc(graphPortNames[p]||p)+'</span>'+graph.edges.filter(e=>e.source===n.id&&(e.port||'out')===p).map(e=>'<button type="button" class="light small" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+sv('حذف الرابط إلى ','Remove link to ')+esc(e.target)+'">→ '+esc(e.target)+' ×</button>').join('')+
+   '<h3>'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>'<div class="graph-link-row"><span>'+esc(graphPortNames[p]||p)+'</span>'+graph.edges.filter(e=>e.source===n.id&&(e.port||'out')===p).map(e=>'<button type="button" class="light small" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+sv('حذف الرابط إلى ','Remove link to ')+esc(e.target)+'">'+flowArrow()+' '+esc(e.target)+' '+icon('close')+'</button>').join('')+
     '<select data-link="'+esc(p)+'" aria-label="'+sv('ربط ','Link ')+esc(graphPortNames[p]||p)+'"><option value="">'+sv('ربط بـ…','Link to…')+'</option>'+graph.nodes.filter(o=>o.id!==n.id&&!registry[o.type]?.trigger).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.id+' · '+(graphNodeNames[o.type]||o.type))+'</option>').join('')+'</select></div>').join('')+
    '<div class="actions"><button type="button" class="light" id="graph-delete-node">'+sv('حذف العقدة','Delete node')+'</button></div></form>';
   const form=inspector.querySelector('form');

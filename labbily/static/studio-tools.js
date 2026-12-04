@@ -9,7 +9,7 @@ const agentWords={
 const aw=k=>agentWords[k]?sv(...agentWords[k]):k;
 function agentResultLabel(k){return esc(aw(k))}
 const agentOpts=keys=>keys.map(k=>[k,aw(k)]);
-const studioButton=(id,label,secondary=true)=>button(id,esc(label),secondary?'light':'');
+const studioButton=(id,label,secondary=true,iconName='')=>button(id,(iconName?icon(iconName)+' ':'')+esc(label),secondary?'light':'');
 const studioIconButton=(id,symbol,label,secondary=true)=>button(id,icon(symbol),secondary?'light':'',{ariaLabel:label});
 const studioSubmit=label=>button('',esc(label),'',{type:'submit'});
 const studioForm=(id,content,label)=>`<form class="agent-form" id="${id}">${errorBox}${content}${studioSubmit(label)}</form>`;

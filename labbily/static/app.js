@@ -294,7 +294,7 @@ function loginPage() {
     <h1>${tr("أهلًا بعودتك.")}</h1><p>${provider ? sv('سجّل الدخول بحساب إدارة المنصة.','Sign in with your platform administrator account.') : tr("سجّل الدخول لمتابعة عملائك وفريقك.")}</p>
     <form id="login-form">${errorBox}${field('email',tr("البريد الإلكتروني"),'email')}
     <label class="field">${tr("كلمة المرور")}<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
-    <button type="submit">${provider ? sv('دخول بوابة الإدارة','Sign in to provider console') : tr("الدخول إلى مساحة العمل ←")}</button></form>
+    <button type="submit">${provider ? sv('دخول بوابة الإدارة','Sign in to provider console') : tr("الدخول إلى مساحة العمل")} ${icon('arrow')}</button></form>
     ${provider ? '' : `<p class="login-help"><a href="/reset-password?lang=${LANG}">${sv('نسيت كلمة المرور؟','Forgot your password?')}</a></p>`}<p class="micro">${tr("يُنشئ المدير حسابك. لاستعادة الوصول، تواصل مع مسؤول المساحة.")}</p></div></section>`;
   if (provider) {
     app.innerHTML = `<main id="main" class="wrap">${body}${languageLink()}</main>`;
@@ -457,7 +457,7 @@ function dashboardShell(view) {
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
         <span class="avatar">${esc(me.name[0])}</span><span class="profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span><span class="profile-caret" aria-hidden="true">⌃</span>
-      </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${tr("إعدادات حسابي")}</a><a href="/">${tr("زيارة الموقع ←")}</a>${languageLink()}<button id="logout" class="light small">${tr("خروج")}</button></div></details></div>
+      </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${tr("إعدادات حسابي")}</a><a href="/">${tr("زيارة الموقع")} ${icon('arrow')}</a>${languageLink()}<button id="logout" class="light small">${tr("خروج")}</button></div></details></div>
     </aside><div class="workspace-body"><header class="app-top">
       <button id="sidebar-toggle" type="button" class="outline small" aria-controls="workspace-nav">
         ${icon('sidebar')}</button>
@@ -559,7 +559,7 @@ async function overview(main) {
     actions.push([tr("مهام المتابعة"),'/app/tasks']);
   }
   main.innerHTML=overviewHero(sv('نظرة','Workspace'),sv('عامة','overview'),sv('تابع المحادثات وأداء فريقك من مكان واحد.','Track conversations and team performance in one place.'),actions,metrics,period)+
-    `<div class="overview-panels"><section class="card recent-activity"><div class="split-head"><h2>${sv('آخر المحادثات','Recent conversations')}</h2><a class="card-link" href="/app/inbox">${tr("عرض الجميع ←")}</a></div><div id="recent-tickets"></div></section>
+    `<div class="overview-panels"><section class="card recent-activity"><div class="split-head"><h2>${sv('آخر المحادثات','Recent conversations')}</h2><a class="card-link" href="/app/inbox">${tr("عرض الجميع")} ${icon('arrow')}</a></div><div id="recent-tickets"></div></section>
     <section class="card quick-routes"><h2>${sv('أدوات مساحة العمل','Workspace tools')}</h2>
     ${menu.filter(([key])=>['contacts','agents','workflows','channels','tasks'].includes(key)).map(([key,label])=>
       `<a href="/app/${key}"><span class="route-icon">${icon(workspaceIcons[key])}</span><b>${esc(label)}</b>${icon('arrow')}</a>`).join('')}</section></div>`;

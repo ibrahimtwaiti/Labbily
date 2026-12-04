@@ -50,7 +50,7 @@ async function campaignDirectory(main){
  const metrics=[['queued',sv('في الانتظار','Queued')],['accepted',sv('مقبولة','Accepted')],['sent',sv('مرسلة','Sent')],['delivered',sv('مسلّمة','Delivered')],['read',sv('مقروءة','Read')],['failed',sv('فشلت','Failed')]];
  main.innerHTML=heading(sv('الحملات','Campaigns'),
   sv('خطط الحملات ورسائل المحادثات المنسوبة إليها','Campaign plans and their attributed conversation messages'),
-  studioButton('new-campaign',sv('＋ حملة جديدة','＋ New campaign'),false))+
+  studioButton('new-campaign',sv('حملة جديدة','New campaign'),false,'plus'))+
   filterBar(sv('فلاتر الحملات','Campaign filters'),searchField('campaign-search',sv('بحث الحملات','Search campaigns'))+
    select('state',sv('حالة الخطة','Plan status'),[['',sv('الكل','All')],...states])+
    select('campaign-channel',sv('القناة','Channel'),[['',sv('كل القنوات','All channels')],...channels]))+

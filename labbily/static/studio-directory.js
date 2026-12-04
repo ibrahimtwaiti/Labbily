@@ -6,7 +6,7 @@ flowTemplates.push(
 );
 async function workflowDirectory(main){
  const flows=await api('/v2/workflows');
- main.innerHTML=heading(sv('سير العمل','Workflows'),sv('إدارة المسودات والإصدارات النشطة','Manage drafts and active versions'),'<div class="actions">'+studioButton('flow-templates',sv('قوالب جاهزة','Templates'))+studioButton('new-graph',sv('مسار متفرع جديد','New graph workflow'))+studioButton('import-graph',sv('استيراد','Import'))+studioButton('new-flow',sv('＋ إنشاء سير عمل','＋ New workflow'),false)+'</div>')+
+ main.innerHTML=heading(sv('سير العمل','Workflows'),sv('إدارة المسودات والإصدارات النشطة','Manage drafts and active versions'),'<div class="actions">'+studioButton('flow-templates',sv('قوالب جاهزة','Templates'))+studioButton('new-graph',sv('مسار متفرع جديد','New graph workflow'))+studioButton('import-graph',sv('استيراد','Import'))+studioButton('new-flow',sv('إنشاء سير عمل','New workflow'),false,'plus')+'</div>')+
  '<div class="studio-tools"><input type="search" class="search" id="flow-search" placeholder="'+sv('ابحث عن سير عمل…','Search workflows…')+'" aria-label="'+sv('بحث','Search')+'">'+select('active',sv('الحالة','Status'),[['',sv('الكل','All')],['active',sv('نشط','Active')],['draft',aw('draft')]])+'</div><section id="flow-list"></section>';
  const open=(id=null,preset=null)=>workflowsView(main,id,preset);
  main.querySelector('#new-flow').onclick=studioActions(main,()=>open());

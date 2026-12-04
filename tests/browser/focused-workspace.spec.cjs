@@ -93,3 +93,20 @@ test('workflow trigger gate, branch destination and synthetic variables',async({
   await expect(trace).not.toContainText('Hello Sam');
   await trace.getByRole('button').first().click();await expect(first.locator('summary')).toBeFocused();
 });
+
+test('workflow flow notation follows the reading direction in Arabic',async({page})=>{
+  await page.goto('/login?lang=ar');
+  await page.locator('[name=email]').fill('service@example.test');
+  await page.locator('[name=password]').fill('service-test-password');
+  await page.locator('#login-form button').click();await page.waitForURL('**/app');
+  await page.goto('/app/workflows?lang=ar');await page.locator('#new-flow').click();
+  const form=page.locator('#flow-form');
+  await form.locator('[name=template]').selectOption('1');
+  const first=form.locator('.flow-node').first();
+  await first.locator('summary').click();
+  await first.locator('.flow-condition-add, button:has-text("إضافة شرط")').first().click();
+  await first.locator('[name=rule-value]').fill('ar');
+  const links=first.locator('.flow-links');
+  await expect(links).toContainText('←');
+  await expect(links).not.toContainText('→');
+});
