@@ -784,8 +784,8 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
             source = re.sub(fr'<meta {attribute} content="[^"]*">', f'<meta {attribute} content="{value}">', source)
         source = source.replace('</head>', f'<link rel="canonical" href="{canonical}"></head>')
     workspace = path.split('/',1)[0] in {'app','provider'}
-    private=workspace or path in {'login','setup','accept-invite'}
-    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','accept-invite','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
+    private=workspace or path in {'login','setup','accept-invite','reset-password'}
+    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','accept-invite','reset-password','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
     if private or not known: source=source.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     return HTMLResponse(source,status_code=410 if service_id in RETIRED_IDS else (200 if known else 404),headers={'Cache-Control':'no-store','Vary':'Cookie'})
 

@@ -143,3 +143,22 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 .channel-check-status:empty{display:none}
 #service-report-filters .error:not(:empty){margin-block:.5rem}
 @media(max-width:560px){.report-bars li{grid-template-columns:1fr 1fr}.report-bars strong{grid-column:1/-1}}
+
+/* WS-11 notification bell (workspace header only). */
+.app-top .notification-anchor { position: relative; }
+.app-top #notification-bell { position: relative; }
+.app-top .notification-count { position: absolute; inset-block-start: -6px; inset-inline-end: -6px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--action); color: var(--on-action); font-size: 11px; line-height: 18px; text-align: center; }
+.app-top .notification-panel { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-end: 0; z-index: 40; width: min(360px, calc(100vw - 32px)); max-height: min(70vh, 520px); overflow: auto; padding: var(--space-3); border: 1px solid var(--stroke); border-radius: var(--radius-card); background: var(--panel); color: var(--text); box-shadow: var(--float); }
+.app-top .notification-panel header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); }
+.app-top .notification-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.app-top .notification-panel li button { display: grid; gap: 2px; width: 100%; text-align: start; padding: var(--space-2); border: 0; border-radius: var(--radius-control); background: transparent; color: inherit; }
+.app-top .notification-panel li.unread button { background: var(--panel-alt); font-weight: 600; }
+.app-top .notification-panel li button:focus-visible { outline: 2px solid var(--focus-ring); }
+.app-top .notification-panel small { color: var(--secondary); font-weight: 400; }
+/* WS-10 tag chips in settings. */
+.settings-content .tag-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--panel-alt); }
+.settings-content .tag-chip[data-color=blue] { border-color: var(--action); color: var(--accent-text); }
+.settings-content .tag-chip[data-color=green] { border-color: var(--success-text); background: var(--success-surface); color: var(--success-text); }
+.settings-content .tag-chip[data-color=amber] { border-color: var(--warning-text); background: var(--warning-surface); color: var(--warning-text); }
+.settings-content .tag-chip[data-color=red] { border-color: var(--danger-text); background: var(--danger-surface); color: var(--danger-text); }
+.settings-content .tag-chip[data-color=purple] { border-style: dashed; }

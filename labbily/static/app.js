@@ -295,7 +295,7 @@ function loginPage() {
     <form id="login-form">${errorBox}${field('email',tr("البريد الإلكتروني"),'email')}
     <label class="field">${tr("كلمة المرور")}<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
     <button type="submit">${provider ? sv('دخول بوابة الإدارة','Sign in to provider console') : tr("الدخول إلى مساحة العمل ←")}</button></form>
-    <p class="micro">${tr("يُنشئ المدير حسابك. لاستعادة الوصول، تواصل مع مسؤول المساحة.")}</p></div></section>`;
+    ${provider ? '' : `<p><a href="/reset-password?lang=${LANG}">${sv('نسيت كلمة المرور؟','Forgot your password?')}</a></p>`}<p class="micro">${tr("يُنشئ المدير حسابك. لاستعادة الوصول، تواصل مع مسؤول المساحة.")}</p></div></section>`;
   if (provider) {
     app.innerHTML = `<main id="main" class="wrap">${body}${languageLink()}</main>`;
   } else {
@@ -384,6 +384,52 @@ function navigationGroups(menu, view) {
   }).join('');
 }
 
+// WS-11: the badge refreshes on navigation and after reads; there is no idle polling.
+async function refreshNotificationCount() {
+  const badge = app.querySelector('.notification-count');
+  if (!badge) return;
+  try {
+    const data = await requestJson('/v2/notifications?limit=1', {});
+    badge.hidden = !data.unread;
+    badge.textContent = data.unread > 99 ? '99+' : String(data.unread);
+    app.querySelector('#notification-bell').setAttribute('aria-label', sv('الإشعارات','Notifications') + (data.unread ? ' · ' + data.unread + ' ' + sv('غير مقروءة','unread') : ''));
+  } catch {}
+}
+function bindNotifications() {
+  const bell = app.querySelector('#notification-bell'), panel = app.querySelector('#notification-panel');
+  const close = () => { panel.hidden = true; bell.setAttribute('aria-expanded','false'); };
+  async function paint() {
+    panel.innerHTML = `<div class="loading" role="status">${sv('جارٍ التحميل…','Loading…')}</div>`;
+    try {
+      const data = await requestJson('/v2/notifications?limit=30', {});
+      panel.innerHTML = `<header><b>${sv('الإشعارات','Notifications')}</b>${data.unread ? `<button type="button" class="light small" data-read-all>${sv('تحديد الكل كمقروء','Mark all read')}</button>` : ''}</header>`
+        + (data.items.length ? `<ul>${data.items.map(n => `<li class="${n.read ? '' : 'unread'}"><button type="button" data-note="${esc(n.id)}" data-read="${n.read ? 1 : 0}"><span>${esc(n.title)}</span><small>${date(n.created_at)}${n.silent ? ' · ' + sv('مكتوم','muted') : ''}</small></button></li>`).join('')}</ul>`
+        : `<p class="micro">${sv('لا توجد إشعارات','No notifications')}</p>`);
+    } catch (error) {
+      panel.innerHTML = `<p class="error" role="alert">${esc(error.message)}</p><button type="button" class="light small" data-retry>${sv('إعادة المحاولة','Retry')}</button>`;
+    }
+  }
+  bell.onclick = async () => {
+    if (!panel.hidden) { close(); return; }
+    panel.hidden = false; bell.setAttribute('aria-expanded','true');
+    await paint(); panel.querySelector('button')?.focus();
+  };
+  panel.onclick = async event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    try {
+      if (target.hasAttribute('data-retry')) return void await paint();
+      if (target.hasAttribute('data-read-all')) await requestJson('/v2/notifications/read-all', {method:'POST', body:'{}'});
+      else if (target.dataset.read === '0') await requestJson('/v2/notifications/' + target.dataset.note + '/read', {method:'POST', body:'{}'});
+      else return;
+      await paint(); await refreshNotificationCount();
+    } catch (error) { toast(error.message); }
+  };
+  bell.parentElement.addEventListener('keydown', event => { if (event.key === 'Escape' && !panel.hidden) { close(); bell.focus(); } });
+  document.addEventListener('click', event => { if (!panel.hidden && !event.target.closest('.notification-anchor')) close(); });
+  refreshNotificationCount();
+}
+
 function dashboardShell(view) {
   const menu = menus[me.role];
   const title = menu.find(item => item[0]===view)?.[1] || (view==='account' ? tr("الحساب") : tr("الصفحة غير موجودة"));
@@ -402,6 +448,7 @@ function dashboardShell(view) {
     translated.searchParams.set('lang', LANG==='ar' ? 'en' : 'ar');
     switchLanguage.href = translated.pathname + translated.search + translated.hash;
     existing.querySelector('.profile-dock details').open = false;
+    refreshNotificationCount();
     return;
   }
   app.innerHTML = `<div class="app-layout" data-view="${esc(view)}">
@@ -415,9 +462,11 @@ function dashboardShell(view) {
       <button id="sidebar-toggle" type="button" class="outline small" aria-controls="workspace-nav">
         ${icon('sidebar')}</button>
       <div class="workspace-location"><span>${me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل")}</span><i aria-hidden="true">/</i><b>${esc(title)}</b></div>
+      <div class="notification-anchor"><button id="notification-bell" type="button" class="outline small" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel" aria-label="${sv('الإشعارات','Notifications')}">${icon('notifications')}<span class="notification-count" hidden></span></button><section id="notification-panel" class="notification-panel" hidden aria-label="${sv('الإشعارات','Notifications')}"></section></div>
       ${themeControl()}<a class="top-account" href="${workspaceHref('account')}" title="${tr("إعدادات حسابي")}" aria-label="${tr("إعدادات حسابي")}">${esc(me.name[0])}</a>
     </header><main id="main" class="app-main"><div class="loading" role="status">${tr("جارٍ تحميل البيانات…")}</div></main></div></div>`;
   bindSidebar();
+  bindNotifications();
   const profile = app.querySelector('.profile-dock details');
   profile.addEventListener('keydown', event => {
     if (event.key === 'Escape') { profile.open = false; profile.querySelector('summary').focus(); }
@@ -675,6 +724,7 @@ async function start() {
     await loadPublicAssets(path);
     if (path==='/verify-email') await verificationPage();
     else if (path==='/accept-invite') await invitationPage();
+    else if (path==='/reset-password') await passwordResetPage();
     else if (path==='/deletion-status') await deletionStatusPage();
     else if (path==='/signup') await signupPage();
     else if (path==='/setup') setupPage();

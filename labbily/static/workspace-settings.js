@@ -4,10 +4,12 @@ const settingsGroups=[
   ['organization',sv('عام','General'),sv('اسم المؤسسة والمنطقة الزمنية','Organization name and time zone')],
   ['members',sv('الأعضاء','Members'),sv('الحسابات والأدوار وحالة الوصول','Accounts, roles and access')],
   ['teams',sv('الفرق','Teams'),sv('توزيع أعضاء المؤسسة على فرق العمل','Organize colleagues into teams')],
+  ['access',sv('الوصول إلى القنوات','Channel access'),sv('القنوات التي يراها كل عضو أو فريق','Which members and teams can use each channel')],
   ['hours',sv('ساعات العمل','Business hours'),sv('أيام الدوام ومواعيد الاستجابة بتوقيت الرياض','Working days and hours in Riyadh')]]],
  [sv('جهات الاتصال','Contacts'),'contacts',[
   ['stages',sv('مراحل جهات الاتصال','Contact stages'),sv('مراحل المسار المعروضة في لوحة العملاء','Stages used by the contact board')],
-  ['fields',sv('حقول العملاء المخصصة','Custom contact fields'),sv('الخصائص التي تظهر في ملف العميل','Properties shown on each contact profile')]]],
+  ['fields',sv('حقول العملاء المخصصة','Custom contact fields'),sv('الخصائص التي تظهر في ملف العميل','Properties shown on each contact profile')],
+  ['tags',sv('الوسوم','Tags'),sv('قائمة الوسوم الموحدة وألوانها','Shared tag list and colors')]]],
  [sv('صندوق الوارد','Inbox'),'messages',[
   ['replies',sv('الردود السريعة','Quick replies'),sv('رسائل محفوظة متاحة لموظفي المحادثات','Saved messages for the conversation composer')],
   ['notifications',sv('إعدادات الإشعارات','Notifications'),sv('تنبيهات الإشارة إليك في ملاحظات الفريق','Mentions in internal notes')]]],
@@ -97,10 +99,41 @@ async function workspaceSettings(main){
  }
  if(key==='teams'){
   const [teams,members]=await Promise.all([api('/v2/workspace/teams'),api('/team')]);
-  function edit(t){modal(t?t.name:sv('إنشاء فريق','Create team'),field('name',sv('اسم الفريق','Team name'),'text',t?.name||'')+'<fieldset class="full check-options"><legend>'+sv('الأعضاء','Members')+'</legend>'+members.filter(m=>m.active).map(m=>'<label><input type="checkbox" name="member" value="'+esc(m.id)+'" '+(t?.members.includes(m.id)?'checked':'')+'>'+esc(m.name)+'</label>').join('')+'</fieldset>',(d,f)=>send('/v2/workspace/teams'+(t?'/'+t.id:''),t?'PUT':'POST',{name:d.name,members:new FormData(f).getAll('member'),revision:t?.revision||0}))}
-  panel.innerHTML=filterBar(sv('إدارة الفرق','Team management'),searchField('search-teams',sv('بحث في الفرق والأعضاء','Search teams and members'))+studioButton('add-team',sv('إنشاء فريق','Create team'),false))+table([sv('الفريق','Team'),sv('الأعضاء','Members'),''],teams.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+members.filter(m=>t.members.includes(m.id)).map(m=>esc(m.name)).join('، ')+'</td><td><button class="light" data-edit="'+esc(t.id)+'">'+sv('تعديل','Edit')+'</button></td></tr>'));
+  const routes=[['none',sv('يدوي','Manual')],['round_robin',sv('بالتناوب','Round robin')],['least_loaded',sv('الأقل حملًا','Least loaded')]];
+  const nameOf=id=>members.find(m=>m.id===id)?.name||'—';
+  function edit(t){modal(t?t.name:sv('إنشاء فريق','Create team'),field('name',sv('اسم الفريق','Team name'),'text',t?.name||'')
+   +select('manager_id',sv('مدير الفريق','Team manager'),[['',sv('بدون مدير','No manager')],...members.filter(m=>m.active&&['admin','supervisor'].includes(m.role)).map(m=>[m.id,m.name])],t?.manager_id||'')
+   +select('routing',sv('توزيع المحادثات الجديدة','New conversation routing'),routes,t?.routing||'none')
+   +select('accepts_chats',sv('استقبال المحادثات','Accepts conversations'),[['yes',sv('نعم','Yes')],['no',sv('لا','No')]],t&&!t.accepts_chats?'no':'yes')
+   +'<fieldset class="full check-options"><legend>'+sv('الأعضاء','Members')+'</legend>'+members.filter(m=>m.active).map(m=>'<label><input type="checkbox" name="member" value="'+esc(m.id)+'" '+(t?.members.includes(m.id)?'checked':'')+'>'+esc(m.name)+'</label>').join('')+'</fieldset>',
+   (d,f)=>send('/v2/workspace/teams'+(t?'/'+t.id:''),t?'PUT':'POST',{name:d.name,members:new FormData(f).getAll('member'),revision:t?.revision||0,manager_id:d.manager_id||null,routing:d.routing,accepts_chats:d.accepts_chats==='yes'}))}
+  function presence(t){modal(sv('التوفر في ','Availability in ')+t.name,'<fieldset class="full check-options"><legend>'+sv('الأعضاء المتاحون لاستقبال المحادثات','Members available for new conversations')+'</legend>'+t.members.map(id=>'<label><input type="checkbox" name="available" value="'+esc(id)+'" '+(t.unavailable.includes(id)?'':'checked')+'>'+esc(nameOf(id))+'</label>').join('')+'</fieldset>',
+   async(d,f)=>{const on=new Set(new FormData(f).getAll('available'));for(const id of t.members){const now=on.has(id);if(now===t.unavailable.includes(id))await send('/v2/workspace/teams/'+t.id+'/availability','PUT',{user_id:id,available:now})}})}
+  panel.innerHTML=filterBar(sv('إدارة الفرق','Team management'),searchField('search-teams',sv('بحث في الفرق والأعضاء','Search teams and members'))+studioButton('add-team',sv('إنشاء فريق','Create team'),false))
+   +table([sv('الفريق','Team'),sv('المدير','Manager'),sv('التوزيع','Routing'),sv('الأعضاء','Members'),''],teams.map(t=>'<tr><td>'+esc(t.name)+(t.accepts_chats?'':' <small>· '+sv('لا يستقبل','Paused')+'</small>')+'</td><td>'+esc(t.manager_id?nameOf(t.manager_id):'—')+'</td><td>'+new Map(routes).get(t.routing)+'</td><td>'+t.members.map(id=>esc(nameOf(id))+(t.unavailable.includes(id)?' <small>('+sv('غير متاح','away')+')</small>':'')).join('، ')+'</td><td><button class="light" data-edit="'+esc(t.id)+'">'+sv('تعديل','Edit')+'</button> <button class="light" data-presence="'+esc(t.id)+'">'+sv('التوفر','Availability')+'</button></td></tr>'));
   wireTableFilters(panel,'search-teams',sv('لا توجد فرق مطابقة','No matching teams'));
-  action('add-team',()=>edit(null));panel.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(teams.find(t=>t.id===b.dataset.edit)));return;
+  action('add-team',()=>edit(null));panel.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(teams.find(t=>t.id===b.dataset.edit)));
+  panel.querySelectorAll('[data-presence]').forEach(b=>b.onclick=()=>presence(teams.find(t=>t.id===b.dataset.presence)));return;
+ }
+ if(key==='access'){
+  const [accounts,members,teams]=await Promise.all([api('/v2/workspace/channel-grants'),api('/team'),api('/v2/workspace/teams')]);
+  const people=members.filter(m=>m.active&&['supervisor','sales','admin'].includes(m.role)),label=(list,id)=>list.find(x=>x.id===id)?.name||'—';
+  function edit(a){modal(a.label,'<p class="full">'+sv('بدون اختيار تبقى القناة متاحة لكل أعضاء المحادثات. المديرون يرون كل القنوات دائمًا.','With nothing selected, every inbox member can use this channel. Workspace admins always can.')+'</p><fieldset class="full check-options"><legend>'+sv('الأعضاء','Members')+'</legend>'+people.map(m=>'<label><input type="checkbox" name="user" value="'+esc(m.id)+'" '+(a.users.includes(m.id)?'checked':'')+'>'+esc(m.name)+'</label>').join('')+'</fieldset><fieldset class="full check-options"><legend>'+sv('الفرق','Teams')+'</legend>'+(teams.map(t=>'<label><input type="checkbox" name="team" value="'+esc(t.id)+'" '+(a.teams.includes(t.id)?'checked':'')+'>'+esc(t.name)+'</label>').join('')||sv('لا توجد فرق بعد','No teams yet'))+'</fieldset>',
+   (d,f)=>{const form=new FormData(f);return send('/v2/workspace/channel-grants/'+a.id,'PUT',{users:form.getAll('user'),teams:form.getAll('team')})})}
+  panel.innerHTML=accounts.length?table([sv('القناة','Channel'),sv('الوصول','Access'),''],accounts.map(a=>'<tr><td><bdi>'+esc(a.label)+'</bdi> <small>'+esc(a.channel)+'</small></td><td>'+(a.restricted?[...a.users.map(id=>esc(label(members,id))),...a.teams.map(id=>esc(label(teams,id)))].join('، '):sv('كل أعضاء المحادثات','All inbox members'))+'</td><td><button class="light" data-access="'+esc(a.id)+'">'+sv('تعديل','Edit')+'</button></td></tr>')):empty(sv('لا توجد قنوات مربوطة','No connected channels'),sv('اربط قناة أولًا ثم حدد من يمكنه استخدامها.','Connect a channel, then choose who can use it.'));
+  panel.querySelectorAll('[data-access]').forEach(b=>b.onclick=()=>edit(accounts.find(a=>a.id===b.dataset.access)));return;
+ }
+ if(key==='tags'){
+  const data=await api('/v2/workspace/tags'),colors=[['neutral',sv('رمادي','Gray')],['blue',sv('أزرق','Blue')],['green',sv('أخضر','Green')],['amber',sv('كهرماني','Amber')],['red',sv('أحمر','Red')],['purple',sv('بنفسجي','Purple')]];
+  function edit(t,name=''){modal(t?t.name:sv('وسم جديد','New tag'),field('name',sv('اسم الوسم','Tag name'),'text',t?.name||name)+select('color',sv('اللون','Color'),colors,t?.color||'neutral'),d=>send('/v2/workspace/tags'+(t?'/'+t.id:''),t?'PUT':'POST',{name:d.name,color:d.color,position:t?.position||0,revision:t?.revision||0}))}
+  panel.innerHTML=studioButton('new-tag',sv('إضافة وسم','Add tag'),false)
+   +(data.items.length?table([sv('الوسم','Tag'),sv('اللون','Color'),sv('جهات الاتصال','Contacts'),''],data.items.map(t=>'<tr><td><span class="tag-chip" data-color="'+esc(t.color)+'">'+esc(t.name)+'</span></td><td>'+new Map(colors).get(t.color)+'</td><td>'+t.contacts+'</td><td><button class="light" data-tag="'+esc(t.id)+'">'+sv('تعديل','Edit')+'</button> <button class="light" data-remove-tag="'+esc(t.id)+'">'+sv('حذف','Delete')+'</button></td></tr>')):empty(sv('لا توجد وسوم في القائمة','No tags in the list'),sv('أضف وسومًا لتوحيد تصنيف جهات الاتصال.','Add tags to keep contact labels consistent.')))
+   +(data.unmanaged.length?'<h3>'+sv('وسوم مستخدمة غير مضافة للقائمة','Tags in use but not in the list')+'</h3>'+table([sv('الوسم','Tag'),sv('جهات الاتصال','Contacts'),''],data.unmanaged.map((t,i)=>'<tr><td>'+esc(t.name)+'</td><td>'+t.contacts+'</td><td><button class="light" data-adopt="'+i+'">'+sv('إضافة للقائمة','Add to list')+'</button></td></tr>')):'');
+  action('new-tag',()=>edit(null));
+  panel.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>edit(data.items.find(t=>t.id===b.dataset.tag)));
+  panel.querySelectorAll('[data-adopt]').forEach(b=>b.onclick=()=>edit(null,data.unmanaged[Number(b.dataset.adopt)].name));
+  panel.querySelectorAll('[data-remove-tag]').forEach(b=>b.onclick=async()=>{const t=data.items.find(x=>x.id===b.dataset.removeTag);if(!confirm(sv('حذف الوسم «'+t.name+'» من القائمة ومن جهات الاتصال؟ لن تُحذف جهات الاتصال نفسها.','Delete “'+t.name+'” from the list and from contacts? The contacts themselves stay.')))return;try{await send('/v2/workspace/tags/'+t.id,'DELETE',{});toast(sv('حُذف الوسم','Tag deleted'));await renderDashboard(currentView)}catch(e){toast(e.message)}});
+  return;
  }
  if(key==='fields'){
   const fields=await api('/v2/workspace/fields'),types=[['text',sv('نص','Text')],['number',sv('رقم','Number')],['date',sv('تاريخ','Date')]];
@@ -172,6 +205,7 @@ async function workspaceSettings(main){
 async function notificationSettings(panel){
  const c=await api('/v2/workspace/notifications'),hours=[['',sv('بدون كتم مجدول','No quiet period')],...Array.from({length:24},(_,h)=>[String(h),String(h).padStart(2,'0')+':00'])];
  panel.innerHTML=studioForm('notification-prefs',select('mentions',sv('إشعارات الإشارة إليّ في الملاحظات الداخلية','Notify me about mentions in internal notes'),[['yes',sv('مفعلة','On')],['no',sv('مكتومة','Muted')]],c.mentions?'yes':'no')+
- select('quiet_start',sv('بداية ساعات الهدوء · الرياض','Quiet hours start · Riyadh'),hours,String(c.quiet_start??''))+select('quiet_end',sv('نهاية ساعات الهدوء · الرياض','Quiet hours end · Riyadh'),hours,String(c.quiet_end??'')),sv('حفظ التفضيلات','Save preferences'));
- bindForm(panel.querySelector('form'),async d=>{await send('/v2/workspace/notifications','PUT',{mentions:d.mentions==='yes',quiet_start:d.quiet_start===''?null:Number(d.quiet_start),quiet_end:d.quiet_end===''?null:Number(d.quiet_end)});toast(sv('حُفظ تفضيلك','Preference saved'))});
+ select('quiet_start',sv('بداية ساعات الهدوء · الرياض','Quiet hours start · Riyadh'),hours,String(c.quiet_start??''))+select('quiet_end',sv('نهاية ساعات الهدوء · الرياض','Quiet hours end · Riyadh'),hours,String(c.quiet_end??''))
+ +select('mute',sv('كتم التنبيهات مؤقتًا (يبقى العدّاد محدّثًا)','Mute alerts for a while (counts stay updated)'),[['keep',c.muted_until*1000>Date.now()?sv('مكتومة حتى ','Muted until ')+date(c.muted_until*1000):sv('غير مكتومة','Not muted')],['0',sv('إلغاء الكتم','Unmute')],['3600',sv('ساعة','1 hour')],['28800',sv('8 ساعات','8 hours')],['86400',sv('يوم','1 day')],['604800',sv('أسبوع','1 week')]],'keep'),sv('حفظ التفضيلات','Save preferences'));
+ bindForm(panel.querySelector('form'),async d=>{await send('/v2/workspace/notifications','PUT',{mentions:d.mentions==='yes',quiet_start:d.quiet_start===''?null:Number(d.quiet_start),quiet_end:d.quiet_end===''?null:Number(d.quiet_end),muted_until:d.mute==='keep'?(c.muted_until*1000>Date.now()?c.muted_until:0):d.mute==='0'?0:Math.floor(Date.now()/1000)+Number(d.mute)});toast(sv('حُفظ تفضيلك','Preference saved'))});
 }
