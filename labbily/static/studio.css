@@ -27,8 +27,8 @@ html[data-theme] .switcher button[aria-pressed=true],html[data-theme] .channel-n
 .tile-icon,.node-icon,.channel-mark{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;background:var(--soft);color:var(--accent-text);box-shadow:inset 0 1px var(--shine)}
 .tile-icon svg,.node-icon svg{width:20px;height:20px}
 .violet{background:#efe9ff;color:#6041ae}.mint,.flow-trigger .node-icon{background:#d9f3e7;color:#187649}.blue{background:#e6edff;color:#3559a3}
-.app-main .directory-shell{display:block}.app-main .directory-shell :is(.agent-list,.agent-board){max-width:none;border:0;box-shadow:none;background:none;padding:0}.directory-shell .agent-board{margin-top:25px}
-.directory-shell .agent-form{max-width:660px}.directory-empty{color:var(--secondary);padding:18px;border:1px dashed var(--edge);border-radius:12px}
+
+.directory-empty{color:var(--secondary);padding:18px;border:1px dashed var(--edge);border-radius:12px}
 dialog.template-dialog{width:min(900px,95vw)}dialog.template-dialog .catalog-grid{padding:8px}
 .schedule{border:1px solid var(--stroke);border-radius:14px;overflow:hidden;box-shadow:var(--lift);background:var(--panel)}
 .schedule header{justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--stroke)}.schedule header strong{font-size:14px}

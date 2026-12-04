@@ -74,3 +74,43 @@ test('provider can update the workspace limit and keep model configuration in it
  await expect(page.locator('#agent-limits .agent-simulation-note')).toContainText('0 / 12');
  await expect(page.getByRole('link',{name:'Platform model settings'})).toHaveAttribute('href','/provider/integrations');
 });
+
+test('the test chat beside the configuration answers from new knowledge and the directory lists the agent',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/app/agents?lang=en');
+ await page.locator('[name=email]').fill('service@example.test');
+ await page.locator('[name=password]').fill('service-test-password');
+ await page.locator('#login-form button[type=submit]').click();
+ await page.locator('#agent-new').click();
+ const name='Chat '+Date.now();
+ await page.locator('#create-agent [name=name]').fill(name);
+ await page.locator('#create-agent button[type=submit]').click();
+ await expect(page.locator('.agent-board h2')).toHaveText(name);
+ const chat=page.locator('.agent-sim');
+ await expect(chat).toBeVisible();
+ // A playbook edit is saved before the chat runs, so the chat tests the latest revision.
+ await page.locator('#agent-build [name=instructions]').fill('Answer delivery questions briefly.');
+ await page.locator('#agent-sim-text').fill('Do you deliver?');
+ await page.locator('#agent-sim-text').press('Enter');
+ await expect(chat.locator('.message.in')).toHaveText('Do you deliver?');
+ await expect(chat.locator('.agent-sim-meta')).toHaveCount(1);
+ await expect(page.locator('[data-draft-revision]')).toHaveText('2');
+ await page.getByRole('button',{name:'Knowledge',exact:true}).click();
+ await page.locator('#agent-source [name=title]').fill('Do you deliver?');
+ await page.locator('#agent-source [name=answer]').fill('We deliver within Riyadh in two days.');
+ await page.locator('#agent-source button[type=submit]').click();
+ await expect(page.locator('.agent-answers summary')).toContainText('Do you deliver?');
+ await page.locator('#agent-sim-text').fill('Do you deliver?');
+ await page.locator('.agent-sim-send').click();
+ await expect(chat.locator('.message.out')).toContainText('We deliver within Riyadh in two days.');
+ await expect(chat.locator('.agent-sim-meta')).toHaveAttribute('data-kind','answer');
+ await page.locator('#agent-back').click();
+ const tile=page.locator('.agent-tile',{hasText:name});
+ await expect(tile).toBeVisible();
+ await page.locator('#agent-search').fill(name);
+ await expect(page.locator('.agent-tile')).toHaveCount(1);
+ await tile.locator('[data-agent]').click();
+ await expect(page.locator('.agent-board h2')).toHaveText(name);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ expect(errors).toEqual([]);
+});
