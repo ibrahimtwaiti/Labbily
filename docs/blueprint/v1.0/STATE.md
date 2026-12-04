@@ -4,7 +4,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
 - **Active workpack:** P4b (graph builder) delivered; next is P5 (AI agents and knowledge). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
-- **Last implementation commit:** P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
+- **Last implementation commit:** P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## P0 inventory (at 4a2bf5f)
@@ -117,7 +117,7 @@ Migration 029 (schema v28): `workflow_versions` (immutable published graphs + ha
 
 Evidence (local, synthetic): unittest 335 OK (25 skipped) incl. `test_graph_runtime` 7; PG16 disposable 25 OK incl. concurrent SKIP LOCKED claims, dedup and reply-owner index; Node 6 OK; i18n OK; Playwright `workflow-graph` 2/2, flows/studio/agents/route-assets/navigation 46 passed.
 
-## P4b (graph builder and node registry) — delivered at `P4B_SHA`
+## P4b (graph builder and node registry) — delivered at `7ff6511`
 | Item | State |
 |---|---|
 | Registry | `GET /api/v2/workflow-nodes`: 25 executable types with category, ports and typed fields; the same table drives server validation (unknown config keys refused, per-kind checks, tenant-owned users/teams/stages/sub-workflows) and the inspector |
