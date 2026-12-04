@@ -78,8 +78,11 @@ def pg_url():
         qa_branch = os.getenv('VERCEL_GIT_COMMIT_REF') in {
             'release/modernization-qa', 'release/modernization-infra-integration',
         }
+        # P9 owner acceptance preview: its own synthetic database and DML-only role, this branch only.
+        acceptance_branch = os.getenv('VERCEL_GIT_COMMIT_REF') == 'docs/blueprint-v1.0'
         approved_pair = (pair == ('wasla_staging', 'labbily_preview_runtime') or
-                         (qa_branch and pair == ('labbily_release_qa', 'labbily_release_qa_runtime')))
+                         (qa_branch and pair == ('labbily_release_qa', 'labbily_release_qa_runtime')) or
+                         (acceptance_branch and pair == ('labbily_p9_preview', 'labbily_p9_runtime')))
         if (target.get('host') not in staging_hosts or not approved_pair
                 or target.keys() & {'hostaddr', 'service'} or os.getenv('PGHOSTADDR') or os.getenv('PGSERVICE')):
             raise DatabaseSchemaError('Vercel Preview requires the approved isolated staging database and runtime role')

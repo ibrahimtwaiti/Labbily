@@ -96,8 +96,8 @@ for title, body in [('ترحيب', 'أهلًا بك في متجر الواحة! 
                     ('سياسة الاستبدال', 'يمكن الاستبدال خلال 14 يومًا مع الفاتورة والتغليف الأصلي.'),
                     ('Opening hours', 'We are open Saturday to Thursday, 10 am to 10 pm.')]:
     ok(admin.post('/api/v2/replies', json={'title': title, 'body': body}))
-ok(admin.post('/api/v2/webchat-widgets', json={'name': 'Website chat (demo)', 'origins': ['https://demo.example.test'],
-                                               'greeting': 'Hi! Ask us anything about your order.', 'color': '#2948c7'}), 200, 201, 422)
+ok(admin.post('/api/v2/webchat-widgets', json={'label': 'Website chat (demo)', 'origins': ['https://demo.example.test'],
+                                               'greeting': 'Hi! Ask us anything about your order.', 'color': '#2948c7'}))
 
 # Contacts: the CRM directory, with stages, tags and email.
 contacts = [
@@ -111,7 +111,7 @@ contacts = [
     ('Chloe Dubois', '+966500000118', 'Lead'), ('جواهر الشمري', '+966500000119', 'VIP'),
 ]
 for name, phone, tags in contacts:
-    ok(admin.post('/api/contacts', json={'name': name, 'phone': phone, 'tags': tags}), 201, 409, 422)
+    ok(admin.post('/api/contacts', json={'name': name, 'phone': phone, 'tags': tags}), 201, 409)
 directory = {c['phone']: c for c in ok(admin.get('/api/v2/crm/contacts', params={'limit': 100}))['items']}
 stage_for = ['customer', 'interested', 'payment', 'new', 'uninterested']
 for n, (phone, contact) in enumerate(sorted(directory.items())):

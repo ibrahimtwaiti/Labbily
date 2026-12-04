@@ -32,3 +32,15 @@ class PreviewDatabaseTests(unittest.TestCase):
             with self.subTest(branch=branch), patch.dict(os.environ, {'VERCEL_ENV': 'preview', 'VERCEL_GIT_COMMIT_REF': branch, 'DATABASE_URL': url}, clear=True):
                 with self.assertRaisesRegex(RuntimeError, 'isolated staging'):
                     pg_url()
+
+    def test_p9_acceptance_preview_requires_exact_branch_database_and_role(self):
+        base = 'postgresql://labbily_p9_runtime@ep-holy-breeze-b98rfxye-pooler.c-7.eu-central-1.aws.neon.tech/labbily_p9_preview?sslmode=require'
+        with patch.dict(os.environ, {'VERCEL_ENV': 'preview', 'VERCEL_GIT_COMMIT_REF': 'docs/blueprint-v1.0', 'DATABASE_URL': base}, clear=True):
+            self.assertEqual(pg_url(), base)
+        for branch, url in (('', base), ('release/modernization-qa', base), ('docs/blueprint-v1.0-x', base),
+                            ('docs/blueprint-v1.0', base.replace('labbily_p9_runtime', 'wasla_staging_owner')),
+                            ('docs/blueprint-v1.0', base.replace('/labbily_p9_preview?', '/wasla_staging?')),
+                            ('docs/blueprint-v1.0', base.replace('ep-holy-breeze-b98rfxye-pooler', 'ep-other'))):
+            with self.subTest(branch=branch, url=url), patch.dict(os.environ, {'VERCEL_ENV': 'preview', 'VERCEL_GIT_COMMIT_REF': branch, 'DATABASE_URL': url}, clear=True):
+                with self.assertRaisesRegex(RuntimeError, 'isolated staging'):
+                    pg_url()
