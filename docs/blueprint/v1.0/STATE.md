@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P7 done: candidate `3c8d813` gated, [RELEASE-READINESS.md](RELEASE-READINESS.md) written. Stopped before merge, deployment and production migrations (owner decisions). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P8-SETUP (toolchain) then P8a. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8-SETUP, then P8a–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -181,9 +181,12 @@ Evidence (local, synthetic): unittest 352 OK (26 skipped) incl. `test_webchat` 2
 - Gate on the candidate: unittest 352 OK (26 skipped); PG16 26 OK (schema v30); Node 10; `npm run check` OK; i18n OK; Playwright 189 passed, 1 skipped, 2 failed (mobile `motion.spec`, marketing, pre-existing on base).
 - T01–T34 matrix, migration 022–031 rollout/rollback, idle review and open external gates: [RELEASE-READINESS.md](RELEASE-READINESS.md).
 
-## Next (owner)
-- Review PR #51 on staging; decide merge and deployment.
-- Run migrations 022–031 on a Neon branch snapshot first (steps in RELEASE-READINESS.md), then production.
-- External gates: Meta review/live channels (T23), payment provider (BL-04/06), matched performance measurement (T30), staging restore test (T29).
-- Resume point for agents: no open workpack. New work starts from this file and `git log` on `docs/blueprint-v1.0`.
-- Last update: 2026-12-04 (P7)
+## P8-SETUP (AI development toolchain)
+- Tools, sources, pins, licences, usage and smoke evidence: [docs/development/AI-TOOLCHAIN.md](../../development/AI-TOOLCHAIN.md). Routing table: `CLAUDE.md`. P8 scope: [specs/10](specs/10-visual-transformation.md).
+- Pre-P8 baselines at `423c91d`: visual 168 screenshots (stable on rerun, not in Git; rebuild with `npm run qa:visual:baseline -- 423c91d`); axe 150/168 pass, 18 serious findings queued for P8l; Lighthouse table in AI-TOOLCHAIN.md.
+- Environment change (approved by the owner on 2026-12-04): Default environment allows `mcp.context7.com`, `context7.com`.
+
+## Next
+- P8a: visual audit and creative direction (spec 10), then P8b–P8l in order; STATE updated after each sub-pack.
+- Owner gates unchanged: PR #51 review, merge, deploy, production migrations 022–031, Meta, payments.
+- Last update: 2026-12-04 (P8-SETUP)

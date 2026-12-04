@@ -17,3 +17,9 @@ gha-creds-*.json
 *.dump.age
 labbily-backup-identity.txt
 wasla-backup-identity.txt
+
+# AI toolchain outputs (keep large reports out of Git; CI uploads them as artifacts).
+.playwright-mcp/
+qa-reports/
+tests/visual/__screenshots__/
+.claude/settings.local.json

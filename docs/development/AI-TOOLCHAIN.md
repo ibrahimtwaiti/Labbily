@@ -1,0 +1,96 @@
+# Labbily AI development toolchain (P8-SETUP)
+
+Set up on 2026-12-04 on `docs/blueprint-v1.0` (Claude Code cloud). This file records what is installed, where it comes from, how it is used, and what was proven to work. `CLAUDE.md` holds the short routing table that sessions load. Update this file when a tool, version or status changes.
+
+## Inventory
+| Tool | Kind | Source (pinned) | Licence | Scope / location | Status |
+|---|---|---|---|---|---|
+| Frontend Design | Skill | `anthropics/skills@6e83444` `skills/frontend-design` | see its `LICENSE.txt` | project: `.claude/skills/frontend-design/` | Installed & Verified (loads in a new session, see Verification) |
+| MCP Builder | Skill | `anthropics/skills@6e83444` `skills/mcp-builder` | Apache-2.0 | project: `.claude/skills/mcp-builder/` | Installed & Verified (loads in a new session) |
+| Labbily QA | Skill (project-authored) | this repository | project | `.claude/skills/labbily-qa/` | Installed & Verified (loads in a new session) |
+| PR Review Toolkit | Subagents + command | `anthropics/claude-plugins-official@e599fbc` `plugins/pr-review-toolkit` v1.0.1 | Apache-2.0 (`.claude/agents/LICENSE-pr-review-toolkit`) | project: `.claude/agents/*.md` (code-reviewer, silent-failure-hunter, pr-test-analyzer, comment-analyzer, type-design-analyzer, code-simplifier), `.claude/commands/review-pr.md` | Installed & Verified (agents and command listed in a new session) |
+| Code Review | Built-in skill | Claude Code | — | `/code-review` | Built-in & Available |
+| Code Simplifier | Built-in skill + subagent | Claude Code `/simplify`; toolkit `code-simplifier` agent | — | built-in / project | Built-in & Available |
+| Security Review | Built-in skill | Claude Code `/security-review` | — | built-in | Built-in & Available |
+| security-guidance plugin | Plugin (hooks) | `claude-plugins-official/plugins/security-guidance` | Apache-2.0 | — | Not Required: hooks run on every prompt and edit, pip-install at each session start and add a model review on every stop (recurring cost). `/security-review` covers the need on demand |
+| Playwright MCP | MCP server (stdio) | npm `@playwright/mcp@0.0.86` (bundles Playwright 1.66 alpha) | Apache-2.0 | project: `.mcp.json` → `playwright` | Installed & Verified (protocol smoke) |
+| Playwright Test + CLI | Testing library / CLI | npm `@playwright/test` 1.56.1 (lockfile; CI image `v1.56.1-noble`) | Apache-2.0 | devDependency, `playwright.config.cjs`, `playwright.qa.config.cjs` | Installed & Verified |
+| Playwright "skills" / `@playwright/cli` | — | — | — | — | Not Required: the Playwright CLI (`npx playwright`) and project scripts cover it; `anthropics/skills` `webapp-testing` duplicates Playwright Test |
+| Visual regression | Playwright `toHaveScreenshot` | `tests/qa/visual.spec.cjs`, `scripts/qa/visual-baseline.sh` | — | baselines ignored by Git | Installed & Verified |
+| axe-core | Testing library | npm `@axe-core/playwright@4.14.1` (axe-core 4.14.1) | MPL-2.0 | devDependency, `tests/qa/a11y.spec.cjs` | Installed & Verified |
+| Lighthouse | Testing library / CLI | npm `lighthouse@13.7.0` (Node ≥ 22.19) | Apache-2.0 | devDependency, `scripts/qa/lighthouse.mjs` | Installed & Verified |
+| Context7 | MCP server (HTTP) | `https://mcp.context7.com/mcp` (Upstash, hosted) | MIT client; hosted service | project: `.mcp.json` → `context7` | Installed & Verified (protocol smoke; works without an API key, under anonymous rate limits) |
+
+Dev tools are devDependencies only. The production runtime is Python on Vercel. Vercel deploys `main` only and does not bundle Node packages into the app.
+
+## Project configuration
+| File | Purpose |
+|---|---|
+| `CLAUDE.md` | Imports `AGENTS.md`. Adds resume steps, the tool routing table, the token economy and safety rules |
+| `.claude/settings.json` | Enables the two project MCP servers. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod` |
+| `.mcp.json` | `playwright` runs headless, isolated and sandbox-less, pinned to 0.0.86, with `--executable-path ${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}`, viewport 1440×1000 and output in `.playwright-mcp/`. `context7` runs over HTTP |
+| `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Vendored official skills and agents (pinned above) plus the `labbily-qa` skill |
+| `playwright.qa.config.cjs`, `tests/qa/` | QA suites: Chromium desktop 1440×1000, tablet 820×1180 and Pixel 7. Reports go to `qa-reports/` |
+| `package.json` scripts | `qa:a11y`, `qa:visual`, `qa:visual:baseline`, `qa:lighthouse` |
+| `.gitignore` | `.playwright-mcp/`, `qa-reports/`, `tests/visual/__screenshots__/`, `.claude/settings.local.json` |
+
+Environment requirements outside Git:
+- The cloud environment must allow `mcp.context7.com` and `context7.com`. These were added to the owner's Default environment with approval on 2026-12-04.
+- Package registries must be allowed (npx fetches `@playwright/mcp`).
+- Outside this container, set `PLAYWRIGHT_MCP_EXECUTABLE` and `PW_CHROMIUM_PATH` to a local Chromium, or run `npx playwright install chromium`.
+
+## When each tool is used
+The routing table in `CLAUDE.md` is the authority. In short:
+- `frontend-design` for every UI task.
+- Playwright MCP to inspect and debug interactively; Playwright Test to prove behaviour.
+- `qa:visual` plus `qa:a11y` for redesigns.
+- `qa:lighthouse` on both revisions for performance claims.
+- `/code-review` on each workpack diff.
+- `/security-review` for sensitive surfaces.
+- Context7 for library details, matched to the installed version.
+- `mcp-builder` only when an MCP server is the right design.
+- `/review-pr` at the end of a phase.
+
+## Verification results (2026-12-04, cloud container, synthetic data)
+| Check | Evidence |
+|---|---|
+| Playwright MCP | Started from `.mcp.json`, MCP `initialize` → server "Playwright 1.66.0-alpha", 25 tools, `browser_navigate` returned a page snapshot, `browser_close` ok |
+| Context7 | `initialize` ok, `tools/list` → `resolve-library-id`, `query-docs`; `resolve-library-id("playwright")` → `/microsoft/playwright` |
+| axe-core | `npm run qa:a11y` across 168 checks (14 screens × ar/en × light/dark × 3 viewports): 150 pass, 18 fail on real "serious" findings (`target-size` on `/login` ×12; `scrollable-region-focusable` on campaigns and workflows ×6). These are fixed in P8l, not hidden |
+| Visual regression | 168 baseline screenshots of the pre-P8 UI at `423c91d`, then a second run 168/168 identical (stable masks and fixture) |
+| Lighthouse | `qa:lighthouse pre-p8` (desktop, simulated throttling, median of 3): see the baseline table below. The runner checks that it audited the intended screen, not the login page |
+| Playwright Test | Existing suites unchanged; the QA suites run through it |
+| Skills, agents, command | New cloud session on the pushed branch: see STATE.md, P8-SETUP |
+
+### Pre-P8 lab baseline (Lighthouse 13.7, desktop, warm signed-in session, local fixture)
+| Screen | Perf | A11y | LCP ms | CLS | TBT ms | Scripts | JS KB (decoded) | CSS KB | Requests |
+|---|---|---|---|---|---|---|---|---|---|
+| home | 98 | 100 | 1071 | 0.001 | 0 | 10 | 192 | 144 | 36 |
+| inbox | 97 | 98 | 1178 | 0.001 | 0 | 13 | 282 | 144 | 41 |
+| contacts | 98 | 98 | 1073 | 0.001 | 0 | 12 | 217 | 144 | 39 |
+| workflows | 98 | 98 | 1068 | 0.001 | 0 | 14 | 271 | 144 | 41 |
+| agents | 98 | 100 | 1068 | 0.001 | 0 | 12 | 245 | 144 | 37 |
+| reports | 98 | 100 | 1069 | 0.001 | 0 | 12 | 203 | 144 | 39 |
+| settings | 98 | 100 | 1061 | 0.001 | 0 | 12 | 240 | 144 | 36 |
+
+These are lab numbers from one container, not Vercel CPU, Neon compute or field Web Vitals. Compare them only against a run of the same command on the same kind of machine.
+
+## Recovery in a future session
+1. `npm ci` installs the pinned dev tools. The skills, agents, command and MCP config come with the checkout.
+2. Check that `/mcp` lists `playwright` and `context7`. If not, approve the project servers and confirm the network allowlist above.
+3. Set `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` in the cloud container.
+4. Visual baselines are not in Git. Recreate them with `npm run qa:visual:baseline -- <ref>`: for P8 the reference is `423c91d` (pre-P8), and later the previous accepted workpack.
+
+## Updating tools
+- Change one tool at a time and pin the exact version or commit.
+- Read its release notes, and Context7 for API changes.
+- Rerun its smoke check from the table above and update this file and `STATE.md`.
+- Keep `@playwright/test` aligned with the CI image tag.
+- Never use `@latest` in shared configuration.
+- Re-vendor skills and agents by copying from a newer commit and recording that commit here.
+
+## Security
+- MCP servers get no credentials.
+- Playwright MCP runs isolated, with an in-memory profile and no saved session, against local or fixture URLs. Do not sign it into real customer workspaces or production.
+- Context7 receives only library names and documentation queries. Never send code containing secrets or customer data.
+- The vendored agents and skills are plain Markdown and scripts from Anthropic's repositories. Review the diff when re-vendoring.

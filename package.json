@@ -5,12 +5,18 @@
   "description": "Development launcher only; frontend has no npm runtime dependencies",
   "scripts": {
     "dev": "python -m scripts.dev",
-    "check": "node --check labbily/static/app.js"
+    "check": "node --check labbily/static/app.js",
+    "qa:a11y": "playwright test -c playwright.qa.config.cjs a11y.spec.cjs",
+    "qa:visual": "playwright test -c playwright.qa.config.cjs visual.spec.cjs",
+    "qa:visual:baseline": "bash scripts/qa/visual-baseline.sh",
+    "qa:lighthouse": "node scripts/qa/lighthouse.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@neon/functions": "^0.11.0",
     "@playwright/test": "^1.56.1",
     "acorn": "^8.15.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "lighthouse": "13.7.0"
   }
 }

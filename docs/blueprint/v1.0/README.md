@@ -23,6 +23,7 @@
 | `specs/07-data-api-events.md` | الكيانات وعقود API والأحداث والتكامل |
 | `specs/08-security-performance-design.md` | العزل والأمان والأداء ونظام التصميم |
 | `specs/09-acceptance.md` | بوابات قبول وأمثلة سيناريوهات |
+| `specs/10-visual-transformation.md` | P8: التحول البصري لمساحة العمل (حزم P8a–P8l) |
 | `contracts/node-registry.json` و `specs/05a-node-catalog.md` | 61 نوع عقدة بعقود إعداد ومخرجات أولية واختبارات |
 | `contracts/events.json` و `contracts/api-catalog.json` | عقود مقترحة قابلة للقراءة آليًا؛ ليست تنفيذًا أو OpenAPI نهائيًا |
 | `codex/` | بروتوكول تنفيذ مقتصد، مراحل، سجل الحالة |
