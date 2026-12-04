@@ -79,6 +79,8 @@ class WebChat(unittest.TestCase):
         self.assertEqual(statuses[-1], 429)
         token = self.public('POST', w['public_key'], 'sessions', origin=SITE).json().get('token')
         self.assertIsNone(token)                                  # still limited for this client
+        spoofed = self.client.post('/api/public/webchat/%s/sessions' % w['public_key'], json={}, headers={'Origin': SITE, 'X-Forwarded-For': '203.0.113.9'})
+        self.assertEqual(spoofed.status_code, 429)               # a forged forwarding header is not a new client
         self.login('admin-b')
         self.assertEqual(self.client.get('/api/v2/webchat-widgets').json(), [])
         self.assertEqual(self.client.put('/api/v2/webchat-widgets/' + w['id'], json={'label': 'X', 'origins': [SITE], 'revision': 1}).status_code, 404)

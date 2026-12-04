@@ -19,7 +19,7 @@ from . import service
 from .agent_api import Input
 from .db import audit, now, one, rows, transaction, uid
 from .main import user
-from .security import limit, permit
+from .security import digest, limit, permit
 from .service_api import get, router
 
 MAX_ORIGINS = 10
@@ -132,8 +132,8 @@ def _reply(data, origin, status=200):
 
 
 def _client(request):
-    forwarded = request.headers.get('x-forwarded-for', '').split(',')[0].strip()
-    return hashlib.sha256((forwarded or (request.client.host if request.client else '')).encode()).hexdigest()[:24]
+    # Same source as every other per-address limit: the server resolves trusted proxy headers, a caller cannot rotate it.
+    return digest(request.client.host if request.client else '')[:24]
 
 
 def _visitor(db, w, authorization):
