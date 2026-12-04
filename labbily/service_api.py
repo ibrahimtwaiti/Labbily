@@ -462,10 +462,30 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
         outgoing=[m for m in rows(db,"SELECT m.* FROM service_messages m JOIN service_accounts a ON a.id=m.account_id WHERE m.tenant_id=? AND m.direction='out' AND a.channel='whatsapp' AND m.created_at>=? AND m.created_at<=?",(u['tenant_id'],start,end)) if m['ticket_id'] in ids]
         ratings=[r for r in rows(db,'SELECT * FROM service_ratings WHERE tenant_id=?',(u['tenant_id'],)) if r['ticket_id'] in ids]
         coverage=one(db,'SELECT min(t.created_at) start FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=?'+scope,(u['tenant_id'],*scope_args))['start']
+        # RP-01/RP-04: volumes and outcomes of the same cohort; workspace-wide automation figures only for roles that manage it.
+        from datetime import datetime, timezone
+        iso=lambda v:datetime.fromtimestamp(v,timezone.utc).isoformat()
+        volume={'inbound':0,'outbound':0,'notes':0};ai={}
+        for chunk in [list(ids)[i:i+500] for i in range(0,len(ids),500)]:
+            marks=','.join('?'*len(chunk))
+            for r in rows(db,f"SELECT direction,COUNT(*) n FROM service_messages WHERE tenant_id=? AND ticket_id IN ({marks}) AND created_at>=? AND created_at<=? GROUP BY direction",(u['tenant_id'],*chunk,start,end)):
+                key={'in':'inbound','out':'outbound','note':'notes'}.get(r['direction'],r['direction']);volume[key]=volume.get(key,0)+r['n']
+            for r in rows(db,f"SELECT result,COUNT(*) n FROM agent_runs WHERE tenant_id=? AND ticket_id IN ({marks}) AND created_at>=? AND created_at<=? GROUP BY result",(u['tenant_id'],*chunk,iso(start),iso(end))):
+                ai[r['result']]=ai.get(r['result'],0)+r['n']
+        manages=u['role']=='admin'
+        automation=campaigns=None
+        if manages:
+            automation={}
+            for table in ('workflow_runs','workspace_flow_runs'):
+                for r in rows(db,f'SELECT state,COUNT(*) n FROM {table} WHERE tenant_id=? AND created_at>=? AND created_at<=? GROUP BY state',(u['tenant_id'],start,end)):
+                    automation[r['state']]=automation.get(r['state'],0)+r['n']
+            campaigns={r['state']:r['n'] for r in rows(db,'SELECT r.state,COUNT(*) n FROM campaign_recipients r JOIN workspace_campaigns c ON c.id=r.campaign_id WHERE r.tenant_id=? AND c.launched_at>=? AND c.launched_at<=? GROUP BY r.state',(u['tenant_id'],start,end))}
     response=[t['first_human_at']-t['created_at'] for t in data if t['first_human_at'] is not None]
+    missed=sum(t['first_human_at'] is None and bool(t['last_customer_at']) and s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60 for t in data)
     resolved=[t['resolved_at']-t['created_at'] for t in data if t['resolved_at'] is not None]
     business=[s.business_seconds(t['created_at'],t['first_human_at'],config) for t in data if t['first_human_at'] is not None]
-    eligible=[t for t in data if t['first_human_at'] is not None or s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60]
+    # A conversation the business opened (campaign) has nothing to answer until the customer writes.
+    eligible=[t for t in data if t['first_human_at'] is not None or (t['last_customer_at'] and s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60)]
     within=sum(s.business_seconds(t['created_at'],t['first_human_at'],config)<=config['sla_minutes']*60 for t in eligible if t['first_human_at'] is not None)
     accepted=[m for m in outgoing if m['provider_id']]
     channels={}
@@ -482,10 +502,16 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
         'csat_responses':len(ratings),'csat_percent':round(sum(r['score']>=4 for r in ratings)/len(ratings)*100,2) if ratings else None,
         'csat_response_percent':round(len(ratings)/len(data)*100,2) if data else None,
         'booking_conversion_percent':None,
+        'messages':volume,'missed':missed,'ai_outcomes':ai,'automation_runs':automation,'campaign_recipients':campaigns,
         'definitions':{'response':'First accepted human reply; automated greetings excluded.', 'resolution':'Final resolution; first resolution retained separately. Reopen same ticket.',
         'cohort':'Tickets created in period; backlog is current state of that cohort, not a historical snapshot.', 'sla':'Current configured Riyadh working hours; unanswered overdue tickets included.',
         'delivery':'Provider-accepted messages in the ticket cohort; unknown reading is not unread.', 'csat':'Manual evidenced 1–5 scores, positive >=4; no automated survey is sent.',
-        'booking':'Unavailable until a verified booking provider is connected.'}}
+        'booking':'Unavailable until a verified booking provider is connected.',
+        'messages':'Messages of the cohort created in the period: inbound from customers, outbound queued by people, agents, workflows and campaigns, internal notes.',
+        'missed':'Cohort conversations with no human reply whose business-hours wait exceeds the configured first-reply threshold. Different from unread.',
+        'ai_outcomes':'Agent runs on cohort conversations by result. A handover is not a failure and an answer is not a resolution.',
+        'automation_runs':'Workflow runs started in the period by terminal or current state (admins only). Success rate = succeeded / terminal runs excluding cancelled.',
+        'campaign_recipients':'Recipients of campaigns launched in the period by state (admins only); delivery comes from channel receipts in the campaign report.'}}
 
 @router.get('/api/v2/export')
 def export(u=Depends(user)):

@@ -16,3 +16,7 @@
 .draft-flag{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;border:1px solid var(--stroke);color:var(--accent-text)}
 #older-messages{align-self:center;margin:4px auto}
 @media (prefers-reduced-motion:reduce){.message-highlight{transition:none}}
+
+/* RP-01/RP-04 outcome tables */
+.report-outcomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;margin-block:16px}
+.report-outcomes .card{margin:0}

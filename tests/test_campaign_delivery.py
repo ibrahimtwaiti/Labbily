@@ -140,6 +140,25 @@ class CampaignDelivery(unittest.TestCase):
         self.assertEqual(keys, ['0:0', '0:0', '1:1'])           # step:attempt; the retry used a new attempt key
         self.assertEqual(self.client.post('/api/v2/campaigns/%s/cancel' % ident, json={}).json()['detail'], 'campaign_not_running')
 
+    def test_reports_count_cohort_volume_missed_and_admin_only_operations(self):
+        """RP-01/RP-04: volumes come from stored messages; workspace-wide automation figures are for admins only."""
+        ident = self.prepare()
+        self.launch(ident)
+        cd.process_campaigns()
+        report = self.client.get('/api/v2/reports').json()
+        self.assertEqual(report['messages']['outbound'], 2)
+        self.assertEqual(report['campaign_recipients'], {'sent': 2, 'skipped': 4})
+        self.assertEqual(report['automation_runs'], {})
+        late = self.client.get('/api/v2/reports?end=%d' % (int(time.time()) + 30 * 86400)).json()
+        self.assertEqual((late['missed'], late['sla_eligible']), (0, 0))   # campaign conversations have no customer message to answer yet
+        self.assertIn('missed', report['definitions'])
+        self.login('reader-a')
+        reader = self.client.get('/api/v2/reports').json()
+        self.assertIsNone(reader['automation_runs'])
+        self.assertIsNone(reader['campaign_recipients'])
+        self.login('admin-b')
+        self.assertEqual(self.client.get('/api/v2/reports').json()['messages'], {'inbound': 0, 'outbound': 0, 'notes': 0})
+
     def test_cancel_stops_unsent_only(self):
         ident = self.prepare()
         self.assertEqual(self.launch(ident, launch_at=int(time.time()) + 3600).status_code, 200)
