@@ -42,7 +42,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 22)) - applied
+        missing = set(range(1, 23)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -234,6 +234,9 @@ def migrate():
             if conn.execute('SELECT version FROM schema_migrations WHERE version=21').fetchone() is None:
                 for statement in (ROOT / 'migrations/022_workspace_invitations.sql').read_text().split(';'):
                     if statement.strip(): conn.execute(statement)
+            if conn.execute('SELECT version FROM schema_migrations WHERE version=22').fetchone() is None:
+                for statement in (ROOT / 'migrations/023_workspace_foundation.sql').read_text().split(';'):
+                    if statement.strip(): conn.execute(statement)
 
 def initialize():
     if postgres():
@@ -305,6 +308,8 @@ def initialize():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/021_workflow_execution.sql').read_text() + 'COMMIT;')
         if not db.execute('SELECT version FROM schema_migrations WHERE version=21').fetchone():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/022_workspace_invitations.sql').read_text() + 'COMMIT;')
+        if not db.execute('SELECT version FROM schema_migrations WHERE version=22').fetchone():
+            db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/023_workspace_foundation.sql').read_text() + 'COMMIT;')
 
 def audit(db, user, action, entity, detail=''):
     db.execute('INSERT INTO audit VALUES(?,?,?,?,?,?,?)',

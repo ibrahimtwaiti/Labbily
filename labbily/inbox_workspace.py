@@ -111,6 +111,8 @@ def customer_timeline(ident:str,u=Depends(user)):
                  JOIN service_messages m ON m.ticket_id=t.id AND m.tenant_id=t.tenant_id
                  WHERE t.tenant_id=? AND (i.id=? OR i.customer_id=?)'''
         args=[u['tenant_id'],identity['id'],identity.get('customer_id') or None]
+        from .access_policy import ticket_scope
+        scope_sql,scope_args=ticket_scope(u);query+=scope_sql;args+=scope_args
         if u['role']=='sales':
             query+=' AND t.assignee_id=?'
             args.append(u['id'])

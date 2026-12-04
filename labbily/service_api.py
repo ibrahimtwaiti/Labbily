@@ -24,6 +24,9 @@ def get(db,table,ident,u,lock=False):
     r=one(db,f'SELECT * FROM {table} WHERE id=? AND tenant_id=?'+(' FOR UPDATE' if lock and postgres() else ''),(ident,u['tenant_id']))
     if not r: raise HTTPException(404,'record_not_found')
     if table=='service_tickets' and u['role']=='sales' and r['assignee_id']!=u['id']: raise HTTPException(403,'ticket_not_assigned')
+    if table=='service_tickets':
+        from .access_policy import require_ticket
+        require_ticket(db,u,ident)
     return r
 
 def version(data,current):
@@ -135,6 +138,8 @@ def tickets(q:str='', status:str='', channel:str='', scope:Literal['all','mine',
         ag.name AS agent_name FROM service_tickets t
         JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id LEFT JOIN agent_deployments dep ON dep.account_id=a.id LEFT JOIN ai_agents ag ON ag.id=dep.agent_id AND ag.state='published' WHERE t.tenant_id=?'''; args=[u['id'],u['tenant_id']]
     if u['role']=='sales': sql+=' AND t.assignee_id=?'; args.append(u['id'])
+    from .access_policy import ticket_scope
+    scope_sql,scope_args=ticket_scope(u); sql+=scope_sql; args.extend(scope_args)
     if status: sql+=' AND t.status=?'; args.append(status)
     if channel: sql+=' AND a.channel=?'; args.append(channel)
     if scope=='mine': sql+=' AND t.assignee_id=?'; args.append(u['id'])
@@ -199,6 +204,8 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
             assignee(db,owner,u)
             agent=one(db,"SELECT role FROM users WHERE id=?",(owner,))
             if agent['role'] not in {'admin','supervisor','sales'}: raise HTTPException(422,'assignee_requires_inbox_access')
+            from .access_policy import can_use_account,ticket_account
+            if owner!=t['assignee_id'] and not can_use_account(db,owner,agent['role'],ticket_account(db,ident)): raise HTTPException(422,'assignee_lacks_channel_access')
         if u['role']=='sales' and owner!=t['assignee_id']: raise HTTPException(403,'supervisor_assignment_required')
         config=s.settings(db,u['tenant_id'])
         if owner and owner!=t['assignee_id']:
@@ -221,6 +228,9 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
         closed={'closed','resolved'}
         if (status in closed)!=(t['status'] in closed):
             trigger(db,u['tenant_id'],ident,'closed' if status in closed else 'opened','status-'+str(t['version']+1))
+        if owner and owner!=t['assignee_id'] and owner!=u['id']:
+            from .access_policy import notify
+            notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ident,'assignment','assign:'+ident+':'+str(t['version']+1))
         audit(db,u,'service.ticket.updated',ident,status)
     return {'ok':True,'version':t['version']+1}
 
@@ -261,9 +271,12 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
             if mentioned:
                 receiver=one(db,"SELECT id,role FROM users WHERE tenant_id=? AND id=? AND active=1 AND role IN ('admin','supervisor','sales')",(u['tenant_id'],mentioned))
                 if not receiver or (receiver['role']=='sales' and t['assignee_id']!=receiver['id']):raise HTTPException(422,'mention_requires_ticket_access')
-                from .workspace_controls import allow_mention
-                if allow_mention(db,receiver['id']):
-                    db.execute('INSERT INTO notifications(id,user_id,title,entity_id,created_at) VALUES(?,?,?,?,?)',(uid(),receiver['id'],'إشارة في ملاحظة داخلية / Internal mention',ident,now()))
+                from .access_policy import notify,require_ticket
+                try:require_ticket(db,{**receiver,'tenant_id':u['tenant_id']},ident)
+                except HTTPException:raise HTTPException(422,'mention_requires_ticket_access') from None
+                pref=one(db,'SELECT mentions FROM inbox_preferences WHERE user_id=?',(receiver['id'],))
+                if not pref or pref['mentions']:
+                    notify(db,receiver['id'],'إشارة في ملاحظة داخلية / Internal mention',ident,'mention','mention:'+mid)
         audit(db,u,'service.message.'+direction,mid)
     return {'id':mid,'status':state}
 

@@ -256,7 +256,7 @@ def submit_request(data:dict,request:Request):
         db.execute('''INSERT INTO requests(id,reference,operation_key,payload_hash,name,company,phone,country,activity,email,service,need,source,contact_consent,marketing_consent,consented_at,owner_id,created_at,updated_at)
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',(ident,reference,key,payload_hash,normalized['name'],normalized['company'],normalized['phone'],normalized['country'],normalized['activity'],normalized['email'],normalized['service'],normalized['need'],normalized['source'],CONSENT,int(normalized['marketing_consent']),stamp,owner['id'],stamp,stamp))
         db.execute('INSERT INTO provider_opportunities(id,request_id,owner_id) VALUES(?,?,?)',(uid(),ident,owner['id']))
-        db.execute('INSERT INTO notifications VALUES(?,?,?,?,0,?)',(uid(),owner['id'],'طلب خدمة جديد '+reference,ident,stamp))
+        db.execute('INSERT INTO notifications(id,user_id,title,entity_id,read,created_at,kind) VALUES(?,?,?,?,0,?,?)',(uid(),owner['id'],'طلب خدمة جديد '+reference,ident,stamp,'request'))
         db.execute('INSERT INTO audit VALUES(?,NULL,NULL,?,?,?,?)',(uid(),'request.created',ident,'consent:v1',stamp))
     return {'reference':reference}
 
@@ -716,7 +716,7 @@ def sitemap(request:Request):
 
 from .service_api import router as service_router
 from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
-from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members
+from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset
 app.include_router(service_router)
 
 static_assets = ApplicationAssets(STATIC)

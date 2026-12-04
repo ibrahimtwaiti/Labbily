@@ -132,6 +132,10 @@ def contact_conversations(ident: str, u=Depends(user)):
                    LEFT JOIN users m ON m.id=t.assignee_id AND m.tenant_id=t.tenant_id
                    WHERE t.tenant_id=? AND i.customer_id=?"""
         args = [u['tenant_id'], ident]
+        from .access_policy import ticket_scope
+        scope_sql, scope_args = ticket_scope(u)
+        query += scope_sql
+        args += scope_args
         if u['role'] == 'sales':
             query += ' AND t.assignee_id=?'
             args.append(u['id'])

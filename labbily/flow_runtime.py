@@ -219,9 +219,11 @@ def perform(db,run,t,step,clock,event):
         team=t['team']
         if value.startswith('user:'):
             owner=value[5:]
-            member=one(db,"SELECT id FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','sales','supervisor')"+
+            member=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','sales','supervisor')"+
                        (' FOR UPDATE' if postgres() else ''),(owner,t['tenant_id']))
             if not member:raise HTTPException(409,'assignee_unavailable')
+            from .access_policy import can_use_account,ticket_account
+            if not can_use_account(db,owner,member['role'],ticket_account(db,t['id'])):raise HTTPException(409,'assignee_lacks_channel_access')
             workload=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(owner,)).fetchone()[0]
             if workload>=cfg['max_active']:raise HTTPException(409,'assignee_at_capacity')
         elif value.startswith('team:'):
@@ -229,7 +231,8 @@ def perform(db,run,t,step,clock,event):
             if not group:raise HTTPException(409,'team_unavailable')
             team=group['name']
             members={r['user_id'] for r in rows(db,'SELECT user_id FROM workspace_team_members WHERE team_id=?',(value[5:],))}
-            owner=service.choose_agent(db,t['tenant_id'],{**cfg,'available_agents':[a for a in cfg['available_agents'] if a in members]})
+            from .access_policy import ticket_account
+            owner=service.choose_agent(db,t['tenant_id'],{**cfg,'available_agents':[a for a in cfg['available_agents'] if a in members]},ticket_account(db,t['id']),team)
         else:
             team=value
         db.execute("UPDATE service_tickets SET team=?,assignee_id=?,automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?",(team,owner,clock,t['id']))

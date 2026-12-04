@@ -79,6 +79,9 @@ class Completion(unittest.TestCase):
             db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',(uid(),'a',ticket,'a/private-object','image/png',1,'hash','clean',int(time.time())))
             db.execute("INSERT INTO retention_holds VALUES('tenant','a','legal dispute',NULL,?)",(now(),))
             db.execute("INSERT INTO workspace_invitations(id,tenant_id,email,role,token_hash,invited_by,expires_at,created_at,updated_at) VALUES('inv-a','a','x@example.test','sales','h','admin-a',1,1,1)")
+            db.execute("INSERT INTO workspace_channel_grants(id,tenant_id,account_id,subject_type,subject_id,created_at) VALUES('g-a','a',?,'user','sales-a',1)",(aid,))
+            db.execute("INSERT INTO workspace_tags(id,tenant_id,name,name_key,created_at) VALUES('tag-a','a','VIP','vip',1)")
+            db.execute("INSERT INTO password_resets VALUES('sales-a','reset-hash',1,1)")
             db.execute("INSERT INTO retention_holds VALUES('ticket',?,'expired private reason','2000-01-01',?)",(ticket,now()))
         self.login();r=self.client.post('/api/v2/privacy/deletions',json={'scope':'tenant','password':base.PASSWORD,'confirm':'DELETE'});self.assertEqual(r.status_code,202,r.text);ident=r.json()['id']
         self.assertEqual(self.client.get('/api/me').status_code,401)
@@ -95,7 +98,7 @@ class Completion(unittest.TestCase):
         with transaction() as db:
             self.assertIsNone(one(db,"SELECT id FROM tenants WHERE id='a'"));self.assertIsNotNone(one(db,"SELECT id FROM tenants WHERE id='b'"))
             self.assertIsNone(one(db,'SELECT entity_id FROM retention_holds WHERE entity_id=?',(ticket,)))
-            for table in ['service_messages','service_accounts','users','contacts','audit','workspace_invitations']:
+            for table in ['service_messages','service_accounts','users','contacts','audit','workspace_invitations','workspace_channel_grants','workspace_tags']:
                 self.assertEqual(db.execute('SELECT count(*) FROM '+table+' WHERE tenant_id=?',('a',)).fetchone()[0],0)
     def test_user_deletion_last_admin_and_reauthentication(self):
         self.login();body={'scope':'user','password':base.PASSWORD,'confirm':'DELETE'}

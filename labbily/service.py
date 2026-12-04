@@ -119,12 +119,18 @@ def persist_events(channel, payload):
                        (uid(),account['id'],key,json.dumps(event),int(time.time())))
     return len(events)
 
-def choose_agent(db, tid, config):
+def choose_agent(db, tid, config, account_id=None, team=None):
+    from .access_policy import can_use_account, route_to_team, team_for
+    routing=team_for(db,tid,team) if team else None
+    if routing and routing['routing']!='none':
+        # A routing team owns assignment; no eligible member means unassigned.
+        return route_to_team(db,tid,routing,account_id,config['max_active'])
     available=config['available_agents']
     if not available: return None
-    agents=rows(db,"SELECT u.id,COUNT(t.id) load FROM users u LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved') WHERE u.tenant_id=? AND u.active=1 AND u.role IN ('sales','admin','supervisor') GROUP BY u.id ORDER BY load,u.id",(tid,))
+    agents=rows(db,"SELECT u.id,u.role,COUNT(t.id) load FROM users u LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved') WHERE u.tenant_id=? AND u.active=1 AND u.role IN ('sales','admin','supervisor') GROUP BY u.id,u.role ORDER BY load,u.id",(tid,))
     for a in agents:
         if a['id'] not in available:continue
+        if account_id and not can_use_account(db,a['id'],a['role'],account_id):continue
         if postgres():db.execute('SELECT id FROM users WHERE id=? FOR UPDATE',(a['id'],))
         load=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(a['id'],)).fetchone()[0]
         if load<config['max_active']:return a['id']
@@ -165,7 +171,7 @@ def process_event():
                     ticket_id=uid(); category='complaint' if 'شكوى' in e['body'] else 'booking' if any(w in e['body'] for w in ('موعد','حجز')) else 'general'
                     team='supervisors' if category=='complaint' else 'booking' if category=='booking' else 'support'
                     db.execute('INSERT INTO service_tickets(id,tenant_id,identity_id,category,team,source,assignee_id,last_customer_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                        (ticket_id,tid,ident,category,team,a['channel'],choose_agent(db,tid,config),stamp,stamp,clock))
+                        (ticket_id,tid,ident,category,team,a['channel'],choose_agent(db,tid,config,aid,team),stamp,stamp,clock))
                 else:
                     ticket_id=ticket['id']
                     db.execute('DELETE FROM service_redactions WHERE ticket_id=?',(ticket_id,))

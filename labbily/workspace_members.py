@@ -194,7 +194,8 @@ def accept(data: Accept, request: Request, response: Response):
         ident = uid()
         db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)', (ident, row['tenant_id'], row['email'], name, encoded, row['role'], now()))
         db.execute('UPDATE workspace_invitations SET accepted_user_id=? WHERE id=?', (ident, row['id']))
-        db.execute('INSERT INTO notifications VALUES(?,?,?,?,0,?)', (uid(), row['invited_by'], 'انضم عضو جديد إلى مساحة العمل', ident, now()))
+        from .access_policy import notify
+        notify(db, row['invited_by'], 'انضم عضو جديد إلى مساحة العمل', ident, 'member', 'invitation:' + row['id'])
         account = {'id': ident, 'tenant_id': row['tenant_id']}
         audit(db, account, 'invitation.accepted', row['id'], row['role'])
         session = secrets.token_urlsafe(32)
@@ -277,7 +278,7 @@ def activity(action: str = Query('', max_length=80), actor_id: str = Query('', m
 # ---- WS-11 notification read state -------------------------------------
 @router.get('/api/v2/notifications')
 def notification_list(unread: bool = False, limit_: int = Query(50, alias='limit', ge=1, le=100), u=Depends(user)):
-    sql = 'SELECT id,title,entity_id,read,created_at FROM notifications WHERE user_id=?' + (' AND read=0' if unread else '') + ' ORDER BY created_at DESC LIMIT ?'
+    sql = 'SELECT id,title,entity_id,read,created_at,kind,silent FROM notifications WHERE user_id=?' + (' AND read=0' if unread else '') + ' ORDER BY created_at DESC LIMIT ?'
     with transaction() as db:
         items = rows(db, sql, (u['id'], limit_))
         count = db.execute('SELECT count(*) FROM notifications WHERE user_id=? AND read=0', (u['id'],)).fetchone()[0]

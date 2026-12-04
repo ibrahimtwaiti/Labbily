@@ -159,7 +159,7 @@ class WorkspaceMembers(unittest.TestCase):
     def test_notifications_read_state_is_per_user(self):
         with transaction() as db:
             for ident, owner in [('n1', 'admin-a'), ('n2', 'admin-a'), ('n3', 'sales-a')]:
-                db.execute('INSERT INTO notifications VALUES(?,?,?,?,0,?)', (ident, owner, 'Title', 'e', '2026-12-03T00:00:00+00:00'))
+                db.execute('INSERT INTO notifications(id,user_id,title,entity_id,read,created_at) VALUES(?,?,?,?,0,?)', (ident, owner, 'Title', 'e', '2026-12-03T00:00:00+00:00'))
         self.login('sales-a')
         self.assertEqual(self.client.post('/api/v2/notifications/n1/read', json={}).status_code, 404)
         self.login()

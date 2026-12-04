@@ -19,6 +19,9 @@ class Team(Input):
     name: str = Field(min_length=1,max_length=80)
     members: list[str] = Field(max_length=200)
     revision: int = Field(default=0,ge=0)
+    manager_id: str | None = Field(default=None,max_length=120)
+    routing: Literal['none','round_robin','least_loaded'] = 'none'
+    accepts_chats: bool = True
 
 
 @router.get('/api/v2/workspace/teams')
@@ -28,7 +31,10 @@ def teams(u=Depends(user)):
         result=rows(db,'SELECT * FROM workspace_teams WHERE tenant_id=? ORDER BY name',(u['tenant_id'],))
         members=rows(db,'SELECT m.* FROM workspace_team_members m JOIN workspace_teams t ON t.id=m.team_id WHERE t.tenant_id=?',(u['tenant_id'],))
         for team in result:
+            team.pop('rr_cursor',None)
+            team['accepts_chats']=bool(team['accepts_chats'])
             team['members']=[m['user_id'] for m in members if m['team_id']==team['id']]
+            team['unavailable']=[m['user_id'] for m in members if m['team_id']==team['id'] and not m['available']]
         return result
 
 
@@ -43,17 +49,23 @@ def store_team(data,u,ident=None):
             if team['revision']!=data.revision:raise HTTPException(409,'team_changed_reload')
         same=one(db,'SELECT id FROM workspace_teams WHERE tenant_id=? AND name=?',(tid,name))
         if same and same['id']!=ident:raise HTTPException(409,'team_name_exists')
+        if data.manager_id:
+            manager=one(db,"SELECT id FROM users WHERE tenant_id=? AND id=? AND active=1 AND role IN ('admin','supervisor')",(tid,data.manager_id))
+            if not manager or data.manager_id not in data.members:raise HTTPException(422,'manager_must_be_supervisor_member')
+        unavailable=set()
         if ident:
-            db.execute('UPDATE workspace_teams SET name=?,revision=revision+1 WHERE id=?',(name,ident))
+            unavailable={r['user_id'] for r in rows(db,'SELECT user_id FROM workspace_team_members WHERE team_id=? AND available=0',(ident,))}
+            db.execute('UPDATE workspace_teams SET name=?,manager_id=?,routing=?,accepts_chats=?,revision=revision+1 WHERE id=?',(name,data.manager_id,data.routing,int(data.accepts_chats),ident))
             db.execute('DELETE FROM workspace_team_members WHERE team_id=?',(ident,))
         else:
             ident=uid()
-            if not db.execute('INSERT INTO workspace_teams(id,tenant_id,name) VALUES(?,?,?) ON CONFLICT(tenant_id,name) DO NOTHING',(ident,tid,name)).rowcount:
+            if not db.execute('INSERT INTO workspace_teams(id,tenant_id,name,manager_id,routing,accepts_chats) VALUES(?,?,?,?,?,?) ON CONFLICT(tenant_id,name) DO NOTHING',(ident,tid,name,data.manager_id,data.routing,int(data.accepts_chats))).rowcount:
                 raise HTTPException(409,'team_name_exists')
         for member in set(data.members):
             if not one(db,'SELECT id FROM users WHERE tenant_id=? AND id=? AND active=1',(tid,member)):
                 raise HTTPException(422,'inactive_or_unknown_member')
-            db.execute('INSERT INTO workspace_team_members VALUES(?,?)',(ident,member))
+            # Editing a team keeps each member's own availability choice.
+            db.execute('INSERT INTO workspace_team_members(team_id,user_id,available) VALUES(?,?,?)',(ident,member,0 if member in unavailable else 1))
         audit(db,u,'workspace.team.saved',ident)
     return {'id':ident}
 
@@ -148,6 +160,7 @@ def store_values(db,tid,ident,values):
 
 class Preferences(Input):
     mentions: bool
+    muted_until: int = Field(default=0,ge=0,le=4102444800)
     quiet_start:int | None=Field(default=None,ge=0,le=23)
     quiet_end:int | None=Field(default=None,ge=0,le=23)
 
@@ -166,8 +179,8 @@ def allow_mention(db,ident):
 @router.get('/api/v2/workspace/notifications')
 def preferences(u=Depends(user)):
     with transaction() as db:
-        p=one(db,'SELECT mentions,quiet_start,quiet_end FROM inbox_preferences WHERE user_id=?',(u['id'],))
-        return {**p,'mentions':bool(p['mentions'])} if p else {'mentions':True,'quiet_start':None,'quiet_end':None}
+        p=one(db,'SELECT mentions,quiet_start,quiet_end,muted_until FROM inbox_preferences WHERE user_id=?',(u['id'],))
+        return {**p,'mentions':bool(p['mentions'])} if p else {'mentions':True,'quiet_start':None,'quiet_end':None,'muted_until':0}
 
 
 @router.put('/api/v2/workspace/notifications')
@@ -175,7 +188,8 @@ def save_preferences(data:Preferences,u=Depends(user)):
     if (data.quiet_start is None)!=(data.quiet_end is None) or data.quiet_start is not None and data.quiet_start==data.quiet_end:
         raise HTTPException(422,'invalid_quiet_hours')
     with transaction() as db:
-        db.execute('INSERT INTO inbox_preferences VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET mentions=excluded.mentions,quiet_start=excluded.quiet_start,quiet_end=excluded.quiet_end',(u['id'],int(data.mentions),data.quiet_start,data.quiet_end))
+        if data.muted_until and data.muted_until>int(time.time())+30*86400:raise HTTPException(422,'mute_limit_30_days')
+        db.execute('INSERT INTO inbox_preferences(user_id,mentions,quiet_start,quiet_end,muted_until) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET mentions=excluded.mentions,quiet_start=excluded.quiet_start,quiet_end=excluded.quiet_end,muted_until=excluded.muted_until',(u['id'],int(data.mentions),data.quiet_start,data.quiet_end,data.muted_until))
     return data
 
 

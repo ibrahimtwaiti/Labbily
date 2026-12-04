@@ -280,6 +280,53 @@ class PostgreSQLCompletion(unittest.TestCase):
         with transaction() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM users WHERE email=?',(address,)).fetchone()[0],1)
             self.assertEqual(one(db,'SELECT status FROM workspace_invitations WHERE email=?',(address,))['status'],'accepted')
+    def test_team_routing_capacity_and_reset_under_concurrency(self):
+        import secrets as _secrets
+        from time import time
+        from labbily.access_policy import route_to_team
+        from labbily.db import one
+        from labbily.security import digest
+        aid,team=uid(),uid();members=[uid(),uid()];tickets=[]
+        with transaction() as db:
+            db.execute("INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,'messenger',?,'Routing','v26.0','verified',?)",(aid,self.tid,uid(),now()))
+            db.execute("INSERT INTO workspace_teams(id,tenant_id,name,routing) VALUES(?,?,?,'round_robin')",(team,self.tid,'routing-'+team))
+            for member in members:
+                db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(member,self.tid,member+'@example.test','Member','not-login','sales',now()))
+                db.execute('INSERT INTO workspace_team_members(team_id,user_id) VALUES(?,?)',(team,member))
+            for _ in range(4):
+                identity,ticket=uid(),uid();tickets.append(ticket)
+                db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(identity,self.tid,aid,uid(),'C',now()))
+                db.execute("INSERT INTO service_tickets(id,tenant_id,identity_id,category,team,source,last_customer_at,created_at,updated_at) VALUES(?,?,?,'general','x','messenger',0,0,0)",(ticket,self.tid,identity))
+        def route(ticket):
+            with transaction() as db:
+                owner=route_to_team(db,self.tid,one(db,'SELECT * FROM workspace_teams WHERE id=?',(team,)),aid,1)
+                db.execute('UPDATE service_tickets SET assignee_id=? WHERE id=?',(owner,ticket))
+                return owner
+        with ThreadPoolExecutor(4) as pool:owners=list(pool.map(route,tickets))
+        # Capacity 1 per member: exactly one ticket each, the rest stay unassigned.
+        self.assertEqual(sorted(o for o in owners if o),sorted(members));self.assertEqual(owners.count(None),2)
+        from labbily.access_policy import ticket_scope,can_use_account
+        from labbily.db import rows
+        manager=uid()
+        with transaction() as db:
+            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(manager,self.tid,manager+'@example.test','Lead','not-login','supervisor',now()))
+            db.execute("INSERT INTO workspace_channel_grants(id,tenant_id,account_id,subject_type,subject_id,created_at) VALUES(?,?,?,'team',?,0)",(uid(),self.tid,aid,team))
+            base_sql='SELECT t.id FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND a.id=?'
+            sql,args=ticket_scope({'id':manager,'role':'supervisor','tenant_id':self.tid})
+            self.assertEqual(rows(db,base_sql+sql,(self.tid,aid,*args)),[])
+            self.assertTrue(can_use_account(db,members[0],'sales',aid));self.assertFalse(can_use_account(db,manager,'supervisor',aid))
+            db.execute('INSERT INTO workspace_team_members(team_id,user_id) VALUES(?,?)',(team,manager))
+            db.execute('UPDATE workspace_teams SET manager_id=? WHERE id=?',(manager,team))
+            visible={r['id'] for r in rows(db,base_sql+sql,(self.tid,aid,*args))}
+            self.assertEqual(visible,{t for t,o in zip(tickets,owners) if o})
+        token=_secrets.token_urlsafe(32)
+        with transaction() as db:
+            db.execute('UPDATE users SET active=1 WHERE id=?',(self.user,))
+            db.execute('INSERT INTO password_resets VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at',(self.user,digest(token),int(time())+600,int(time())))
+        def reset(index):
+            with TestClient(app) as client:
+                return client.post('/api/auth/password-reset/complete',json={'token':token,'password':'concurrent-reset-password-'+str(index)},headers={'Origin':'http://localhost:8000'}).status_code
+        with ThreadPoolExecutor(4) as pool:self.assertEqual(sorted(pool.map(reset,range(4))),[200,409,409,409])
     def test_lead_dedup_and_exclusive_worker(self):
         from labbily import meta_data
         from labbily.db import one

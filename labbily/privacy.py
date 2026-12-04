@@ -149,7 +149,7 @@ def purge_accounts(db,accounts,data):
     # Active holds were checked before this transaction; erase expired reasons as well.
     remove(db,'retention_holds','entity_id',accounts+data+identities+tickets)
     for table,column,ids in [('service_outbox','message_id',messages),('service_media_jobs','account_id',accounts),('service_media','ticket_id',tickets),('service_redactions','ticket_id',tickets),('service_ratings','ticket_id',tickets),('service_consents','identity_id',identities),('service_identity_links','left_id',identities),('service_identity_links','right_id',identities),('service_messages','account_id',accounts),('service_tickets','id',tickets),('service_identities','account_id',accounts)]:remove(db,table,column,ids)
-    for table in ['meta_page_posts','service_events','service_status_history','service_templates','service_secrets','service_oauth_states','service_channel_snapshots','meta_connections','meta_page_connections','meta_grants','meta_read_watermarks']:remove(db,table,'account_id',accounts)
+    for table in ['workspace_channel_grants','meta_page_posts','service_events','service_status_history','service_templates','service_secrets','service_oauth_states','service_channel_snapshots','meta_connections','meta_page_connections','meta_grants','meta_read_watermarks']:remove(db,table,'account_id',accounts)
     remove(db,'service_accounts','id',accounts)
     for business_id in set(business_ids):
         if not one(db,'SELECT account_id FROM meta_connections WHERE business_account_id=?',(business_id,)):
@@ -160,7 +160,8 @@ def purge_accounts(db,accounts,data):
 def purge(db,job,targets):
     purge_accounts(db,targets['accounts'],targets['data_accounts'])
     ids=targets['users'];tid=job['tenant_id']
-    for table in ['workspace_team_members','inbox_preferences','email_jobs','email_verifications','service_registrations','sessions','notifications','meta_signup_sessions','meta_page_sessions','meta_data_sessions','service_oauth_states']:remove(db,table,'user_id',ids)
+    remove(db,'workspace_channel_grants','subject_id',ids)
+    for table in ['password_resets','workspace_team_members','inbox_preferences','email_jobs','email_verifications','service_registrations','sessions','notifications','meta_signup_sessions','meta_page_sessions','meta_data_sessions','service_oauth_states']:remove(db,table,'user_id',ids)
     if job['scope']=='user':
         remove(db,'retention_holds','entity_id',ids)
         db.execute("UPDATE users SET email=?,name='Deleted user',password_hash='',active=0 WHERE id=?",('deleted-'+uid()+'@invalid.example',job['requester_id']))
@@ -180,7 +181,7 @@ def purge(db,job,targets):
         if not changed:continue
         if entries:db.execute('UPDATE webhook_events SET payload=? WHERE id=?',(json.dumps({**payload,'entry':entries}),e['id']))
         else:remove(db,'webhook_events','id',[e['id']])
-    for table in ['workspace_invitations','wa_template_drafts','workspace_teams','workspace_fields','messages','conversations','opportunities','tasks','contacts','contact_stages','contact_segments','channels','service_replies','service_settings','service_retention_policy','service_sandbox_invoices','service_usage_counters','service_subscriptions','service_registrations','meta_api_usage','meta_signup_sessions','meta_page_sessions','meta_data_sessions','meta_business_accounts']:
+    for table in ['workspace_invitations','workspace_channel_grants','workspace_tags','wa_template_drafts','workspace_teams','workspace_fields','messages','conversations','opportunities','tasks','contacts','contact_stages','contact_segments','channels','service_replies','service_settings','service_retention_policy','service_sandbox_invoices','service_usage_counters','service_subscriptions','service_registrations','meta_api_usage','meta_signup_sessions','meta_page_sessions','meta_data_sessions','meta_business_accounts']:
         remove(db,table,'tenant_id',[tid])
     remove(db,'service_oauth_states','user_id',ids)
     db.execute('UPDATE audit SET actor_id=NULL,detail=? WHERE actor_id IN ('+marks(ids)+')',('',*ids)) if ids else None
