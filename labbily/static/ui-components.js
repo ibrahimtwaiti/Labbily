@@ -74,7 +74,7 @@ const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${
 function button(id,label,cls='',{type='button',disabled=false,pressed,ariaLabel}={}) {
   return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}${ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ''}>${label}</button>`;
 }
-const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${icon('expand')} ${sv('توسيع الجدول','Expand table')}</button></div><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
+const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${icon('expand')} ${sv('توسيع الجدول','Expand table')}</button></div><div class="table-scroll" tabindex="0" role="region" aria-label="${sv('جدول قابل للتمرير','Scrollable table')}"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
 const errorBox='<div class="error" role="alert"></div>';
 let toastTimer;
 function toast(message) {

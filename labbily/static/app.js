@@ -295,7 +295,7 @@ function loginPage() {
     <form id="login-form">${errorBox}${field('email',tr("البريد الإلكتروني"),'email')}
     <label class="field">${tr("كلمة المرور")}<input type="password" name="password" required maxlength="128" autocomplete="current-password"></label>
     <button type="submit">${provider ? sv('دخول بوابة الإدارة','Sign in to provider console') : tr("الدخول إلى مساحة العمل ←")}</button></form>
-    ${provider ? '' : `<p><a href="/reset-password?lang=${LANG}">${sv('نسيت كلمة المرور؟','Forgot your password?')}</a></p>`}<p class="micro">${tr("يُنشئ المدير حسابك. لاستعادة الوصول، تواصل مع مسؤول المساحة.")}</p></div></section>`;
+    ${provider ? '' : `<p class="login-help"><a href="/reset-password?lang=${LANG}">${sv('نسيت كلمة المرور؟','Forgot your password?')}</a></p>`}<p class="micro">${tr("يُنشئ المدير حسابك. لاستعادة الوصول، تواصل مع مسؤول المساحة.")}</p></div></section>`;
   if (provider) {
     app.innerHTML = `<main id="main" class="wrap">${body}${languageLink()}</main>`;
   } else {

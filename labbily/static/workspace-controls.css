@@ -196,3 +196,168 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 .secret-once p{margin:0;color:var(--secondary)}
 .secret-once input{font-family:ui-monospace,monospace;width:100%}
 .secret-once button{justify-self:start}
+
+/* ==========================================================================
+   Design System V2 "Signal" (P8b, spec 10). Authenticated workspace only:
+   every rule is scoped to pages without the public site, so marketing and the
+   public login shell keep their theme. Tokens first, then shared components.
+   Direction: calm paper canvas, hairline structure, flat surfaces, one ink-navy
+   rail where the brand's lime signal marks where you are. Shadows only on
+   things that float (menus, dialogs, toasts).
+   ========================================================================== */
+body:not(:has(.public-site)) {
+  color-scheme: light;
+  --canvas: #f5f6fa;
+  --panel: #ffffff;
+  --panel-alt: #f2f4f8;
+  --raised: #ffffff;
+  --text: #111827;
+  --secondary: #4b5565;
+  --stroke: #e2e6ee;
+  --edge: #7d879b;
+  --edge-soft: #cfd5e1;
+  --accent-text: #2948c7;
+  --soft: #eef1fd;
+  --focus-ring: #2948c7;
+  --disabled: #eceef3;
+  --on-disabled: #586174;
+  --success-text: #1f6b45;  --success-surface: #e6f6ec;
+  --warning-text: #7a4d06;  --warning-surface: #fff3d6;
+  --danger-text: #a32a36;   --danger-surface: #fdeeee;
+  --action: #2948c7;
+  --action-hover: #213ba6;
+  --action-press: #1b318b;
+  --on-action: #ffffff;
+  --signal: #d4f53c;
+  --rail: #0d1530;
+  --rail-text: #b8c2d9;
+  --rail-hover: #16204a;
+  --rail-active: #1a2547;
+  --rail-rule: #222d52;
+  --shine: transparent;
+  --shade: #10182814;
+  --lift: 0 1px 2px #1018280a;
+  --float: 0 16px 40px -12px #10182833, 0 2px 6px #1018281a;
+  --radius-input: 8px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-overlay: 16px;
+  --ui-focus: var(--focus-ring);
+  --ui-disabled: var(--disabled);
+  --ui-onDisabled: var(--on-disabled);
+  --night-text: var(--text);
+  --night-muted: var(--secondary);
+  --sidebar: var(--rail);
+  --sidebar-text: var(--rail-text);
+  --sidebar-muted: var(--rail-text);
+  --sidebar-hover: var(--rail-hover);
+  --sidebar-border: var(--rail-rule);
+}
+:root[data-theme=dark] body:not(:has(.public-site)) {
+  color-scheme: dark;
+  --canvas: #0e1322;
+  --panel: #151b2d;
+  --panel-alt: #1a2236;
+  --raised: #1e2740;
+  --text: #e8ecf4;
+  --secondary: #a3aec2;
+  --stroke: #263049;
+  --edge: #6b778d;
+  --edge-soft: #34405c;
+  --accent-text: #afc1ff;
+  --soft: #1f2b4d;
+  --focus-ring: #afc1ff;
+  --disabled: #222a3f;
+  --on-disabled: #a3aec2;
+  --success-text: #bdebcb;  --success-surface: #173226;
+  --warning-text: #f3d38e;  --warning-surface: #3a2e17;
+  --danger-text: #ffc9c9;   --danger-surface: #3b1f25;
+  --action: #3b5bdb;
+  --action-hover: #4a69e6;
+  --action-press: #3150c4;
+  --rail: #0a0f1d;
+  --rail-hover: #141c33;
+  --rail-active: #1a2442;
+  --rail-rule: #1d2640;
+  --shade: #0000004d;
+  --lift: 0 1px 0 #00000033;
+  --float: 0 18px 44px -12px #000000a6, 0 2px 8px #00000066;
+}
+
+/* Base surfaces and type. */
+html[data-theme] body:not(:has(.public-site)) { background: var(--canvas); color: var(--text); }
+body:not(:has(.public-site)) :is(h1, h2, h3) { letter-spacing: -0.01em; }
+body:not(:has(.public-site)) :lang(ar) :is(h1, h2, h3) { letter-spacing: 0; }
+body:not(:has(.public-site)) ::selection { background: var(--soft); color: var(--text); }
+
+/* Shell: frame, rail and top bar. */
+html[data-theme] body:not(:has(.public-site)) .app-layout { background: var(--canvas); }
+html[data-theme] body:not(:has(.public-site)) .app-layout > div:has(> .app-top) { background: var(--panel); border: 1px solid var(--stroke); box-shadow: var(--lift); }
+html[data-theme] body:not(:has(.public-site)) .app-layout .sidebar { background: var(--rail); color: var(--rail-text); border-radius: var(--radius-overlay); }
+html[data-theme] body:not(:has(.public-site)) .sidebar .nav-group + .nav-group,
+html[data-theme] body:not(:has(.public-site)) .sidebar .profile-dock { border-color: var(--rail-rule); }
+html[data-theme] body:not(:has(.public-site)) .sidebar :is(.nav-group a, .sidebar-label, .profile-name, .profile-name small) { color: var(--rail-text); }
+html[data-theme] body:not(:has(.public-site)) .sidebar .nav-group a { position: relative; box-shadow: none; transition: background-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease); }
+html[data-theme] body:not(:has(.public-site)) .sidebar .nav-group a:hover { background: var(--rail-hover); color: #ffffff; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .sidebar .nav-group a.active { background: var(--rail-active); color: #ffffff; box-shadow: none; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .sidebar .nav-group a.active::before {
+  content: ""; position: absolute; inset-block: 9px; inset-inline-start: 2px; width: 3px; border-radius: 3px; background: var(--signal);
+}
+html[data-theme] body:not(:has(.public-site)) .sidebar .nav-group a:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+html[data-theme] body:not(:has(.public-site)) .sidebar .profile-dock summary { color: #ffffff; }
+html[data-theme] body:not(:has(.public-site)) .sidebar .profile-dock .avatar { background: var(--rail-active); color: #ffffff; border: 1px solid var(--rail-rule); box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .app-top { color: var(--text); background: var(--panel); border-color: var(--stroke); }
+html[data-theme] body:not(:has(.public-site)) .app-top :is(.muted, small) { color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .app-top .avatar,
+html[data-theme] body:not(:has(.public-site)) .top-account { background: var(--soft); color: var(--accent-text); box-shadow: none; }
+
+/* Page header. */
+body:not(:has(.public-site)) .app-main .page-heading h1 { font-size: clamp(22px, 1.6vw + 10px, 26px); font-weight: 650; line-height: 1.25; }
+body:not(:has(.public-site)) .app-main .page-heading p { color: var(--secondary); }
+
+/* Buttons: flat, one clear primary, quiet secondary. Zero-specificity scope (:where) so
+   component rules (theme toggle, switchers, toolbars) keep their own treatment. */
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .service-ticket, .conversation-item, .theme-control, [role=tab], [role=switch]) { box-shadow: none; }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .service-ticket, .conversation-item, .theme-control, [role=tab], [role=switch]):hover:not(:disabled) { background: var(--action-hover); }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .service-ticket, .conversation-item, .theme-control, [role=tab], [role=switch]):active:not(:disabled) { background: var(--action-press); }
+:where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline) { background: var(--panel); color: var(--text); border: 1px solid var(--edge-soft); box-shadow: none; }
+:where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline):hover:not(:disabled) { background: var(--panel-alt); border-color: var(--edge); }
+:where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline)[aria-pressed=true] { background: var(--soft); color: var(--accent-text); border-color: var(--accent-text); }
+:where(body:not(:has(.public-site))) :where(button, .button, .theme-control) { transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease); }
+html[data-theme] body:not(:has(.public-site)) :is(.theme-control, .app-top #sidebar-toggle, #notification-bell) { background: var(--panel); color: var(--text); border: 1px solid var(--edge-soft); box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) :is(.theme-control, .app-top #sidebar-toggle, #notification-bell):hover { background: var(--panel-alt); border-color: var(--edge); }
+
+/* Fields: one height, white surface, visible 3:1 border, clear focus. */
+html[data-theme] body:not(:has(.public-site)) :is(.field :is(input, select, textarea), input.search, .search, .service-toolbar > :is(input, select), .studio-tools .search) {
+  background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: var(--radius-input); box-shadow: none; min-height: 40px; font-size: 14px;
+}
+html[data-theme] body:not(:has(.public-site)) :is(.field :is(input, select, textarea), input.search, .search, .service-toolbar > :is(input, select)):hover { border-color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--focus-ring); }
+body:not(:has(.public-site)) .field { font-size: 13px; font-weight: 600; color: var(--text); }
+
+/* Surfaces: hairline structure instead of raised cards. */
+html[data-theme] body:not(:has(.public-site)) .app-main :is(.card, .catalog-card, .settings-tile, .data-sheet, .schedule, .flow-editor, .template-card, .setting-block, .setup-checklist) {
+  background: var(--panel); border: 1px solid var(--stroke); box-shadow: none;
+}
+html[data-theme] body:not(:has(.public-site)) .app-main :is(.catalog-card, .settings-tile):is(:hover, :focus-within) { border-color: var(--edge-soft); background: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) .app-main .service-kpis > div,
+html[data-theme] body:not(:has(.public-site)) .overview-header .overview-metric { background: var(--panel); border: 1px solid var(--stroke); box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .app-main > .empty { background: var(--panel); border: 1px dashed var(--edge-soft); box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) table th { background: var(--panel-alt); color: var(--secondary); font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) table td { border-color: var(--stroke); }
+html[data-theme] body:not(:has(.public-site)) .service-ticket.active { background: var(--soft); border-inline-start-color: var(--action); color: var(--text); }
+
+/* Things that float keep a shadow. */
+html[data-theme] body:not(:has(.public-site)) :is(dialog, .profile-menu, .notification-panel, .menu-panel, [role=menu]) {
+  background: var(--raised); color: var(--text); border: 1px solid var(--stroke); box-shadow: var(--float); border-radius: var(--radius-overlay);
+}
+html[data-theme] body:not(:has(.public-site)) dialog::backdrop { background: #0d153066; backdrop-filter: blur(2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.public-site)) :is(button, .button, .sidebar .nav-group a) { transition: none; }
+}
+
+/* WCAG 2.2 target size: the standalone reset link on the sign-in card gets a 24px hit area. */
+.login .login-help a { display: inline-block; min-block-size: 24px; padding-block: 3px; }
+/* Keyboard users can scroll wide tables; show where focus is. */
+.table-scroll:focus-visible { outline: 2px solid var(--focus-ring, #2948c7); outline-offset: 2px; }

@@ -60,8 +60,9 @@ for (const lang of ['ar','en']) {
     await expect(html).toHaveAttribute('data-theme','dark');
     await expect.poll(()=>table.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(light);
     const field=page.locator('[name=day]');
-    await expect(field).toHaveCSS('background-color','rgb(36, 40, 46)');
-    await expect(page.locator('#disabled-example')).toHaveCSS('background-color','rgb(48, 54, 63)');
+    // Design System V2: dark fields sit on the panel colour; disabled controls use the disabled token.
+    await expect(field).toHaveCSS('background-color','rgb(21, 27, 45)');
+    await expect(page.locator('#disabled-example')).toHaveCSS('background-color','rgb(34, 42, 63)');
     for (const width of [360,768,1440]) {
       await page.setViewportSize({width,height:844});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);

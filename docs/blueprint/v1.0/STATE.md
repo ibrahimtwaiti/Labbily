@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P8-SETUP (toolchain) then P8a. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8-SETUP, then P8a–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P8c (iconography). P8-SETUP, P8a and P8b are done. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8-SETUP, then P8a–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -186,7 +186,14 @@ Evidence (local, synthetic): unittest 352 OK (26 skipped) incl. `test_webchat` 2
 - Pre-P8 baselines at `423c91d`: visual 168 screenshots (stable on rerun, not in Git; rebuild with `npm run qa:visual:baseline -- 423c91d`); axe 150/168 pass, 18 serious findings queued for P8l; Lighthouse table in AI-TOOLCHAIN.md.
 - Environment change (approved by the owner on 2026-12-04): Default environment allows `mcp.context7.com`, `context7.com`.
 
+## P8a/P8b (audit, direction, Design System V2 "Signal")
+- Audit and direction: [p8/P8a-audit-and-direction.md](p8/P8a-audit-and-direction.md).
+- V2 tokens and shared component rules are appended to `labbily/static/workspace-controls.css` and scoped to `body:not(:has(.public-site))`, so marketing and the public sign-in shell are untouched. Contrast is enforced by `tests/test_design_tokens.cjs`.
+- a11y: the sign-in reset link has a 24px target; `.table-scroll` is a labelled, focusable region. `qa:a11y` on login, campaigns and workflows: 36/36. The full run before these fixes was 148/168, and the only failures were those two rules.
+- Tests: full Playwright `tests/browser` 190 passed, 1 skipped. `component-gallery.spec` dark colours updated to the V2 tokens (intended change). Node token test 3/3.
+- Visual: every workspace screen differs from `423c91d`, as intended, and was reviewed by eye across ar/en, light/dark and the three viewports. Known: the inbox header clips "New conversation" on desktop (pre-existing, A6, P8e).
+
 ## Next
-- P8a: visual audit and creative direction (spec 10), then P8b–P8l in order; STATE updated after each sub-pack.
+- P8c iconography, then P8d–P8l in order; STATE updated after each sub-pack.
 - Owner gates unchanged: PR #51 review, merge, deploy, production migrations 022–031, Meta, payments.
-- Last update: 2026-12-04 (P8-SETUP)
+- Last update: 2026-12-04 (P8b)

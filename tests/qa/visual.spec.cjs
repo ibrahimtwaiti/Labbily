@@ -12,7 +12,7 @@ for (const scheme of ['light', 'dark']) for (const lang of ['ar', 'en']) for (co
       fullPage: false, animations: 'disabled', caret: 'hide',
       // Timestamps and generated identifiers change on every run.
       mask: [page.locator('time, .micro, [data-relative-time], .service-ticket small')],
-      maxDiffPixelRatio: 0.01
+      maxDiffPixelRatio: 0.01, threshold: 0.1
     });
   });
 }

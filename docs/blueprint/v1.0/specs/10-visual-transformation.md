@@ -28,7 +28,7 @@ Source: the owner's P8-SETUP / P8 instruction of 2026-12-04, recorded here as wr
 | P8i | Remaining Workspace Screens | Campaigns, reports, channels, settings, billing, support, provider console, auth, onboarding |
 | P8j | Motion Design & Micro-interactions | Shared motion tokens; hover, focus, press, enter and exit; `prefers-reduced-motion` respected |
 | P8k | Illustrations & Interface States | Original SVG illustrations for empty, error, success and onboarding states, through the shared state components |
-| P8l | Performance & Accessibility | Fix axe findings (pre-P8: `target-size` on `/login`, `scrollable-region-focusable` on campaigns and workflows). Lighthouse comparison against the pre-P8 baseline, with no regression beyond noise. Bundle and CSS size review |
+| P8l | Performance & Accessibility | Fix axe findings (pre-P8: `target-size` on `/login`, `scrollable-region-focusable` on campaigns and workflows; both fixed early in P8b). Lighthouse comparison against the pre-P8 baseline, with no regression beyond noise. Bundle and CSS size review |
 
 ## Acceptance for every sub-pack
 - Uses the `frontend-design` skill.
