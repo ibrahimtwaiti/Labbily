@@ -173,6 +173,36 @@ class PostgreSQLAcceptance(unittest.TestCase):
             db.execute('INSERT INTO service_retention_policy VALUES(?,?,0,?,?)',(self.a,180,'CI disabled policy',now()))
             db.execute('INSERT INTO service_channel_snapshots VALUES(?,?,?,?,?)',(aid,self.a,'{}','{}',now()))
 
+    def test_p2_inbox_crm_queries_on_postgresql(self):
+        """P2 filters, drafts, older pages, partial bulk and stage reassignment run on PostgreSQL."""
+        import time
+        aid,identity,ticket,contact,tenant=uid(),uid(),uid(),uid(),uid()
+        address='p2-'+uid()+'@example.test'
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tenant,'p2-'+tenant,now()))
+            create_account(db,uid(),tenant,address,'Admin',hash_password(self.password),'admin',now())
+            db.execute('INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,?,?,?,?,?,?)',(aid,tenant,'messenger',uid(),'PG P2','v27.0','verified',now()))
+            db.execute("INSERT INTO contacts(id,tenant_id,name,phone,tags,created_at) VALUES(?,?,?,?,?,?)",(contact,tenant,'P2','+9665'+str(int(time.time()))[-8:],'VIP, Lead',now()))
+            db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tenant,aid,uid(),'P2',contact,now()))
+            db.execute('INSERT INTO service_tickets(id,tenant_id,identity_id,created_at,updated_at) VALUES(?,?,?,?,?)',(ticket,tenant,identity,int(time.time()),int(time.time())))
+            for n in range(3):
+                db.execute("INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,body,status,occurred_at,created_at) VALUES(?,?,?,?,'in','x','received',?,?)",(ticket+str(n),tenant,ticket,aid,100+n,100+n))
+        with TestClient(app) as client:
+            client.headers['Origin']='http://localhost:8000'
+            client.post('/api/auth/login',json={'email':address,'password':self.password});client.headers['X-CSRF-Token']=client.get('/api/me').json()['csrf']
+            listed=client.get('/api/v2/tickets',params={'tag':'lead','scope':'not_replied'}).json()
+            self.assertEqual([t['id'] for t in listed],[ticket])
+            client.put(f'/api/v2/tickets/{ticket}/draft',json={'body':'pg draft'}).raise_for_status()
+            self.assertTrue(client.get('/api/v2/tickets',params={'tag':'vip'}).json()[0]['has_draft'])
+            page=client.get(f'/api/v2/tickets/{ticket}/messages',params={'before':'102|'+ticket+'2','limit':1}).json()
+            self.assertEqual(([m['id'] for m in page['messages']],page['more']),([ticket+'1'],True))
+            r=client.post('/api/v2/inbox-actions',json={'action':'archive','partial':True,'tickets':[{'id':ticket,'version':1},{'id':uid(),'version':1}]})
+            self.assertEqual(r.json()['updated'],1,r.text)
+            self.assertEqual([t['id'] for t in client.get('/api/v2/tickets',params={'scope':'archived'}).json()],[ticket])
+            stage=client.post('/api/v2/crm/stages',json={'name':'PG stage '+uid()[:6]}).json()['id']
+            client.put(f'/api/v2/crm/contacts/{contact}/stage',json={'stage':stage,'revision':0}).raise_for_status()
+            self.assertEqual(client.request('DELETE',f'/api/v2/crm/stages/{stage}',params={'reassign_to':'customer'},json={}).json(),{'moved':1})
+
     def test_saas_quota_concurrent_and_grant_tenant_fk(self):
         from labbily.saas import consume_message
         from fastapi import HTTPException
