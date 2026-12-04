@@ -16,6 +16,8 @@ test('existing account joins a second organization and switches between them',as
  await page.goto('/login?lang=en');
  await page.locator('[name=email]').fill('controls@example.test');await page.locator('[name=password]').fill('service-test-password');
  await page.locator('#login-form button').click();await page.waitForURL('**/app');
+ // On narrow screens the profile menu lives in the collapsible sidebar.
+ const openProfile=async()=>{const summary=page.locator('.profile-dock summary');if(!await summary.isVisible())await page.locator('#sidebar-toggle').click();await summary.click()};
  const tenant=async()=>(await page.evaluate(()=>fetch('/api/me').then(r=>r.json())));
  const home=await tenant();
  // The invitation for a registered address asks only for that account's current password.
@@ -30,7 +32,7 @@ test('existing account joins a second organization and switches between them',as
  for(const lang of ['ar','en']){
   await page.goto('/app?lang='+lang);
   await expect(page.locator('html')).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
-  await page.locator('.profile-dock summary').click();
+  await openProfile();
   const switcher=page.locator('.workspace-switcher');
   await expect(switcher.locator('[data-switch-workspace]')).toHaveCount(2);
   await expect(switcher.locator('[aria-current=true]')).toContainText('Second Org');
@@ -38,7 +40,7 @@ test('existing account joins a second organization and switches between them',as
  }
  // A second tab is told to reload when the organization changes.
  const other=await page.context().newPage();await other.goto('/app?lang=en');
- await page.locator('.profile-dock summary').click();
+ await openProfile();
  await page.locator(`[data-switch-workspace="${home.tenant_id}"]`).click();
  await page.waitForURL('**/app');
  await expect.poll(async()=>(await tenant()).tenant_id).toBe(home.tenant_id);
