@@ -52,7 +52,7 @@ for (const lang of ['ar','en']) {
     const links = await inspectMenu(page);
     await links.filter({has: page.locator('svg[data-icon=settings]')}).click();
     const tiles = page.locator('.settings-tile');
-    await expect(tiles).toHaveCount(14);
+    await expect(tiles).toHaveCount(16);
     await expect(tiles.filter({has:page.locator('[data-icon="ai-assistant"]')})).toHaveAttribute('href',/section=ai-costs/);
     const symbols = await tiles.evaluateAll(nodes => nodes.map(n => n.querySelector('.tile-icon svg')?.dataset.icon));
     expect(symbols.every(Boolean)).toBeTruthy();

@@ -14,8 +14,9 @@ def tick(max_jobs=20,max_seconds=18):
     from .agent_retrieval import process_knowledge
     from .flow_runtime import process_flow
     from .developer import deliver_webhooks
+    from .campaign_delivery import process_campaigns
     from .graph_runtime import process_graph
-    tasks=[('workflows',process_flow),('graphs',process_graph),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post),('webhooks',deliver_webhooks)]
+    tasks=[('workflows',process_flow),('graphs',process_graph),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post),('webhooks',deliver_webhooks),('campaigns',process_campaigns)]
     cleanup_expired_security_metadata()
     result={name:0 for name,_ in tasks};end=time.monotonic()+max_seconds;empty=0
     # Rotate the starting queue once per tick. Queue claims still use their own

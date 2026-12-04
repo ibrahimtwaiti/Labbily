@@ -143,6 +143,7 @@ def save_campaign(data,u,ident=None):
         if ident:
             old=get(db,'workspace_campaigns',ident,u,True)
             if old['revision']!=data.revision:raise HTTPException(409,'campaign_changed_reload')
+            if old['run_state']!='draft':raise HTTPException(409,'campaign_already_launched')
             if old['name']!=name or old['channel']!=data.channel:raise HTTPException(422,'campaign_attribution_is_fixed')
         retained=ident and image is None and one(db,'SELECT 1 AS present FROM campaign_images WHERE campaign_id=?',(ident,))
         if not (body or image or retained):raise HTTPException(422,'message_or_image_required')

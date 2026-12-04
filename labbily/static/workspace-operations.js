@@ -67,7 +67,7 @@ async function campaignDirectory(main){
     '<fieldset class="full campaign-picture"><legend>'+sv('صورة الحملة','Campaign image')+'</legend><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="'+sv('اختيار صورة','Choose image')+'"><img alt="'+sv('معاينة الصورة','Image preview')+'" '+(current?'src="'+current+'"':'hidden')+'><button type="button" class="light small" id="remove-picture" '+(current?'':'hidden')+'>'+sv('إزالة الصورة','Remove image')+'</button><small>JPG · PNG · WebP</small></fieldset>'+
 
     field('planned_at',sv('الموعد المخطط بتوقيت الرياض','Planned time in Riyadh'),'datetime-local',c?.planned_at?riyadhWall(c.planned_at):'',false)+
-    select('state',sv('حالة الخطة','Plan status'),states,c?.state||'draft')+'<p class="full">'+sv('يُحفظ الموعد في خطة الحملة. الإرسال الجماعي غير مفعّل في المعاينة.','The date is saved to the campaign plan. Bulk dispatch is unavailable in preview.')+'</p>',
+    select('state',sv('حالة الخطة','Plan status'),states,c?.state||'draft')+'<p class="full">'+sv('يُحفظ الموعد في خطة الحملة. الإطلاق الفعلي عبر زر «إطلاق» بقوالب واتساب المعتمدة.','The date is saved to the campaign plan. Sending starts from Launch, with approved WhatsApp templates.')+'</p>',
     async d=>send('/v2/campaigns'+(c?'/'+c.id:''),c?'PUT':'POST',{...d,image:picture,name:c?.name||d.name,channel:c?.channel||d.channel,planned_at:d.planned_at?new Date(d.planned_at+'+03:00').toISOString():'',revision:c?.revision||0}));
   const file=dialog.querySelector('[type=file]'), preview=dialog.querySelector('.campaign-picture img'), remove=dialog.querySelector('#remove-picture');
   let generation=0;
@@ -102,9 +102,65 @@ async function campaignDirectory(main){
   main.querySelector('#campaign-metrics').innerHTML=Object.keys(totals).length?metrics.map(([key,label])=>
    `<div><strong>${totals[key]||0}</strong><span>${label}</span></div>`).join(''):
    '<p>'+sv('لا توجد رسائل منسوبة إلى الخطط المعروضة','No messages attributed to the listed plans')+'</p>';
-  list.innerHTML=table([sv('الحملة','Campaign'),sv('القناة','Channel'),sv('الشريحة','Segment'),sv('الموعد المخطط','Planned time'),sv('حالة الخطة','Plan status'),''],items.map(c=>'<tr><td>'+(c.has_image?'<img class="campaign-thumb" loading="lazy" alt="" src="/api/v2/campaigns/'+esc(c.id)+'/image">':'')+esc(c.name)+'</td><td>'+esc(c.channel)+'</td><td>'+esc(c.segment||sv('كل العملاء','All contacts'))+'</td><td>'+esc(c.planned_at?riyadhWall(c.planned_at).replace('T',' '):'—')+'</td><td>'+names.get(c.state)+'</td><td><button class="light" data-campaign="'+esc(c.id)+'">'+sv('تعديل','Edit')+'</button></td></tr>'));
+  list.innerHTML=table([sv('الحملة','Campaign'),sv('القناة','Channel'),sv('الشريحة','Segment'),sv('الموعد المخطط','Planned time'),sv('حالة الخطة','Plan status'),sv('الإرسال','Delivery'),''],items.map(c=>'<tr><td>'+(c.has_image?'<img class="campaign-thumb" loading="lazy" alt="" src="/api/v2/campaigns/'+esc(c.id)+'/image">':'')+esc(c.name)+'</td><td>'+esc(c.channel)+'</td><td>'+esc(c.segment||sv('كل العملاء','All contacts'))+'</td><td>'+esc(c.planned_at?riyadhWall(c.planned_at).replace('T',' '):'—')+'</td><td>'+names.get(c.state)+'</td><td>'+campaignRunNames()[c.run_state||'draft']+'</td><td>'+
+   ((c.run_state||'draft')==='draft'?'<button class="light" data-campaign="'+esc(c.id)+'">'+sv('تعديل','Edit')+'</button>'+(c.channel==='whatsapp'?' <button class="light" data-launch="'+esc(c.id)+'">'+sv('إطلاق','Launch')+'</button>':''):'<button class="light" data-report="'+esc(c.id)+'">'+sv('التقرير','Report')+'</button>')+'</td></tr>'));
   if(!items.length)list.insertAdjacentHTML('beforeend',empty(data.items.length?sv('لا توجد نتائج','No matching campaigns'):sv('لا توجد حملات بعد','No campaigns yet')));
   list.querySelectorAll('[data-campaign]').forEach(b=>b.onclick=()=>edit(items.find(c=>c.id===b.dataset.campaign)));
+  list.querySelectorAll('[data-launch]').forEach(b=>b.onclick=studioActions(list,()=>campaignLaunch(items.find(c=>c.id===b.dataset.launch))));
+  list.querySelectorAll('[data-report]').forEach(b=>b.onclick=studioActions(list,()=>campaignReport(main,b.dataset.report)));
  }
  main.querySelector('#campaign-search').oninput=draw;main.querySelector('[name=state]').onchange=draw;main.querySelector('[name=campaign-channel]').onchange=draw;draw();
+}
+
+// CA-02..CA-06: launch a WhatsApp campaign with approved templates, then follow it from durable recipient rows.
+const campaignRunNames=()=>({draft:aw('draft'),scheduled:sv('مجدولة','Scheduled'),processing:sv('قيد الإرسال','Sending'),completed:sv('اكتملت','Completed'),partial:sv('اكتملت جزئيًا','Partly completed'),failed:sv('فشلت','Failed'),cancelled:sv('أُلغيت','Cancelled')});
+const campaignRecipientNames=()=>({pending:sv('بانتظار الإرسال','Waiting to send'),sent:sv('أُرسلت','Handed to channel'),skipped:sv('مستبعد','Skipped'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled'),replied:sv('ردّ فتوقفت السلسلة','Replied, sequence stopped')});
+const campaignReasons=()=>({no_marketing_consent:sv('لا توجد موافقة تسويقية','No marketing consent'),contact_blocked:sv('جهة اتصال محظورة','Contact blocked'),no_channel_identity:sv('لم يراسل هذه القناة من قبل','Not reachable on this channel'),template_consent_required:sv('لا توجد موافقة على رسائل القوالب','No template-message consent'),contact_deleted:sv('حُذفت جهة الاتصال','Contact deleted'),customer_replied:sv('ردّ العميل','Customer replied'),campaign_cancelled:sv('أُلغيت الحملة','Campaign cancelled'),sending_paused:sv('الإرسال متوقف في الإعدادات','Sending is paused in settings'),monthly_message_quota_exceeded:sv('تم بلوغ حد الرسائل الشهري','Monthly message limit reached'),approved_recent_template_required:sv('القالب لم يعد معتمدًا','Template no longer approved'),channel_credentials_missing:sv('بيانات اتصال القناة غير مكتملة','Channel credentials are missing'),channel_requires_connection_check:sv('القناة تحتاج إلى فحص الاتصال','The channel needs a connection check'),token_expired_reauthorize:sv('انتهت صلاحية ربط القناة','Channel authorization expired')});
+async function campaignLaunch(c){
+ const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp'&&a.state==='verified');
+ if(!accounts.length){toast(sv('اربط رقم واتساب موثّقًا أولًا.','Connect a verified WhatsApp number first.'));return}
+ if(!c.segment_id){toast(sv('اختر شريحة للحملة قبل الإطلاق.','Choose a segment for this campaign before launching.'));return}
+ let templates=[];
+ const stepFields=(n,list)=>select('template'+n,n?sv('قالب التذكير (اختياري)','Reminder template (optional)'):sv('القالب المعتمد','Approved template'),[...(n?[['',sv('بدون تذكير','No reminder')]]:[]),...list.map(t=>[t.name+'|'+t.language,t.name+' · '+t.language])])+'<div class="full" data-params="'+n+'"></div>';
+ openFormDialog(dialog,sv('إطلاق الحملة','Launch campaign')+' · '+c.name,
+  select('account_id',sv('رقم واتساب','WhatsApp number'),accounts.map(a=>[a.id,a.label||a.id]))+'<div class="full" id="campaign-steps"></div>'+
+  field('delay_hours',sv('التذكير بعد (ساعات)','Send the reminder after (hours)'),'number','24',false)+
+  select('stop_on_reply',sv('إيقاف التذكير عند رد العميل','Stop the reminder when the customer replies'),[['1',sv('نعم','Yes')],['0',sv('لا','No')]],'1')+
+  field('launch_at',sv('موعد الإرسال بتوقيت الرياض (اتركه فارغًا للإرسال الآن)','Send time in Riyadh (leave empty to send now)'),'datetime-local','',false)+
+  '<p class="full">'+sv('تُثبَّت قائمة المستلمين عند التأكيد. يُستبعد من لا يملك موافقة أو حظرته أو لم يراسل هذا الرقم، ويُعاد التحقق قبل كل رسالة. لا تُعرض تكلفة تقديرية لأن أسعار Meta تُحتسب لدى Meta.','Recipients are fixed when you confirm. Contacts without consent, blocked contacts and contacts who never messaged this number are skipped, and every message is checked again before it is sent. No cost estimate is shown: Meta prices are charged by Meta.')+'</p>'+
+  '<p class="full"><small>'+sv('المتغيرات المتاحة: {{contact.name}} و {{contact.phone}}','Available variables: {{contact.name}} and {{contact.phone}}')+'</small></p>',
+  async(d,f)=>{
+   const step=n=>{const v=d['template'+n];if(!v)return null;const [template,language]=v.split('|');return {template,language,parameters:[...f.querySelectorAll('[data-params="'+n+'"] input')].map(i=>i.value),delay_seconds:n?Math.round(Number(d.delay_hours||0)*3600):0}};
+   const steps=[step(0),step(1)].filter(Boolean);
+   if(!confirm(sv('إطلاق الحملة لجهات الاتصال المؤهلة في الشريحة؟ لا يمكن تعديلها بعد الإطلاق.','Launch to the eligible contacts of the segment? The campaign cannot be edited afterwards.')))return;
+   const r=await send('/v2/campaigns/'+c.id+'/launch','POST',{revision:c.revision,account_id:d.account_id,steps,stop_on_reply:d.stop_on_reply==='1',launch_at:d.launch_at?Math.floor(new Date(d.launch_at+'+03:00').getTime()/1000):0});
+   dialog.close();toast(sv('أُطلقت الحملة إلى ','Launched to ')+r.eligible+sv(' مستلم',' recipients'));await renderDashboard(currentView);
+  });
+ const box=dialog.querySelector('#campaign-steps');
+ const params=n=>{const t=templates.find(x=>x.name+'|'+x.language===dialog.querySelector('[name=template'+n+']')?.value),holder=dialog.querySelector('[data-params="'+n+'"]');
+  holder.innerHTML=t?'<p class="small-text" dir="auto">'+esc(t.body)+'</p>'+Array.from({length:t.parameters},(_,i)=>'<label class="field">{{'+(i+1)+'}}<input required dir="auto" maxlength="1000" value="'+(i===0?'{{contact.name}}':'')+'"></label>').join(''):''};
+ const load=async()=>{
+  templates=await api('/v2/campaign-templates?account_id='+encodeURIComponent(dialog.querySelector('[name=account_id]').value));
+  box.innerHTML=templates.length?stepFields(0,templates)+stepFields(1,templates):'<p class="callout">'+sv('لا توجد قوالب معتمدة لهذا الرقم. زامن القوالب من إعدادات القناة.','This number has no approved templates. Sync templates from the channel settings.')+'</p>';
+  [0,1].forEach(n=>{const el=dialog.querySelector('[name=template'+n+']');if(el){el.onchange=()=>params(n);params(n)}});
+  dialog.querySelector('[type=submit]').disabled=!templates.length;
+ };
+ dialog.querySelector('[name=account_id]').onchange=()=>load().catch(e=>toast(e.message));
+ await load();
+}
+async function campaignReport(main,ident){
+ const r=await api('/v2/campaigns/'+ident+'/report'),runs=campaignRunNames(),states=campaignRecipientNames(),reasons=campaignReasons();
+ const deliveries={queued:sv('في الانتظار','Queued'),sending:sv('قيد الإرسال','Sending'),sent:sv('مرسلة','Sent'),delivered:sv('مسلّمة','Delivered'),read:sv('مقروءة','Read'),failed:sv('فشلت','Failed'),blocked:sv('مُنعت','Blocked'),unknown:sv('غير مؤكدة','Unconfirmed')};
+ const kpi=(map,names)=>Object.keys(map).length?Object.entries(map).map(([k,n])=>'<div><strong>'+n+'</strong><span>'+esc(names[k]||k)+'</span></div>').join(''):'<p>'+sv('لا توجد بيانات بعد','No data yet')+'</p>';
+ const retryable=x=>(x.state==='failed'&&r.retryable.includes(x.reason))||(['failed','blocked','unknown'].includes(x.delivery)&&r.retryable.includes(x.error));
+ main.innerHTML=heading(esc(r.name),esc(runs[r.run_state]||r.run_state),studioButton('campaign-back',sv('الحملات','Campaigns'))+(['scheduled','processing'].includes(r.run_state)?' '+studioButton('campaign-cancel',sv('إيقاف الإرسال المتبقي','Stop remaining sends')):''))+
+  '<section class="card"><h2 tabindex="-1" id="campaign-report-title">'+sv('المستلمون','Recipients')+' · '+r.total+'</h2><div class="service-kpis">'+kpi(r.states,states)+'</div></section>'+
+  '<section class="card"><h2>'+sv('حالة الرسائل لدى القناة','Channel delivery status')+'</h2><div class="service-kpis">'+kpi(r.delivery,deliveries)+'</div><p class="small-text">'+sv('التسليم والقراءة تُحتسب فقط عند وصول إيصال من القناة.','Delivered and read count only when the channel sends a receipt.')+'</p></section>'+
+  (Object.keys(r.reasons).length?'<section class="card"><h2>'+sv('أسباب الاستبعاد والفشل','Skip and failure reasons')+'</h2>'+table([sv('السبب','Reason'),sv('العدد','Count')],Object.entries(r.reasons).map(([k,n])=>'<tr><td>'+esc(reasons[k]||k)+'</td><td>'+n+'</td></tr>'))+'</section>':'')+
+  '<section class="card"><h2>'+sv('آخر المستلمين','Latest recipients')+'</h2>'+table([sv('الاسم','Name'),sv('الحالة','Status'),sv('القناة','Channel status'),sv('الخطوة','Step'),''],r.recipients.map(x=>'<tr><td dir="auto">'+esc(x.name||'—')+'</td><td>'+esc(states[x.state]||x.state)+(x.reason?' · '+esc(reasons[x.reason]||x.reason):'')+'</td><td>'+esc(deliveries[x.delivery]||x.delivery||'—')+(x.error?' · <bdi dir="ltr">'+esc(x.error)+'</bdi>':'')+'</td><td>'+(x.step+1)+'</td><td>'+(retryable(x)?'<button class="light" data-retry="'+esc(x.id)+'">'+sv('إعادة المحاولة','Retry')+'</button>':'')+'</td></tr>'))+'</section>';
+ main.querySelector('#campaign-report-title').focus();
+ main.querySelector('#campaign-back').onclick=()=>renderDashboard(currentView);
+ const stop=main.querySelector('#campaign-cancel');
+ if(stop)stop.onclick=studioActions(main,async()=>{if(!confirm(sv('إيقاف الرسائل التي لم تُرسل بعد؟ الرسائل المرسلة لا تُسترجع.','Stop messages not sent yet? Messages already sent cannot be recalled.')))return;const x=await send('/v2/campaigns/'+ident+'/cancel','POST',{});toast(sv('أُوقف ','Stopped ')+x.cancelled);await campaignReport(main,ident)});
+ main.querySelectorAll('[data-retry]').forEach(b=>b.onclick=studioActions(main,async()=>{await send('/v2/campaign-recipients/'+b.dataset.retry+'/retry','POST',{});toast(sv('ستُعاد المحاولة','Retry queued'));await campaignReport(main,ident)}));
 }

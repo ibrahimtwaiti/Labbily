@@ -195,6 +195,8 @@ def process_event():
                 from .agent_engine import handle_inbound
                 from .flow_runtime import on_inbound, requests_human
                 body=str(e['body'])[:4000]
+                from .campaign_delivery import on_reply as campaign_reply
+                campaign_reply(db,tid,ident)
                 if blocked:
                     # A blocked contact's message is kept for the record only: no AI, workflow or notification.
                     db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))

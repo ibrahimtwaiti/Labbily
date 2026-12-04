@@ -21340,6 +21340,348 @@
           }
         ]
       }
+    },
+    "/api/v2/campaigns/{ident}/launch": {
+      "post": {
+        "summary": "Launch",
+        "operationId": "launch_api_v2_campaigns__ident__launch_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Launch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/campaigns/{ident}/cancel": {
+      "post": {
+        "summary": "Cancel",
+        "description": "CA-06: stops sends not yet handed to the outbox; messages already queued or sent are reported as they are. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "cancel_api_v2_campaigns__ident__cancel_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v2/campaign-recipients/{ident}/retry": {
+      "post": {
+        "summary": "Retry",
+        "description": "CA-06: retry one failed recipient with a new attempt key. Consent, block and template refusals are final. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "retry_api_v2_campaign_recipients__ident__retry_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v2/campaigns/{ident}/report": {
+      "get": {
+        "summary": "Report",
+        "description": "CA-05: every number comes from recipient rows and the latest message status; nothing is estimated.",
+        "operationId": "report_api_v2_campaigns__ident__report_get",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v2/campaign-templates": {
+      "get": {
+        "summary": "Templates",
+        "operationId": "templates_api_v2_campaign_templates_get",
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -21979,7 +22321,7 @@
           },
           "steps": {
             "items": {
-              "$ref": "#/components/schemas/Step"
+              "$ref": "#/components/schemas/labbily__flows__Step"
             },
             "type": "array",
             "maxItems": 12,
@@ -22181,6 +22523,49 @@
           "role"
         ],
         "title": "Invite"
+      },
+      "Launch": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "account_id": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Account Id"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/labbily__campaign_delivery__Step"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Steps"
+          },
+          "stop_on_reply": {
+            "type": "boolean",
+            "title": "Stop On Reply",
+            "default": true
+          },
+          "launch_at": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Launch At",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "account_id",
+          "steps"
+        ],
+        "title": "Launch"
       },
       "Limits": {
         "properties": {
@@ -23423,67 +23808,6 @@
         ],
         "title": "StatusChange"
       },
-      "Step": {
-        "properties": {
-          "match": {
-            "type": "string",
-            "enum": [
-              "all",
-              "any"
-            ],
-            "title": "Match",
-            "default": "all"
-          },
-          "conditions": {
-            "items": {
-              "$ref": "#/components/schemas/Predicate"
-            },
-            "type": "array",
-            "maxItems": 5,
-            "title": "Conditions"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "message",
-              "question",
-              "assign",
-              "condition",
-              "tag",
-              "stage",
-              "wait",
-              "close",
-              "agent"
-            ],
-            "title": "Action"
-          },
-          "value": {
-            "type": "string",
-            "maxLength": 900,
-            "minLength": 1,
-            "title": "Value"
-          },
-          "field": {
-            "type": "string",
-            "title": "Field",
-            "default": ""
-          },
-          "otherwise": {
-            "type": "integer",
-            "maximum": 13.0,
-            "minimum": 0.0,
-            "title": "Otherwise",
-            "default": 0
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "action",
-          "value"
-        ],
-        "title": "Step"
-      },
       "SubmitTemplate": {
         "properties": {
           "account_id": {
@@ -23895,6 +24219,44 @@
         ],
         "title": "WorkingHours"
       },
+      "labbily__campaign_delivery__Step": {
+        "properties": {
+          "template": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Template"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 2,
+            "title": "Language"
+          },
+          "parameters": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Parameters"
+          },
+          "delay_seconds": {
+            "type": "integer",
+            "maximum": 2592000.0,
+            "minimum": 0.0,
+            "title": "Delay Seconds",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "template",
+          "language"
+        ],
+        "title": "Step"
+      },
       "labbily__developer__Subscription": {
         "properties": {
           "url": {
@@ -23933,6 +24295,67 @@
           "events"
         ],
         "title": "Subscription"
+      },
+      "labbily__flows__Step": {
+        "properties": {
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "title": "Match",
+            "default": "all"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/Predicate"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Conditions"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "message",
+              "question",
+              "assign",
+              "condition",
+              "tag",
+              "stage",
+              "wait",
+              "close",
+              "agent"
+            ],
+            "title": "Action"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 900,
+            "minLength": 1,
+            "title": "Value"
+          },
+          "field": {
+            "type": "string",
+            "title": "Field",
+            "default": ""
+          },
+          "otherwise": {
+            "type": "integer",
+            "maximum": 13.0,
+            "minimum": 0.0,
+            "title": "Otherwise",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "value"
+        ],
+        "title": "Step"
       },
       "labbily__saas__Subscription": {
         "properties": {

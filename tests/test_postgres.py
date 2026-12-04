@@ -234,6 +234,40 @@ class PostgreSQLAcceptance(unittest.TestCase):
             states={r['state'] for r in rows(db,'SELECT state FROM webhook_deliveries WHERE tenant_id=?',(tenant,))}
         self.assertEqual(states,{'delivered'})
 
+    def test_p6_campaign_workers_send_each_recipient_once_on_postgresql(self):
+        """T24: concurrent campaign ticks lock recipients with SKIP LOCKED and the outbox key dedupes each step."""
+        import time
+        from labbily.campaign_delivery import process_campaigns
+        tenant,aid,address=uid(),uid(),'p6-'+uid()+'@example.test'
+        os.environ['LABBILY_CHANNEL_'+aid.upper()+'_TOKEN']='synthetic-test-token'
+        self.addCleanup(os.environ.pop,'LABBILY_CHANNEL_'+aid.upper()+'_TOKEN',None)
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tenant,'p6-'+tenant,now()))
+            create_account(db,uid(),tenant,address,'Admin',hash_password(self.password),'admin',now())
+            db.execute("INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,'whatsapp',?,'PG','v26.0','verified',?)",(aid,tenant,uid(),now()))
+            db.execute("INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,?,?,'offer','en','APPROVED',?,?)",
+                       (uid(),tenant,aid,json.dumps([{'type':'BODY','text':'Hello {{1}}'}]),int(time.time())))
+            for n in range(30):
+                contact,identity=uid(),uid()
+                db.execute("INSERT INTO contacts(id,tenant_id,name,phone,tags,marketing_consent,consent_source,created_at) VALUES(?,?,?,?,'',1,'test',?)",(contact,tenant,'C%d'%n,'+9665'+str(time.time_ns())[-8:],now()))
+                db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tenant,aid,uid(),'C',contact,now()))
+                db.execute("INSERT INTO service_consents(id,tenant_id,identity_id,purpose,source,captured_at) VALUES(?,?,?,'template_messages','test',?)",(uid(),tenant,identity,int(time.time())))
+        with TestClient(app) as client:
+            client.headers['Origin']='http://localhost:8000'
+            client.post('/api/auth/login',json={'email':address,'password':self.password});client.headers['X-CSRF-Token']=client.get('/api/me').json()['csrf']
+            seg=client.post('/api/v2/crm/segments',json={'name':'All','filters':{}}).json()['id']
+            camp=client.post('/api/v2/campaigns',json={'name':'PG','channel':'whatsapp','segment_id':seg,'body':'x'}).json()['id']
+            r=client.post(f'/api/v2/campaigns/{camp}/launch',json={'revision':1,'account_id':aid,'steps':[{'template':'offer','language':'en','parameters':['{{contact.name}}']}]})
+            self.assertEqual(r.json()['eligible'],30,r.text)
+            with ThreadPoolExecutor(4) as pool:
+                list(pool.map(lambda _:process_campaigns(),range(8)))
+            report=client.get(f'/api/v2/campaigns/{camp}/report').json()
+        self.assertEqual((report['run_state'],report['states']),('completed',{'sent':30}))
+        with transaction() as db:
+            self.assertEqual(rows(db,"SELECT count(*) AS n FROM service_outbox WHERE tenant_id=? AND request_key LIKE 'campaign:%'",(tenant,))[0]['n'],30)
+            # Leave no queued sends behind for other tests sharing this database.
+            db.execute("UPDATE service_outbox SET state='blocked',error='test_cleanup' WHERE tenant_id=?",(tenant,))
+
     def test_p4a_graph_runtime_claims_dedup_and_reply_owner_on_postgresql(self):
         """Graph runs dedupe per event, leases use SKIP LOCKED, and the reply-owner index holds on PostgreSQL."""
         import time

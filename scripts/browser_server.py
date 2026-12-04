@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
     with transaction() as db:
         create_account(db, *('ui-provider',None,'ui@example.test','UI Provider',hash_password('ui-only-long-password'),'provider',now()))
         create_account(db, *('ui-commerce',None,'commerce@example.test','Commerce QA',hash_password('ui-only-long-password'),'provider',now()))
+    import labbily.main  # load the app first, as the worker and cron entry points do; lazy imports in event processing rely on it
     from labbily import service
     import time
     with transaction() as db:
@@ -74,6 +75,29 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
             r=one(db,"SELECT j.ciphertext FROM email_jobs j JOIN users u ON u.id=j.user_id WHERE u.email=? AND j.state='local'",(data['email'],))
         if not r:raise HTTPException(404,'test_email_not_ready')
         return json.loads(cipher().decrypt(r['ciphertext'].encode()))
+    @app.post('/api/__test__/campaign-fixture')
+    def test_campaign_fixture(u=Depends(user)):
+        """Synthetic data for the campaign journey: an approved template and consented contacts on the QA number."""
+        from labbily.db import uid
+        from labbily.campaign_delivery import process_campaigns
+        tid=u['tenant_id']
+        import os
+        os.environ['LABBILY_CHANNEL_UI-WHATSAPP_TOKEN']='synthetic-test-token'   # sends stay queued: this process runs no outbox worker
+        with transaction() as db:
+            if not one(db,"SELECT id FROM service_templates WHERE account_id='ui-whatsapp' AND name='spring_offer'"):
+                db.execute("INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,?,'ui-whatsapp','spring_offer','en','APPROVED',?,?)",
+                           (uid(),tid,json.dumps([{'type':'BODY','text':'Hello {{1}}, the spring offer is ready.'}]),int(time.time())))
+                for n,(name,consent) in enumerate((('Campaign Amal',1),('Campaign Badr',1),('Campaign NoConsent',0))):
+                    contact,identity=uid(),uid()
+                    db.execute("INSERT INTO contacts(id,tenant_id,name,phone,tags,marketing_consent,consent_source,created_at) VALUES(?,?,?,?,'',?,'test',?)",(contact,tid,name,'+96650000099'+str(n),consent,now()))
+                    db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tid,'ui-whatsapp','96650000099'+str(n),name,contact,now()))
+                    db.execute("INSERT INTO service_consents(id,tenant_id,identity_id,purpose,source,captured_at) VALUES(?,?,?,'template_messages','test',?)",(uid(),tid,identity,int(time.time())))
+        return {'ok':True}
+    @app.post('/api/__test__/drain-campaigns')
+    def test_drain_campaigns(u=Depends(user)):
+        from labbily.campaign_delivery import process_campaigns
+        while process_campaigns():pass
+        return {'ok':True}
     @app.post('/api/__test__/drain-deletion')
     def test_deletion(u=Depends(user)):
         provider(u)

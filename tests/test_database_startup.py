@@ -20,7 +20,7 @@ class DatabaseStartupTests(unittest.TestCase):
 
     def test_schema_gate_caches_success_but_refuses_missing_version(self):
         adapter = Mock()
-        adapter.execute.return_value = [{'version': i} for i in range(1, 29)]
+        adapter.execute.return_value = [{'version': i} for i in range(1, 30)]
         with patch.object(db, '_verified_target', None), patch.object(db, '_verified_until', 0):
             db.check_schema(adapter, 'first')
             db.check_schema(adapter, 'first')
