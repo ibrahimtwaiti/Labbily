@@ -26,7 +26,7 @@ Dev tools are devDependencies only. The production runtime is Python on Vercel. 
 ## Project configuration
 | File | Purpose |
 |---|---|
-| `CLAUDE.md` | Imports `AGENTS.md`. Adds resume steps, the tool routing table, the token economy and safety rules |
+| `CLAUDE.md` | Refers to `AGENTS.md`, which Claude Code loads on its own; an `@AGENTS.md` import loaded it twice and was removed. Adds resume steps, the tool routing table, the token economy and safety rules |
 | `.claude/settings.json` | Enables the two project MCP servers. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod` |
 | `.mcp.json` | `playwright` runs headless, isolated and sandbox-less, pinned to 0.0.86, with `--executable-path ${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}`, viewport 1440×1000 and output in `.playwright-mcp/`. `context7` runs over HTTP |
 | `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Vendored official skills and agents (pinned above) plus the `labbily-qa` skill |
@@ -60,7 +60,7 @@ The routing table in `CLAUDE.md` is the authority. In short:
 | Visual regression | 168 baseline screenshots of the pre-P8 UI at `423c91d`, then a second run 168/168 identical (stable masks and fixture) |
 | Lighthouse | `qa:lighthouse pre-p8` (desktop, simulated throttling, median of 3): see the baseline table below. The runner checks that it audited the intended screen, not the login page |
 | Playwright Test | Existing suites unchanged; the QA suites run through it |
-| Skills, agents, command | New cloud session on the pushed branch: see STATE.md, P8-SETUP |
+| Skills, agents, command, MCP in a new session | Fresh cloud session on `988d2ec` (read-only check): `frontend-design`, `mcp-builder` and `labbily-qa` listed, and `labbily-qa` invoked; all six toolkit agents listed; `/review-pr` available; Context7 `resolve-library-id` → `/microsoft/playwright`; Playwright MCP `browser_navigate` returned a snapshot (it connects a few seconds after start); `CLAUDE.md` and `AGENTS.md` both loaded |
 
 ### Pre-P8 lab baseline (Lighthouse 13.7, desktop, warm signed-in session, local fixture)
 | Screen | Perf | A11y | LCP ms | CLS | TBT ms | Scripts | JS KB (decoded) | CSS KB | Requests |

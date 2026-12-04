@@ -1,7 +1,5 @@
-@AGENTS.md
-
 # Claude Code — working rules for Labbily
-AGENTS.md (imported above) is the shared engineering contract for every agent; this file only adds Claude Code tool use. If they ever disagree, AGENTS.md wins; fix the conflict here.
+`AGENTS.md` is the shared engineering contract for every agent. Claude Code loads it as project instructions next to this file (verified 2026-12-04), so it is not imported here; if a client does not load it, read it first. This file only adds Claude Code tool use. If they ever disagree, AGENTS.md wins; fix the conflict here.
 
 ## Resume
 1. Read `docs/blueprint/v1.0/STATE.md` and check it against `git log` on the working branch; dated notes are evidence, not live truth.
