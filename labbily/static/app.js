@@ -386,6 +386,8 @@ function bindSidebar() {
   layout.addEventListener('workspace:wide', rewide);
   overlay.addEventListener('change', () => { expanded = preferred(); paint(); });
   paint();
+  // The first paint places the rail without animating it (a wide view such as the inbox starts as icons); later toggles animate.
+  requestAnimationFrame(() => requestAnimationFrame(() => { layout.dataset.railReady = '1'; }));
 }
 // Full-width tools (the workflow builder) ask for the icon rail while they are open.
 function setWideWorkspace(on) {

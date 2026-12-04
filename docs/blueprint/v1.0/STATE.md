@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P8l (performance and bundle review; axe already 168/168). Done under amendment 1: P8d-R shell `b5f5c67`, P8e-R inbox `807e69f` plus the reference rework `5b1a332` and its follow-up `dbb606a` (voice notes, emoji, linked-contact stage acceptance test), P8f CRM `d51aec9`, P8g automation builder `e7e8da0`, P8h AI agents studio `c9c92a4`, P8i–P8k (see git log). P8a–P8c are foundations. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8g–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations.
+- **Active workpack:** P8 done (P8a–P8l). Next: phase-end review and the P7 gates rerun, then stop at the owner gate. Done under amendment 1: P8d-R shell `b5f5c67`, P8e-R inbox `807e69f` plus the reference rework `5b1a332` and its follow-up `dbb606a` (voice notes, emoji, linked-contact stage acceptance test), P8f CRM `d51aec9`, P8g automation builder `e7e8da0`, P8h AI agents studio `c9c92a4`, P8i–P8k (see git log). P8a–P8c are foundations. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8g–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations.
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -233,6 +233,23 @@ Evidence (local, synthetic): unittest 352 OK (26 skipped) incl. `test_webchat` 2
 - **Evidence (P8i–P8k):** axe 168/168 (pre-P8 baseline 150/168); unit 353 (26 skipped) pass; node 13/13; i18n pass; full browser suite in the commit message.
 - **Known, not P8:** `motion.spec.cjs` "hero draws locally…" fails on chromium-mobile in this container (112 particles expected, 56 drawn) at the committed code as well; it covers the marketing hero, which is out of scope here.
 
+- **P8l performance, accessibility and size.** Axe 168/168 (the 18 pre-P8 serious findings are gone). Lighthouse 13.7, desktop, simulated throttling, warm signed-in session, median of 3, the same machine and fixture for both revisions (the pre-P8 revision was measured from a worktree with today's runner):
+
+  | Screen | Perf 423c91d → P8 | Best practices | LCP ms | CLS | TBT ms | JS KB (decoded) | CSS KB (decoded) |
+  |---|---|---|---|---|---|---|---|
+  | home | 98 → 98 | 100 → 100 | 1067 → 1119 | 0.001 → 0 | 0 → 0 | 192 → 205 | 144 → 273 |
+  | inbox | 97 → 97 | 100 → 100 | 1142 → 1225 | 0.001 → 0 | 0 → 0 | 282 → 339 | 144 → 273 |
+  | contacts | 98 → 98 | 100 → 100 | 1066 → 1116 | 0.001 → 0 | 0 → 0 | 217 → 233 | 144 → 273 |
+  | campaigns | 98 → 98 | 100 → 100 | 1066 → 1066 | 0.001 → 0 | 0 → 0 | 217 → 231 | 144 → 273 |
+  | workflows | 98 → 98 | 100 → 100 | 1070 → 1066 | 0.001 → 0 | 0 → 0 | 271 → 292 | 144 → 273 |
+  | agents | 98 → 98 | 100 → 100 | 1066 → 1067 | 0.001 → 0 | 0 → 0 | 245 → 277 | 144 → 273 |
+  | reports | 98 → 98 | 100 → 100 | 1065 → 1073 | 0.001 → 0 | 0 → 0 | 203 → 217 | 144 → 273 |
+  | billing | 98 → 98 | 100 → 100 | 1067 → 1118 | 0 → 0 | 0 → 0 | 207 → 222 | 144 → 273 |
+
+  The first P8 measurement found an inbox regression (performance 94, CLS 0.109, best practices 92). Two causes were fixed. The rail animated from 244px to 68px on first load; the first paint now places it without a transition. Inbox avatars, message initials and CRM stage pills used `style="--hue:…"` attributes, which the CSP refuses, so their colours never applied; they now use `data-hue` / `data-stage-n`, and one observer in ui-components.js sets the variables through the CSSOM. A new browser test fails on the shift (0.109) and on any CSP console error. Lab numbers, not field data.
+- **Size review.** CSS doubled (144 → 273 KB decoded; 25.7 KB gzip for workspace-controls.css). The layered P8 overrides are live code: only 2 of 415 classes in workspace-controls.css were unused, and both selectors are removed. The workspace-scope prefix is 38 KB of the raw size and compresses well. Lighthouse shows no cost on the measured screens. Follow-up, not blocking: fold the P8 layers back into the base sheets (workspace.css, studio.css) and drop the superseded rules. JS grew 13–57 KB decoded per screen, from the redesigned inbox, agents and builder.
+- **Not changed:** the rail logo `<img>` has no height attribute, but `brand.js` is on the do-not-edit list, and the collapsed rail fixes its height in CSS.
+
 ## Next
-- P8l performance (Lighthouse against `423c91d`), bundle and CSS size review; then the P7 engineering, visual and security gates; stop before merge/deploy.
-- Last update: 2026-12-04 (P8i–P8k)
+- Phase-end review (`/review-pr`), then rerun the P7 engineering, visual and security gates; update RELEASE-READINESS; stop before merge, deploy and production migrations.
+- Last update: 2026-12-04 (P8l)

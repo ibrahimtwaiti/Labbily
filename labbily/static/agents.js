@@ -245,7 +245,6 @@ function agentAvatar(name,cls='agent-avatar'){
  const el=`<span class="${cls}" aria-hidden="true" data-hue="${agentHue(name)}">${icon('ai-assistant')}</span>`;
  return el;
 }
-function paintAvatars(root){root.querySelectorAll('[data-hue]').forEach(el=>el.style.setProperty('--hue',el.dataset.hue))}
 
 // A chat beside the configuration: each message runs the saved draft once, nothing is stored.
 function mountAgentChat(aside,a,base,rev,beforeSend){
@@ -302,7 +301,6 @@ async function agentDirectory(main,list,createAgent){
   index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3>'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
    '<span class="flow-pill" data-active="'+(x.state==='published'?1:0)+'">'+esc(aw(x.state))+'</span><button type="button" class="light" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></article>').join('')||
    '<p class="directory-empty">'+sv('لا توجد نتائج','No results')+'</p>';
-  paintAvatars(index);
   index.querySelectorAll('[data-agent]').forEach(b=>b.onclick=studioActions(main,()=>agentStudioView(main,b.dataset.agent)));
  };
  main.querySelector('#agent-search').oninput=draw;draw();
@@ -345,7 +343,6 @@ async function agentStudioView(main,selected=null,tab='build'){
   '<div class="agent-studio-grid'+(withChat?' has-chat':'')+'"><nav class="agent-nav" aria-label="'+sv('أقسام الوكيل','Agent sections')+'"></nav>'+
   '<section class="agent-main"><header class="agent-section-head"><span class="agent-section-icon">'+icon(agentSections[tab][0])+'</span><div><h3>'+esc(aw(tab))+'</h3><p>'+agentSections[tab][1]+'</p></div></header><div id="agent-body"></div></section>'+
   (withChat?'<aside class="agent-sim" aria-label="'+sv('تجربة الوكيل','Try your agent')+'"></aside>':'')+'</div></div>';
- paintAvatars(main);
  const go=key=>studioActions(main,async()=>{
   await refresh(selected,key);
   if(document.activeElement===document.body)main.querySelector('.agent-tabs [aria-pressed=true]')?.focus({preventScroll:true});

@@ -94,6 +94,18 @@ function stateArt(scene){
 }
 const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),scene)=>
   `<div class="empty">${stateArt(scene)}<h3>${title}</h3><p>${body}</p></div>`;
+// The CSP refuses style attributes, so per-item colour variables travel as data attributes and reach CSS through the CSSOM,
+// before the next paint (mutation observers run as microtasks).
+function paintItemVars(root){
+  const items=[...root.querySelectorAll('[data-hue],[data-stage-n]')];
+  if(root.matches('[data-hue],[data-stage-n]'))items.push(root);
+  for(const el of items){
+    if(el.dataset.hue)el.style.setProperty('--hue',el.dataset.hue);
+    if(el.dataset.stageN)el.style.setProperty('--stage-n',el.dataset.stageN);
+  }
+}
+new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)paintItemVars(n)})
+  .observe(document.documentElement,{childList:true,subtree:true});
 const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
 function button(id,label,cls='',{type='button',disabled=false,pressed,ariaLabel}={}) {
   return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}${ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ''}>${label}</button>`;
