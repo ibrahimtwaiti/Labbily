@@ -16,14 +16,6 @@ def identity_by_email(db, address):
     return one(db, 'SELECT * FROM identities WHERE email=?', (address,))
 
 
-def create_identity(db, address, name, password_hash):
-    """Insert a new identity; returns its id, or None if the email is already registered."""
-    ident = uid()
-    inserted = db.execute('INSERT INTO identities(id,email,name,password_hash,created_at) VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING',
-                          (ident, address, name, password_hash, now())).rowcount
-    return ident if inserted else None
-
-
 def add_membership(db, identity_id, tenant_id, role, name, address, active=1, ident=None):
     """Create the membership row. The password lives only on the identity."""
     ident = ident or uid()
@@ -41,11 +33,6 @@ def set_password(db, identity_id, password_hash):
     # Clear legacy per-row copies kept for rollback compatibility so no stale hash stays usable.
     db.execute("UPDATE users SET password_hash='' WHERE identity_id=?", (identity_id,))
     db.execute('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE identity_id=?)', (identity_id,))
-
-
-def password_hash(db, user_row):
-    found = one(db, 'SELECT password_hash FROM identities WHERE id=?', (user_row['identity_id'],))
-    return found['password_hash'] if found else ''
 
 
 def memberships(db, identity_id):
