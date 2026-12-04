@@ -48,6 +48,7 @@ const settingIcons = Object.freeze({
   'ai-costs': 'ai-assistant',
   'api-keys': 'api-connection',
   webhooks: 'cable',
+  webchat: 'chat',
 });
 // Compatibility names used by the public marketing pages.
 const iconAliases = Object.freeze({grid:'dashboard', trend:'analytics', people:'team', layers:'workflow', link:'integrations'});

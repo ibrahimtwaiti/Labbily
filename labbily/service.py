@@ -13,7 +13,7 @@ import httpx
 from fastapi import HTTPException
 from .db import transaction, one, rows, uid, now, postgres
 
-CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger'}
+CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger', 'webchat'}
 STATES = {'new', 'in_progress', 'waiting_customer', 'waiting_internal', 'resolved', 'closed'}
 RANK = {'queued': 0, 'accepted': 1, 'sent': 2, 'failed': 2, 'delivered': 3, 'read': 4}
 DEFAULT_SETTINGS = {'timezone': 'Asia/Riyadh', 'workdays': [0,1,2,3,6], 'start_hour': 9, 'end_hour': 17,
@@ -24,8 +24,8 @@ def settings(db, tid):
     return {**DEFAULT_SETTINGS, **(json.loads(r['settings']) if r else {})}
 
 def capabilities(channel):
-    return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger'},
-            'types': ['text','template','image','document'] if channel=='whatsapp' else ['text'] if channel in {'instagram','messenger'} else [],
+    return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger','webchat'},
+            'types': ['text','template','image','document'] if channel=='whatsapp' else ['text'] if channel in {'instagram','messenger','webchat'} else [],
             'reply_window_hours': 24 if channel in {'whatsapp','instagram','messenger'} else 48 if channel=='tiktok' else None,
             'delivery_events': channel in {'whatsapp','messenger'}, 'media_download': channel in {'whatsapp','instagram'},
             'reason': 'requires_business_messaging_approval_and_provider_contract' if channel=='tiktok' else
@@ -100,6 +100,11 @@ def normalize(channel, payload):
                 yield asset, 'message:'+mid, {'type':'message','id':mid,'user':str(item['recipient' if echo else 'sender']['id']),
                     'at':int(item['timestamp'])//1000,'kind':'text' if 'text' in msg else 'unsupported',
                     'body':msg.get('text','[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]'),'direction':'out' if echo else 'in', 'media':next(({'url':x.get('payload',{}).get('url','')} for x in msg.get('attachments',[]) if channel=='instagram' and x.get('type')=='image'),None)}
+    elif channel=='webchat':
+        # CH-08: built by labbily.webchat from an authenticated visitor session; the widget key is the asset.
+        mid=str(payload['id'])
+        yield str(payload['widget']), 'message:'+mid, {'type':'message','id':mid,'user':str(payload['visitor']),'at':int(payload['at']),
+            'kind':'text','body':str(payload['text'])[:4000],'direction':'in','media':None,'name':'Website visitor '+str(payload['visitor'])[:6]}
     else: raise ValueError('unsupported_channel')
 
 # OAuth completion binds the asset before the optional live messaging check.
@@ -165,7 +170,7 @@ def process_event():
             elif not one(db,'SELECT id FROM service_messages WHERE account_id=? AND provider_id=?',(aid,e['id'])):
                 identity=one(db,'SELECT * FROM service_identities WHERE account_id=? AND provider_user_id=?',(aid,e['user']))
                 if not identity:
-                    ident=uid(); db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(ident,tid,aid,e['user'],e['user'][:200],now()))
+                    ident=uid(); db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(ident,tid,aid,e['user'],(e.get('name') or e['user'])[:200],now()))
                 else: ident=identity['id']
                 ticket=one(db,'SELECT * FROM service_tickets WHERE identity_id=? ORDER BY created_at DESC LIMIT 1'+(' FOR UPDATE' if postgres() else ''),(ident,))
                 stamp=max(0,min(e['at'],clock)); config=settings(db,tid)
@@ -232,7 +237,7 @@ def policy(db,a,ticket,payload):
         raise HTTPException(409,'meta_onboarding_incomplete')
     if not capabilities(a['channel'])['messaging']: raise HTTPException(409,'channel_not_supported_for_customer_messaging')
     if a['state']!='verified': raise HTTPException(409,'channel_requires_connection_check')
-    if not token(a): raise HTTPException(409,'channel_credentials_missing')
+    if a['channel']!='webchat' and not token(a): raise HTTPException(409,'channel_credentials_missing')
     if a['expires_at'] and a['expires_at']<=int(time.time()): raise HTTPException(409,'token_expired_reauthorize')
     if settings(db,a['tenant_id'])['sending_paused']: raise HTTPException(409,'sending_paused')
     if one(db,"""SELECT p.contact_id FROM service_identities i JOIN contacts c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id
@@ -243,7 +248,8 @@ def policy(db,a,ticket,payload):
     kind=payload.get('kind','text')
     if kind not in capabilities(a['channel'])['types']: raise HTTPException(422,'unsupported_message_type')
     if kind=='text':
-        if int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
+        # The website visitor reads replies whenever they return; there is no provider messaging window.
+        if a['channel']!='webchat' and int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
     elif kind=='template':
         template=one(db,"SELECT * FROM service_templates WHERE account_id=? AND name=? AND language=? AND status='APPROVED' AND checked_at>?",(a['id'],payload.get('template'),payload.get('language'),int(time.time())-86400))
         if not template: raise HTTPException(409,'approved_recent_template_required')
@@ -256,6 +262,9 @@ def policy(db,a,ticket,payload):
         media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state='clean'",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
         if not media: raise HTTPException(422,'clean_attachment_required')
         if (kind=='image') != media['mime_type'].startswith('image/'):raise HTTPException(422,'attachment_kind_mismatch')
+
+class _Stored(Exception):
+    pass
 
 def send_outbox():
     clock=int(time.time())
@@ -319,6 +328,9 @@ def send_outbox():
     state='unknown'; error='dispatch_outcome_unknown'; pid=None; retry=0; reauth=False
     try:
         if a['channel']=='messenger':body['messaging_type']='RESPONSE'
+        if a['channel']=='webchat':
+            # CH-08: stored for the visitor's session; there is no provider to call.
+            raise _Stored()
         response=provider_request(a,'POST','/messages',body)
         if response.status_code==429:
             state='retry' if o['attempts']<4 else 'dead'; error='rate_limited'
@@ -339,6 +351,8 @@ def send_outbox():
             pid=(result.get('messages') or [{}])[0].get('id') if a['channel']=='whatsapp' else result.get('message_id')
             if pid: state='accepted'; error=''
         # 5xx/timeouts are ambiguous and require reconciliation, not blind retries.
+    except _Stored:
+        state='accepted'; error=''; pid='webchat:'+m['id']
     except httpx.ConnectError:
         state='retry' if o['attempts']<4 else 'dead'; error='connection_failed'; retry=min(3600,15*2**o['attempts'])
     except (httpx.HTTPError,ValueError,HTTPException): pass

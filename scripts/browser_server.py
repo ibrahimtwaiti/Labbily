@@ -98,6 +98,12 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
         from labbily.campaign_delivery import process_campaigns
         while process_campaigns():pass
         return {'ok':True}
+    @app.post('/api/__test__/drain-events')
+    def test_drain_events(u=Depends(user)):
+        from labbily.service import process_event
+        for _ in range(50):
+            if not process_event():break
+        return {'ok':True}
     @app.post('/api/__test__/drain-deletion')
     def test_deletion(u=Depends(user)):
         provider(u)

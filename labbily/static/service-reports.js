@@ -4,7 +4,7 @@ const serviceReportFields={
  team:sv('الفريق','Team'),branch:sv('الفرع','Branch'),agent:sv('معرّف الموظف','Staff ID'),
  category:sv('التصنيف','Category'),priority:sv('الأولوية','Priority'),campaign:sv('مصدر الحملة','Campaign source')
 };
-const reportChannels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger']];
+const reportChannels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger'],['webchat',sv('دردشة الموقع','Website chat')]];
 const reportDate=stamp=>new Date(stamp*1000+10800000).toISOString().slice(0,10);
 const reportNumber=new Intl.NumberFormat(LANG,{maximumFractionDigits:2});
 const reportPercent=n=>n==null?'—':reportNumber.format(n)+'%';

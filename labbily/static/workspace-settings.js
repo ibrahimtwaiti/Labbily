@@ -21,7 +21,8 @@ const settingsGroups=[
   ['ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'),sv('الاستخدام المقاس وتقدير التكلفة لهذا الشهر','Metered usage and estimated costs for this month')]]],
  [sv('المطورون','Developers'),'integrations',[
   ['api-keys',sv('مفاتيح API','API keys'),sv('مفاتيح محدودة الصلاحيات لربط أنظمتك','Scoped keys for your own systems')],
-  ['webhooks',sv('Webhooks','Webhooks'),sv('إرسال الأحداث الموقعة إلى عنوان HTTPS','Signed events delivered to your HTTPS endpoint')]],'admin']
+  ['webhooks',sv('Webhooks','Webhooks'),sv('إرسال الأحداث الموقعة إلى عنوان HTTPS','Signed events delivered to your HTTPS endpoint')],
+  ['webchat',sv('دردشة الموقع','Website chat'),sv('نافذة محادثة لموقعك تصل رسائلها إلى صندوق الوارد','A chat window for your website that feeds the inbox')]],'admin']
 ];
 const visibleSettingsGroups=()=>settingsGroups.filter(g=>!g[3]||me.role===g[3]);
 function settingsHref(key){const url=new URL('/app/settings',location.origin);url.searchParams.set('section',key);url.searchParams.set('lang',LANG);return url.pathname+url.search}
@@ -186,6 +187,7 @@ async function workspaceSettings(main){
   action('new-reply',()=>edit(null));panel.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>edit(replies.find(r=>r.id===b.dataset.reply)));return;
  }
  if(key==='api-keys'||key==='webhooks'){await developerSettings(panel,key);return}
+ if(key==='webchat'){await webchatSettings(panel);return}
  const costLinks=()=>'<div class="actions">'+settingLink('costs',sv('تكلفة Meta','Meta costs'))+
    settingLink('ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'))+
    `<a href="/app/billing?lang=${esc(LANG)}">${sv('اشتراك Labbily','Labbily subscription')}</a></div>`;
@@ -298,4 +300,31 @@ async function developerSettings(panel,key,secret){
   box.querySelectorAll('[data-retry]').forEach(r=>r.onclick=guarded(async()=>{await send('/v2/developer/deliveries/'+r.dataset.retry+'/retry','POST',{});toast(sv('ستُعاد المحاولة','Retry queued'));await log()}));
   box.querySelector('h3').focus();
  }));
+}
+
+// CH-08: website chat widgets. The snippet carries only the public widget key; the site must be on the allowlist.
+async function webchatSettings(panel){
+ const widgets=await api('/v2/webchat-widgets');
+ const snippet=w=>'<script src="'+location.origin+'/static/webchat.js" data-labbily-widget="'+w.public_key+'" async></script>';
+ const form=w=>field('label',sv('اسم النافذة','Widget name'),'text',w?.label||'')
+  +'<label class="field full">'+sv('النطاقات المسموح بها (سطر لكل نطاق https)','Allowed sites (one https origin per line)')+'<textarea name="origins" dir="ltr" required maxlength="1000">'+esc((w?.origins||[]).join('\n'))+'</textarea></label>'
+  +area('greeting',sv('رسالة الترحيب','Greeting'),w?.greeting||'',false)
+  +area('offline_message',sv('رسالة خارج أوقات العمل','Outside working hours message'),w?.offline_message||'',false)
+  +field('color',sv('لون النافذة','Widget colour'),'color',w?.color||'#1f3fbf')
+  +select('position',sv('الموضع','Position'),[['end',sv('نهاية الصفحة','End side')],['start',sv('بداية الصفحة','Start side')]],w?.position||'end')
+  +select('language',sv('اللغة','Language'),[['auto',sv('حسب لغة الموقع','Match the website')],['ar','العربية'],['en','English']],w?.language||'auto')
+  +field('whatsapp_number',sv('رقم واتساب اختياري للتحويل','Optional WhatsApp number for hand-off'),'tel',w?.whatsapp_number||'',false)
+  +(w?'<label class="full"><input type="checkbox" name="active" '+(w.active?'checked':'')+'> '+sv('مفعّلة','Active')+'</label>':'');
+ const body=(d,f,w)=>({label:d.label,origins:d.origins.split(/\s+/).filter(Boolean),greeting:d.greeting||'',offline_message:d.offline_message||'',color:d.color,position:d.position,language:d.language,whatsapp_number:d.whatsapp_number||'',
+  active:w?!!f.elements.active.checked:true,revision:w?.revision||0});
+ const save=(title,w)=>openFormDialog(dialog,title,form(w),async(d,f)=>{try{await send('/v2/webchat-widgets'+(w?'/'+w.id:''),w?'PUT':'POST',body(d,f,w))}catch(e){throw new Error(serviceError(e))}dialog.close();await webchatSettings(panel)});
+ panel.innerHTML='<p>'+sv('تصل رسائل الزوار إلى صندوق الوارد كقناة «دردشة الموقع» وتخضع للتوزيع والأتمتة والوكلاء. لا يعمل الرمز إلا على النطاقات المسموح بها.','Visitor messages arrive in the inbox as the website chat channel and follow routing, workflows and agents. The snippet works only on the allowed sites.')+'</p>'
+  +studioButton('new-webchat',sv('إنشاء نافذة','Create widget'),false)
+  +(widgets.length?widgets.map(w=>uiCard('<h2>'+esc(w.label)+' · '+(w.active?sv('مفعّلة','Active'):sv('متوقفة','Paused'))+'</h2><p dir="ltr">'+w.origins.map(esc).join(', ')+'</p>'
+    +'<label class="field full"><span>'+sv('رمز التثبيت','Install snippet')+'</span><textarea readonly dir="ltr" data-snippet="'+esc(w.id)+'">'+esc(snippet(w))+'</textarea></label>'
+    +'<div class="actions"><button type="button" class="light" data-copy-snippet="'+esc(w.id)+'">'+sv('نسخ الرمز','Copy snippet')+'</button> <button type="button" class="light" data-webchat-edit="'+esc(w.id)+'">'+sv('تعديل','Edit')+'</button></div>')).join('')
+   :empty(sv('لا توجد نوافذ دردشة','No website chat widgets'),sv('أنشئ نافذة وأضف رمزها إلى موقعك.','Create a widget and add its snippet to your website.')));
+ panel.querySelector('#new-webchat').onclick=()=>save(sv('نافذة دردشة جديدة','New website chat'),null);
+ panel.querySelectorAll('[data-webchat-edit]').forEach(b=>b.onclick=()=>{const w=widgets.find(x=>x.id===b.dataset.webchatEdit);save(w.label,w)});
+ panel.querySelectorAll('[data-copy-snippet]').forEach(b=>b.onclick=async()=>{const t=panel.querySelector('[data-snippet="'+b.dataset.copySnippet+'"]');try{await navigator.clipboard.writeText(t.value);toast(sv('تم النسخ','Copied'))}catch{t.select()}});
 }
