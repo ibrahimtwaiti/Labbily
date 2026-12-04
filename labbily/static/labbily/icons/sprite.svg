@@ -165,4 +165,10 @@
   <symbol id="grip" viewBox="0 0 24 24"><path d="M9 6H9.01M15 6H15.01M9 12H9.01M15 12H15.01M9 18H9.01M15 18H15.01" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" /></symbol>
   <symbol id="arrow-up" viewBox="0 0 24 24"><path d="M12 20V4M5 11L12 4L19 11" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
   <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 4V20M5 13L12 20L19 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M12 4.5A1 1 0 1 0 12 6.5A1 1 0 1 0 12 4.5ZM12 11A1 1 0 1 0 12 13A1 1 0 1 0 12 11ZM12 17.5A1 1 0 1 0 12 19.5A1 1 0 1 0 12 17.5Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M4 6H20M7 12H17M10 18H14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="attach" viewBox="0 0 24 24"><path d="M15.5 7.5L9 14A2 2 0 0 0 11.8 16.8L18.4 10.2A4 4 0 0 0 12.7 4.6L6.1 11.2A6 6 0 0 0 14.6 19.7L19 15.3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M5 12H11M4.5 4.8L20 12L4.5 19.2L6.8 12Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="note" viewBox="0 0 24 24"><path d="M5 4H19V14L14 19H5ZM14 19V14H19M8.5 9H15.5M8.5 12.5H12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
+<symbol id="panel-right" viewBox="0 0 24 24"><path d="M4 5H20V19H4ZM15 5V19" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></symbol>
 </svg>

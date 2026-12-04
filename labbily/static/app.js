@@ -546,7 +546,7 @@ function dashboardShell(view) {
     </aside><div class="ws-scrim" hidden></div><div class="ws-body"><header class="app-top ws-topbar">
       <button id="sidebar-toggle" type="button" class="ws-icon-button" aria-controls="workspace-sidebar">${icon('sidebar')}</button>
       <div class="ws-title"><span>${esc(scope)}</span><b class="ws-page-title">${esc(title)}</b></div>
-      <button id="command-open" type="button" class="ws-search" aria-haspopup="dialog" aria-label="${sv('انتقل إلى صفحة','Jump to a page')}" aria-keyshortcuts="Control+K Meta+K">${icon('search')}<span>${sv('انتقل إلى…','Jump to…')}</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
+      <button id="command-open" type="button" class="ws-search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${icon('search')}<span>${sv('انتقل إلى…','Jump to…')}</span><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
       <div class="notification-anchor"><button id="notification-bell" type="button" class="ws-icon-button" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel" aria-label="${sv('الإشعارات','Notifications')}">${icon('notifications')}<span class="notification-count" hidden></span></button><section id="notification-panel" class="notification-panel" hidden aria-label="${sv('الإشعارات','Notifications')}"></section></div>
       ${themeControl()}
     </header><main id="main" class="app-main"><div class="loading" role="status">${tr("جارٍ تحميل البيانات…")}</div></main></div></div>`;

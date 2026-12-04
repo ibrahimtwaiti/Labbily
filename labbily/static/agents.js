@@ -3,12 +3,16 @@ const studioLabel=sv('وكلاء الذكاء الاصطناعي','AI agents');
 function renderCustomerContext(main,t){
  const panel=main.querySelector('#customer-context');if(!panel)return;
  const contact=t.contact, identity=t.identity;
- panel.hidden=false;
- panel.innerHTML=`<details open><summary>${sv('ملف العميل','Customer profile')}</summary><h3 dir="auto">${esc(contact?.name||identity.name)}</h3>
- <dl><dt>${sv('القناة','Channel')}</dt><dd>${esc(t.account.label||t.account.channel)}</dd><dt>${sv('الهوية على القناة','Channel identity')}</dt><dd><bdi>${esc(identity.provider_user_id)}</bdi></dd>
- ${contact?`<dt>${sv('مرحلة العميل','Customer stage')}</dt><dd>${esc(({new:sv('جديد','New'),interested:sv('مهتم','Interested'),payment:sv('بانتظار الدفع','Awaiting payment'),customer:sv('عميل','Customer'),uninterested:sv('غير مهتم','Not interested')})[contact.stage]||contact.stage)}</dd><dt>${sv('رقم التواصل','Phone')}</dt><dd><bdi>${esc(contact.phone)}</bdi></dd><dt>${sv('التصنيفات','Tags')}</dt><dd>${esc(contact.tags||'—')}</dd>`:''}
- <dt>${sv('الفريق','Team')}</dt><dd>${esc(t.team||'—')}</dd></dl>${t.summary?`<p dir="auto">${esc(t.summary)}</p>`:''}
- ${(t.linked_tasks||[]).map(x=>`<p>${esc(x.title)} · ${esc(x.status)}</p>`).join('')}</details><details id="contact-history"><summary>${sv('سجل المحادثات المرتبطة','Linked conversation history')}</summary><div role="status"></div></details>`;
+ const stages={new:sv('جديد','New'),interested:sv('مهتم','Interested'),payment:sv('بانتظار الدفع','Awaiting payment'),customer:sv('عميل','Customer'),uninterested:sv('غير مهتم','Not interested')};
+ const name=contact?.name||identity.name;
+ const tags=(contact?.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+ // P8e-R: a profile card first (who, how to reach, stage), then the facts and history.
+ panel.innerHTML=`<header class="context-head"><span class="inbox-avatar large" data-channel="${esc(t.account.channel)}" aria-hidden="true">${esc([...String(name||'?')][0]||'?')}</span><h3 dir="auto">${esc(name)}</h3>${contact?`<p><bdi>${esc(contact.phone)}</bdi></p><span class="stage-pill" data-stage="${esc(contact.stage)}">${esc(stages[contact.stage]||contact.stage)}</span>`:`<p>${sv('غير مرتبط بعميل في CRM','Not linked to a CRM customer')}</p>`}</header>
+ <section class="context-section"><h4>${sv('المحادثة','Conversation')}</h4><dl><dt>${sv('القناة','Channel')}</dt><dd>${esc(t.account.label||t.account.channel)}</dd><dt>${sv('الهوية على القناة','Channel identity')}</dt><dd><bdi>${esc(identity.provider_user_id)}</bdi></dd><dt>${sv('الفريق','Team')}</dt><dd>${esc(t.team||'—')}</dd></dl></section>
+ ${tags.length?`<section class="context-section"><h4>${sv('التصنيفات','Tags')}</h4><p class="context-tags">${tags.map(x=>`<span>${esc(x)}</span>`).join('')}</p></section>`:''}
+ ${t.summary?`<section class="context-section"><h4>${sv('الملخص','Summary')}</h4><p dir="auto">${esc(t.summary)}</p></section>`:''}
+ ${(t.linked_tasks||[]).length?`<section class="context-section"><h4>${sv('المهام','Tasks')}</h4>${t.linked_tasks.map(x=>`<p class="context-task">${icon('check')}<span dir="auto">${esc(x.title)}</span><small>${esc(x.status)}</small></p>`).join('')}</section>`:''}
+ <details id="contact-history" class="context-section"><summary>${sv('سجل المحادثات المرتبطة','Linked conversation history')}</summary><div role="status"></div></details>`;
  const history=panel.querySelector('#contact-history');
  let pending=false,loaded=false;
  history.addEventListener('toggle',async()=>{
@@ -24,7 +28,7 @@ function renderCustomerContext(main,t){
 }
 function mountCopilot(form,t){
  const panel=document.createElement('details');panel.className='copilot';
- panel.innerHTML=`<summary>✦ ${sv('مساعد الصياغة','Writing assistant')}</summary><div></div>`;form.elements.body.closest('label').after(panel);
+ const assistLabel=sv('مساعد الصياغة','Writing assistant');panel.innerHTML=`<summary class="ws-icon-button" aria-label="${assistLabel}" title="${assistLabel}">${icon('ai-assistant')}</summary><div class="composer-pop"></div>`;(form.querySelector('.composer-tools #template-reply')||form.elements.body.closest('label')).after(panel);
  const root=panel.querySelector('div');
  panel.ontoggle=async()=>{
   if(!panel.open||root.dataset.ready)return;
@@ -311,19 +315,22 @@ async function agentStudioView(main,selected=null,tab='build'){
 }
 
 function addInboxControls(main,data,views,list){
- const toolbar=main.querySelector('.service-toolbar');
+ const toolbar=main.querySelector('.inbox-search');
  const advanced=document.createElement('details');
  advanced.className='inbox-options';
- advanced.innerHTML='<summary>'+sv('فلاتر المحادثات','Conversation filters')+'</summary>';
+ const filterLabel=sv('فلاتر المحادثات','Conversation filters');
+ advanced.innerHTML=`<summary class="ws-icon-button" aria-label="${filterLabel}" title="${filterLabel}">${icon('filter')}</summary>`;
  toolbar.append(advanced);
- const controls=document.createElement('div');controls.className='service-toolbar inbox-filters';advanced.append(controls);
- const widths=document.createElement('details');widths.className='inbox-widths';widths.innerHTML='<summary>'+sv('عرض الأعمدة','Column widths')+'</summary><label>'+sv('القائمة','List')+'<input type="range" min="170" max="320" value="225" name="list"></label><label>'+sv('ملف العميل','Customer profile')+'<input type="range" min="155" max="260" value="195" name="profile"></label>';advanced.append(widths);
- for(const range of widths.querySelectorAll('input')){const key='labbily-inbox-'+range.name;try{range.value=localStorage.getItem(key)||(range.name==='list'?300:range.value)}catch{}const resize=()=>main.querySelector('.service-workspace').style.setProperty('--inbox-'+range.name,Number(range.value)+'px');resize();range.oninput=()=>{resize();try{localStorage.setItem(key,range.value)}catch{}}}
+ const controls=document.createElement('div');controls.className='inbox-filters';advanced.append(controls);
+ const widths=document.createElement('details');widths.className='inbox-widths';widths.innerHTML='<summary>'+sv('عرض الأعمدة','Column widths')+'</summary><label>'+sv('القائمة','List')+'<input type="range" min="280" max="420" value="340" name="list"></label><label>'+sv('ملف العميل','Customer profile')+'<input type="range" min="240" max="360" value="300" name="profile"></label>';advanced.append(widths);
+ for(const range of widths.querySelectorAll('input')){const key='labbily-inbox-'+range.name;try{range.value=localStorage.getItem(key)||range.value}catch{}const resize=()=>main.querySelector('.service-workspace').style.setProperty('--inbox-'+range.name,Number(range.value)+'px');resize();range.oninput=()=>{resize();try{localStorage.setItem(key,range.value)}catch{}}}
  const channels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['messenger','Messenger'],
   ['instagram','Instagram'],['snapchat','Snapchat'],['tiktok','TikTok'],['webchat',sv('دردشة الموقع','Website chat')]];
  const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')],['not_replied',sv('بانتظار ردنا','Not replied')],['ai',sv('مع الذكاء الاصطناعي','With AI')],['archived',sv('المؤرشفة','Archived')]];
  const people=[['',sv('أي مسؤول','Any assignee')],['none',sv('غير مسند','Unassigned')],...(inboxPeople||[]).map(p=>[p.id,p.name])];
- controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'');
+ controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'')+button('legacy-inbox',sv('سجل V1','V1 archive'),'light small');
+ const stateLabel=document.createElement('label');stateLabel.className='field';stateLabel.append(sv('الحالة','Status'),main.querySelector('#service-state'));controls.prepend(stateLabel);
+ advanced.append(widths);
  main.querySelector('#service-search').oninput=list;main.querySelector('#service-state').onchange=list;
  const scope=controls.querySelector('[name=scope]'),saved=controls.querySelector('[name=saved_view]');
  const channel=controls.querySelector('[name=channel]');
@@ -367,16 +374,16 @@ function addInboxControls(main,data,views,list){
  };
 }
 function inboxTicketActions(main,t,latest){
- const slot=main.querySelector('#customer-context details');
+ // P8e-R: ownership, archive and snooze live in the conversation's overflow menu.
+ const slot=main.querySelector('#thread-actions');
  if(!slot)return;
- const buttons=document.createElement('div');buttons.className='agent-form';slot.append(buttons);
- const change=(label,action,extra={})=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className='light small';buttons.append(b);b.onclick=studioActions(buttons,async()=>{await send('/v2/inbox-actions','POST',{action,tickets:[{id:t.id,version:latest().version}],...extra});if(main.isConnected) await renderDashboard('inbox')})};
- if(!t.automation_paused||!t.assignee_id)change(sv('تولّي المحادثة','Take ownership'),'take');
- if(t.automation_paused&&me.role!=='sales')change(sv('إعادة المحادثة إلى الأتمتة','Release to automation'),'resume');
- if(me.role!=='sales')change(t.archived_at?sv('إلغاء الأرشفة','Unarchive'):sv('أرشفة المحادثة','Archive conversation'),t.archived_at?'unarchive':'archive');
- if(t.snoozed_until>Date.now()/1000)change(sv('إنهاء التأجيل','Clear snooze'),'wake');
- else{const b=document.createElement('button');b.type='button';b.textContent=sv('تأجيل المحادثة','Snooze conversation');b.className='light small';buttons.append(b);
-  b.onclick=()=>modal(b.textContent,field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(new Date(d.until).getTime()/1000)}));}
+ const add=(label,glyph,run)=>{const b=document.createElement('button');b.type='button';b.innerHTML=icon(glyph)+esc(label);slot.append(b);b.onclick=run;return b};
+ const change=(label,glyph,action,extra={})=>add(label,glyph,studioActions(slot,async()=>{await send('/v2/inbox-actions','POST',{action,tickets:[{id:t.id,version:latest().version}],...extra});if(main.isConnected) await renderDashboard('inbox')}));
+ if(!t.automation_paused||!t.assignee_id)change(sv('تولّي المحادثة','Take ownership'),'user-profile','take');
+ if(t.automation_paused&&me.role!=='sales')change(sv('إعادة المحادثة إلى الأتمتة','Release to automation'),'automation','resume');
+ if(me.role!=='sales')change(t.archived_at?sv('إلغاء الأرشفة','Unarchive'):sv('أرشفة المحادثة','Archive conversation'),'history',t.archived_at?'unarchive':'archive');
+ if(t.snoozed_until>Date.now()/1000)change(sv('إنهاء التأجيل','Clear snooze'),'clock','wake');
+ else add(sv('تأجيل المحادثة','Snooze conversation'),'clock',()=>modal(sv('تأجيل المحادثة','Snooze conversation'),field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(new Date(d.until).getTime()/1000)})));
 }
 async function renderRules(root,cfg,save){
  const rules=cfg.rules||[];

@@ -19,7 +19,7 @@ const pairs=[
   ['text','canvas',4.5],['text','panel',4.5],['text','panel-alt',4.5],
   ['secondary','canvas',4.5],['secondary','panel',4.5],['secondary','panel-alt',4.5],
   ['accent-text','panel',4.5],['accent-text','soft',4.5],
-  ['on-disabled','disabled',4.5],
+  ['on-disabled','disabled',4.5],['ai-text','ai-surface',4.5],
   ['rail-text','rail',4.5],['rail-text','rail-active',4.5],
   ['edge','panel',3],['signal','rail-active',3],
 ];

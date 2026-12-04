@@ -17,6 +17,7 @@ for(const lang of ['ar','en']){
   await expect(messages).toContainText('Hello, I need an appointment');
   await messages.locator('[data-reply]').first().click();
   await expect(page.locator('#reply-target')).toBeVisible();
+  await page.locator('#service-composer [data-mode=note]').click();
   const saved=page.waitForResponse(r=>r.url().endsWith('/draft')&&r.request().method()==='PUT');
   await page.locator('#service-composer [name=body]').fill('Draft kept on the server');
   expect((await saved).ok()).toBeTruthy();

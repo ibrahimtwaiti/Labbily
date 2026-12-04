@@ -1,5 +1,5 @@
 /* Settings navigation and editable template previews */
-.app-main:has(.settings-shell),.app-main:has(>.service-workspace){padding:0}
+.app-main:has(.settings-shell){padding:0}
 .settings-shell{display:grid;grid-template-columns:clamp(185px,16vw,246px) minmax(0,1fr);min-height:calc(100dvh - 88px)}
 .settings-shell.settings-collapsed{grid-template-columns:minmax(0,1fr)}.settings-collapsed>.settings-nav{display:none}
 .settings-nav{border-inline-end:1px solid var(--stroke);padding:18px 12px;background:var(--panel-alt)}
@@ -30,62 +30,46 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 .channel-details .card{max-width:940px;margin:0 auto 14px}.connector-header{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--stroke);margin-bottom:16px}.connector-header small{color:var(--secondary)}.connector-header h2{margin:0;font-size:23px}.connector-header button{margin-inline-start:auto}
 .connection-steps,.channel-details .wa-setup ol{display:grid;grid-template-columns:1fr;list-style:none;padding:0;gap:8px}.connection-steps li,.channel-details .wa-setup li{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--stroke);border-radius:11px;background:var(--panel-alt)}.connection-steps b{color:var(--accent-text)}.connection-steps p{font-size:13px;margin:3px 0}.channel-details [aria-current=step]{outline:1px solid var(--accent-text)}
 /* List, thread and optional customer information scroll independently. */
-.app-layout[data-view=inbox] .app-main:has(>.service-workspace){padding:0;margin:0;max-width:none}
-.app-layout[data-view=inbox] .app-main>.service-workspace{height:calc(100dvh - var(--topbar, 56px));min-height:0;max-height:none;border:0;border-radius:0 0 14px 14px;box-shadow:none;grid-template-columns:clamp(245px,20vw,340px) minmax(0,1fr);background:var(--panel)}
-.app-layout[data-view=inbox] .service-workspace:has(.customer-context:not([hidden])){grid-template-columns:clamp(220px,18vw,300px) minmax(0,1fr) clamp(160px,14vw,225px)}
-.app-layout[data-view=inbox] .service-workspace>.service-list{border-radius:0;background:var(--panel);max-height:none;min-height:0;height:100%;overflow:auto;border-inline-end:1px solid var(--stroke);padding:0 9px}
-.app-layout[data-view=inbox] .service-list .page-heading{padding:10px 3px;margin:0}.service-list .page-heading h1{font-size:18px}.service-list #legacy-inbox{font-size:10px;padding:3px 8px;min-height:28px}
-.app-layout[data-view=inbox] .service-thread{height:100%;min-height:0;border:0;border-radius:0;box-shadow:none;background:var(--panel-alt);overflow:auto}
-.app-layout[data-view=inbox] .service-thread:has(>.empty){display:grid;place-content:center;min-height:0;background:var(--panel-alt)}
-.app-layout[data-view=inbox] .service-workspace .empty{border:0;background:transparent;box-shadow:none;padding:12px;max-width:330px;text-align:center;margin:auto}
-.app-layout[data-view=inbox] .service-workspace .empty img{width:56px;height:48px}.app-layout[data-view=inbox] .service-workspace .empty h3{font-size:16px}.service-list #service-list:has(>.empty){min-height:50%;display:grid;align-content:center;justify-items:center}.service-list #service-list:has(>.empty) a{width:fit-content}
-.app-layout[data-view=inbox] .customer-context{overflow:auto;max-height:100%;border-radius:0}.app-layout[data-view=inbox] .service-thread .service-messages{min-height:90px;flex:1 1 auto;overflow:auto;max-height:none}.service-thread:has(#service-composer){display:flex;flex-direction:column}
+
+
+
+
+
+
+
+
+
+
 @media(max-width:900px){.library-layout{grid-template-columns:1fr}.industry-list{flex-flow:row wrap}.settings-shell{grid-template-columns:165px minmax(0,1fr)}}
 @media(max-width:760px){.settings-shell,.settings-shell.settings-collapsed{display:block}.settings-nav{border:0}.settings-nav details a{padding:6px 30px}.settings-shell:not(.settings-collapsed) .settings-nav{max-height:44dvh;overflow:auto}.connector-header{flex-wrap:wrap}
- .app-layout[data-view=inbox] .app-main>.service-workspace,.app-layout[data-view=inbox] .service-workspace:has(.customer-context:not([hidden])){display:block;height:calc(100dvh - var(--topbar, 56px));overflow:auto}.app-layout[data-view=inbox] .service-list{width:100%}
- .app-layout[data-view=inbox] .service-workspace:not(.thread-open) .service-thread{display:none}.app-layout[data-view=inbox] .thread-open .service-thread{height:auto;min-height:85%}.app-layout[data-view=inbox] .thread-open>.service-list{display:none}
+ 
+ 
 }
 [hidden],.channel-apps .service-accounts[hidden],.channel-apps>header[hidden],.channel-details section[hidden]{display:none!important}
 
 /* Conversation workspace and directory surfaces share the Workspace tokens. */
-.app-layout[data-view=inbox] .service-list .page-heading {
-  position:sticky;inset-block-start:0;z-index:2;background:var(--panel);
-}
-.app-layout[data-view=inbox] .service-list>.service-toolbar {margin-block:6px;gap:var(--space-2)}
-.app-layout[data-view=inbox] .service-list .inbox-options {flex-basis:100%}
-.app-layout[data-view=inbox] .service-list .inbox-options .inbox-filters {
-  position:static;width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:var(--space-2);
-}
-.app-layout[data-view=inbox] .service-list .inbox-options .inbox-filters>* {min-width:0}
-.app-layout[data-view=inbox] .service-list .service-ticket {
-  color:var(--text);background:var(--panel);padding:12px;gap:5px;border-radius:var(--radius-control);
-}
-.app-layout[data-view=inbox] .service-list .service-ticket:is(:hover,.active) {
-  color:var(--text);background:var(--soft);
-}
-.app-layout[data-view=inbox] .service-list .service-ticket.active {
-  box-shadow:inset 0 0 0 2px var(--accent-text);
-}
-.app-layout[data-view=inbox] .service-ticket small,
-.app-layout[data-view=inbox] .service-ticket .service-channel {color:var(--secondary)}
-.app-layout[data-view=inbox] .service-ticket :is(bdi,small) {overflow-wrap:anywhere}
-.app-layout[data-view=inbox] .service-ticket .unread-count {
-  padding:2px 7px;border-radius:999px;color:var(--panel);background:var(--text);
-}
-.app-layout[data-view=inbox] .service-thread .service-messages {
-  flex:1 1 240px;min-height:145px;overflow-anchor:none;overscroll-behavior:contain;background:var(--panel);
-}
-.app-layout[data-view=inbox] .service-messages .message {overflow-wrap:anywhere}
-.app-layout[data-view=inbox] .service-messages .message:not(.note) small {color:var(--secondary)}
-.app-layout[data-view=inbox] .service-messages .message-state {font-weight:600;color:inherit}
-.app-layout[data-view=inbox] .service-thread .service-policy {margin-block:6px}
-.app-layout[data-view=inbox] .service-thread .thread-tools {border-block-start:1px solid var(--stroke);padding-block:8px}
-.app-layout[data-view=inbox] .service-thread .composer-options {margin-block:4px}
-.app-layout[data-view=inbox] .service-thread .composer {margin-block:6px}
-.app-layout[data-view=inbox] .service-thread .composer .service-toolbar {margin-block:6px}
-.app-layout[data-view=inbox] .service-thread .composer textarea {min-height:64px}
-.app-layout[data-view=inbox] #thread-feedback:empty,
-.app-layout[data-view=inbox] #inbox-list-feedback:empty {display:none}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.app-layout[data-view=inbox] #thread-feedback:empty{display:none}
 #contacts-table .stage-board {scroll-snap-type:inline proximity}
 #contacts-table .stage-board>section {scroll-snap-align:start;background:var(--panel-alt);border:1px solid var(--stroke)}
 #contacts-table .stage-board h3 {color:var(--text);overflow-wrap:anywhere}
@@ -95,14 +79,8 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 .contact-profile-summary {display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--secondary)}
 .contact-activity li {padding-block:6px;border-block-end:1px solid var(--stroke)}
 .contact-activity time {color:var(--secondary)}
-@media(max-width:760px){
-  .app-layout[data-view=inbox] .service-thread .service-messages {flex:none;height:clamp(180px,37dvh,340px)}
-}
-@media(min-width:1250px){
-  .app-layout[data-view=inbox] .service-workspace:has(.customer-context:not([hidden])) {
-    grid-template-columns:var(--inbox-list,300px) minmax(0,1fr) var(--inbox-profile,195px);
-  }
-}
+
+
 
 /* Agent release, simulation and live-operation views use the workspace surfaces. */
 .agent-release {display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2);margin-block:8px 16px;color:var(--secondary)}
@@ -217,6 +195,7 @@ body:not(:has(.public-site)) {
   --edge: #7d879b;
   --edge-soft: #cfd5e1;
   --accent-text: #2948c7;
+  --ai-surface: #efeafd; --ai-text: #5b3cc4;
   --soft: #eef1fd;
   --focus-ring: #2948c7;
   --disabled: #eceef3;
@@ -265,6 +244,7 @@ body:not(:has(.public-site)) {
   --edge: #6b778d;
   --edge-soft: #34405c;
   --accent-text: #afc1ff;
+  --ai-surface: #2a2350; --ai-text: #cbbcff;
   --soft: #1f2b4d;
   --focus-ring: #afc1ff;
   --disabled: #222a3f;
@@ -313,9 +293,9 @@ body:not(:has(.public-site)) .app-main .page-heading p { color: var(--secondary)
 
 /* Buttons: flat, one clear primary, quiet secondary. Zero-specificity scope (:where) so
    component rules (theme toggle, switchers, toolbars) keep their own treatment. */
-:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .service-ticket, .conversation-item, .theme-control, [role=tab], [role=switch]) { box-shadow: none; }
-:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .service-ticket, .conversation-item, .theme-control, [role=tab], [role=switch]):hover:not(:disabled) { background: var(--action-hover); }
-:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .service-ticket, .conversation-item, .theme-control, [role=tab], [role=switch]):active:not(:disabled) { background: var(--action-press); }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch]){ box-shadow: none; }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch]):hover:not(:disabled){ background: var(--action-hover); }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch]):active:not(:disabled){ background: var(--action-press); }
 :where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline) { background: var(--panel); color: var(--text); border: 1px solid var(--edge-soft); box-shadow: none; }
 :where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline):hover:not(:disabled) { background: var(--panel-alt); border-color: var(--edge); }
 :where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline)[aria-pressed=true] { background: var(--soft); color: var(--accent-text); border-color: var(--accent-text); }
@@ -341,7 +321,7 @@ html[data-theme] body:not(:has(.public-site)) .overview-header .overview-metric 
 html[data-theme] body:not(:has(.public-site)) .app-main > .empty { background: var(--panel); border: 1px dashed var(--edge-soft); box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) table th { background: var(--panel-alt); color: var(--secondary); font-size: 12.5px; }
 html[data-theme] body:not(:has(.public-site)) table td { border-color: var(--stroke); }
-html[data-theme] body:not(:has(.public-site)) .service-ticket.active { background: var(--soft); border-inline-start-color: var(--action); color: var(--text); }
+
 
 /* Things that float keep a shadow. */
 
@@ -517,37 +497,14 @@ html[data-theme] body:not(:has(.public-site)) .app-main { padding: 24px clamp(16
   .ws-topbar { padding-inline: 8px 12px; gap: 6px; }
   .ws-title > span { display: none; }
   html[data-theme] body:not(:has(.public-site)) .ws-search { inline-size: 36px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
-  .ws-search :is(span, kbd) { display: none; }
+  .ws-search kbd { display: none; }
+  .ws-search span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .ws-topbar { position: relative; }
   .ws-topbar .notification-anchor { position: static; }
   .notification-panel { inset-inline: 8px; inline-size: auto; inset-block-start: calc(100% + 6px); max-block-size: 70dvh; }
   html[data-theme] body:not(:has(.public-site)) .app-main { padding: 16px 12px 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .ws-rail, html[data-theme] body:not(:has(.public-site)) .app-layout { transition: none; } }
-
-/* P8e unified inbox. */
-/* List header: title on its own line, actions in one row under it, never clipped by the column. */
-html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 14px 10px; }
-html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading > div:first-child { flex: 1 1 100%; min-inline-size: 0; }
-html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading h1 { font-size: 20px; }
-html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading > .actions { flex: 1 1 100%; display: flex; gap: 6px; margin: 0; }
-html[data-theme] .app-layout[data-view=inbox] .service-list .page-heading > .actions > button { min-block-size: 34px; padding-inline: 12px; font-size: 13px; white-space: nowrap; }
-html[data-theme] .app-layout[data-view=inbox] .service-list #new-conversation { flex: 1 1 auto; }
-html[data-theme] .app-layout[data-view=inbox] .service-list #legacy-inbox { font-size: 12px; min-block-size: 34px; }
-
-/* Thread: messages sit on the thread surface; no card inside the card. */
-html[data-theme] .app-layout[data-view=inbox] .service-thread .service-messages { background: transparent; border: 0; box-shadow: none; padding: 4px 0 12px; display: flex; flex-direction: column; gap: 10px; }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message {
-  max-inline-size: min(72%, 560px); margin: 0; padding: 10px 14px; border: 1px solid transparent; border-radius: 14px;
-  font-size: 15px; line-height: 1.55; color: var(--text); box-shadow: none;
-}
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message.in { align-self: flex-start; background: var(--panel); border-color: var(--stroke); border-start-start-radius: 4px; }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message.out { align-self: flex-end; background: var(--soft); border-start-end-radius: 4px; }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message.out.ai { border-inline-end: 3px solid var(--action); }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message.note { align-self: flex-end; background: var(--warning-surface); color: var(--warning-text); border: 1px dashed color-mix(in srgb, var(--warning-text) 45%, transparent); }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message .message-sender { font-size: 13px; font-weight: 650; color: inherit; margin-block-end: 2px; }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message.out .message-sender { color: var(--accent-text); }
-html[data-theme] .app-layout[data-view=inbox] .service-messages .message small { display: block; margin-block-start: 6px; font-size: 12px; }
 
 /* Text links styled as links everywhere in the workspace, never as filled buttons. */
 html[data-theme] body:not(:has(.public-site)) :is(a, button).link-button.link-button:not(:disabled) {
@@ -556,18 +513,209 @@ html[data-theme] body:not(:has(.public-site)) :is(a, button).link-button.link-bu
 }
 html[data-theme] body:not(:has(.public-site)) :is(a, button).link-button.link-button:not(:disabled):hover { background: transparent; text-decoration-thickness: 2px; }
 
-/* Customer side panel: one column of equal-width actions. */
-html[data-theme] .app-layout[data-view=inbox] .customer-context { padding-inline: 14px; }
-html[data-theme] .app-layout[data-view=inbox] .customer-context :is(button, .button):not(.link-button) { inline-size: 100%; justify-content: center; }
-/* Tablet: list and conversation become master-detail, so the open conversation keeps a readable width. */
-@media (min-width: 761px) and (max-width: 1100px) {
-  html[data-theme] .app-layout[data-view=inbox] .service-workspace.thread-open > .service-list { display: none; }
-  html[data-theme] .app-layout[data-view=inbox] .app-main > .service-workspace.thread-open { grid-template-columns: minmax(0, 1fr); }
-  html[data-theme] .app-layout[data-view=inbox] .app-main > .service-workspace.thread-open:has(.customer-context:not([hidden])) { grid-template-columns: minmax(0, 1fr) clamp(200px, 26vw, 250px); }
-  html[data-theme] .app-layout[data-view=inbox] .thread-open > .customer-context { grid-column: auto; }
-  html[data-theme] .app-layout[data-view=inbox] .thread-open #back-to-tickets { display: inline-flex; margin-block-end: 8px; }
-  html[data-theme] .app-layout[data-view=inbox] .service-thread { padding-inline: 16px; }
+/* P8e-R unified inbox: three panes (list, conversation, details) filling the viewport under the topbar. */
+html[data-theme] body:not(:has(.public-site)) .app-main:has(> .inbox) { padding: 0; max-inline-size: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox {
+  --inbox-list: 340px; --inbox-profile: 300px;
+  display: grid; grid-template-columns: var(--inbox-list) minmax(0, 1fr) auto; block-size: calc(100dvh - var(--topbar, 56px));
+  background: var(--panel); border: 0; border-radius: 0; box-shadow: none; padding: 0; gap: 0; overflow: hidden;
 }
-/* Composer options wrap instead of truncating on narrow columns. */
-html[data-theme] .app-layout[data-view=inbox] #service-composer > .service-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-html[data-theme] .app-layout[data-view=inbox] #service-composer > .service-toolbar > * { min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox-list { display: flex; flex-direction: column; min-block-size: 0; border-inline-end: 1px solid var(--edge-soft); background: var(--panel); padding: 0; border-block: 0; border-inline-start: 0; border-radius: 0; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-list-head h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+html[data-theme] body:not(:has(.public-site)) .inbox-head-actions { display: flex; gap: 4px; align-items: center; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-new { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 12px; border-radius: var(--radius-control); white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-new .ui-icon { inline-size: 18px; block-size: 18px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-search { display: flex; gap: 6px; align-items: flex-start; padding: 0 16px 10px; position: relative; }
+html[data-theme] body:not(:has(.public-site)) .inbox-search-field { flex: 1; display: flex; align-items: center; gap: 8px; min-block-size: 38px; padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--panel-alt); color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox-search-field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .inbox-search-field .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-search-field input { flex: 1; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: 36px; outline: none; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options { position: static; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options > summary { list-style: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options > summary::-webkit-details-marker { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options[open] > summary { background: var(--soft); color: var(--accent-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox-filters {
+  position: absolute; z-index: 30; inset-inline: 12px; inset-block-start: calc(100% - 4px);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; background: var(--raised, var(--panel));
+  border: 1px solid var(--edge-soft); border-radius: var(--radius-overlay); box-shadow: var(--float); max-block-size: 70dvh; overflow: auto;
+}
+html[data-theme] body:not(:has(.public-site)) .inbox-filters .field { margin: 0; font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-filters :is(button, .button) { grid-column: span 1; }
+html[data-theme] body:not(:has(.public-site)) .inbox-widths { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-views { display: flex; gap: 2px; margin: 0 16px; padding: 3px; border-radius: var(--radius-control); background: var(--panel-alt); border: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-views button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--secondary); font-weight: 600; font-size: 13px; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-views button[aria-pressed=true] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .12); }
+html[data-theme] body:not(:has(.public-site)) .inbox-views b:empty { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-views b { min-inline-size: 20px; padding: 0 6px; border-radius: 999px; background: var(--soft); color: var(--accent-text); font-size: 11px; line-height: 18px; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .inbox-chips { display: flex; gap: 6px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-chips button { flex: none; min-block-size: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--edge-soft); background: transparent; color: var(--secondary); font-size: 12px; font-weight: 600; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-chips button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) .inbox-list > #service-state { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-filters #service-state { display: block; }
+html[data-theme] body:not(:has(.public-site)) .inbox-rows { flex: 1; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #inbox-list-feedback:empty { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-list > #more-tickets { margin: 8px 16px 12px; }
+/* Conversation rows: avatar, name and time, one-line snippet, then the quiet meta line. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; inline-size: 100%;
+  padding: 12px 16px; margin: 0; text-align: start; border: 0; border-block-end: 1px solid var(--edge-soft); border-radius: 0;
+  background: transparent; color: var(--text); box-shadow: none; font-weight: 400; min-block-size: 0; position: relative;
+  transition: background-color 150ms cubic-bezier(.16,1,.3,1);
+}
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row:hover { background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row.active { background: var(--soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.active::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: 0; inline-size: 3px; border-radius: 0 3px 3px 0; background: var(--action); }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar { grid-row: span 3; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%; background: var(--soft); color: var(--accent-text); font-weight: 650; font-size: 15px; position: relative; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar::after { content: ""; position: absolute; inset-block-end: -1px; inset-inline-end: -1px; inline-size: 12px; block-size: 12px; border-radius: 50%; border: 2px solid var(--panel); background: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar[data-channel=whatsapp]::after { background: #1f9d55; }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar[data-channel=instagram]::after { background: #c13584; }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar[data-channel=messenger]::after { background: #1877f2; }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar[data-channel=webchat]::after { background: var(--action); }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar.large { inline-size: 56px; block-size: 56px; font-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-top strong { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-top strong { font-weight: 750; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-top time { flex: none; color: var(--secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-top time { color: var(--accent-text); font-weight: 650; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-snippet { color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-meta { display: flex; align-items: center; gap: 6px; min-inline-size: 0; color: var(--secondary); font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-meta > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; background: var(--panel-alt); border: 1px solid var(--edge-soft); color: var(--secondary); font-size: 11px; line-height: 18px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag.urgent { background: var(--danger-surface); border-color: transparent; color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag.ai { background: var(--ai-surface); border-color: transparent; color: var(--ai-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag .ui-icon { inline-size: 13px; block-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .unread-count { margin-inline-start: auto; min-inline-size: 20px; padding: 0 6px; border-radius: 999px; background: var(--action); color: var(--on-action, #fff); font-size: 11px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox :is(.ws-icon-button, button.ws-icon-button) { display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; min-block-size: 36px; padding: 0; border-radius: 9px; background: transparent; color: var(--secondary); border: 1px solid transparent; box-shadow: none; cursor: pointer; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox :is(.ws-icon-button, button.ws-icon-button):hover { background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.ws-icon-button[aria-pressed=true] { background: var(--soft); color: var(--accent-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .ws-icon-button .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox :is(.inbox-list-head h1, .thread-who h2, .context-head h3, .context-section dd, .context-section p) { color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention select { max-inline-size: 220px; min-block-size: 32px; }
+/* Conversation pane. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; background: var(--canvas); border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread > .empty { margin: auto; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head { display: flex; align-items: center; gap: 12px; min-block-size: 64px; padding: 10px 16px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head .inbox-avatar { grid-row: auto; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-who { flex: 1; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-who h2 { margin: 0; font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #ticket-overview { margin: 2px 0 0; color: var(--secondary); font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-head-actions { display: flex; align-items: center; gap: 6px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-assignee { display: flex; align-items: center; gap: 4px; padding-inline-start: 8px; border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--panel); color: var(--secondary); margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-assignee .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-assignee select { border: 0; background-color: transparent; box-shadow: none; min-block-size: 34px; max-inline-size: 160px; padding-inline-start: 2px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.thread-back.thread-back { display: none; }
+[dir=ltr] body:not(:has(.public-site)) .inbox .thread-back .ui-icon[data-icon=arrow] { transform: none; }
+[dir=rtl] body:not(:has(.public-site)) .inbox .thread-back .ui-icon[data-icon=arrow] { transform: scaleX(-1); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-more { position: relative; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-more > summary { list-style: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-more > summary::-webkit-details-marker { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu { position: absolute; z-index: 40; inset-inline-end: 0; inset-block-start: calc(100% + 6px); min-inline-size: 240px; padding: 6px; display: flex; flex-direction: column; background: var(--raised, var(--panel)); border: 1px solid var(--edge-soft); border-radius: var(--radius-overlay); box-shadow: var(--float); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu hr { order: 1; margin: 6px 4px; border: 0; border-block-start: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu > button:not(#ticket-suggest, #ticket-consent, #ticket-rating, #ticket-hold, #ticket-crm, #reply-create) { order: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu > :is(#ticket-suggest, #ticket-consent, #ticket-rating, #ticket-hold, #ticket-crm, #reply-create) { order: 2; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu button { display: flex; align-items: center; gap: 10px; min-block-size: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font-weight: 500; text-align: start; box-shadow: none; justify-content: flex-start; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu button:hover { background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu .ui-icon { inline-size: 18px; block-size: 18px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 16px; font-size: 12px; color: var(--secondary); background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > span:empty, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > [hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stream-status::before { content: ""; display: inline-block; inline-size: 7px; block-size: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--secondary); vertical-align: middle; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stream-status[data-online=true]::before { background: #1f9d55; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-policy.expired { color: var(--warning-text); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #thread-feedback:empty { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #older-messages { align-self: center; margin-block-start: 10px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-messages { flex: 1; min-block-size: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 18px clamp(16px, 4vw, 48px); background: transparent; border: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message { max-inline-size: min(560px, 78%); margin: 0; padding: 9px 13px 7px; border-radius: 14px; border: 1px solid var(--edge-soft); background: var(--panel); color: var(--text); font-size: 14.5px; line-height: 1.55; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message.in { align-self: flex-start; border-end-start-radius: 4px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message.out { align-self: flex-end; border-end-end-radius: 4px; background: var(--action); border-color: var(--action); color: var(--on-action, #fff); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message.out :is(small, .message-sender, .link-button.link-button.link-button) { color: inherit; opacity: .85; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message.out.ai { background: var(--ai-surface); border-color: transparent; color: var(--ai-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message.note { align-self: flex-end; border-end-end-radius: 4px; background: var(--warning-surface); border: 1px dashed color-mix(in srgb, var(--warning-text) 45%, transparent); color: var(--warning-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message.note :is(small, strong) { color: inherit; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message-sender { display: block; margin-block-end: 2px; font-size: 12px; font-weight: 650; color: inherit; opacity: .85; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message small { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-block-start: 4px; font-size: 11.5px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-files { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 16px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .file-chip { display: inline-flex; align-items: center; gap: 6px; min-block-size: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--edge-soft); background: var(--panel); color: var(--text); font-size: 12px; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .file-chip .ui-icon { inline-size: 15px; block-size: 15px; }
+/* Composer: mode tabs, the message box and one tool row. Notes turn the whole box amber. */
+html[data-theme] body:not(:has(.public-site)) .inbox-composer { margin: 0 16px 14px; padding: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: var(--radius-card); box-shadow: 0 1px 2px rgb(13 21 48 / .06); overflow: visible; display: block; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer.mode-note { background: var(--warning-surface); border-color: color-mix(in srgb, var(--warning-text) 40%, transparent); }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error:empty { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error { margin: 10px 12px 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-modes { display: flex; gap: 2px; padding: 8px 10px 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-modes button { display: inline-flex; align-items: center; gap: 6px; min-block-size: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--secondary); font-weight: 600; font-size: 13px; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-modes button[aria-selected=true] { background: var(--soft); color: var(--accent-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .mode-note .composer-modes button[aria-selected=true] { background: color-mix(in srgb, var(--warning-text) 14%, transparent); color: var(--warning-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-modes .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention { padding: 6px 12px 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention .field { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 12px 0; padding: 6px 10px; border-inline-start: 3px solid var(--action); border-radius: 6px; background: var(--panel-alt); font-size: 12.5px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer > label.field { display: block; margin: 0; font-size: 0; color: transparent; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer textarea { display: block; inline-size: 100%; min-block-size: 64px; max-block-size: 220px; resize: vertical; margin: 0; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 14.5px; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer textarea:focus { outline: none; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools { display: flex; align-items: center; gap: 4px; padding: 6px 8px 8px; flex-wrap: wrap; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > label.field { margin: 0; font-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > label.field select { min-block-size: 34px; max-inline-size: 150px; font-size: 13px; border-color: var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > :is(details) > summary { list-style: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details > summary::-webkit-details-marker { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details { position: relative; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details[open] > summary { background: var(--soft); color: var(--accent-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-pop { position: absolute; z-index: 35; inset-block-end: calc(100% + 8px); inset-inline-start: 0; inline-size: min(320px, 80vw); display: grid; gap: 10px; padding: 12px; background: var(--raised, var(--panel)); border: 1px solid var(--edge-soft); border-radius: var(--radius-overlay); box-shadow: var(--float); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-pop .field { margin: 0; font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools #template-reply { min-block-size: 34px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-hint { margin-inline-start: auto; color: var(--secondary); font-size: 11.5px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-send { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 14px; border-radius: var(--radius-control); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-send .ui-icon { inline-size: 17px; block-size: 17px; }
+[dir=rtl] body:not(:has(.public-site)) .inbox.inbox .composer-send .ui-icon { transform: scaleX(-1); }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer > .micro { display: none; }
+/* Details pane. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .customer-context { inline-size: var(--inbox-profile); overflow-y: auto; border-inline-start: 1px solid var(--edge-soft); background: var(--panel); padding: 0; border-block: 0; border-inline-end: 0; border-radius: 0; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .customer-context[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-head { display: grid; justify-items: center; gap: 4px; padding: 22px 16px 16px; text-align: center; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-head .inbox-avatar { grid-row: auto; margin-block-end: 6px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-head h3 { margin: 0; font-size: 16px; font-weight: 650; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-head p { margin: 0; color: var(--secondary); font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .stage-pill { margin-block-start: 6px; padding: 2px 10px; border-radius: 999px; background: var(--soft); color: var(--accent-text); font-size: 12px; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .stage-pill[data-stage=customer] { background: var(--success-surface); color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .stage-pill[data-stage=uninterested] { background: var(--panel-alt); color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .stage-pill[data-stage=payment] { background: var(--warning-surface); color: var(--warning-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section { padding: 14px 16px; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section h4, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section > summary { margin: 0 0 8px; font-size: 12px; font-weight: 650; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox details.context-section > summary { margin: 0; cursor: pointer; min-block-size: 24px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section dt { color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-section p { margin: 0; font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-tags span { padding: 1px 8px; border-radius: 6px; background: var(--panel-alt); border: 1px solid var(--edge-soft); font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-task { display: flex; align-items: center; gap: 8px; padding-block: 4px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-task small { margin-inline-start: auto; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-task .ui-icon { inline-size: 16px; block-size: 16px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox #contact-history article { padding-block: 8px; border-block-start: 1px solid var(--edge-soft); font-size: 12.5px; }
+/* Below 1200px the details pane floats over the conversation instead of squeezing it. */
+@media (max-width: 1199px) {
+  html[data-theme] body:not(:has(.public-site)) .inbox { grid-template-columns: var(--inbox-list) minmax(0, 1fr); position: relative; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .customer-context { position: absolute; z-index: 20; inset-block: 0; inset-inline-end: 0; inline-size: min(320px, 90%); box-shadow: var(--float); }
+}
+/* Tablet and phone: master-detail. The list fills the pane until a conversation opens. */
+@media (max-width: 1023px) {
+  html[data-theme] body:not(:has(.public-site)) .inbox { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] body:not(:has(.public-site)) .inbox.thread-open > .inbox-list, html[data-theme] body:not(:has(.public-site)) .inbox:not(.thread-open) > .service-thread { display: none; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox.thread-open button.thread-back.thread-back { display: inline-grid; }
+  html[data-theme] body:not(:has(.public-site)) .inbox-list { border-inline-end: 0; }
+}
+@media (max-width: 640px) {
+  html[data-theme] body:not(:has(.public-site)) .inbox { block-size: calc(100dvh - var(--topbar, 56px)); }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head { gap: 8px; padding: 8px 10px; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head > .inbox-avatar { display: none; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-assignee { display: none; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-hint { display: none; }
+  html[data-theme] body:not(:has(.public-site)) .inbox-composer { margin: 0 8px 8px; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-messages { padding: 12px; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message { max-inline-size: 88%; }
+  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu { position: fixed; inset-inline: 8px; inset-block: auto 8px; min-inline-size: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row { transition: none; } }
