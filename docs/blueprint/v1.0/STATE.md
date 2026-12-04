@@ -4,7 +4,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
 - **Active workpack:** P4a (durable graph runtime) delivered; next is P4b (graph builder and node catalog). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
-- **Last implementation commit:** P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
+- **Last implementation commit:** P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## P0 inventory (at 4a2bf5f)
@@ -99,7 +99,7 @@ Migration 028 (schema v27): `api_keys`, `outbox_events`, `webhook_subscriptions`
 
 Evidence (local, synthetic): unittest 327 OK (24 skipped); PG16 disposable 24 OK (adds API key, public API, outbox and delivery claim test); Node 6 OK; i18n OK; Playwright `developer.spec` 4/4 (ar/en × desktop/mobile); full Playwright Chromium run 150 passed, 1 skipped (desktop + mobile).
 
-## P4a (durable graph runtime) — delivered at `P4A_SHA`
+## P4a (durable graph runtime) — delivered at `803f240`
 Migration 029 (schema v28): `workflow_versions` (immutable published graphs + hash), `workflow_runs` (unique per workflow+event, depth, step budget, single reply owner), `workflow_steps` (lease, fence, wait kind/key/due), `workflow_effects` (intent receipts). Production needs 022–029 at release (D3).
 | Item | State |
 |---|---|
