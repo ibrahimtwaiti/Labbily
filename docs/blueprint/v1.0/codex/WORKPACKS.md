@@ -14,6 +14,7 @@ All phases in scope, but this order is proposed. Reuse existing verified work an
 | P7 | 09 + 08 + current state | all in-scope work | latest staging candidate, full suite, performance/migrations/rollback, external gate list; owner approval required for merge/deploy |
 | P8-SETUP | `docs/development/AI-TOOLCHAIN.md` + CLAUDE.md | P7 candidate | pinned skills/agents/MCP/QA tools, smoke-verified; pre-P8 visual, axe and Lighthouse baselines |
 | P8a–P8l | 10 (one sub-pack at a time) + 08 design/performance | P8-SETUP | visual transformation of the authenticated workspace: frontend-design + Playwright for each sub-pack; `qa:visual` (before/after), `qa:a11y`, affected functional suites; `qa:lighthouse` against the pre-P8 baseline at P8l; then the P7 gates rerun on the new candidate; owner approval for merge/deploy |
+| P8-R (amendment 1) | 10 §Amendment 1 + p8/REFERENCE-STUDY.md | P8a–P8c | radical structural redesign: P8d-R shell, P8e-R inbox, P8f CRM, P8g automation builder, P8h AI agents, then P8i–P8l; each screen passes the visual acceptance gate, recorded in p8/EVALUATION.md, with screenshots from the `visual-evidence` workflow; new markup and components, with old CSS removed rather than overridden |
 
 ## Avoid token waste
 - P0 inventory once at a recorded SHA; after new commit read `git diff --stat` and relevant paths, not whole repo. Cache findings as short state keyed to commit.

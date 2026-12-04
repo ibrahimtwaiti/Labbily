@@ -10,7 +10,7 @@
 | Task | Use |
 |---|---|
 | Any UI, design system, iconography, motion, states | `frontend-design` skill, then Playwright (MCP to look, Test to prove) |
-| Page redesign | + `npm run qa:visual` against a baseline and `npm run qa:a11y` |
+| Page redesign (P8 amendment 1: structural, not cosmetic) | + new markup and components with old CSS removed; the visual gate in spec 10 (before, reference, after, journey steps); `npm run qa:visual`, `npm run qa:a11y`; a row in `p8/EVALUATION.md` |
 | Backend / API / DB change | affected unit tests, PostgreSQL job when SQL changes, `/code-review` on the diff |
 | Auth, tenancy, keys, webhooks, public endpoints, AI tools, uploads, billing | `/security-review` + negative tests (two tenants, roles) |
 | External library or API detail | Context7 MCP (match the version in package.json / requirements.txt) |
