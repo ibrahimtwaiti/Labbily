@@ -1,0 +1,116 @@
+# Production Readiness — Blueprint V1.0 workspace (P1–P6)
+
+Status on 2026-12-04: **Ready for owner review on staging. Not approved for production.** Merge, deployment and the production migrations are owner decisions. None of them has been done.
+
+## Candidate
+| Item | Value |
+|---|---|
+| Branch | `docs/blueprint-v1.0` (PR #51). No merge into `main`, no force push |
+| Base | `4a2bf5f` (`main`, PR #49) |
+| Code candidate | `3c8d813` (31 commits on the base). Later commits change docs only |
+| Scope | Authenticated workspace only. The marketing files and public routes are unchanged: `git diff 4a2bf5f..3c8d813` is empty for every excluded path |
+| New services or costs | None. No new environment variables and no paid integrations. Website chat runs on the existing app, database and worker |
+
+## Gate run on the candidate (local, synthetic data, disposable databases)
+| Suite | Command | Result |
+|---|---|---|
+| Python | `python -W ignore -m unittest discover -s tests` | 352 tests OK (26 skipped: PostgreSQL-only tests in the SQLite run) |
+| Compile | `python -m compileall -q labbily scripts` | OK |
+| PostgreSQL 16 | `LABBILY_TEST_DATABASE_URL=… python -m unittest discover -s tests -p test_postgres.py` on a new disposable database after `labbily.cli init` | 26 tests OK. Migrations through 031 applied, schema version 30 |
+| Node | `node --test tests/test_*.cjs` | 10 tests pass |
+| JS syntax | `npm run check` | exit 0 |
+| i18n | `node scripts/i18n/check.cjs` | UI dictionary coverage passed |
+| Playwright (Chromium desktop + Pixel 7) | full `tests/browser` | 189 passed, 1 skipped, 2 failed. The 2 failures are mobile `motion.spec` marketing hero tests. They also fail on base `main` `4a2bf5f` in this container, and marketing is out of scope |
+
+Limits of this evidence:
+- Only Chromium was run. Other browsers rely on CI.
+- No real provider was called.
+- No production or staging database was used.
+- A green run is not Meta approval and not commercial launch readiness.
+
+## Acceptance matrix (spec 09)
+Statuses use the spec 09 terms. "Verified" means verified locally with synthetic data; it does not mean verified live.
+
+| ID | Status | Evidence (details in STATE.md per workpack) |
+|---|---|---|
+| T01 / T02 / T17 | Implemented & Verified | Graph runtime runs linear and branching graphs with zero agent calls and zero provider HTTP calls (P4a/P4b) |
+| T03 | Implemented & Verified | Parallel branch with join releasing once (P4b) |
+| T04 | Implemented & Verified | Existing deployed-agent path: one grounded reply per inbound (P5) |
+| T05 / T06 | Implemented & Verified | `run_ai_agent` node pinned to a published version; agent→workflow tool with allow-list and approval (P5) |
+| T07 / T13 / T16 | Implemented & Verified | Sub-workflow correlation, depth and step budget, static recursion refusal, single reply owner (P4a) |
+| T08 | Implemented & Verified | Take-over bumps the version; a queued agent reply is not dispatched (P5) |
+| T09 / T10 / T11 / T12 | Implemented & Verified | Wait/resume once, bounded retry, lease and fence takeover, duplicate events give one run (P4a) |
+| T14 | Implemented & Verified | Two-tenant negative tests for new conversations, website chat widgets and visitors, knowledge, workflows, API keys and webhooks. Other new endpoints rely on the shared tenant-scoped `get` plus the P7 query review below. No dedicated cross-tenant test was added for reports |
+| T15 | Implemented & Verified | Plan limits enforced on the server under tenant lock; a website chat widget counts as a channel |
+| T18 | Implemented & Verified, with known exception | Full suites pass apart from the pre-existing marketing `motion.spec` mobile failures. Two P2 regressions found in P6a were fixed: blank inbox after saving, and the browser fixture import order |
+| T19 | Implemented & Verified | Invitations, expiry, roles, org switch purge (P1) |
+| T20 / T21 | Implemented & Verified | Inbox filters, pagination, drafts, bulk actions; CRM stages, export escaping, notes, tasks (P2) |
+| T22 | Implemented & Verified | Channel policy boundaries (P3); new conversations honour the window and templates (P6b IN-12) |
+| T23 | Blocked (external) | Needs Meta app review, an approved sandbox and owner credentials |
+| T24 | Implemented & Verified | Audience snapshot, consent recheck per send, scheduling, dedup key, stop-on-reply, concurrent workers on PostgreSQL (P6a) |
+| T25 | Implemented & Verified | API key scopes and rate limits, signed webhooks with replay id, bounded retries, SSRF guard (P3) |
+| T26 | Implemented & Verified on Chromium | AR/EN, RTL/LTR, keyboard, mobile, and loading/empty/error states on new views. Website chat widget covered in ar/en on desktop and mobile |
+| T27 | Partially Implemented | Atomic usage reservation and idempotent sandbox invoice drafts. Usage and cost categories are kept separate. No payment gateway: BL-04 needs commercial approval and a provider, and the UI states "no payment collection" |
+| T28 | Implemented & Verified | Prompt injection, write-only secrets, SSRF guards, export formula escaping (P3/P5). P7 fix: website chat limits no longer trust `X-Forwarded-For` |
+| T29 | Implemented but Not Verified on staging | Fresh SQLite and PostgreSQL migrations plus idempotent restart pass. A staging snapshot backfill and restore test needs an authorized staging database |
+| T30 | Not Verified | No matched before/after measurement was run. Idle review is below. No SLA claim is made |
+| T31 | Implemented & Verified | Support tickets, notifications with mute and quiet hours (P1). Channel reauthorization alert added (P6b) |
+| T32 | Implemented & Verified | Unchanged reindex skipped, failed refresh keeps the old version, tenant-scoped delete (P5) |
+| T33 | Implemented & Verified | Graph builder keyboard, copy/paste, undo, typed links, import validation, version rollback (P4b) |
+| T34 | Implemented & Verified | No marketing file changed; `marketing.spec` passes |
+
+## Database migrations deferred to the release (owner decision D3)
+Production has migrations up to 021. The release applies 022–031 in order through the existing startup migrator (`labbily/db.py`). The migrator skips versions already recorded in `schema_migrations`.
+
+| File | Version | Nature | Rollback note |
+|---|---|---|---|
+| 022_workspace_invitations | 21 | new table | additive |
+| 023_workspace_foundation | 22 | 3 tables, 10 added columns with defaults | additive; old code ignores the new columns |
+| 024_multi_org_membership | 23 | 1 table, backfill `users.identity_id=id` | additive backfill; old code does not read it |
+| 025_support_tickets | 24 | 3 tables | additive |
+| 026_access_and_audit | 25 | 3 added columns, backfill `grants_restricted` from existing grants | additive. The backfill keeps today's grant behaviour explicit |
+| 027_inbox_crm | 26 | 2 tables, 5 columns | additive |
+| 028_events_api_keys | 27 | 4 tables | additive |
+| 029_graph_runtime | 28 | 4 tables | additive |
+| 030_campaign_delivery | 29 | 2 tables, 7 columns on `workspace_campaigns` | additive |
+| 031_webchat | 30 | 2 tables. The `service_accounts` channel CHECK widens to include `webchat`: dropped and re-added on PostgreSQL, table rebuilt in the same transaction on SQLite, with a foreign-key check | widening only. Reverting the constraint requires that no `webchat` accounts exist |
+
+Rollout steps (owner-run):
+1. Take a Neon branch or snapshot of production. Record row counts for `users`, `tenants`, `service_accounts`, `service_tickets`, `service_messages` and `contacts`.
+2. Apply the migrations on that branch with the candidate build (staging), then:
+   - compare the row counts;
+   - check that `SELECT max(version) FROM schema_migrations` returns 30;
+   - check the `service_accounts_channel_check` definition;
+   - run the smoke journeys.
+3. Restore test: restore the snapshot into a scratch branch and confirm it opens with the previous build.
+4. Code rollback: the previous build runs against the migrated schema, because every change is additive. Data written by new features stays in the new tables until a forward fix. Do not drop tables during an incident.
+
+## Security review (P7)
+Scope: every new or changed API since the base, focusing on public and background paths.
+
+- **Tenant scoping.** A scan of every added SELECT/UPDATE/DELETE found each one either keyed by tenant or behind a tenant-scoped `get`/`_run` lookup of its parent object, which answers 404 across tenants.
+- **Website chat public surface.** Unknown keys and non-allowlisted origins return 404. CORS is sent only for the allowlisted origin, and no cookies are read. Visitor tokens are stored as SHA-256 hashes. A visitor can read only their own customer messages and team replies, never internal notes. Rate limits apply to sessions, messages and polling.
+  - Fixed in `3c8d813`: the per-client session limit read `X-Forwarded-For`, which a caller can forge. It now uses the server-resolved client address, like every other per-address limit. A test covers this.
+- **Rendering.** New views escape user data. `heading()` titles on new pages are escaped. The widget writes only through `textContent`.
+- **Notifications.** Channel alerts name the account label only, with no tokens, payloads or customer text.
+- **Residual.** A customer site whose CSP forbids `<style>` in shadow roots, or blocks the Labbily host, cannot show the widget. This needs documenting for customers; it is not a vulnerability.
+
+## Performance and idle review
+- **No new global polling.** The website chat widget polls every 5 s only while its panel is open and the page is visible. The inbox keeps its existing stream.
+- **Worker.** The new `campaigns` task is one indexed query on `campaign_recipients(state,due_at)` per tick, and returns at once when nothing is due. The website chat path adds no worker task; inbound uses the existing `inbound` task.
+- **Reports.** The new figures use cohort ids in batches of 500 and indexed joins. Campaign and automation figures are admin-only.
+- **Not measured.** p95 API, INP and realtime latency were not measured, and no before/after comparison exists (T30). Any claim needs matched journeys on the same fixture, plus Vercel, Neon and field data where available.
+
+## External blockers and owner decisions (open)
+1. Merge of PR #51 and production deployment: owner approval.
+2. Production migrations 022–031 (D3): owner-run, after the staging snapshot test above.
+3. Meta: app review, Embedded Signup live, Instagram/Messenger live, coexistence, ads and comments (T23, CH-02/03/04/07/09/13, IN-15, CRM-09).
+4. Payment gateway and referral payouts (BL-04, BL-06): commercial approval and provider choice.
+5. Google login: deferred by owner decision.
+6. AI model and pricing changes: current verification and owner approval (AGENTS.md).
+
+## Known limitations
+- Website chat: text only (no attachments), no typing indicator, polling instead of push for visitors. Visitor messages reach the inbox on the next worker `inbound` tick.
+- Campaigns: WhatsApp templates only. No cost estimate, because Meta pricing belongs to Meta.
+- Notifications: in-app only (no e-mail or push delivery).
+- Browser coverage: Chromium only in this environment.

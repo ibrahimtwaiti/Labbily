@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P6 delivered (P6a campaigns, P6b reports/IN-12/CH-08/usage/alerts); next P7 (hardening, full review, Production Readiness report). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P7 done: candidate `3c8d813` gated, [RELEASE-READINESS.md](RELEASE-READINESS.md) written. Stopped before merge, deployment and production migrations (owner decisions). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -176,6 +176,14 @@ Evidence (local, synthetic): unittest 346 OK (26 skipped) incl. `test_campaign_d
 
 Evidence (local, synthetic): unittest 352 OK (26 skipped) incl. `test_webchat` 2, `test_new_conversation` 2, `test_saas` usage/cost test, revocation alert test; PG16 disposable 26 OK (migration 031 applied, `webchat` in the channel constraint, schema version 30); Node 10; i18n OK; Playwright full run 186 passed, then fixed specs (service channel card count, settings tile count) pass; `webchat.spec` 4/4 (ar/en, desktop/mobile, routed https site, no real network), `completion.spec` 2/2. Known, not ours: `motion.spec` mobile (marketing, excluded, fails on base main).
 
-## Next
-- P7: security and tenant-isolation review across P2–P6 surfaces, full suites (unit, PG, Node, i18n, Playwright), performance/UX/regression pass, Production Readiness report and final report. Stop before merge or deploy. Production migrations 022–031 stay deferred to the release (owner decision).
-- Last update: 2026-12-04 (P6b)
+## P7 (hardening and release readiness) — candidate `3c8d813`
+- Security review of new surfaces; fix `3c8d813`: website chat session limit used a forgeable `X-Forwarded-For`; now the server-resolved address (test added).
+- Gate on the candidate: unittest 352 OK (26 skipped); PG16 26 OK (schema v30); Node 10; `npm run check` OK; i18n OK; Playwright 189 passed, 1 skipped, 2 failed (mobile `motion.spec`, marketing, pre-existing on base).
+- T01–T34 matrix, migration 022–031 rollout/rollback, idle review and open external gates: [RELEASE-READINESS.md](RELEASE-READINESS.md).
+
+## Next (owner)
+- Review PR #51 on staging; decide merge and deployment.
+- Run migrations 022–031 on a Neon branch snapshot first (steps in RELEASE-READINESS.md), then production.
+- External gates: Meta review/live channels (T23), payment provider (BL-04/06), matched performance measurement (T30), staging restore test (T29).
+- Resume point for agents: no open workpack. New work starts from this file and `git log` on `docs/blueprint-v1.0`.
+- Last update: 2026-12-04 (P7)
