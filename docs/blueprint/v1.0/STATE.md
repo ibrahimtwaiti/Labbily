@@ -3,8 +3,8 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P5 (agent ↔ workflow interop) delivered; next is P6 (campaigns, analytics, billing, support, web chat). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
-- **Last implementation commit:** P5 (see `git log`, "P5:"); P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
+- **Active workpack:** P6 in progress: P6a campaigns delivered; next P6b (analytics/SLA, usage and billing view, support/notifications, CH-08 web chat, IN-12). The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Last implementation commit:** P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## P0 inventory (at 4a2bf5f)
@@ -150,6 +150,20 @@ Evidence (local, synthetic): unittest 337 OK (25 skipped) incl. `test_graph_runt
 
 Evidence (local, synthetic): unittest 341 OK (25 skipped) incl. `test_agent_interop` 4; PG16 disposable 25 OK; Node 10; i18n OK; Playwright agents/workflow-graph/flows/studio-operations 32 passed (desktop + mobile).
 
+## P6a (campaign delivery) — delivered at `c91fe34`
+| Item | State |
+|---|---|
+| Existing, reused | Campaign plans (name, channel, segment, image, planned date), segments (`_directory_query`), service outbox, channel policy (`service.policy`: template approval, template consent, block, connection, sending pause), message quota (`consume_message`), receipts |
+| CA-02/03 | `POST /api/v2/campaigns/{id}/launch`: WhatsApp only (other channels cannot open conversations with templates: `campaign_channel_requires_templates`), verified number, approved templates per step, segment required; snapshot into `campaign_recipients` with skip reasons (no marketing consent, blocked, no channel identity, no template consent); empty audience refused and rolled back; send now or scheduled (≤30 days); a launched campaign cannot be edited or relaunched |
+| CA-04 | Up to 5 steps; gaps 1 h–30 d; stop-on-reply (default on) cancels remaining steps in the inbound transaction |
+| Send | `process_campaigns` worker task (batch 25, `FOR UPDATE … SKIP LOCKED`); eligibility rechecked per send; outbox key `campaign:<recipient>:<step>:<attempt>`; variables `{{contact.name}}`, `{{contact.phone}}`; a closed conversation gets a new one (status waiting_customer) |
+| CA-05/06 | Report from recipient rows and the latest message status (no estimates, no cost claims); run state scheduled/processing/completed/partial/failed/cancelled; cancel stops unsent steps only; retry only for retryable reasons with a new attempt key |
+| Not included | Messenger/Instagram campaigns, media-header templates (refused by policy at send), cost estimate (Meta pricing is Meta's), audience filters beyond saved segments |
+| Regression fixes | (1) since P2, saving “Manage conversation” left the inbox blank: the draft write aborted the list read the re-render awaited. Tag invalidation now re-reads for waiting readers (never delivers pre-write values); scope changes still reject. (2) The browser fixture seeded inbound before loading the app, so the inbox had no conversations and masked (1); worker and cron entry points already load the app first. (3) Settings tile icons unique (API keys, webhooks) |
+| Known, not ours | `motion.spec` mobile hero particle count (marketing, excluded) also fails on base `main` 4a2bf5f in this container |
+
+Evidence (local, synthetic): unittest 346 OK (26 skipped) incl. `test_campaign_delivery` 4; PG16 26 OK incl. concurrent campaign workers (30 recipients, 4 threads, 30 sends); Node 10; i18n OK; Playwright full run 176 passed before fixes, then all previously failing specs except the marketing motion spec pass (campaigns 4/4 ar/en desktop/mobile).
+
 ## Next
-- P6: campaigns, analytics, billing, support, CH-08 live web chat, IN-12.
-- Last update: 2026-12-04 (P5)
+- P6b: RP-01/02 analytics and SLA definitions, BL-01/02/05 plan and usage view (no payment gateway without approval: honest unavailable state), SU-01 support/notifications check, CH-08 web chat, IN-12.
+- Last update: 2026-12-04 (P6a)
