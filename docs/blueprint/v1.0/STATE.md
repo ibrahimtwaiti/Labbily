@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0`. This is the session's designated push branch; no merge and no PR.
-- **Active workpack:** P2 (inbox/CRM) delivered; next is P3. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
+- **Active workpack:** P3 (channels, API, webhooks) delivered; next is P4a. The owner approved continuous execution through P7 on 2026-12-04 (see Decisions).
 - **Last implementation commit:** P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -82,6 +82,23 @@ Migration 027 (schema v26): `service_tickets.archived_at`, `service_messages.rep
 
 Evidence (local, synthetic): unittest 320 OK (22 skipped); PG16 disposable 23 OK incl. P2 queries; Node 6 OK; i18n OK; Playwright Chromium `inbox-crm` 5/5 (+1 mobile skip for drag), and service, contacts-contrast, workspace-*, navigation, agents, completion and route-assets on desktop pass.
 
+## P3 (channels, public API, webhooks) — delivered at `P3_SHA`
+Migration 028 (schema v27): `api_keys`, `outbox_events`, `webhook_subscriptions`, `webhook_deliveries`. Production needs 022–028 at release (D3).
+| ID | State |
+|---|---|
+| CH-06 / T22 | existing server policy engine now has boundary tests: 24h window (86399 s allowed, 86400 s refused), unapproved/stale template, template consent, blocked contact, disconnected account, unsupported type, unsupported channel (`test_channel_policy`) |
+| CH-10 | API keys: name + scopes (`contacts:read`, `contacts:write`, `conversations:read`), shown once, SHA-256 hash only, revoke, rotate, last-used, 20 active per org, audit with `api_key:<id>` actor; tenant from the key, never the body |
+| CH-11 / T25 | webhooks: HTTPS + public-IP check at save and at every send (DNS rebinding pinned, no redirects, shared `egress.py`), secret once (encrypted at rest), `v1=` HMAC over `timestamp.body`, event id for replay/idempotency, SKIP LOCKED claims, backoff ≤6h, 6 attempts, deactivation after 12 consecutive failures, delivery log, test event, retry |
+| Events (spec 07) | transactional outbox: message.received/status_changed, contact.created/updated, conversation.status_changed/owner_changed; content only when the subscription opts in |
+| Public API v1 | `/api/public/v1/contacts` (cursor list, get, create without consent, 409 on duplicate phone), `/conversations` metadata; 600 req/min per key plus plan API quota |
+| CH-14 | Meta error codes → category, transient vs permanent (`meta_errors.py`); transient retried ≤4, permanent not retried; UI shows the reason in the channel review table |
+| UI | Settings → Developers (admin only): API keys and Webhooks panels, one-time secret block with copy, delivery log with retry (`developer.spec`) |
+| Existing, reused | CH-01 directory, CH-05 templates, CH-12 n8n via the public API/webhooks |
+| Gated (external approval, G) | CH-02 Embedded Signup live, CH-03 coexistence, CH-04 live account health, CH-07 Instagram/Messenger live, CH-09 comments, CH-13 ads, T23 Meta sandbox. Code paths exist where already built; live verification needs Meta app review and owner credentials |
+| Not done in P3 | CH-08 live website chat: the WhatsApp link button exists; anonymous web chat needs a `web` channel (CHECK rebuild on `service_accounts`) and a public anti-abuse surface. Scheduled with P6 integrations. IN-12 new outbound conversation: also P6 (campaign/template send path) |
+
+Evidence (local, synthetic): unittest 327 OK (24 skipped); PG16 disposable 24 OK (adds API key, public API, outbox and delivery claim test); Node 6 OK; i18n OK; Playwright `developer.spec` 4/4 (ar/en × desktop/mobile); full Playwright Chromium run 150 passed, 1 skipped (desktop + mobile).
+
 ## Next
-- P3 channels (spec 03 + 07): continue without phase approval; stop only for the cases in the owner's brief.
-- Last update: 2026-12-04 (P2)
+- P4a runtime (spec 05 runtime + 07): durable queue, checkpoints, T09–13/T16; prove recovery before the builder.
+- Last update: 2026-12-04 (P3)

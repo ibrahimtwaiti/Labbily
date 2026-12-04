@@ -52,7 +52,10 @@ async def validated_response(request, call_next):
     if request.method in {'POST','PATCH','PUT','DELETE'}:
         if len(await request.body())>(8*1024*1024 if request.url.path.startswith('/api/v2/tickets/') and request.url.path.endswith('/attachments') else 2200000 if request.url.path in ('/api/admin/brand','/api/v2/agent-knowledge/import') or (request.url.path.startswith('/api/v2/support/') and request.url.path.endswith('/attachments')) else 1500000 if request.url.path.startswith('/api/v2/campaigns') else 512000 if request.url.path.startswith('/api/v2/agents/') and request.method=='PUT' else 65536):
             return JSONResponse({'detail':'حجم الطلب أكبر من المسموح'},413)
-        if not (request.url.path.startswith('/api/webhooks/') or request.url.path == '/api/internal/drain-webhooks'):
+        # The key-authenticated public API carries no cookies, so a browser Origin does not apply; JSON still does.
+        if request.url.path.startswith('/api/public/') and 'application/json' not in request.headers.get('content-type',''):
+            return JSONResponse({'detail':'يجب إرسال JSON'},415)
+        if not (request.url.path.startswith('/api/webhooks/') or request.url.path.startswith('/api/public/') or request.url.path == '/api/internal/drain-webhooks'):
             origin=('https://' + request.headers.get('host','') if os.getenv('VERCEL_ENV') in ('preview','production') else os.getenv('LABBILY_ORIGIN','http://localhost:8000'))
             if request.headers.get('origin')!=origin:
                 return JSONResponse({'detail':'مصدر الطلب غير مسموح'},403)
@@ -787,7 +790,7 @@ def sitemap(request:Request):
 
 from .service_api import router as service_router
 from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
-from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset, support
+from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset, support, developer
 app.include_router(service_router)
 
 static_assets = ApplicationAssets(STATIC)

@@ -25,14 +25,7 @@ class Connection(Input):
     endpoint:str=Field(min_length=9,max_length=1000)
     token:str=Field(default='',max_length=2048)
 
-def public_host(url):
-    p=urlsplit(url)
-    if p.scheme!='https' or not p.hostname or p.username or p.password or p.query or p.fragment or p.port not in (None,443):
-        raise ValueError('public_https_endpoint_required')
-    addresses=[ipaddress.ip_address(x[4][0]) for x in socket.getaddrinfo(p.hostname,443,type=socket.SOCK_STREAM)]
-    if not addresses or any(not a.is_global or a.is_multicast or getattr(a,'ipv4_mapped',None) for a in addresses):
-        raise ValueError('public_https_endpoint_required')
-    return p,str(addresses[0])
+from .egress import public_host  # shared SSRF-safe egress (CH-11)
 
 @router.get('/api/v2/agent-connections')
 def connections(u=Depends(user)):

@@ -12,6 +12,24 @@ Object.assign(serviceErrors,{
  meta_connection_changed_retry:['تغير الاتصال في أثناء الفحص. أعد المحاولة.','The connection changed during the check. Try again.']
 });
 function serviceError(e){return serviceErrors[e.message]?sv(...serviceErrors[e.message]):e.message}
+// CH-14: readable reason and next step for Meta send errors; the code stays visible for support.
+const metaReasons={unsupported_message_type:['نوع الرسالة غير مدعوم لهذا المستلم. أرسل نصًا أو نوعًا مدعومًا.','Message type not supported for this recipient. Send text or a supported type.'],
+ recipient_unreachable:['تعذر التسليم للمستلم (قد لا يملك واتساب أو لم يقبل الشروط).','Recipient unreachable (may not use WhatsApp or accept the terms).'],
+ account_restricted:['حساب واتساب للأعمال مقيد. راجع جودة الحساب في Meta.','The WhatsApp Business account is restricted. Check account quality in Meta.'],
+ payment_issue:['مشكلة في وسيلة الدفع لدى Meta. حدّثها في مدير الأعمال.','Meta payment issue. Update the payment method in Business Manager.'],
+ marketing_limit:['حدّ Meta لرسائل التسويق لهذا المستلم. لا تُعد المحاولة الآن.','Meta marketing limit for this recipient. Do not retry now.'],
+ recipient_experiment:['المستلم ضمن تجربة لدى Meta تمنع رسائل التسويق.','The recipient is in a Meta experiment that blocks marketing messages.'],
+ reply_window_closed:['انتهت نافذة الرد. استخدم قالبًا معتمدًا.','Reply window closed. Use an approved template.'],
+ template_parameters:['عدد معاملات القالب غير صحيح.','Template parameter count is wrong.'],
+ template_missing:['القالب غير موجود أو غير معتمد بهذه اللغة.','Template missing or not approved in this language.'],
+ pair_rate_limit:['رسائل كثيرة لنفس المستلم. ستُعاد المحاولة لاحقًا.','Too many messages to this recipient. It will retry later.'],
+ throughput_limit:['تجاوز معدل الإرسال. ستُعاد المحاولة لاحقًا.','Throughput limit reached. It will retry later.'],
+ spam_rate_limit:['أوقفت Meta الإرسال مؤقتًا بسبب مؤشرات إزعاج.','Meta paused sending because of spam signals.']};
+function metaReason(error){
+ const [kind,code]=String(error||'').split(':');
+ const known=kind.startsWith('meta_')&&metaReasons[kind.slice(5)];
+ return known?sv(...known)+(code?' ('+code+')':''):(error||'—');
+}
 const epoch=x=>x?date(new Date(x*1000).toISOString()):'—';
 const secretField=(name,label)=>`<label class="field">${esc(label)}<input name="${esc(name)}" type="password" maxlength="8192" autocomplete="new-password" placeholder="${sv('اتركه فارغًا للاحتفاظ بالقيمة الحالية','Leave blank to keep current value')}"></label>`;
 const riyadhWall=instant=>new Date(new Date(instant).getTime()+3*3600000).toISOString().slice(0,16);

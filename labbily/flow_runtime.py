@@ -59,6 +59,8 @@ def update_contact_step(db, contact, kind, value):
 
 
 def on_contact_created(db, tenant, ident, source):
+    from .developer import emit
+    emit(db, tenant, 'contact.created', ident, {'contact_id': ident, 'source': source})
     flow=one(db,"SELECT id,published,published_revision,published_gate FROM workspace_flows WHERE tenant_id=? AND active_trigger='contact_created'",(tenant,))
     if not flow or not evaluate(json.loads(flow['published_gate']),{'source':source})[0]:return
     if one(db,'SELECT contact_id FROM contact_creation_runs WHERE flow_id=? AND contact_id=?',(flow['id'],ident)):return
@@ -214,32 +216,37 @@ def perform(db,run,t,step,clock,event):
         if not contact:raise HTTPException(409,'linked_customer_required')
         update_contact_step(db,contact,kind,value)
     elif kind=='assign':
-        owner=None
-        team=t['team']
-        if value.startswith('user:'):
-            owner=value[5:]
-            member=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','sales','supervisor')"+
-                       (' FOR UPDATE' if postgres() else ''),(owner,t['tenant_id']))
-            if not member:raise HTTPException(409,'assignee_unavailable')
-            from .access_policy import can_use_account,ticket_account
-            if not can_use_account(db,owner,member['role'],ticket_account(db,t['id'])):raise HTTPException(409,'assignee_lacks_channel_access')
-            workload=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(owner,)).fetchone()[0]
-            if workload>=cfg['max_active']:raise HTTPException(409,'assignee_at_capacity')
-        elif value.startswith('team:'):
-            group=one(db,'SELECT name FROM workspace_teams WHERE tenant_id=? AND id=?',(t['tenant_id'],value[5:]))
-            if not group:raise HTTPException(409,'team_unavailable')
-            team=group['name']
-            members={r['user_id'] for r in rows(db,'SELECT user_id FROM workspace_team_members WHERE team_id=?',(value[5:],))}
-            from .access_policy import ticket_account
-            owner=service.choose_agent(db,t['tenant_id'],{**cfg,'available_agents':[a for a in cfg['available_agents'] if a in members]},ticket_account(db,t['id']),team)
-        else:
-            team=value
-        db.execute("UPDATE service_tickets SET team=?,assignee_id=?,automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?",(team,owner,clock,t['id']))
+        assign_ticket(db,t,value,cfg,clock)
         return pos+1,'done',clock
     elif kind=='close':
         db.execute("UPDATE service_tickets SET status='closed',resolution_code=?,resolved_at=?,first_resolved_at=COALESCE(first_resolved_at,?),version=version+1,updated_at=? WHERE id=?",(value,clock,clock,clock,t['id']))
         return pos+1,'done',clock
     return pos+1,'queued',clock
+
+
+def assign_ticket(db,t,value,cfg,clock):
+    """Hand the conversation to a member, a team or a queue; shared by the linear and graph engines."""
+    owner=None
+    team=t['team']
+    if value.startswith('user:'):
+        owner=value[5:]
+        member=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','sales','supervisor')"+
+                   (' FOR UPDATE' if postgres() else ''),(owner,t['tenant_id']))
+        if not member:raise HTTPException(409,'assignee_unavailable')
+        from .access_policy import can_use_account,ticket_account
+        if not can_use_account(db,owner,member['role'],ticket_account(db,t['id'])):raise HTTPException(409,'assignee_lacks_channel_access')
+        workload=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(owner,)).fetchone()[0]
+        if workload>=cfg['max_active']:raise HTTPException(409,'assignee_at_capacity')
+    elif value.startswith('team:'):
+        group=one(db,'SELECT name FROM workspace_teams WHERE tenant_id=? AND id=?',(t['tenant_id'],value[5:]))
+        if not group:raise HTTPException(409,'team_unavailable')
+        team=group['name']
+        members={r['user_id'] for r in rows(db,'SELECT user_id FROM workspace_team_members WHERE team_id=?',(value[5:],))}
+        from .access_policy import ticket_account
+        owner=service.choose_agent(db,t['tenant_id'],{**cfg,'available_agents':[a for a in cfg['available_agents'] if a in members]},ticket_account(db,t['id']),team)
+    else:
+        team=value
+    db.execute("UPDATE service_tickets SET team=?,assignee_id=?,automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?",(team,owner,clock,t['id']))
 
 
 def process_flow():

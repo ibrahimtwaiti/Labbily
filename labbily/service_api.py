@@ -254,6 +254,9 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
         if owner and owner!=t['assignee_id'] and owner!=u['id']:
             from .access_policy import notify
             notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ident,'assignment','assign:'+ident+':'+str(t['version']+1))
+        from .developer import emit
+        if status!=t['status']:emit(db,u['tenant_id'],'conversation.status_changed',ident,{'conversation_id':ident,'old_status':t['status'],'new_status':status})
+        if owner!=t['assignee_id']:emit(db,u['tenant_id'],'conversation.owner_changed',ident,{'conversation_id':ident,'owner_ref':owner,'epoch':t['version']+1})
         audit(db,u,'service.ticket.updated',ident,status)
     return {'ok':True,'version':t['version']+1}
 

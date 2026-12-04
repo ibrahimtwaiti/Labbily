@@ -156,6 +156,10 @@ def update(data:Change,u=Depends(user)):
             if data.action=='close' and t['status'] not in ('closed','resolved'):
                 from .flow_runtime import trigger
                 trigger(db,u['tenant_id'],item.id,'closed','status-'+str(item.version+1))
+            fresh=one(db,'SELECT status,assignee_id FROM service_tickets WHERE id=?',(item.id,))
+            from .developer import emit
+            if fresh['status']!=t['status']:emit(db,u['tenant_id'],'conversation.status_changed',item.id,{'conversation_id':item.id,'old_status':t['status'],'new_status':fresh['status']})
+            if fresh['assignee_id']!=t['assignee_id']:emit(db,u['tenant_id'],'conversation.owner_changed',item.id,{'conversation_id':item.id,'owner_ref':fresh['assignee_id'],'epoch':item.version+1})
             audit(db,u,'inbox.'+data.action,item.id,data.tag.strip() if data.action.startswith('tag_') else '')
             report.append({'id':item.id,'result':'updated','version':item.version+(1 if changed else 0)})
     return {'updated':sum(1 for r in report if r['result']=='updated'),'items':report}

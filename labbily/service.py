@@ -142,6 +142,8 @@ def apply_status(db, aid, pid, status, stamp):
     message=one(db,'SELECT * FROM service_messages WHERE account_id=? AND provider_id=? AND direction=\'out\'',(aid,pid))
     if message and RANK.get(message['status'],-1)<RANK[status]:
         db.execute('UPDATE service_messages SET status=? WHERE id=?',(status,message['id']))
+        from .developer import emit
+        emit(db,message['tenant_id'],'message.status_changed',message['id'],{'message_id':message['id'],'conversation_id':message['ticket_id'],'status':status,'sequence':RANK[status]})
 
 def process_event():
     eid=None; attempts=0
@@ -188,6 +190,8 @@ def process_event():
                 if e.get('media'):
                     db.execute('INSERT INTO service_media_jobs(id,tenant_id,message_id,account_id,descriptor) VALUES(?,?,?,?,?)',(uid(),tid,message_id,aid,json.dumps(e['media'])))
                     db.execute("UPDATE service_messages SET body='[مرفق قيد الجلب والفحص]' WHERE id=?",(message_id,))
+                from .developer import emit
+                emit(db,tid,'message.received',message_id,{'conversation_id':ticket_id,'message_id':message_id,'channel_id':aid,'kind':e['kind'],'occurred_at':stamp},content=str(e['body'])[:4000])
                 from .agent_engine import handle_inbound
                 from .flow_runtime import on_inbound, requests_human
                 body=str(e['body'])[:4000]
@@ -319,7 +323,15 @@ def send_outbox():
             try: retry=min(86400,max(1,int(response.headers.get('Retry-After','60'))))
             except ValueError: retry=60
         elif response.status_code in (401,403): state='blocked'; error='authorization_revoked'; reauth=True
-        elif 400<=response.status_code<500: state='failed'; error='provider_rejected'
+        elif 400<=response.status_code<500:
+            # CH-14: permanent policy/recipient errors fail; only transient rate limits retry.
+            from .meta_errors import classify
+            try: category,transient,code=classify(response.json())
+            except ValueError: category,transient,code='provider_rejected',False,None
+            error='provider_rejected' if category=='provider_rejected' else 'meta_'+category
+            if code: error+=':'+str(code)
+            if transient and o['attempts']<4: state='retry'; retry=min(3600,30*2**o['attempts'])
+            else: state='failed' if not transient else 'dead'
         elif response.status_code<300:
             result=response.json()
             pid=(result.get('messages') or [{}])[0].get('id') if a['channel']=='whatsapp' else result.get('message_id')

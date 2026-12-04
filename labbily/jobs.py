@@ -13,7 +13,8 @@ def tick(max_jobs=20,max_seconds=18):
     from .agent_jobs import process_job
     from .agent_retrieval import process_knowledge
     from .flow_runtime import process_flow
-    tasks=[('workflows',process_flow),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post)]
+    from .developer import deliver_webhooks
+    tasks=[('workflows',process_flow),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post),('webhooks',deliver_webhooks)]
     cleanup_expired_security_metadata()
     result={name:0 for name,_ in tasks};end=time.monotonic()+max_seconds;empty=0
     # Rotate the starting queue once per tick. Queue claims still use their own
@@ -28,7 +29,7 @@ def tick(max_jobs=20,max_seconds=18):
         if fn():
             result[name]+=1;empty=0
             next_position = start + offset + 1
-            if name in {'email','deletions','media','agents','knowledge'}:break # Multipart network work uses its own bounded timeouts.
+            if name in {'email','deletions','media','agents','knowledge','webhooks'}:break # Multipart network work uses its own bounded timeouts.
         else:
             empty+=1
             if empty>=len(tasks):break

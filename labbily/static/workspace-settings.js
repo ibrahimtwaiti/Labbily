@@ -18,8 +18,12 @@ const settingsGroups=[
   ['library',sv('مكتبة القوالب','Template library'),sv('نماذج رسائل قابلة للتخصيص حسب النشاط','Industry-specific message starters')]]],
  [sv('التكاليف والاستهلاك','Costs and usage'),'analytics',[
   ['costs',sv('استهلاك رسائل Meta','Meta messaging costs'),sv('حجم الرسائل وتكلفتها من حساب واتساب للأعمال','Volume and costs from the WhatsApp business account')],
-  ['ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'),sv('الاستخدام المقاس وتقدير التكلفة لهذا الشهر','Metered usage and estimated costs for this month')]]]
+  ['ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'),sv('الاستخدام المقاس وتقدير التكلفة لهذا الشهر','Metered usage and estimated costs for this month')]]],
+ [sv('المطورون','Developers'),'integrations',[
+  ['api-keys',sv('مفاتيح API','API keys'),sv('مفاتيح محدودة الصلاحيات لربط أنظمتك','Scoped keys for your own systems')],
+  ['webhooks',sv('Webhooks','Webhooks'),sv('إرسال الأحداث الموقعة إلى عنوان HTTPS','Signed events delivered to your HTTPS endpoint')]],'admin']
 ];
+const visibleSettingsGroups=()=>settingsGroups.filter(g=>!g[3]||me.role===g[3]);
 function settingsHref(key){const url=new URL('/app/settings',location.origin);url.searchParams.set('section',key);url.searchParams.set('lang',LANG);return url.pathname+url.search}
 const settingLink=(key,label)=>'<a href="'+settingsHref(key)+'">'+esc(label)+'</a>';
 function messagePreview(body){return '<div class="wa-preview"><div class="wa-bubble" dir="auto">'+esc(body).replace(/\{\{\d+\}\}/g,v=>'<mark>'+v+'</mark>')+'</div></div>'}
@@ -46,12 +50,12 @@ function templateLibrary(panel){
 }
 async function workspaceSettings(main){
  const key=new URLSearchParams(location.search).get('section')||'home';
- const match=settingsGroups.flatMap(g=>g[2]).find(i=>i[0]===key);
+ const match=visibleSettingsGroups().flatMap(g=>g[2]).find(i=>i[0]===key);
  const home=sv('إعدادات مساحة العمل','Workspace settings');
  let shell=main.querySelector('.settings-shell');
  if(!shell){
   main.innerHTML='<div class="settings-shell"><aside id="settings-navigation" class="settings-nav"><h2>'+sv('الإعدادات','Settings')+'</h2>'+settingLink('home',sv('الرئيسية','Settings home'))+
-   settingsGroups.map(([label,symbol,items])=>'<details><summary>'+icon(symbol)+label+'</summary>'+items.map(([id,title])=>settingLink(id,title)).join('')+'</details>').join('')+
+   visibleSettingsGroups().map(([label,symbol,items])=>'<details><summary>'+icon(symbol)+label+'</summary>'+items.map(([id,title])=>settingLink(id,title)).join('')+'</details>').join('')+
    '</aside><section class="settings-content"><header><button id="settings-toggle" aria-controls="settings-navigation" type="button" class="light" aria-label="'+sv('تبديل الشريط الجانبي الفرعي','Toggle settings sidebar')+'">'+icon('sidebar')+'</button><h1></h1></header><section id="settings-panel"></section></section></div>';
   shell=main.firstElementChild;
   const toggle=shell.querySelector('#settings-toggle');
@@ -78,7 +82,7 @@ async function workspaceSettings(main){
   }else link.removeAttribute('aria-current');
  }
  if(!match){
-  panel.innerHTML=settingsGroups.map(([group,symbol,items])=>'<section class="settings-group"><h2>'+group+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>'<a class="settings-tile" href="'+settingsHref(id)+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('');return;
+  panel.innerHTML=visibleSettingsGroups().map(([group,symbol,items])=>'<section class="settings-group"><h2>'+group+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>'<a class="settings-tile" href="'+settingsHref(id)+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('');return;
  }
  if(key==='library'){
   await loadChunk('template-library');
@@ -181,6 +185,7 @@ async function workspaceSettings(main){
   panel.innerHTML=studioButton('new-reply',sv('إضافة رد سريع','Add quick reply'),false)+table([sv('العنوان','Title'),sv('الرسالة','Message'),''],replies.map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+esc(r.body)+'</td><td><button data-reply="'+esc(r.id)+'" class="light">'+sv('تعديل','Edit')+'</button></td></tr>'));
   action('new-reply',()=>edit(null));panel.querySelectorAll('[data-reply]').forEach(b=>b.onclick=()=>edit(replies.find(r=>r.id===b.dataset.reply)));return;
  }
+ if(key==='api-keys'||key==='webhooks'){await developerSettings(panel,key);return}
  const costLinks=()=>'<div class="actions">'+settingLink('costs',sv('تكلفة Meta','Meta costs'))+
    settingLink('ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'))+
    `<a href="/app/billing?lang=${esc(LANG)}">${sv('اشتراك Labbily','Labbily subscription')}</a></div>`;
@@ -237,4 +242,60 @@ async function notificationSettings(panel){
  select('quiet_start',sv('بداية ساعات الهدوء · الرياض','Quiet hours start · Riyadh'),hours,String(c.quiet_start??''))+select('quiet_end',sv('نهاية ساعات الهدوء · الرياض','Quiet hours end · Riyadh'),hours,String(c.quiet_end??''))
  +select('mute',sv('كتم التنبيهات مؤقتًا (يبقى العدّاد محدّثًا)','Mute alerts for a while (counts stay updated)'),[['keep',c.muted_until*1000>Date.now()?sv('مكتومة حتى ','Muted until ')+date(c.muted_until*1000):sv('غير مكتومة','Not muted')],['0',sv('إلغاء الكتم','Unmute')],['3600',sv('ساعة','1 hour')],['28800',sv('8 ساعات','8 hours')],['86400',sv('يوم','1 day')],['604800',sv('أسبوع','1 week')]],'keep'),sv('حفظ التفضيلات','Save preferences'));
  bindForm(panel.querySelector('form'),async d=>{await send('/v2/workspace/notifications','PUT',{mentions:d.mentions==='yes',quiet_start:d.quiet_start===''?null:Number(d.quiet_start),quiet_end:d.quiet_end===''?null:Number(d.quiet_end),muted_until:d.mute==='keep'?(c.muted_until*1000>Date.now()?c.muted_until:0):d.mute==='0'?0:Math.floor(Date.now()/1000)+Number(d.mute)});toast(sv('حُفظ تفضيلك','Preference saved'))});
+}
+
+// T23/T24: tenant API keys and signed webhooks. A secret appears once, in this panel, and the browser never stores it.
+function secretNotice(title,value){
+ return '<div class="callout secret-once" role="status"><strong>'+esc(title)+'</strong><p>'+sv('انسخه الآن واحفظه في مكان آمن. لن يظهر مرة أخرى.','Copy it now and keep it somewhere safe. It will not be shown again.')+'</p>'
+  +'<label class="field full"><span>'+sv('القيمة','Value')+'</span><input id="secret-value" readonly dir="ltr" spellcheck="false" autocomplete="off" value="'+esc(value)+'"></label>'
+  +'<button type="button" class="light" id="copy-secret">'+sv('نسخ','Copy')+'</button></div>';
+}
+function bindSecret(panel){
+ const input=panel.querySelector('#secret-value');if(!input)return;
+ input.focus();input.select();
+ panel.querySelector('#copy-secret').onclick=async()=>{try{await navigator.clipboard.writeText(input.value);toast(sv('تم النسخ','Copied'))}catch{input.select()}};
+}
+const developerDate=v=>v?new Date(v*1000).toLocaleString(LANG==='en'?'en-GB':'ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'—';
+async function developerSettings(panel,key,secret){
+ const shown=secret?secretNotice(secret[0],secret[1]):'';
+ const ask=(title,body,run)=>openFormDialog(dialog,title,body,async(d,f)=>{const result=await run(d,f);dialog.close();await developerSettings(panel,key,result)});
+ const guarded=fn=>async()=>{try{await fn()}catch(e){toast(e.message||String(e))}};
+ if(key==='api-keys'){
+  const keys=await api('/v2/developer/api-keys'),scopes=[['contacts:read',sv('قراءة جهات الاتصال','Read contacts')],['contacts:write',sv('إنشاء جهات اتصال','Create contacts')],['conversations:read',sv('قراءة بيانات المحادثات','Read conversation metadata')]];
+  const label=s=>new Map(scopes).get(s)||s;
+  panel.innerHTML=shown+'<p>'+sv('أرسل المفتاح في الترويسة Authorization: Bearer إلى واجهة /api/public/v1. لكل مفتاح صلاحيات محددة ويمكن إلغاؤه في أي وقت.','Send the key as Authorization: Bearer to /api/public/v1. Each key has fixed scopes and can be revoked at any time.')+'</p>'
+   +studioButton('new-api-key',sv('إنشاء مفتاح','Create key'),false)
+   +(keys.length?table([sv('الاسم','Name'),sv('البادئة','Prefix'),sv('الصلاحيات','Scopes'),sv('آخر استخدام','Last used'),sv('الحالة','Status'),''],keys.map(k=>'<tr><td>'+esc(k.name)+'</td><td><bdi dir="ltr">lbk_'+esc(k.prefix)+'_…</bdi></td><td>'+k.scopes.map(s=>esc(label(s))).join(LANG==='en'?', ':'، ')+'</td><td>'+developerDate(k.last_used_at)+'</td><td>'+(k.revoked_at?sv('ملغى','Revoked'):sv('نشط','Active'))+'</td><td>'+(k.revoked_at?'':'<button class="light" data-rotate-key="'+esc(k.id)+'">'+sv('تدوير','Rotate')+'</button> <button class="light" data-revoke-key="'+esc(k.id)+'">'+sv('إلغاء','Revoke')+'</button>')+'</td></tr>'))
+    :empty(sv('لا توجد مفاتيح','No API keys'),sv('أنشئ مفتاحًا لربط نظامك بجهات الاتصال.','Create a key to connect your own system to contacts.')));
+  bindSecret(panel);
+  panel.querySelector('#new-api-key').onclick=()=>ask(sv('مفتاح API جديد','New API key'),field('name',sv('اسم المفتاح','Key name'))+'<fieldset class="full check-options"><legend>'+sv('الصلاحيات','Scopes')+'</legend>'+scopes.map(([v,l])=>'<label><input type="checkbox" name="scope" value="'+v+'">'+l+'</label>').join('')+'</fieldset>',
+   async(d,f)=>{const r=await send('/v2/developer/api-keys','POST',{name:d.name,scopes:new FormData(f).getAll('scope')});return [sv('المفتاح الجديد','New key'),r.key]});
+  panel.querySelectorAll('[data-revoke-key]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('إلغاء هذا المفتاح؟ ستتوقف الأنظمة التي تستخدمه فورًا.','Revoke this key? Systems using it stop working immediately.')))return;await send('/v2/developer/api-keys/'+b.dataset.revokeKey+'/revoke','POST',{});toast(sv('أُلغي المفتاح','Key revoked'));await developerSettings(panel,key)}));
+  panel.querySelectorAll('[data-rotate-key]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('إصدار مفتاح جديد وإلغاء الحالي؟','Issue a new key and revoke the current one?')))return;const r=await send('/v2/developer/api-keys/'+b.dataset.rotateKey+'/rotate','POST',{});await developerSettings(panel,key,[sv('المفتاح الجديد','New key'),r.key])}));
+  return;
+ }
+ const subs=await api('/v2/developer/webhooks'),events=[['message.received',sv('رسالة واردة','Message received')],['message.status_changed',sv('تغيّر حالة رسالة','Message status changed')],['contact.created',sv('جهة اتصال جديدة','Contact created')],['contact.updated',sv('تحديث جهة اتصال','Contact updated')],['conversation.status_changed',sv('تغيّر حالة محادثة','Conversation status changed')],['conversation.owner_changed',sv('تغيّر مسؤول محادثة','Conversation owner changed')]];
+ const states={pending:sv('بالانتظار','Pending'),sending:sv('قيد الإرسال','Sending'),delivered:sv('وصل','Delivered'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled')};
+ const form=s=>field('url',sv('عنوان HTTPS','HTTPS endpoint'),'url',s?.url||'')+'<fieldset class="full check-options"><legend>'+sv('الأحداث','Events')+'</legend>'+events.map(([v,l])=>'<label><input type="checkbox" name="event" value="'+v+'" '+(s?.events.includes(v)?'checked':'')+'>'+l+'</label>').join('')+'</fieldset>'
+  +'<label class="full"><input type="checkbox" name="include_content" '+(s?.include_content?'checked':'')+'> '+sv('تضمين نص الرسائل (بيانات شخصية)','Include message text (personal data)')+'</label>'
+  +(s?'<label class="full"><input type="checkbox" name="active" '+(s.active?'checked':'')+'> '+sv('مفعّل','Active')+'</label>':'');
+ const body=(d,f)=>({url:d.url,events:new FormData(f).getAll('event'),include_content:!!f.elements.include_content.checked});
+ panel.innerHTML=shown+'<p>'+sv('نرسل كل حدث بطلب POST موقّع في الترويسة X-Labbily-Signature (HMAC-SHA256 على الطابع الزمني والمحتوى). يتوقف العنوان تلقائيًا بعد إخفاقات متتالية.','Each event is a POST signed in X-Labbily-Signature (HMAC-SHA256 over timestamp and body). An endpoint pauses itself after repeated failures.')+'</p>'
+  +studioButton('new-webhook',sv('إضافة عنوان','Add endpoint'),false)
+  +(subs.length?table([sv('العنوان','Endpoint'),sv('الأحداث','Events'),sv('الحالة','Status'),''],subs.map(s=>'<tr><td><bdi dir="ltr">'+esc(s.url)+'</bdi></td><td>'+s.events.length+'</td><td>'+(s.active?sv('مفعّل','Active'):sv('متوقف','Paused')+(s.deactivated_reason?' · '+esc(s.deactivated_reason):''))+'</td><td><button class="light" data-hook-edit="'+esc(s.id)+'">'+sv('تعديل','Edit')+'</button> <button class="light" data-hook-log="'+esc(s.id)+'">'+sv('السجل','Log')+'</button> <button class="light" data-hook-test="'+esc(s.id)+'">'+sv('اختبار','Test')+'</button> <button class="light" data-hook-rotate="'+esc(s.id)+'">'+sv('تدوير السر','Rotate secret')+'</button> <button class="light" data-hook-delete="'+esc(s.id)+'">'+sv('حذف','Delete')+'</button></td></tr>'))
+   :empty(sv('لا توجد عناوين','No endpoints'),sv('أضف عنوان HTTPS عامًا لاستقبال الأحداث.','Add a public HTTPS endpoint to receive events.')))
+  +'<div id="webhook-log"></div>';
+ bindSecret(panel);
+ const find=id=>subs.find(s=>s.id===id);
+ panel.querySelector('#new-webhook').onclick=()=>ask(sv('عنوان جديد','New endpoint'),form(null),async(d,f)=>{const r=await send('/v2/developer/webhooks','POST',body(d,f));return [sv('سر التوقيع','Signing secret'),r.secret]});
+ panel.querySelectorAll('[data-hook-edit]').forEach(b=>b.onclick=()=>{const s=find(b.dataset.hookEdit);ask(s.url,form(s),async(d,f)=>{await send('/v2/developer/webhooks/'+s.id,'PUT',{...body(d,f),active:!!f.elements.active.checked,revision:s.revision})})});
+ panel.querySelectorAll('[data-hook-test]').forEach(b=>b.onclick=guarded(async()=>{await send('/v2/developer/webhooks/'+b.dataset.hookTest+'/test','POST',{});toast(sv('أُضيف حدث اختبار إلى قائمة الإرسال','Test event queued'))}));
+ panel.querySelectorAll('[data-hook-rotate]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('إصدار سر توقيع جديد؟ سيتوقف قبول السر الحالي.','Issue a new signing secret? The current one stops being used.')))return;const r=await send('/v2/developer/webhooks/'+b.dataset.hookRotate+'/rotate','POST',{});await developerSettings(panel,key,[sv('سر التوقيع','Signing secret'),r.secret])}));
+ panel.querySelectorAll('[data-hook-delete]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('حذف هذا العنوان وسجل إرساله؟','Delete this endpoint and its delivery log?')))return;await send('/v2/developer/webhooks/'+b.dataset.hookDelete,'DELETE',{});toast(sv('حُذف العنوان','Endpoint deleted'));await developerSettings(panel,key)}));
+ panel.querySelectorAll('[data-hook-log]').forEach(b=>b.onclick=guarded(async function log(){
+  const items=await api('/v2/developer/webhooks/'+b.dataset.hookLog+'/deliveries'),box=panel.querySelector('#webhook-log');
+  box.innerHTML='<h3 tabindex="-1">'+sv('سجل الإرسال','Delivery log')+'</h3>'+(items.length?table([sv('الحدث','Event'),sv('الحالة','Status'),sv('المحاولات','Attempts'),sv('الرد','Response'),sv('الوقت','Time'),''],items.map(i=>'<tr><td><bdi dir="ltr">'+esc(i.event_type)+'</bdi></td><td>'+(states[i.state]||esc(i.state))+'</td><td>'+i.attempts+'</td><td><bdi dir="ltr">'+esc(String(i.response_status||i.error||''))+'</bdi></td><td>'+developerDate(i.created_at)+'</td><td>'+(['failed','cancelled'].includes(i.state)?'<button class="light" data-retry="'+esc(i.id)+'">'+sv('إعادة المحاولة','Retry')+'</button>':'')+'</td></tr>')):empty(sv('لا توجد عمليات إرسال','No deliveries yet'),''));
+  box.querySelectorAll('[data-retry]').forEach(r=>r.onclick=guarded(async()=>{await send('/v2/developer/deliveries/'+r.dataset.retry+'/retry','POST',{});toast(sv('ستُعاد المحاولة','Retry queued'));await log()}));
+  box.querySelector('h3').focus();
+ }));
 }

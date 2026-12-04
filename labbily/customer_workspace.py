@@ -336,6 +336,8 @@ def update_profile(ident: str, data: Profile, u=Depends(user)):
                              WHERE i.customer_id=? AND t.tenant_id=? ORDER BY t.updated_at DESC,t.id DESC LIMIT 1''',(ident,u['tenant_id']))
             if ticket:
                 for kind in triggers:trigger(db,u['tenant_id'],ticket['id'],kind,'contact-'+ident+'-'+str(data.revision+1))
+        from .developer import emit
+        emit(db, u['tenant_id'], 'contact.updated', ident, {'contact_id': ident, 'changed_fields': sorted(set(triggers) | ({'stage'} if previous['stage'] != data.stage else set()))})
         audit(db, u, 'contact.profile.updated', ident)
         return {'revision': data.revision + 1}
 
@@ -365,6 +367,8 @@ def move_stage(ident: str, data: StageMove, u=Depends(user)):
         if ticket:
             from .flow_runtime import trigger
             trigger(db, u['tenant_id'], ticket['id'], 'stage_changed', 'contact-' + ident + '-' + str(data.revision + 1))
+        from .developer import emit
+        emit(db, u['tenant_id'], 'contact.updated', ident, {'contact_id': ident, 'changed_fields': ['stage']})
         audit(db, u, 'contact.stage.moved', ident, previous['stage'] + '->' + data.stage)
     return {'revision': data.revision + 1}
 

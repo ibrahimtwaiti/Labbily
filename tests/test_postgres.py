@@ -6,7 +6,7 @@ from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi.testclient import TestClient
-from labbily.db import initialize, now, uid, transaction, postgres
+from labbily.db import initialize, now, rows, uid, transaction, postgres
 from labbily.main import app
 from labbily.security import hash_password
 from labbily.identity import create_account
@@ -202,6 +202,37 @@ class PostgreSQLAcceptance(unittest.TestCase):
             stage=client.post('/api/v2/crm/stages',json={'name':'PG stage '+uid()[:6]}).json()['id']
             client.put(f'/api/v2/crm/contacts/{contact}/stage',json={'stage':stage,'revision':0}).raise_for_status()
             self.assertEqual(client.request('DELETE',f'/api/v2/crm/stages/{stage}',params={'reassign_to':'customer'},json={}).json(),{'moved':1})
+
+    def test_p3_api_keys_and_webhook_delivery_claims_on_postgresql(self):
+        """API keys, the event outbox and SKIP LOCKED delivery claims run on PostgreSQL, scoped to the tenant."""
+        from unittest.mock import patch
+        from cryptography.fernet import Fernet
+        from labbily import developer
+        patch.dict(os.environ,{'LABBILY_TOKEN_ENCRYPTION_KEY':Fernet.generate_key().decode()}).start();self.addCleanup(patch.stopall)
+        tenant,address=uid(),'p3-'+uid()+'@example.test'
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tenant,'p3-'+tenant,now()))
+            create_account(db,uid(),tenant,address,'Admin',hash_password(self.password),'admin',now())
+        with TestClient(app) as client:
+            client.headers['Origin']='http://localhost:8000'
+            client.post('/api/auth/login',json={'email':address,'password':self.password});client.headers['X-CSRF-Token']=client.get('/api/me').json()['csrf']
+            key=client.post('/api/v2/developer/api-keys',json={'name':'pg','scopes':['contacts:read','contacts:write']}).json()['key']
+            with patch('socket.getaddrinfo',return_value=[(2,1,6,'',('93.184.216.34',443))]):
+                client.post('/api/v2/developer/webhooks',json={'url':'https://hooks.example.test/pg','events':['contact.created']}).raise_for_status()
+        with TestClient(app) as public:
+            bearer={'Authorization':'Bearer '+key}
+            created=public.post('/api/public/v1/contacts',json={'name':'PG API','phone':'+9665'+uid()[:8].translate(str.maketrans('abcdef','123456'))},headers=bearer)
+            self.assertEqual(created.status_code,201,created.text)
+            listed=public.get('/api/public/v1/contacts',headers=bearer).json()
+            self.assertEqual([c['id'] for c in listed['data']],[created.json()['data']['id']])
+        sent=[]
+        with patch('labbily.egress.post_json',side_effect=lambda url,body,headers,timeout=5:sent.append(headers['X-Labbily-Event-Type']) or 200):
+            while developer.deliver_webhooks():
+                pass
+        self.assertIn('contact.created',sent)
+        with transaction() as db:
+            states={r['state'] for r in rows(db,'SELECT state FROM webhook_deliveries WHERE tenant_id=?',(tenant,))}
+        self.assertEqual(states,{'delivered'})
 
     def test_saas_quota_concurrent_and_grant_tenant_fk(self):
         from labbily.saas import consume_message

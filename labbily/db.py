@@ -43,7 +43,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 27)) - applied
+        missing = set(range(1, 28)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -250,7 +250,7 @@ def migrate():
 
 # Plain migrations after the membership rebuild: (schema version recorded by the file, file name).
 # The recorded version is one below the file number, as for every migration since 004.
-LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'))
+LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'), (27, '028_events_api_keys.sql'))
 
 USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
              "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "
@@ -374,6 +374,8 @@ def audit(db, user, action, entity, detail='', outcome='success'):
     # WS-13: changes a provider makes inside a workspace are labelled in that workspace's log.
     if user.get('provider_delegated'):
         detail = ('provider_delegated ' + detail).strip()
+    if user.get('api_key_id'):
+        detail = ('api_key:' + user['api_key_id'] + ' ' + detail).strip()
     db.execute('INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at,outcome,correlation_id) VALUES(?,?,?,?,?,?,?,?,?)',
                (uid(), user['tenant_id'], user['id'], action, entity, detail, now(), outcome, REQUEST_ID.get()))
 
