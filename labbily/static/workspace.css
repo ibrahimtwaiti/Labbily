@@ -2,7 +2,7 @@ html[data-theme] body {
   --ink:var(--text); --muted:var(--secondary); --line:var(--stroke); --surface:var(--panel);
   background:var(--canvas); color:var(--text);
 }
-.theme-control, .app-top #sidebar-toggle {
+.theme-control{
   flex:none; display:inline-grid; place-items:center; padding:0; width:var(--control-default); min-height:var(--control-default); height:var(--control-default);
   border:1px solid var(--stroke); border-radius:var(--radius-control); background:var(--panel); color:var(--text); box-shadow:var(--lift);
 }
@@ -10,36 +10,33 @@ html[data-theme] body {
 .theme-control [data-icon=sun], [data-theme=dark] .theme-control [data-icon=moon] {display:none}
 [data-theme=dark] .theme-control [data-icon=sun] {display:block}
 .public-header .theme-control {background:#23324c;border-color:#405475;color:#fff;box-shadow:inset 0 1px #ffffff24,0 2px #090e19}
-.app-layout {grid-template-columns:224px minmax(0,1fr);background:var(--canvas);min-height:100dvh}
-.app-layout.sidebar-collapsed {grid-template-columns:72px minmax(0,1fr)}
-.app-layout .sidebar {
-  height:100dvh; padding:12px 10px; overflow:visible; display:flex; flex-direction:column;
-  background:var(--sidebar); color:var(--sidebar-text); border-inline-end:1px solid var(--sidebar-border);
-}
-.sidebar .brand-logo {align-self:flex-start;margin:0 10px 12px;width:120px}
-.sidebar #workspace-nav {flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--sidebar-border) transparent;display:block}
-.sidebar .nav-group + .nav-group {border-block-start:1px solid var(--sidebar-border);margin-block-start:9px;padding-block-start:5px}
-.sidebar .sidebar-label {margin:7px 12px 5px;color:var(--sidebar-muted);font-size:11px;letter-spacing:normal}
-.sidebar .nav-group a {min-height:35px; padding:6px 11px; gap:10px; margin-block:2px; border-radius:9px; font-size:13px; color:var(--sidebar-text)}
-.sidebar .nav-group .ui-icon {width:var(--icon-control);height:var(--icon-control)}
-.sidebar .nav-group a:hover {background:var(--sidebar-hover)}
-.sidebar .nav-group a.active {background:var(--action);color:var(--on-action);box-shadow:inset 0 0 0 1px #779dff;font-weight:600}
-.profile-dock {position:relative;padding-top:10px;margin-top:8px;border-block-start:1px solid var(--sidebar-border)}
-.profile-dock summary {display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;padding:5px;border-radius:9px}
-.profile-dock summary::-webkit-details-marker {display:none}
-.profile-name {display:grid;font-size:13px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
-.profile-name small {color:#b2c1d6;font-size:11px}
-.profile-caret {margin-inline-start:auto}
-.profile-menu {position:absolute;z-index:var(--layer-menu);inset-inline-start:0;bottom:calc(100% + 3px);min-width:170px;padding:6px;display:grid;gap:3px;background:var(--raised);color:var(--text);box-shadow:var(--float);border:1px solid var(--edge);border-radius:12px}
-.profile-menu a {padding:5px 10px;font-size:13px}
-.profile-menu a:hover {background:var(--soft);border-radius:6px}
-.avatar,.top-account,.contact-avatar {display:inline-grid;place-items:center;border-radius:12px;width:36px;height:36px;flex:none;font-weight:600}
-.profile-dock .avatar,.top-account {background:var(--soft);color:var(--accent-text);border:1px solid var(--edge)}
-.sidebar-collapsed .profile-dock :is(.profile-name,.profile-caret) {display:none}
-.sidebar-collapsed .sidebar .brand-logo {align-self:center;margin-inline:0}
-.app-top {background:var(--panel);color:var(--text);border-block-end:1px solid var(--stroke);min-height:60px;padding:10px clamp(16px,2.3vw,36px);gap:12px;display:flex;align-items:center;flex-flow:row nowrap}
-.workspace-location {display:flex;align-items:center;gap:10px;min-width:0;font-size:13px}
-.workspace-location :is(span,i) {color:var(--secondary);font-style:normal}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+.avatar,.contact-avatar{display:inline-grid;place-items:center;border-radius:12px;width:36px;height:36px;flex:none;font-weight:600}
+
+
+
+
+
+
 .app-main,.app-layout[data-view=overview] .app-main {width:100%;max-width:1600px;padding:clamp(18px,2vw,32px);color:var(--text)}
 .app-main .page-heading {gap:14px;margin:0 0 20px;align-items:center}
 .app-main .page-heading h1,.app-main .workspace-hero h1 {font-size:clamp(25px,2.1vw,36px);line-height:1.3;margin:0}
@@ -69,8 +66,7 @@ html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.agent-ite
   border:1px solid var(--action);border-radius:var(--radius-control);
   &:hover {background:var(--action-hover)}
 }
-html[data-theme] :is(.app-main,dialog,.profile-menu) :is(.light,.outline,.agent-tabs button),
-html[data-theme] .app-layout[data-view=contacts] .toolbar .outline {
+html[data-theme] .app-layout[data-view=contacts] .toolbar .outline{
   border:1px solid var(--edge);color:var(--text);background:var(--panel);box-shadow:var(--lift);border-radius:var(--radius-control)
 }
 html[data-theme] .app-main .agent-tabs button[aria-pressed=true] {background:var(--soft);color:var(--accent-text);border-color:var(--accent-text)}
@@ -152,22 +148,22 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
 :is(dialog,.app-main,.public-site) .error:not(:empty) {color:var(--danger-text);background:var(--danger-surface);border-color:currentColor}
 :is(dialog,.app-main,.public-site) .success {color:var(--success-text);background:var(--success-surface)}
 @media(min-width:761px) and (max-width:1100px) {
-  .app-layout {grid-template-columns:178px minmax(0,1fr)}
+  
   .overview-panels {grid-template-columns:minmax(0,1.5fr) minmax(170px,.9fr)}
   .header-inner .header-actions {gap:8px}
 }
 @media(max-width:760px) {
-  .app-layout,.app-layout.sidebar-collapsed {display:flex}
-  .app-layout .sidebar {height:auto;position:static;padding:0 16px;border:0}
-  .app-layout .sidebar .brand-logo {display:none}
-  .sidebar #workspace-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:48dvh;margin:8px 0 0;overflow:auto}
-  .sidebar .nav-group + .nav-group {margin:0;border:0}
-  .sidebar .nav-group a {white-space:normal}
-  .sidebar .sidebar-label {display:block}
-  .sidebar .profile-dock {margin:0;padding:5px}
-  .sidebar .profile-menu {inset-inline-start:0}
-  .sidebar-collapsed .sidebar :is(#workspace-nav,.profile-dock) {display:none}
-  .app-top {min-height:54px;padding:8px 14px;gap:9px}
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
   .app-main,.app-layout[data-view=overview] .app-main {padding:16px 12px 30px}
   .app-main .workspace-hero {grid-template-columns:minmax(0,1fr) minmax(64px,.32fr);gap:12px 4px;padding:17px}
   .workspace-hero .hero-copy .lead {font-size:13px}
@@ -190,7 +186,7 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
   .public-header .theme-control {width:32px;height:32px;min-height:32px}
 }
 @media(max-width:400px) {
-  .workspace-location>span,.workspace-location>i {display:none}
+  
   .app-main .service-kpis>div {flex-direction:column;align-items:flex-start}
 }
 .overview-header .metrics-period {margin:20px 0 9px;padding:0;background:none;color:var(--secondary);font-size:12px}
@@ -243,8 +239,8 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
 :is(.app-layout, dialog) :is(button,a,summary,input,select,textarea,[tabindex]):focus-visible {
   outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)
 }
-.app-layout .sidebar :focus-visible {outline-color:var(--focus-on-feature);outline-offset:-2px}
-.app-layout .profile-menu :focus-visible {outline-color:var(--focus-ring)}
+
+
 .public-site :is(main, .public-header) :focus-visible {outline-color:var(--focus-ring)}
 .public-site :is(.public-header, .platform-section, .contact-banner) :focus-visible {outline-color:var(--focus-on-feature)}
 .public-site .conversation-hero .actions :focus-visible {outline-color:var(--on-feature)}
@@ -256,11 +252,10 @@ html[data-theme] .app-layout #contact-customers[aria-pressed=true] {
   font-weight:600;text-decoration:underline;text-underline-offset:4px
 }
 @media(max-width:760px), (pointer:coarse) {
-  .sidebar .nav-group a,.app-top #sidebar-toggle,.app-top .theme-control,
-  .settings-nav :is(summary,a),.app-main :is(.toolbar,.switcher,.workspace-summary) :is(button,.button) {
+  .settings-nav :is(summary,a),.app-main :is(.toolbar,.switcher,.workspace-summary) :is(button,.button){
     min-height:var(--target-size)
   }
-  .app-top #sidebar-toggle,.app-top .theme-control {min-width:var(--target-size)}
+  
   .workspace-summary .actions {width:100%}
 }
 

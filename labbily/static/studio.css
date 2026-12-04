@@ -1,17 +1,17 @@
 /* Shared work surfaces and compact navigation */
 html[data-theme=light]{--canvas:#f1f2f4;--panel:#fff;--panel-alt:#f7f8fa;--raised:#fff;--stroke:#e0e3e8;--edge:#c6cbd4;--text:#202633;--secondary:#566070;--shade:rgba(29,34,46,.14);--shine:rgba(255,255,255,.85)}
-html[data-theme] .app-layout {gap:8px;padding:8px;padding-inline-start:0}
-.app-layout>div:has(>.app-top){min-width:0;align-self:start;min-height:calc(100dvh - 16px);background:var(--panel);border:1px solid var(--stroke);border-radius:16px;box-shadow:var(--lift)}
-.app-top{border-radius:16px 16px 0 0}
+
+
+
 html[data-theme] .app-main {max-width:none}
 .app-layout .page-heading{align-items:center;border-block-end:1px solid var(--stroke);padding-block-end:13px;margin-bottom:16px}
 .app-main .page-heading h1{font-size:clamp(21px,1.8vw,28px);line-height:1.45}
 .app-main .page-heading p{font-size:13px;margin:3px 0 0}
-html[data-theme] .app-layout .sidebar{background:var(--canvas);color:var(--text);border:0;padding-block:7px;height:calc(100dvh - 16px)}
-html[data-theme] .sidebar .nav-group a,.sidebar .sidebar-label,.sidebar .profile-name small{color:var(--secondary)}
-html[data-theme] .sidebar .nav-group a:hover,html[data-theme] .sidebar .nav-group a.active{background:var(--panel);color:var(--text);box-shadow:var(--lift)}
-.sidebar .nav-group+.nav-group,.sidebar .profile-dock{border-color:var(--stroke)}
-html[data-theme=light] .sidebar .brand-logo .wordmark{background:#18243d;border-radius:7px;padding:4px}
+
+
+
+
+
 .studio-tools,.schedule header,.schedule-dates,.card-line,.flow-bar,.switcher{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .studio-tools{margin:14px 0 20px;align-items:end}
 .studio-tools .search{min-width:0;width:min(265px,100%);margin:0}
@@ -65,7 +65,7 @@ html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-colo
 .channel-directory{display:grid;grid-template-columns:minmax(156px,210px) minmax(0,1fr);gap:20px}.channel-nav{padding-inline-end:12px;border-inline-end:1px solid var(--stroke)}.channel-nav h3{font-size:15px}.channel-nav button{width:100%;margin-block:4px}
 .channel-apps,.channel-operations{min-width:0}.channel-details>section{margin-block:18px;scroll-margin:12px}.channel-mark{font:bold 16px Inter,sans-serif}.whatsapp{background:#dcf6e9;color:#197449}.instagram{background:#fbe6ef;color:#a53d6a}.messenger{background:#e3eaff;color:#365bc0}
 .studio-tools h2{margin:0;margin-inline-end:auto}.catalog-card[hidden],.channel-directory [hidden],.schedule-dates[hidden]{display:none}
-@media(max-width:760px){html[data-theme] .app-layout{padding:0;gap:0}.app-layout>div:has(>.app-top){border:0;border-radius:0}.channel-directory{display:block}.channel-nav{display:flex;gap:6px;align-items:center;border:0}.channel-nav h3{display:none}.flow-controls{inset-inline-start:3px}.flow-stack{width:72%}.studio-tools{gap:7px}.studio-tools .field{min-width:90px}.schedule header{padding:8px}.flow-bar .field{min-width:110px}.task-board section{padding:6px}}
+@media(max-width:760px){.channel-directory{display:block}.channel-nav{display:flex;gap:6px;align-items:center;border:0}.channel-nav h3{display:none}.flow-controls{inset-inline-start:3px}.flow-stack{width:72%}.studio-tools{gap:7px}.studio-tools .field{min-width:90px}.schedule header{padding:8px}.flow-bar .field{min-width:110px}.task-board section{padding:6px}}
 @media(prefers-reduced-motion:reduce){.app-layout *{scroll-behavior:auto}}
 
 .settings-group,.setup-wrap{max-width:1040px;margin:24px auto}.settings-group h2{font-size:17px;margin:14px 0}.settings-tile{display:flex;align-items:center;gap:12px;padding:18px;border:1px solid var(--stroke);border-radius:13px;color:var(--text);background:var(--panel);box-shadow:var(--lift)}.settings-tile>svg{width:16px;margin-inline-start:auto}.settings-tile:hover{border-color:var(--edge)}
@@ -83,9 +83,9 @@ html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-colo
 .channel-apps .catalog-card{min-height:170px}.channel-apps .catalog-card h2,.app-main .catalog-card h3{font-size:17px}.app-main .channel-apps>.studio-tools h2,.app-main .directory-shell #agent-body>h2{font-size:22px;line-height:1.5}.flow-scroll{min-height:clamp(420px,calc(100dvh - 250px),860px)}#wa-link-output{overflow-wrap:anywhere}
 html[data-theme] .app-main .flow-bar #publish-flow{margin-inline-start:0}
 @media(max-width:760px){
- html[data-theme] .app-layout .sidebar{height:auto;padding:0 12px}
- html[data-theme] .app-layout.sidebar-collapsed .sidebar{display:none}
- .app-layout>div:has(>.app-top){align-self:stretch;width:100%;min-height:100dvh}
+ 
+ 
+ 
  .cal-scroll{max-width:100%}
 }
 .flow-controls .ui-icon,.node-order .ui-icon { width:18px; height:18px; }

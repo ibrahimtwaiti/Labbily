@@ -117,7 +117,7 @@ document.addEventListener('click', event => {
   const grid = sheet.querySelector('.table-scroll');
   const title = sheet.closest('dialog')?.querySelector('h2')?.textContent ||
     sheet.closest('.card')?.querySelector('h3,h2')?.textContent ||
-    document.querySelector('.page-heading h1,.workspace-location b')?.textContent || sv('الجدول','Table');
+    document.querySelector('.page-heading h1,.ws-page-title')?.textContent || sv('الجدول','Table');
   const viewer = document.createElement('dialog');
   viewer.className = 'sheet-dialog';
   viewer.setAttribute('aria-label', title);

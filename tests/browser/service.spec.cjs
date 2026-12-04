@@ -26,7 +26,8 @@ for(const lang of ['ar','en']){
   const toggle=page.locator('#sidebar-toggle');
   await toggle.click();
   await expect(composer).toHaveValue(draft);
-  await toggle.click();
+  // On phones the open navigation drawer covers the toggle; Escape closes it (P8d-R).
+  if(testInfo.project.name.includes('mobile')){await page.keyboard.press('Escape');await expect(toggle).toHaveAttribute('aria-expanded','false')}else await toggle.click();
   await expect(composer).toHaveValue(draft);
   await page.locator('.service-thread-head').scrollIntoViewIfNeeded();
   await testInfo.attach('labbily-inbox-'+lang,{body:await page.screenshot(),contentType:'image/png'});

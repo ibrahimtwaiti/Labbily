@@ -14,7 +14,9 @@ async function signIn(page, account, path, language) {
 
 async function openRoute(page, path) {
   const link = page.locator('#workspace-nav a[href="' + path + '"]');
-  if (!(await link.isVisible())) await page.locator('#sidebar-toggle').click();
+  if (!(await link.isVisible()) && await page.locator('#sidebar-toggle').getAttribute('aria-expanded') !== 'true') await page.locator('#sidebar-toggle').click();
+  // P8d-R: admin pages live in the rail's "More" group.
+  if (!(await link.isVisible()) && await page.locator('.ws-nav-more:not([open]) > summary').count()) await page.locator('.ws-nav-more > summary').click();
   await link.click();
   await expect(page.locator('.app-main:not([aria-busy])')).toBeVisible();
   await expect(page.locator('#main [role=alert]:visible')).toHaveCount(0);
@@ -184,7 +186,7 @@ test('a changed tenant session discards prior search state before returning to c
   // Replace the cookie independently of this document's in-memory identity.
   expect((await page.request.post('/api/auth/login',{headers,data:second})).ok()).toBe(true);
   await openRoute(page,'/app/contacts');
-  await expect(page.locator('.profile-name b')).toHaveText('Second administrator');
+  await expect(page.locator('.ws-profile-name b')).toHaveText('Second administrator');
   await expect(page.locator('#contact-search')).toHaveValue('');
 });
 
@@ -202,6 +204,7 @@ for (const language of ['ar', 'en']) {
       expect(top).not.toBe('');
     };
     await page.locator('#notification-bell').click();
+    await expect(page.locator('#notification-panel .loading')).toHaveCount(0);
     await onScreen(page.locator('#notification-panel'));
     await page.locator('#notification-bell').click();
     if (info.project.name.includes('mobile')) return;
@@ -222,4 +225,53 @@ test('Escape closes the phone navigation drawer and returns focus to the toggle'
   await page.keyboard.press('Escape');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(toggle).toBeFocused();
+});
+
+// P8d-R: command palette and rail structure.
+for (const language of ['ar', 'en']) {
+  test('command palette jumps to a page from the keyboard in ' + language, async ({page}) => {
+    await signIn(page, tenant, 'inbox', language);
+    const marker = await page.evaluate(() => (window.__shellMarker = Math.random()));
+    await page.keyboard.press('Control+k');
+    const dialog = page.locator('dialog.ws-cmd[open]');
+    await expect(dialog).toBeVisible();
+    const input = dialog.locator('input');
+    await expect(input).toBeFocused();
+    await input.fill(language === 'ar' ? 'الحملات' : 'campaign');
+    await expect(dialog.locator('[role=option]')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/app\/campaigns/);
+    await expect(dialog).toHaveCount(0);
+    // In-app navigation: the document was not reloaded.
+    expect(await page.evaluate(() => window.__shellMarker)).toBe(marker);
+    await page.locator('#command-open').click();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('dialog.ws-cmd [aria-selected=true]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#command-open')).toBeFocused();
+  });
+}
+
+test('rail groups daily work first and keeps admin pages under More', async ({page}, info) => {
+  await signIn(page, tenant, 'inbox', 'en');
+  const toggle = page.locator('#sidebar-toggle');
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  const first = await page.locator('#workspace-nav .ws-nav-group').first().locator('a').evaluateAll(links => links.map(link => link.pathname));
+  expect(first).toEqual(['/app/overview', '/app/inbox', '/app/contacts', '/app/tasks']);
+  const audit = page.locator('#workspace-nav a[href="/app/audit"]');
+  await expect(audit).toBeHidden();
+  await page.locator('.ws-nav-more > summary').click();
+  await expect(audit).toBeVisible();
+  await audit.click();
+  await expect(page).toHaveURL(/\/app\/audit/);
+  // The current page inside More keeps the group open.
+  await expect(page.locator('.ws-nav-more')).toHaveAttribute('open', '');
+  if (info.project.name.includes('mobile')) {
+    // Navigating from the drawer closes it; the scrim also closes it.
+    await expect(page.locator('.ws-scrim')).toBeHidden();
+    await toggle.click();
+    await expect(page.locator('.ws-scrim')).toBeVisible();
+    await page.locator('.ws-scrim').click({position: {x: page.viewportSize().width - 8, y: 200}});
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  }
 });

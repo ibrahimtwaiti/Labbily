@@ -342,54 +342,132 @@ if(path==='/privacy'||path==='/terms'){policyPage(path);return}
 publicShell(body||empty(tr("الصفحة غير موجودة")))}
 function notFound(){publicShell(intro('404',tr("لم نجد هذه الصفحة."),tr("يمكنك العودة للرئيسية أو استكشاف الخدمات."))+tMarkup("<a class=\"button\" href=\"/\">الرئيسية</a>"))}
 const menus={provider:[['overview',tr("نظرة عامة")],['integrations',LANG==='en'?'Integrations center':'مركز الربط والمنصات'],['requests',tr("طلبات الخدمات")],['projects',tr("المشروعات")],['tenants',tr("الشركات")],['content',tr("محتوى الموقع")],['operations',tr("صحة التشغيل")],['audit',tr("سجل التدقيق")]],admin:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['projects',tr("مشروعات الخدمات")],['reports',tr("التقارير")],['team',tr("الفريق")],['channels',tr("القنوات")],['audit',tr("سجل التدقيق")]],supervisor:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['reports',tr("التقارير")]],sales:[['overview',tr("نظرة عامة")],['inbox',tr("محادثاتي")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")]],marketing:[['contacts',sv('جهات الاتصال','Contacts')]],services:[['projects',tr("مشروعات الخدمات")]],reader:[['reports',tr("التقارير")]]};
+// Desktop: the rail is labelled and can collapse to icons (remembered for the session; tablets start collapsed).
+// Phones: the rail is an off-canvas drawer with a scrim; Escape, the scrim or a link closes it.
 function bindSidebar() {
   const layout = document.querySelector('.app-layout'), toggle = document.querySelector('#sidebar-toggle');
+  const rail = layout.querySelector('.ws-rail'), scrim = layout.querySelector('.ws-scrim');
   const breakpoint = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mobile').trim();
   const mobile = matchMedia(`(max-width:${breakpoint || '760px'})`);
-  let expanded = !mobile.matches && sessionStorage.getItem('labbily.sidebar.collapsed') === '0';
+  // Below 1200px an expanded rail floats over the content, so it closes like a drawer.
+  const overlay = matchMedia('(max-width:1199px)');
+  let expanded = !overlay.matches && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1';
   function paint() {
+    const floating = overlay.matches && expanded;
     layout.classList.toggle('sidebar-collapsed', !expanded);
+    layout.classList.toggle('drawer-open', floating);
+    scrim.hidden = !floating;
     toggle.setAttribute('aria-expanded', String(expanded));
-    toggle.setAttribute('aria-label', expanded ? sv('طي قائمة التنقل', 'Collapse navigation') : sv('فتح قائمة التنقل', 'Expand navigation'));
+    toggle.setAttribute('aria-label', mobile.matches ? (expanded ? sv('إغلاق القائمة','Close menu') : sv('فتح القائمة','Open menu'))
+      : (expanded ? sv('طي قائمة التنقل', 'Collapse navigation') : sv('فتح قائمة التنقل', 'Expand navigation')));
   }
+  const close = () => { expanded = false; paint(); };
   toggle.onclick = () => {
     expanded = !expanded;
-    if (!mobile.matches) sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
+    if (!overlay.matches) sessionStorage.setItem('labbily.sidebar.collapsed', expanded ? '0' : '1');
     paint();
+    if (overlay.matches && expanded) rail.querySelector('[aria-current=page], a')?.focus();
   };
-  // Escape closes the phone navigation drawer and returns focus to its toggle.
-  layout.querySelector('.sidebar')?.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !mobile.matches || !expanded) return;
-    expanded = false; paint(); toggle.focus();
+  scrim.onclick = () => { close(); toggle.focus(); };
+  rail.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !overlay.matches || !expanded || event.target.closest('details[open] .profile-menu')) return;
+    close(); toggle.focus();
   });
+  layout.addEventListener('workspace:navigated', () => { if (overlay.matches && expanded) close(); });
+  overlay.addEventListener('change', () => { expanded = !overlay.matches && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1'; paint(); });
   paint();
 }
+// P8d-R shell. The rail groups modules by job; admin pages sit in "More" and in the command palette.
 function navigationGroups(menu, view) {
   const sections = me.role === 'provider' ? [
     [sv('مكتب الخدمة','Service desk'), ['overview','requests','support','projects','tenants']],
     [sv('الخدمات والتكاملات','Services & integrations'), ['integrations','metadata','agentpolicy','commerce']],
-    [sv('التشغيل والحوكمة','Operations & governance'), ['operations','privacyops','audit','content']]
+    ['more', ['operations','privacyops','audit','content']]
   ] : [
-    [sv('العمل اليومي','Daily work'), ['overview','setup','inbox','tasks','projects']],
-    [sv('العلاقات والحملات','Relationships & campaigns'), ['contacts','lifecycle','campaigns']],
-    [sv('القنوات والأتمتة','Channels & automation'), ['channels','agents','workflows','metadata']],
-    [sv('إدارة المساحة','Workspace management'), ['reports','billing','settings','privacy','audit']]
+    ['', ['overview','inbox','contacts','tasks']],
+    [sv('النمو والأتمتة','Growth & automation'), ['campaigns','workflows','agents']],
+    [sv('التحليلات','Insights'), ['reports']],
+    [sv('المساحة','Workspace'), ['channels','settings']],
+    ['more', ['setup','projects','lifecycle','metadata','billing','privacy','audit']],
+    ['foot', ['support']]
   ];
   const available = new Map(menu.filter(item=>item[0]!=='team').map(item => [item[0], item[1]]));
-  return sections.map(([label, keys], index) => {
-    const ordered = index === sections.length - 1 ? [...new Set([...keys, ...available.keys()])] : keys;
-    const links = ordered.filter(key => available.has(key))
-      .map(key => {
-        const title = esc(available.get(key));
-        available.delete(key);
-        return `<a href="${workspaceHref(key)}" class="${key===view?'active':''}" ${key===view?'aria-current="page"':''} title="${title}" aria-label="${title}">
-          <span class="nav-symbol">${icon(workspaceIcons[key])}</span><span class="nav-text">${title}</span></a>`;
-      });
-    return links.length ? `<div class="nav-group"><div class="sidebar-label">${label}</div>${links.join('')}</div>` : '';
-  }).join('');
+  const link = key => {
+    const title = esc(available.get(key)), current = key === view;
+    available.delete(key);
+    return `<a href="${workspaceHref(key)}" class="ws-nav-link${current?' active':''}" data-nav="${esc(key)}" ${current?'aria-current="page"':''} title="${title}" aria-label="${title}">
+      ${icon(workspaceIcons[key])}<span class="ws-nav-text">${title}</span></a>`;
+  };
+  const groups = sections.map(([label, keys]) => {
+    const keep = label === 'more' ? [...new Set([...keys, ...[...available.keys()].filter(k => k !== 'support')])] : keys;
+    const links = keep.filter(key => available.has(key)).map(link);
+    if (!links.length) return '';
+    if (label === 'more') {
+      const open = links.some(item => item.includes('aria-current')) || sessionStorage.getItem('labbily.nav.more') === '1';
+      return `<details class="ws-nav-more"${open?' open':''}><summary aria-label="${sv('المزيد','More')}" title="${sv('المزيد','More')}">${icon('grip')}<span class="ws-nav-text">${sv('المزيد','More')}</span></summary>${links.join('')}</details>`;
+    }
+    return `<div class="ws-nav-group${label==='foot'?' ws-nav-foot':''}">${label && label!=='foot' ? `<p class="ws-nav-label">${label}</p>` : ''}${links.join('')}</div>`;
+  });
+  return groups.join('');
 }
-
-// WS-11: the badge refreshes on navigation and after reads; there is no idle polling.
+function commandEntries() {
+  const items = menus[me.role].filter(([key]) => key !== 'team').map(([key, title]) => ({key, title, href: workspaceHref(key), icon: workspaceIcons[key]}));
+  items.push({key:'account', title: tr("إعدادات حسابي"), href: workspaceHref('account'), icon: 'user-profile'});
+  return items;
+}
+// Ctrl/⌘ K opens a jump-to list of every page the role can open. Arrow keys move, Enter opens.
+function bindCommandPalette() {
+  const opener = app.querySelector('#command-open');
+  let dialog;
+  function render(list, query) {
+    const q = query.trim().toLowerCase();
+    const hits = commandEntries().filter(item => !q || item.title.toLowerCase().includes(q) || item.key.includes(q));
+    list.innerHTML = hits.length ? hits.map((item, index) => `<li role="option" id="cmd-${esc(item.key)}" aria-selected="${index===0}"><a href="${item.href}" tabindex="-1">${icon(item.icon)}<span>${esc(item.title)}</span></a></li>`).join('')
+      : `<li class="ws-cmd-empty" role="presentation">${sv('لا توجد نتائج','No matching pages')}</li>`;
+    dialog.querySelector('input').setAttribute('aria-activedescendant', hits.length ? 'cmd-' + hits[0].key : '');
+  }
+  function open() {
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.className = 'ws-cmd';
+      dialog.setAttribute('aria-label', sv('الانتقال إلى صفحة','Go to a page'));
+      dialog.innerHTML = `<div class="ws-cmd-field">${icon('search')}<input type="search" role="combobox" aria-expanded="true" aria-controls="ws-cmd-list" aria-autocomplete="list" placeholder="${sv('ابحث عن صفحة…','Search pages…')}" aria-label="${sv('ابحث عن صفحة','Search pages')}"><kbd>Esc</kbd></div><ul id="ws-cmd-list" role="listbox"></ul>`;
+      app.append(dialog);
+      const input = dialog.querySelector('input'), list = dialog.querySelector('ul');
+      input.addEventListener('input', () => render(list, input.value));
+      input.addEventListener('keydown', event => {
+        const options = [...list.querySelectorAll('[role=option]')];
+        const index = options.findIndex(option => option.getAttribute('aria-selected') === 'true');
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (!options.length) return;
+          const next = options[(index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length];
+          options.forEach(option => option.setAttribute('aria-selected', String(option === next)));
+          input.setAttribute('aria-activedescendant', next.id); next.scrollIntoView({block:'nearest'});
+        } else if (event.key === 'Enter' && index >= 0) { event.preventDefault(); options[index].querySelector('a').click(); }
+      });
+      list.addEventListener('click', event => { if (event.target.closest('a')) dialog.close(); });
+      dialog.addEventListener('close', () => opener.focus());
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    }
+    const input = dialog.querySelector('input');
+    input.value = ''; render(dialog.querySelector('ul'), '');
+    dialog.showModal(); input.focus();
+  }
+  opener.onclick = open;
+  if (!document.documentElement.dataset.commandKey) {
+    document.documentElement.dataset.commandKey = '1';
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && app.querySelector('#command-open')) { event.preventDefault(); app.querySelector('#command-open').click(); }
+    });
+  }
+}
+// The organization name comes from the memberships list the switcher already uses.
+async function paintWorkspaceName() {
+  const slot = app.querySelector('.ws-org-name');
+  if (!slot || !me.tenant_id) return;
+  try { const current = (await requestJson('/v2/workspace/memberships', {})).find(m => m.current); if (current) slot.textContent = current.workspace; } catch {}
+}
 async function refreshNotificationCount() {
   const badge = app.querySelector('.notification-count');
   if (!badge) return;
@@ -441,11 +519,11 @@ function dashboardShell(view) {
   const existing = app.querySelector('.app-layout');
   if (existing) {
     existing.dataset.view = view;
-    existing.querySelector('.workspace-location b').textContent = title;
+    existing.querySelector('.ws-page-title').textContent = title;
     existing.querySelectorAll('#workspace-nav a').forEach(link => {
       const active = new URL(link.href).pathname === workspaceHref(view);
       link.classList.toggle('active', active);
-      if (active) link.setAttribute('aria-current','page');
+      if (active) { link.setAttribute('aria-current','page'); const more = link.closest('details'); if (more) more.open = true; }
       else link.removeAttribute('aria-current');
     });
     const switchLanguage = existing.querySelector('.language-link');
@@ -453,25 +531,31 @@ function dashboardShell(view) {
     translated.searchParams.set('lang', LANG==='ar' ? 'en' : 'ar');
     switchLanguage.href = translated.pathname + translated.search + translated.hash;
     existing.querySelector('.profile-dock details').open = false;
+    existing.dispatchEvent(new CustomEvent('workspace:navigated'));
     refreshNotificationCount();
     return;
   }
+  const scope = me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل");
   app.innerHTML = `<div class="app-layout" data-view="${esc(view)}">
-    <aside id="workspace-sidebar" class="sidebar">
-      ${brandLogo(true,true)}
+    <aside id="workspace-sidebar" class="ws-rail" aria-label="${tr("تنقل مساحة العمل")}">
+      <div class="ws-rail-head">${brandLogo(true,true)}<span class="ws-org-name">${esc(scope)}</span></div>
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
-        <span class="avatar">${esc(me.name[0])}</span><span class="profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span><span class="profile-caret" aria-hidden="true">⌃</span>
-      </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${tr("إعدادات حسابي")}</a><a href="/">${tr("زيارة الموقع")} ${icon('arrow')}</a>${languageLink()}<button id="logout" class="light small">${tr("خروج")}</button></div></details></div>
-    </aside><div class="workspace-body"><header class="app-top">
-      <button id="sidebar-toggle" type="button" class="outline small" aria-controls="workspace-nav">
-        ${icon('sidebar')}</button>
-      <div class="workspace-location"><span>${me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل")}</span><i aria-hidden="true">/</i><b>${esc(title)}</b></div>
-      <div class="notification-anchor"><button id="notification-bell" type="button" class="outline small" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel" aria-label="${sv('الإشعارات','Notifications')}">${icon('notifications')}<span class="notification-count" hidden></span></button><section id="notification-panel" class="notification-panel" hidden aria-label="${sv('الإشعارات','Notifications')}"></section></div>
-      ${themeControl()}<a class="top-account" href="${workspaceHref('account')}" title="${tr("إعدادات حسابي")}" aria-label="${tr("إعدادات حسابي")}">${esc(me.name[0])}</a>
+        <span class="avatar">${esc(me.name[0])}</span><span class="ws-profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span>${icon('arrow-up')}
+      </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${icon('user-profile')}${tr("إعدادات حسابي")}</a>${languageLink()}<a href="/">${icon('arrow')}${tr("زيارة الموقع")}</a><button id="logout" type="button" class="light small">${tr("خروج")}</button></div></details></div>
+    </aside><div class="ws-scrim" hidden></div><div class="ws-body"><header class="app-top ws-topbar">
+      <button id="sidebar-toggle" type="button" class="ws-icon-button" aria-controls="workspace-sidebar">${icon('sidebar')}</button>
+      <div class="ws-title"><span>${esc(scope)}</span><b class="ws-page-title">${esc(title)}</b></div>
+      <button id="command-open" type="button" class="ws-search" aria-haspopup="dialog" aria-label="${sv('انتقل إلى صفحة','Jump to a page')}" aria-keyshortcuts="Control+K Meta+K">${icon('search')}<span>${sv('انتقل إلى…','Jump to…')}</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
+      <div class="notification-anchor"><button id="notification-bell" type="button" class="ws-icon-button" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel" aria-label="${sv('الإشعارات','Notifications')}">${icon('notifications')}<span class="notification-count" hidden></span></button><section id="notification-panel" class="notification-panel" hidden aria-label="${sv('الإشعارات','Notifications')}"></section></div>
+      ${themeControl()}
     </header><main id="main" class="app-main"><div class="loading" role="status">${tr("جارٍ تحميل البيانات…")}</div></main></div></div>`;
   bindSidebar();
   bindNotifications();
+  bindCommandPalette();
+  paintWorkspaceName();
+  const more = app.querySelector('.ws-nav-more');
+  if (more) more.addEventListener('toggle', () => sessionStorage.setItem('labbily.nav.more', more.open ? '1' : '0'));
   const profile = app.querySelector('.profile-dock details');
   bindWorkspaceSwitcher(profile);
   profile.addEventListener('keydown', event => {
@@ -670,7 +754,7 @@ async function renderDashboard(view, {focus=false}={}) {
   const loading = loadingStatus(tr("جارٍ تحميل البيانات…"),initial ? 'loading' : 'route-pending');
   if (!initial) {
     const title = document.createElement('h1');
-    title.textContent = app.querySelector('.workspace-location b').textContent;
+    title.textContent = app.querySelector('.ws-page-title').textContent;
     main.append(title);
   } else main.append(loading);
   previous.replaceWith(main);
@@ -698,7 +782,7 @@ async function renderDashboard(view, {focus=false}={}) {
         link.href = '/provider/' + target.pathname.slice(5) + target.search + target.hash;
       });
     }
-    document.title = (activeRoot.querySelector('h1')?.textContent || app.querySelector('.workspace-location b').textContent) + ' | ' + brandName();
+    document.title = (activeRoot.querySelector('h1')?.textContent || app.querySelector('.ws-page-title').textContent) + ' | ' + brandName();
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { redirectToWorkspaceLogin(); return; }

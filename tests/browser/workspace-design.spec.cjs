@@ -13,6 +13,9 @@ async function signIn(page, role, lang) {
 async function inspectMenu(page) {
   const toggle = page.locator('#sidebar-toggle');
   if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  // P8d-R: admin pages live in the rail's "More" group.
+  const more = page.locator('.ws-nav-more:not([open]) > summary');
+  if (await more.count()) await more.click();
   const links = page.locator('#workspace-nav a');
   const items = await links.evaluateAll(nodes => nodes.map(link => ({
     name: link.getAttribute('aria-label'),
