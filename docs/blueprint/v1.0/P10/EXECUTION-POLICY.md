@@ -2,7 +2,7 @@
 
 Read AGENTS.md and CLAUDE.md first. The full owner-supplied P10 specification is MASTER-ORIGINAL.md. Nothing in the toolkit overrides existing security, quality, tenancy or financial controls.
 
-- Work on the isolated P10 task branch. Resolve live refs before resuming; never reset or force push newer work.
+- Work directly on docs/blueprint-v1.0 under the owner's P10-specific authorization. No separate branch or PR per workpack. Coordinate one writer, resolve live refs before resuming, use fast-forward only, and stop on divergence; never reset or force push newer work.
 - Keep the canonical Blueprint STATE.md and the P10 progress checkpoint aligned with committed implementation and actual test evidence.
 - Keep the original specification immutable except for explicit, documented owner-approved reconciliation; the plan covers all lines. Read active slices; expand relevant sections when engineering dependencies require it.
 - Use existing QA, accessibility, security and review tools. A passing structural checkpoint is not a passing test suite.
