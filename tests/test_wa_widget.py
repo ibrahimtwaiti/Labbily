@@ -64,12 +64,15 @@ class WhatsAppWidget(unittest.TestCase):
         stats = self.client.get('/api/v2/wa-widgets/%s/stats' % listed['id']).json()
         self.assertEqual(stats['totals'], {'impression': 1, 'phone': 2, 'redirect': 2, 'contact': 1})
         self.assertEqual(self.public('POST', key, 'leads', json=lead | {'button': 'nope'}).status_code, 404)
+        long_page = self.public('POST', key, 'leads', json=lead | {'page': SITE + '/p?x=' + 'a' * 5000})
+        self.assertEqual(long_page.status_code, 201, long_page.text)        # a long URL is cut, never refused
 
     def test_page_link_is_same_site_and_stripped(self):
         self.assertEqual(wa_widget.safe_page('https://other.example/x?a=1', SITE), '')
         self.assertEqual(wa_widget.safe_page('javascript:alert(1)', SITE), '')
         self.assertEqual(wa_widget.safe_page(SITE + '/a?utm_source=x&auth=y&Email=z&q=ok#f', SITE), SITE + '/a?utm_source=x&q=ok')
-        self.assertEqual((wa_widget._path(SITE + '/u/a@b.c'), wa_widget._path(SITE + '/r/' + 'x' * 40), wa_widget._path(SITE + '/p/1')), ('', '', '/p/1'))
+        self.assertEqual((wa_widget._path(SITE + '/u/a@b.c'), wa_widget._path(SITE + '/r/' + 'a1' * 20), wa_widget._path(SITE + '/products/blue-running-shoes-for-women-size-40')), ('', '/r/…', '/products/blue-running-shoes-for-women-size-40'))
+        self.assertEqual(wa_widget.safe_page('https://shop.example.com:abc/x', SITE), '')
         self.assertEqual(wa_widget.wa_link('+966500000001', 'Hi & bye {{page_link}}', SITE + '/'), 'https://wa.me/966500000001?text=Hi%20%26%20bye%20https%3A%2F%2Fshop.example.com%2F')
 
     def test_validation_limits_isolation_and_roles(self):

@@ -103,7 +103,7 @@ class Lead(Strict):
     button: str = Field(pattern=r'^[a-z0-9_-]{1,24}$')
     phone: str = Field(min_length=6, max_length=24)
     consent: bool
-    page: str = Field(default='', max_length=2000)
+    page: str = Field(default='', max_length=8000)   # longer pages are cut below, never refused
     language: Literal['ar', 'en'] = 'ar'
 
 
@@ -248,9 +248,10 @@ def safe_page(page, origin):
     """The page the visitor is on, for {{page_link}}: same site only, no fragment, no credential-looking query keys."""
     try:
         parts = urlsplit(page.strip())
-    except ValueError:
+        site = 'https://' + (parts.hostname or '') + (':%d' % parts.port if parts.port else '')
+    except ValueError:                      # malformed URL or port: no page link rather than an error
         return ''
-    if parts.scheme != 'https' or ('https://' + (parts.hostname or '') + (':%d' % parts.port if parts.port else '')) != origin or parts.username or parts.password:
+    if parts.scheme != 'https' or site != origin or parts.username or parts.password:
         return ''
     query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not SECRET_KEY.search(k) and '@' not in v]
     return urlunsplit(('https', parts.netloc, parts.path or '/', urlencode(query), ''))
@@ -259,7 +260,9 @@ def safe_page(page, origin):
 def _path(page):
     # Stored for attribution only; a path that looks like it carries an email or a long token is not kept.
     path = urlsplit(page).path[:300] if page else ''
-    return '' if '@' in path or re.search(r'[A-Za-z0-9_-]{32,}', path) else path
+    # A segment that looks like a token (long, letters and digits mixed, not hyphenated words) is replaced, not the path.
+    token = lambda seg: len(seg) >= 24 and '-' not in seg and re.search(r'\d', seg) and re.search(r'[A-Za-z]', seg)
+    return '' if '@' in path else '/'.join('…' if token(seg) else seg for seg in path.split('/'))
 
 
 def wa_link(number, message, page):
@@ -322,7 +325,7 @@ def public_lead(key: str, data: Lead, request: Request):
                              (contact_id, w['tenant_id'], number, number, 'whatsapp-widget', now())).rowcount == 1
         if not created:
             contact_id = one(db, 'SELECT id FROM contacts WHERE tenant_id=? AND phone=?', (w['tenant_id'], number))['id']
-        page = safe_page(data.page, origin)
+        page = safe_page(data.page[:2000], origin)
         stamp = int(time.time())
         db.execute('INSERT INTO wa_widget_leads(id,tenant_id,widget_id,contact_id,button_id,page_path,language,created_contact,consented_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (uid(), w['tenant_id'], w['id'], contact_id, button['id'], _path(page), data.language, int(created), stamp, stamp))

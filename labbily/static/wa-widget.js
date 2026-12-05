@@ -168,7 +168,7 @@
       // Open the tab inside the click so pop-up blockers allow it, then point it at wa.me once the server answers.
       const tab = window.open('', '_blank');
       try {
-        const url = await options.onLead({button: chosen.id, phone: number, consent: true, language: lang, page: location.href});
+        const url = await options.onLead({button: chosen.id, phone: number, consent: true, language: lang, page: (location.origin + location.pathname + location.search).slice(0, 2000)});
         if (!/^https:\/\/wa\.me\/\d+/.test(url)) throw new Error('bad url');
         if (tab) { tab.opener = null; tab.location.href = url; } else location.href = url;
         close();
