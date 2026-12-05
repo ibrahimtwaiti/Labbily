@@ -293,6 +293,17 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
       - the voice-recorder bar did not appear (inbox-composer voice tests);
       - an onboarding field timed out.
     These need a stabilisation workpack before merge. Tests were not skipped or loosened.
+- **Stabilisation (`b1091f4`):** each failure had a cause in the app or in a test stub, and each is fixed there. No test was skipped or loosened and no baseline was refreshed.
+  - `motion.spec:135`: Chromium compares a `MediaQueryList` with the state last read through `.matches`. `motion.js` read the listened list from IntersectionObserver/visibility callbacks, so a read before the rendering step swallowed the reduced-motion `change` event. Reads now use a second list. The test mounts an element right after the change, which makes the race deterministic (old code: 4/4 fail).
+  - `organizations.spec`: `switch-workspace` deletes the old session as it commits. The other tab's reads still in flight answered 401, and it went to `/login` before the identity broadcast arrived. Session-changing requests now broadcast `identity-pending` first. A 401 inside that window waits for the outcome and reloads into the new session, and a tab still loading its identity also reloads. The test holds a stale-session read until it has answered 401 before the switch responds (old code: 2/2 fail).
+  - WebKit "Fetch API cannot load … due to access control checks": WebKit logs a console error, which Playwright reports as `pageerror`, for a request a navigation cuts off or one started during unload. No promise was unhandled.
+    - `/draft`: leaving the inbox saved the draft from `pagehide` with a plain fetch, and WebKit refused it, so the draft was lost. It is now a `keepalive` request. New test: "a draft typed just before leaving the page is kept".
+    - `/tickets?…`: the test reloaded while the list was still reloading after a stage change. It now waits for the row to show the new stage.
+  - Voice bar (WebKit): these tests had never passed on webkit-mobile. Playwright's Linux WebKit has no `navigator.mediaDevices`, so the test stub threw before replacing `MediaRecorder`. The stub now defines `mediaDevices`.
+  - Onboarding (ar, WebKit): failed once in two runs. The CI artifacts (traces) are on a host this container cannot reach, and no cause was found in the code. It passed on `b1091f4`. Watch it.
+  - Evidence:
+    - local Chromium (pinned Playwright 1.56.1, at the three CI viewports 1440×1000, 820×1180, 390×844), `--repeat-each 16`: motion:135 + organizations 96/96;
+    - CI on `b1091f4`: browser green (chromium-desktop 112 passed/1 skipped, firefox-tablet 109/4, webkit-mobile 104/9); scope, acceptance and postgres pass.
 - **Before merge:** remove or review the branch-scoped preview variables and the `labbily_p9_preview` pair in `db.pg_url()`.
 
 ## Next
@@ -301,4 +312,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - fold the P8 CSS layers into the base sheets;
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change.
-- Last update: 2026-12-05 (P9 staging preview ready for owner acceptance)
+- Last update: 2026-12-05 (P9 stabilisation: browser CI green on b1091f4; preview ready for owner acceptance)
