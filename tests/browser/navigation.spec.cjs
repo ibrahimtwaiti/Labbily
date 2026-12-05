@@ -99,7 +99,9 @@ test('slow routes can be superseded and permission failures stay in the route', 
   const workflows = page.locator('#workspace-nav a[href="/app/workflows"]');
   if (!(await workflows.isVisible())) await page.locator('#sidebar-toggle').click();
   await workflows.click();
-  await expect(page.locator('#main [role=alert]')).toContainText('Unavailable');
+  // P9-R1: a 403 shows the classified permission alert, not the server's raw text.
+  await expect(page.locator('#main [role=alert]')).toContainText('You do not have access');
+  await expect(page.locator('#main [role=alert]')).not.toContainText('Unavailable');
   await page.unroute('**/api/v2/workflows');
   await page.locator('#retry').click();
   await expect(page.locator('#new-flow')).toBeVisible();

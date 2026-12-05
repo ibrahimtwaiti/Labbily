@@ -311,6 +311,21 @@ function providerPortal() {
 function workspaceHref(view='') {
   return (providerPortal() ? '/provider' : '/app') + (view ? '/' + view : '');
 }
+// P9-R3: inside the workspace the logo is a home link, never the marketing site. It opens the unified inbox when the
+// role has it, otherwise the first page the role may open (provider console: its overview). Same-origin /app and
+// /provider links go through the soft navigation below, so the session, organization and permissions stay as they are.
+function workspaceHomeView(menu) {
+  if (me.role === 'provider') return '';
+  return menu.some(([key]) => key === 'inbox') ? 'inbox' : menu[0][0];
+}
+function workspaceLogo(menu) {
+  const brand = identity(), view = workspaceHomeView(menu);
+  const label = view === 'inbox' ? sv('Labbily — صندوق المحادثات','Labbily — Inbox') : me.role === 'provider' ? sv('Labbily — نظرة عامة على المنصة','Labbily — Platform overview') : sv('Labbily — الصفحة الرئيسية لمساحة العمل','Labbily — Workspace home');
+  return `<a class="logo brand-logo ws-home-link" href="${workspaceHref(view)}" aria-label="${esc(label)}" title="${esc(label)}">`
+    + `<img class="wordmark on-light" src="${esc(brand.logo_light || '/static/labbily/logos/on-light.svg')}" alt="" width="152">`
+    + `<img class="wordmark on-dark" src="${esc(brand.logo_dark || '/static/labbily/logos/on-dark.svg')}" alt="" width="152">`
+    + `<img class="brand-symbol" src="/static/labbily/logos/symbol.svg" alt="" width="42"></a>`;
+}
 function isWorkspacePath(path) {
   return /^\/(app|provider)(?:\/|$)/.test(path) && path !== '/provider/login';
 }
@@ -586,7 +601,7 @@ function dashboardShell(view) {
   const scope = me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل");
   app.innerHTML = `<div class="app-layout" data-view="${esc(view)}">
     <aside id="workspace-sidebar" class="ws-rail" aria-label="${tr("تنقل مساحة العمل")}">
-      <div class="ws-rail-head">${brandLogo(true,true)}<span class="ws-org-name">${esc(scope)}</span><button type="button" class="ws-icon-button ws-rail-close" aria-controls="workspace-sidebar" aria-label="${sv('إغلاق القائمة','Close menu')}" hidden>${icon('close')}</button></div>
+      <div class="ws-rail-head">${workspaceLogo(menu)}<span class="ws-org-name">${esc(scope)}</span><button type="button" class="ws-icon-button ws-rail-close" aria-controls="workspace-sidebar" aria-label="${sv('إغلاق القائمة','Close menu')}" hidden>${icon('close')}</button></div>
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
         <span class="avatar">${esc(me.name[0])}</span><span class="ws-profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span>${icon('arrow-up')}
