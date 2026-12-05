@@ -21915,7 +21915,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Widget"
+                "$ref": "#/components/schemas/labbily__webchat__Widget"
               }
             }
           },
@@ -21991,7 +21991,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Widget"
+                "$ref": "#/components/schemas/labbily__webchat__Widget"
               }
             }
           }
@@ -22386,6 +22386,583 @@
           }
         ]
       }
+    },
+    "/api/v2/wa-widgets": {
+      "get": {
+        "summary": "Widgets",
+        "operationId": "widgets_api_v2_wa_widgets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Widget",
+        "operationId": "create_widget_api_v2_wa_widgets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/labbily__wa_widget__Widget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/wa-widgets/{ident}/stats": {
+      "get": {
+        "summary": "Widget Stats",
+        "operationId": "widget_stats_api_v2_wa_widgets__ident__stats_get",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v2/wa-widgets/{ident}": {
+      "put": {
+        "summary": "Update Widget",
+        "operationId": "update_widget_api_v2_wa_widgets__ident__put",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/labbily__wa_widget__Widget"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      },
+      "delete": {
+        "summary": "Delete Widget",
+        "operationId": "delete_widget_api_v2_wa_widgets__ident__delete",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/public/wa-widget/{key}/{path}": {
+      "options": {
+        "summary": "Preflight",
+        "operationId": "preflight_api_public_wa_widget__key___path__options",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/wa-widget/{key}/config": {
+      "get": {
+        "summary": "Public Config",
+        "operationId": "public_config_api_public_wa_widget__key__config_get",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/public/wa-widget/{key}/events": {
+      "post": {
+        "summary": "Public Event",
+        "operationId": "public_event_api_public_wa_widget__key__events_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/public/wa-widget/{key}/leads": {
+      "post": {
+        "summary": "Public Lead",
+        "operationId": "public_lead_api_public_wa_widget__key__leads_post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Lead"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
     }
   },
   "components": {
@@ -22418,6 +22995,70 @@
           "password"
         ],
         "title": "Accept"
+      },
+      "Appearance": {
+        "properties": {
+          "color": {
+            "type": "string",
+            "maxLength": 7,
+            "title": "Color",
+            "default": "#25d366"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "title": "Position",
+            "default": "end"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ],
+            "title": "Size",
+            "default": "md"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "circle",
+              "pill"
+            ],
+            "title": "Shape",
+            "default": "circle"
+          },
+          "offset_x": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Offset X",
+            "default": 20
+          },
+          "offset_y": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 0.0,
+            "title": "Offset Y",
+            "default": 20
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark"
+            ],
+            "title": "Theme",
+            "default": "light"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Appearance"
       },
       "Assist": {
         "properties": {
@@ -22502,6 +23143,112 @@
           "available"
         ],
         "title": "Availability"
+      },
+      "Behaviour": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ar",
+              "en"
+            ],
+            "title": "Language",
+            "default": "auto"
+          },
+          "languages": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "ar",
+                "en"
+              ]
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Languages"
+          },
+          "auto_open_seconds": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 0.0,
+            "title": "Auto Open Seconds",
+            "default": 0
+          },
+          "show_on_mobile": {
+            "type": "boolean",
+            "title": "Show On Mobile",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Behaviour"
+      },
+      "Button": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,24}$",
+            "title": "Id"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "ar",
+                "en"
+              ]
+            },
+            "type": "object",
+            "title": "Label"
+          },
+          "number": {
+            "type": "string",
+            "maxLength": 24,
+            "title": "Number"
+          },
+          "account_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Account Id",
+            "default": ""
+          },
+          "message": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "enum": [
+                "ar",
+                "en"
+              ]
+            },
+            "type": "object",
+            "title": "Message"
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sales",
+              "support",
+              "chat"
+            ],
+            "title": "Icon",
+            "default": "whatsapp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "number"
+        ],
+        "title": "Button"
       },
       "Campaign": {
         "properties": {
@@ -22698,6 +23445,44 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Conditions"
+      },
+      "Config": {
+        "properties": {
+          "buttons": {
+            "items": {
+              "$ref": "#/components/schemas/Button"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Buttons"
+          },
+          "appearance": {
+            "$ref": "#/components/schemas/Appearance"
+          },
+          "behaviour": {
+            "$ref": "#/components/schemas/Behaviour"
+          },
+          "texts": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Texts"
+            },
+            "propertyNames": {
+              "enum": [
+                "ar",
+                "en"
+              ]
+            },
+            "type": "object",
+            "title": "Texts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "buttons"
+        ],
+        "title": "Config"
       },
       "Connection": {
         "properties": {
@@ -22947,6 +23732,25 @@
           "config"
         ],
         "title": "Edit"
+      },
+      "Event": {
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "impression",
+              "open",
+              "click"
+            ],
+            "title": "Event"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event"
+        ],
+        "title": "Event"
       },
       "Exchange": {
         "properties": {
@@ -23270,6 +24074,48 @@
           "steps"
         ],
         "title": "Launch"
+      },
+      "Lead": {
+        "properties": {
+          "button": {
+            "type": "string",
+            "pattern": "^[a-z0-9_-]{1,24}$",
+            "title": "Button"
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 24,
+            "minLength": 6,
+            "title": "Phone"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent"
+          },
+          "page": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Page",
+            "default": ""
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ar",
+              "en"
+            ],
+            "title": "Language",
+            "default": "ar"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "button",
+          "phone",
+          "consent"
+        ],
+        "title": "Lead"
       },
       "Limits": {
         "properties": {
@@ -24784,6 +25630,49 @@
         ],
         "title": "TemplateDraft"
       },
+      "Texts": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": ""
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 140,
+            "title": "Subtitle",
+            "default": ""
+          },
+          "cta": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Cta",
+            "default": ""
+          },
+          "phone_label": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Phone Label",
+            "default": ""
+          },
+          "consent": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Consent",
+            "default": ""
+          },
+          "submit": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Submit",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Texts"
+      },
       "Token": {
         "properties": {
           "token": {
@@ -24928,86 +25817,6 @@
           "text"
         ],
         "title": "VisitorMessage"
-      },
-      "Widget": {
-        "properties": {
-          "label": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 1,
-            "title": "Label"
-          },
-          "origins": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "minItems": 1,
-            "title": "Origins"
-          },
-          "greeting": {
-            "type": "string",
-            "maxLength": 300,
-            "title": "Greeting",
-            "default": ""
-          },
-          "offline_message": {
-            "type": "string",
-            "maxLength": 300,
-            "title": "Offline Message",
-            "default": ""
-          },
-          "color": {
-            "type": "string",
-            "maxLength": 7,
-            "title": "Color",
-            "default": "#1f3fbf"
-          },
-          "position": {
-            "type": "string",
-            "enum": [
-              "start",
-              "end"
-            ],
-            "title": "Position",
-            "default": "end"
-          },
-          "language": {
-            "type": "string",
-            "enum": [
-              "auto",
-              "ar",
-              "en"
-            ],
-            "title": "Language",
-            "default": "auto"
-          },
-          "whatsapp_number": {
-            "type": "string",
-            "maxLength": 20,
-            "title": "Whatsapp Number",
-            "default": ""
-          },
-          "active": {
-            "type": "boolean",
-            "title": "Active",
-            "default": true
-          },
-          "revision": {
-            "type": "integer",
-            "minimum": 0.0,
-            "title": "Revision",
-            "default": 0
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "label",
-          "origins"
-        ],
-        "title": "Widget"
       },
       "WorkingHours": {
         "properties": {
@@ -25217,6 +26026,127 @@
           "body"
         ],
         "title": "Reply"
+      },
+      "labbily__wa_widget__Widget": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Origins"
+          },
+          "config": {
+            "$ref": "#/components/schemas/Config"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "origins",
+          "config"
+        ],
+        "title": "Widget"
+      },
+      "labbily__webchat__Widget": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Origins"
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Greeting",
+            "default": ""
+          },
+          "offline_message": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Offline Message",
+            "default": ""
+          },
+          "color": {
+            "type": "string",
+            "maxLength": 7,
+            "title": "Color",
+            "default": "#1f3fbf"
+          },
+          "position": {
+            "type": "string",
+            "enum": [
+              "start",
+              "end"
+            ],
+            "title": "Position",
+            "default": "end"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ar",
+              "en"
+            ],
+            "title": "Language",
+            "default": "auto"
+          },
+          "whatsapp_number": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Whatsapp Number",
+            "default": ""
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "default": true
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "origins"
+        ],
+        "title": "Widget"
       },
       "labbily__workspace_controls__Reply": {
         "properties": {
