@@ -71,7 +71,7 @@ def run():
             prompt = (
                 "Work only on the active P10 workpack: " + task["id"] +
                 ". Follow AGENTS.md, CLAUDE.md, existing quality rules and P10 policy. "
-                "Use real verification and commit on the current isolated branch. "
+                "Use real verification and commit only on docs/blueprint-v1.0 with an isolated development environment. Do not create a new branch. "
                 "Do not merge, push, deploy, install paid tools, change live services or bypass permissions. "
                 "Update canonical STATE.md and record a checkpoint only with actual gate evidence. "
                 "Read tools/ai-engineering/README.md for the evidence format. "
