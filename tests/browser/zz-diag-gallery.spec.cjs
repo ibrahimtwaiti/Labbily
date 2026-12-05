@@ -8,13 +8,16 @@ for (const lang of ['ar','en']) {
       const t0 = performance.now();
       const add = (...a) => log.push(Math.round(performance.now()-t0)+' '+a.join(' '));
       for (const type of ['pointerdown','mousedown','mouseup','pointerup','click','touchstart','touchend'])
-        document.addEventListener(type, e => add(type, d(e.target), d(e.target.closest?.('button,summary,a,dialog')), Math.round(e.clientX)+','+Math.round(e.clientY)), true);
+        document.addEventListener(type, e => add(type, d(e.target), d(e.target.closest?.('button,summary,a,dialog')), Math.round(e.clientX)+','+Math.round(e.clientY), 'y='+Math.round(scrollY)), true);
       document.addEventListener('close', e => add('close-event', d(e.target), new Error().stack.split('\n').length), true);
       document.addEventListener('cancel', e => add('cancel-event', d(e.target)), true);
       document.addEventListener('toggle', e => add('toggle', d(e.target), e.newState), true);
       const sm = HTMLDialogElement.prototype.showModal, cl = HTMLDialogElement.prototype.close;
       HTMLDialogElement.prototype.showModal = function () { add('showModal', d(this)); try { return sm.call(this); } catch (e) { add('showModal-threw', e.name, e.message); throw e; } };
       HTMLDialogElement.prototype.close = function (...a) { add('close()', d(this), (new Error().stack||'').split('\n').slice(1,3).join(' | ')); return cl.apply(this, a); };
+      addEventListener('scroll', e => add('scroll', d(e.target === document ? document.documentElement : e.target), Math.round(scrollY), 'vv', Math.round(visualViewport.offsetTop), Math.round(visualViewport.height), visualViewport.scale), true);
+      document.addEventListener('focusin', e => add('focusin', d(e.target), Math.round(scrollY)), true);
+      document.addEventListener('focusout', e => add('focusout', d(e.target), Math.round(scrollY)), true);
       addEventListener('error', e => add('error', e.message, e.filename, e.lineno));
       addEventListener('unhandledrejection', e => add('rejection', String(e.reason)));
     });
