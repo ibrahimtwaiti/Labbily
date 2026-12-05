@@ -153,7 +153,10 @@ test('motion preference changes live and empty artwork needs no network request'
   await expect(page.locator('#dialog')).toHaveCSS('animation-duration','0.2s');
   await page.keyboard.press('Escape');
   await page.emulateMedia({reducedMotion:'reduce'});
+  // A motion element mounted before the next rendering step reads the preference; that read must not swallow the change event.
+  await page.evaluate(() => { const extra = document.createElement('p'); extra.className = 'loading-inline'; extra.id = 'motion-race'; document.body.append(extra); });
   await expect(loading).toHaveAttribute('data-motion-state','static');
+  await page.evaluate(() => document.getElementById('motion-race').remove());
   await expect.poll(() => loading.evaluate(el => getComputedStyle(el,'::before').animationName)).toBe('none');
   await page.locator('#open-form').click();
   await expect(page.locator('#dialog')).toHaveCSS('animation-name','none');

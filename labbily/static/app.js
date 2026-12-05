@@ -126,13 +126,35 @@ addEventListener('pagehide', () => {
  clearWorkspaceIdentity();
  if (me) app.replaceChildren();
 });
+// Another tab announces a session change before its request, because the server deletes the old session as it
+// commits: this tab's requests already in flight then answer 401 although the browser now holds a valid session.
+let sessionChange = null;
+function settleSessionChange(changed) {
+ if (!sessionChange) return;
+ clearTimeout(sessionChange.timer);
+ sessionChange.resolve(changed);
+ sessionChange = null;
+}
+function endWorkspaceSession() {
+ if (!sessionChange) { redirectToWorkspaceLogin(); return; }
+ sessionChange.settled.then(changed => { if (changed) location.reload(); else redirectToWorkspaceLogin(); });
+}
 if (tabEvents) tabEvents.onmessage = event => {
- if (!me) return;
- if (event.data?.kind === 'identity') {
+ const kind = event.data?.kind;
+ if (kind === 'identity-pending') {
+   if (sessionChange) return;
+   let resolve;
+   const settled = new Promise(done => { resolve = done; });
+   sessionChange = {settled, resolve, timer: setTimeout(() => settleSessionChange(false), 15000)};
+ } else if (kind === 'identity-unchanged') settleSessionChange(false);
+ else if (kind === 'identity') {
+   settleSessionChange(true);
+   // A workspace tab still loading its identity reloads as well: what it is fetching may belong to the old session.
+   if (!me && !isWorkspacePath(location.pathname)) return;
    clearWorkspaceIdentity();
    app.replaceChildren();
    location.reload();
- } else if (event.data?.kind === 'mutation') workspaceCache.clear(event.data.tags);
+ } else if (kind === 'mutation' && me) workspaceCache.clear(event.data.tags);
 };
 function retryWorkspaceRead(operation, signal) {
  return operation().catch(async error => {
@@ -160,8 +182,12 @@ async function api(path, options = {}) {
    }
    return requestJson(path, {...request, signal});
  }
- const value = await withLoading(() => requestJson(path, request));
- if (path.startsWith('/auth/') || path === '/v2/privacy/deletions') {
+ const changesIdentity = path.startsWith('/auth/') || path === '/v2/privacy/deletions';
+ if (changesIdentity) tabEvents?.postMessage({kind: 'identity-pending'});
+ let value;
+ try { value = await withLoading(() => requestJson(path, request)); }
+ catch (error) { if (changesIdentity) tabEvents?.postMessage({kind: 'identity-unchanged'}); throw error; }
+ if (changesIdentity) {
    clearWorkspaceIdentity();
    tabEvents?.postMessage({kind: 'identity'});
  } else {
@@ -177,7 +203,7 @@ async function requestJson(path,options){
    if(me && (response.status === 401 || (response.status === 403 && path === '/me'))) {
      clearWorkspaceIdentity();
      app.replaceChildren();
-     redirectToWorkspaceLogin();
+     endWorkspaceSession();
    } else if(me && response.status === 403) {
      workspaceCache.clear();
    }
@@ -809,7 +835,7 @@ async function renderDashboard(view, {focus=false}={}) {
     document.title = (pageName || app.querySelector('.ws-page-title').textContent) + ' | ' + brandName();
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
-    if (error.status === 401) { redirectToWorkspaceLogin(); return; }
+    if (error.status === 401) { endWorkspaceSession(); return; }
     const boundary = view === 'settings' && activeRoot.querySelector('#settings-panel') || main;
     boundary.innerHTML = errorState(error.message,button('retry',tr("إعادة المحاولة")));
     boundary.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
@@ -878,7 +904,7 @@ async function start() {
     else notFound();
   } catch (error) {
     if (pageLeaving || error.name==='AbortError') return;
-    if (error.status===401 && isWorkspacePath(location.pathname)) { redirectToWorkspaceLogin(); return; }
+    if (error.status===401 && isWorkspacePath(location.pathname)) { endWorkspaceSession(); return; }
     app.innerHTML = `<main id="main" class="wrap section"><h1>${tr("تعذر تحميل الصفحة")}</h1><p>${esc(error.message)}</p><button id="reload">${tr("إعادة المحاولة")}</button></main>`;
     app.querySelector('#reload').onclick = start;
   }

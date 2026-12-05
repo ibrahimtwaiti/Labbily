@@ -38,6 +38,8 @@ test('the conversation header changes the linked contact stage and assignee; det
   await stage.locator('summary').click();
   await stage.locator('[data-stage-choice="customer"]').click();
   await expect.poll(()=>contactStage(page,contact)).toBe('customer');
+  // The list reloads after a stage change; reloading the page before it arrives would cut that read off.
+  await expect(page.locator('.inbox-row.active .stage-pill')).toHaveText('Customer');
   await page.reload();
   await expect(page.locator('#stage-pick [data-stage-current]')).toHaveText('Customer');
 
@@ -65,7 +67,8 @@ test('the conversation header changes the linked contact stage and assignee; det
 test('emoji insert at the caret and a recorded voice note is uploaded and sent as audio',async({page,baseURL})=>{
   await page.addInitScript(()=>{
     // A deterministic recorder: the browser fixture has no microphone.
-    navigator.mediaDevices.getUserMedia=async()=>({getTracks:()=>[{stop(){}}]});
+    // Playwright's Linux WebKit exposes no navigator.mediaDevices (Safari does), so the stub defines it instead of patching it.
+    Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}});
     window.MediaRecorder=class{
       static isTypeSupported(type){return type==='audio/ogg;codecs=opus'}
       constructor(stream,options){this.mimeType=options.mimeType}
@@ -113,7 +116,7 @@ test('emoji insert at the caret and a recorded voice note is uploaded and sent a
 test('voice recording edge cases and the saved-reply shortcut on Enter',async({page,baseURL})=>{
   await page.addInitScript(()=>{
     window.__tracks=0;window.__stopped=0;window.__recorders=[];
-    navigator.mediaDevices.getUserMedia=async()=>{if(window.__denyMic)throw new DOMException('denied','NotAllowedError');window.__tracks++;return {getTracks:()=>[{stop(){window.__stopped++}}]}};
+    Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>{if(window.__denyMic)throw new DOMException('denied','NotAllowedError');window.__tracks++;return {getTracks:()=>[{stop(){window.__stopped++}}]}}}});
     window.MediaRecorder=class{
       static isTypeSupported(type){return type==='audio/ogg;codecs=opus'}
       constructor(stream,options){this.mimeType=options.mimeType;this.state='inactive';window.__recorders.push(this)}
@@ -168,4 +171,16 @@ test('voice recording edge cases and the saved-reply shortcut on Enter',async({p
   await body.press('Enter');
   await expect(body).toHaveValue('Thank you for your message.');
   expect(sent).toEqual([]);
+});
+
+// IN-05: a draft typed just before leaving the page is saved from pagehide, which only a keepalive request survives.
+test('a draft typed just before leaving the page is kept',async({page,baseURL})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const {ticket}=await linkedConversation(page,baseURL);
+  await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
+  await page.locator('#service-composer [name=body]').fill('Left mid-sentence');
+  await page.goto('/app/channels?lang=en');
+  await expect(page.locator('#main')).toContainText('QA WhatsApp');
+  await expect.poll(async()=>(await (await page.request.get('/api/v2/tickets/'+ticket.id+'/draft')).json()).body).toBe('Left mid-sentence');
+  expect(errors).toEqual([]);
 });

@@ -390,7 +390,8 @@ inboxView=async function(main){
   if(storedDraft && sameReply(storedDraft,value) && storedDraft.direction===value.direction) return;
   if(!storedDraft && !body) return;
   storedDraft=value;
-  send('/v2/tickets/'+encodeURIComponent(id)+'/draft','PUT',value).catch(()=>{storedDraft=null});
+  // Leaving the page saves the draft from pagehide: only a keepalive request may outlive the document.
+  api('/v2/tickets/'+encodeURIComponent(id)+'/draft',{method:'PUT',body:JSON.stringify(value),keepalive:true}).catch(()=>{storedDraft=null});
  }
  editor.addEventListener('input',()=>{clearTimeout(draftTimer);draftTimer=setTimeout(()=>{if(editor.isConnected&&serviceSelection===id)persistDraft()},1500)});
  const replyBox=thread.querySelector('#reply-target');

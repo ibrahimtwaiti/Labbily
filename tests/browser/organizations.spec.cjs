@@ -40,10 +40,25 @@ test('existing account joins a second organization and switches between them',as
  }
  // A second tab is told to reload when the organization changes.
  const other=await page.context().newPage();await other.goto('/app?lang=en');
+ await expect(other.locator('.app-layout')).toBeVisible();
+ // A read the other tab sent with the old session answers 401 before the switch's own response arrives:
+ // the tab must still follow the switch instead of falling back to the sign-in page.
+ let releaseRead,readHeld;const held=new Promise(resolve=>{releaseRead=resolve});const sent=new Promise(resolve=>{readHeld=resolve});
+ // The browser would attach the current cookie on continue, so the held request is sent as it left the tab.
+ await other.route('**/api/me',async route=>{const request=route.request(),headers=await request.allHeaders();readHeld();await held;
+  const answer=await fetch(request.url(),{headers});await route.fulfill({status:answer.status,contentType:'application/json',body:await answer.text()})},{times:1});
+ const staleRead=other.waitForResponse(response=>response.url().endsWith('/api/me')).then(response=>expect(response.status()).toBe(401));
+ await other.evaluate(()=>checkVisibleSession());
+ await sent;
+ await page.route('**/api/auth/switch-workspace',async route=>{const response=await route.fetch();releaseRead();await staleRead;
+  // Give a wrong fallback time to land on the sign-in page before this tab announces the new session (the fixed app never leaves).
+  await other.waitForURL('**/login**',{timeout:1500}).catch(()=>{});await route.fulfill({response})},{times:1});
  await openProfile();
  await page.locator(`[data-switch-workspace="${home.tenant_id}"]`).click();
  await page.waitForURL('**/app');
  await expect.poll(async()=>(await tenant()).tenant_id).toBe(home.tenant_id);
  expect((await tenant()).role).toBe('admin');
  await expect.poll(()=>other.evaluate(()=>performance.getEntriesByType('navigation')[0]?.type)).toBe('reload');
+ await expect(other).toHaveURL(/\/app\?lang=en$/);
+ expect((await other.evaluate(()=>fetch('/api/me').then(r=>r.json()))).tenant_id).toBe(home.tenant_id);
 });
