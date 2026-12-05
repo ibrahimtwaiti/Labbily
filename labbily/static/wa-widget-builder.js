@@ -88,7 +88,7 @@ function waWidgetBuilder(widget,channels,done){
    catch(e){throw new Error(serviceError(e))}
   }});
  const form=dialog.querySelector('form'),list=form.querySelector('[data-buttons]'),stage=form.querySelector('[data-stage]');
- let previewLang=bh.languages[0]||'ar',preview=null,timer=0,wasOpen=false;
+ let previewLang=bh.languages[0]||'ar',preview=null,previewKey='',timer=0,wasOpen=false;
  function drawButtons(){list.innerHTML=state.buttons.map((b,i)=>waButtonCard(b,i,state.buttons.length,channels)).join('');enhanceWithin(list);form.querySelector('[data-add-button]').hidden=state.buttons.length>=5}
  function clean(){
   const c=structuredClone(state);
@@ -103,9 +103,13 @@ function waWidgetBuilder(widget,channels,done){
  }
  function readAll(f){f.querySelectorAll('[data-b],[data-path],[data-lang-enabled]').forEach(readControl)}
  function renderPreview(){
+  // A blur's change event repeats the last input; re-rendering an unchanged config would replay the open panel.
+  const cfg=clean(),key=previewLang+JSON.stringify(cfg);
+  if(preview&&key===previewKey)return;
+  previewKey=key;
   wasOpen=!!preview&&preview.host.shadowRoot.querySelector('.panel:not([hidden])');
   preview?.destroy();
-  preview=LabbilyWaWidget.render(clean(),{preview:true,lang:previewLang,container:stage});
+  preview=LabbilyWaWidget.render(cfg,{preview:true,lang:previewLang,container:stage});
   if(wasOpen)preview.open();
  }
  const schedule=()=>{clearTimeout(timer);timer=setTimeout(renderPreview,120)};
