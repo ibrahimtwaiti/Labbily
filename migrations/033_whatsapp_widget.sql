@@ -1,5 +1,5 @@
--- P9-R7 WhatsApp website widget. Separate from webchat: no service account, no visitor sessions.
--- A widget opens wa.me after the visitor leaves a phone number; the public key is an identifier, not a secret.
+-- P9-R7 WhatsApp website widget. Separate from webchat, with no service account and no visitor sessions.
+-- A widget opens wa.me after the visitor leaves a phone number. The public key is an identifier, not a secret.
 CREATE TABLE wa_widgets (
  id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
  public_key TEXT NOT NULL UNIQUE, label TEXT NOT NULL, config TEXT NOT NULL, origins TEXT NOT NULL DEFAULT '[]',

@@ -15,7 +15,8 @@ const settingsGroups=[
   ['notifications',sv('إعدادات الإشعارات','Notifications'),sv('تنبيهات الإشارة إليك في ملاحظات الفريق','Mentions in internal notes')]]],
  [sv('مدير واتساب','WhatsApp manager'),'integrations',[
   ['templates',sv('قوالب واتساب','WhatsApp templates'),sv('المسودات والقوالب المتزامنة مع Meta','Local drafts and templates synchronized from Meta')],
-  ['library',sv('مكتبة القوالب','Template library'),sv('نماذج رسائل قابلة للتخصيص حسب النشاط','Industry-specific message starters')]]],
+  ['library',sv('مكتبة القوالب','Template library'),sv('نماذج رسائل قابلة للتخصيص حسب النشاط','Industry-specific message starters')],
+  ['wa-widget',sv('زر واتساب للموقع','Website WhatsApp button'),sv('زر عائم يجمع رقم الزائر ثم يفتح واتساب','A floating button that collects the visitor number, then opens WhatsApp')]]],
  [sv('التكاليف والاستهلاك','Costs and usage'),'analytics',[
   ['costs',sv('استهلاك رسائل Meta','Meta messaging costs'),sv('حجم الرسائل وتكلفتها من حساب واتساب للأعمال','Volume and costs from the WhatsApp business account')],
   ['ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'),sv('الاستخدام المقاس وتقدير التكلفة لهذا الشهر','Metered usage and estimated costs for this month')]]],
@@ -166,7 +167,7 @@ async function workspaceSettings(main){
   action('new-tag',()=>edit(null));
   panel.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>edit(data.items.find(t=>t.id===b.dataset.tag)));
   panel.querySelectorAll('[data-adopt]').forEach(b=>b.onclick=()=>edit(null,data.unmanaged[Number(b.dataset.adopt)].name));
-  panel.querySelectorAll('[data-remove-tag]').forEach(b=>b.onclick=async()=>{const t=data.items.find(x=>x.id===b.dataset.removeTag);if(!confirm(sv('حذف الوسم «'+t.name+'» من القائمة ومن جهات الاتصال؟ لن تُحذف جهات الاتصال نفسها.','Delete “'+t.name+'” from the list and from contacts? The contacts themselves stay.')))return;try{await send('/v2/workspace/tags/'+t.id,'DELETE',{});toast(sv('حُذف الوسم','Tag deleted'));await renderDashboard(currentView)}catch(e){toast(e.message)}});
+  panel.querySelectorAll('[data-remove-tag]').forEach(b=>b.onclick=async()=>{const t=data.items.find(x=>x.id===b.dataset.removeTag);if(!await askConfirm(sv('حذف الوسم «'+t.name+'» من القائمة ومن جهات الاتصال؟ لن تُحذف جهات الاتصال نفسها.','Delete “'+t.name+'” from the list and from contacts? The contacts themselves stay.')))return;try{await send('/v2/workspace/tags/'+t.id,'DELETE',{});toast(sv('حُذف الوسم','Tag deleted'));await renderDashboard(currentView)}catch(e){toast(e.message)}});
   return;
  }
  if(key==='fields'){
@@ -188,6 +189,7 @@ async function workspaceSettings(main){
  }
  if(key==='api-keys'||key==='webhooks'){await developerSettings(panel,key);return}
  if(key==='webchat'){await webchatSettings(panel);return}
+ if(key==='wa-widget'){await loadScripts(['wa-widget','wa-widget-builder']);await waWidgetSettings(panel);return}
  const costLinks=()=>'<div class="actions">'+settingLink('costs',sv('تكلفة Meta','Meta costs'))+
    settingLink('ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'))+
    `<a href="/app/billing?lang=${esc(LANG)}">${sv('اشتراك Labbily','Labbily subscription')}</a></div>`;
@@ -272,8 +274,8 @@ async function developerSettings(panel,key,secret){
   bindSecret(panel);
   panel.querySelector('#new-api-key').onclick=()=>ask(sv('مفتاح API جديد','New API key'),field('name',sv('اسم المفتاح','Key name'))+'<fieldset class="full check-options"><legend>'+sv('الصلاحيات','Scopes')+'</legend>'+scopes.map(([v,l])=>'<label><input type="checkbox" name="scope" value="'+v+'">'+l+'</label>').join('')+'</fieldset>',
    async(d,f)=>{const r=await send('/v2/developer/api-keys','POST',{name:d.name,scopes:new FormData(f).getAll('scope')});return [sv('المفتاح الجديد','New key'),r.key]});
-  panel.querySelectorAll('[data-revoke-key]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('إلغاء هذا المفتاح؟ ستتوقف الأنظمة التي تستخدمه فورًا.','Revoke this key? Systems using it stop working immediately.')))return;await send('/v2/developer/api-keys/'+b.dataset.revokeKey+'/revoke','POST',{});toast(sv('أُلغي المفتاح','Key revoked'));await developerSettings(panel,key)}));
-  panel.querySelectorAll('[data-rotate-key]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('إصدار مفتاح جديد وإلغاء الحالي؟','Issue a new key and revoke the current one?')))return;const r=await send('/v2/developer/api-keys/'+b.dataset.rotateKey+'/rotate','POST',{});await developerSettings(panel,key,[sv('المفتاح الجديد','New key'),r.key])}));
+  panel.querySelectorAll('[data-revoke-key]').forEach(b=>b.onclick=guarded(async()=>{if(!await askConfirm(sv('إلغاء هذا المفتاح؟ ستتوقف الأنظمة التي تستخدمه فورًا.','Revoke this key? Systems using it stop working immediately.')))return;await send('/v2/developer/api-keys/'+b.dataset.revokeKey+'/revoke','POST',{});toast(sv('أُلغي المفتاح','Key revoked'));await developerSettings(panel,key)}));
+  panel.querySelectorAll('[data-rotate-key]').forEach(b=>b.onclick=guarded(async()=>{if(!await askConfirm(sv('إصدار مفتاح جديد وإلغاء الحالي؟','Issue a new key and revoke the current one?')))return;const r=await send('/v2/developer/api-keys/'+b.dataset.rotateKey+'/rotate','POST',{});await developerSettings(panel,key,[sv('المفتاح الجديد','New key'),r.key])}));
   return;
  }
  const subs=await api('/v2/developer/webhooks'),events=[['message.received',sv('رسالة واردة','Message received')],['message.status_changed',sv('تغيّر حالة رسالة','Message status changed')],['contact.created',sv('جهة اتصال جديدة','Contact created')],['contact.updated',sv('تحديث جهة اتصال','Contact updated')],['conversation.status_changed',sv('تغيّر حالة محادثة','Conversation status changed')],['conversation.owner_changed',sv('تغيّر مسؤول محادثة','Conversation owner changed')]];
@@ -292,8 +294,8 @@ async function developerSettings(panel,key,secret){
  panel.querySelector('#new-webhook').onclick=()=>ask(sv('عنوان جديد','New endpoint'),form(null),async(d,f)=>{const r=await send('/v2/developer/webhooks','POST',body(d,f));return [sv('سر التوقيع','Signing secret'),r.secret]});
  panel.querySelectorAll('[data-hook-edit]').forEach(b=>b.onclick=()=>{const s=find(b.dataset.hookEdit);ask(s.url,form(s),async(d,f)=>{await send('/v2/developer/webhooks/'+s.id,'PUT',{...body(d,f),active:!!f.elements.active.checked,revision:s.revision})})});
  panel.querySelectorAll('[data-hook-test]').forEach(b=>b.onclick=guarded(async()=>{await send('/v2/developer/webhooks/'+b.dataset.hookTest+'/test','POST',{});toast(sv('أُضيف حدث اختبار إلى قائمة الإرسال','Test event queued'))}));
- panel.querySelectorAll('[data-hook-rotate]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('إصدار سر توقيع جديد؟ سيتوقف قبول السر الحالي.','Issue a new signing secret? The current one stops being used.')))return;const r=await send('/v2/developer/webhooks/'+b.dataset.hookRotate+'/rotate','POST',{});await developerSettings(panel,key,[sv('سر التوقيع','Signing secret'),r.secret])}));
- panel.querySelectorAll('[data-hook-delete]').forEach(b=>b.onclick=guarded(async()=>{if(!confirm(sv('حذف هذا العنوان وسجل إرساله؟','Delete this endpoint and its delivery log?')))return;await send('/v2/developer/webhooks/'+b.dataset.hookDelete,'DELETE',{});toast(sv('حُذف العنوان','Endpoint deleted'));await developerSettings(panel,key)}));
+ panel.querySelectorAll('[data-hook-rotate]').forEach(b=>b.onclick=guarded(async()=>{if(!await askConfirm(sv('إصدار سر توقيع جديد؟ سيتوقف قبول السر الحالي.','Issue a new signing secret? The current one stops being used.')))return;const r=await send('/v2/developer/webhooks/'+b.dataset.hookRotate+'/rotate','POST',{});await developerSettings(panel,key,[sv('سر التوقيع','Signing secret'),r.secret])}));
+ panel.querySelectorAll('[data-hook-delete]').forEach(b=>b.onclick=guarded(async()=>{if(!await askConfirm(sv('حذف هذا العنوان وسجل إرساله؟','Delete this endpoint and its delivery log?')))return;await send('/v2/developer/webhooks/'+b.dataset.hookDelete,'DELETE',{});toast(sv('حُذف العنوان','Endpoint deleted'));await developerSettings(panel,key)}));
  panel.querySelectorAll('[data-hook-log]').forEach(b=>b.onclick=guarded(async function log(){
   const items=await api('/v2/developer/webhooks/'+b.dataset.hookLog+'/deliveries'),box=panel.querySelector('#webhook-log');
   box.innerHTML='<h3 tabindex="-1">'+sv('سجل الإرسال','Delivery log')+'</h3>'+(items.length?table([sv('الحدث','Event'),sv('الحالة','Status'),sv('المحاولات','Attempts'),sv('الرد','Response'),sv('الوقت','Time'),''],items.map(i=>'<tr><td><bdi dir="ltr">'+esc(i.event_type)+'</bdi></td><td>'+(states[i.state]||esc(i.state))+'</td><td>'+i.attempts+'</td><td><bdi dir="ltr">'+esc(String(i.response_status||i.error||''))+'</bdi></td><td>'+developerDate(i.created_at)+'</td><td>'+(['failed','cancelled'].includes(i.state)?'<button class="light" data-retry="'+esc(i.id)+'">'+sv('إعادة المحاولة','Retry')+'</button>':'')+'</td></tr>')):empty(sv('لا توجد عمليات إرسال','No deliveries yet'),''));

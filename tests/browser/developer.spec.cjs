@@ -19,8 +19,8 @@ for(const lang of ['ar','en']){
   const ok=await page.request.get('/api/public/v1/contacts',{headers:{Authorization:'Bearer '+key}});
   expect(ok.status()).toBe(200);
   const row=page.locator('tr',{hasText:'CRM sync '+lang});
-  page.once('dialog',d=>d.accept());
   await row.locator('[data-revoke-key]').click();
+  await page.locator('dialog.v3-confirm button[value=ok]').click();   // P9-R8: confirmDialog replaces window.confirm
   await expect(row.locator('[data-revoke-key]')).toHaveCount(0);
   await expect(page.locator('#secret-value')).toHaveCount(0);
   expect((await page.request.get('/api/public/v1/contacts',{headers:{Authorization:'Bearer '+key}})).status()).toBe(401);

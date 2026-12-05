@@ -487,6 +487,28 @@ function modal(className, html) {
   dialog.addEventListener('close', () => setTimeout(() => dialog.remove(), reduced() ? 0 : 180));
   return dialog;
 }
+// P9-R8: replacement for window.prompt(): one labelled field; resolves to the text, or null when cancelled.
+function promptDialog({title, label, value = '', type = 'text', pattern = '', hint = '', confirm = T('تطبيق', 'Apply')} = {}) {
+  const returnTo = document.activeElement;
+  const id = nextId('prompt');
+  const dialog = modal('v3-dialog v3-confirm', `<form method="dialog" novalidate><header><h2 id="${id}">${esc(title)}</h2></header><label class="field">${esc(label)}<input name="value" type="${esc(type)}" dir="ltr" required value="${esc(value)}"${pattern ? ` pattern="${esc(pattern)}"` : ''}${hint ? ` aria-describedby="${id}-hint"` : ''}></label>${hint ? `<p id="${id}-hint" class="v3-hint">${esc(hint)}</p>` : ''}<footer><button value="cancel" class="outline" type="submit" formnovalidate>${esc(T('إلغاء', 'Cancel'))}</button><button value="ok" type="submit">${esc(confirm)}</button></footer></form>`);
+  dialog.setAttribute('aria-labelledby', id);
+  const input = dialog.querySelector('input');
+  dialog.querySelector('button[value=ok]').addEventListener('click', event => { if (!input.checkValidity()) { event.preventDefault(); input.reportValidity(); } });
+  // Enter in the field applies (the first submit button in the form is Cancel).
+  input.addEventListener('keydown', event => { if (event.key !== 'Enter') return; event.preventDefault(); if (input.checkValidity()) dialog.close('ok'); else input.reportValidity(); });
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => { resolve(dialog.returnValue === 'ok' ? input.value.trim() : null); returnTo?.focus?.(); }, {once: true});
+    dialog.showModal();
+    input.focus();
+    input.select();
+  });
+}
+// P9-R8: the one-line replacement for window.confirm(); destructive wording gets the danger style automatically.
+function askConfirm(title) {
+  const danger = /حذف|إلغاء|إيقاف|فصل|تجاهل|إطلاق|Delete|Revoke|Stop|Cancel|Disconnect|Discard|Launch/i.test(title);
+  return confirmDialog({title, confirm: danger ? T('متابعة', 'Continue') : T('تأكيد', 'Confirm'), danger});
+}
 function confirmDialog({title, body = '', confirm = T('تأكيد', 'Confirm'), cancel = T('إلغاء', 'Cancel'), danger = false} = {}) {
   const returnTo = document.activeElement;
   const id = nextId('confirm');
@@ -551,5 +573,5 @@ function enhanceWithin(root) {
 new MutationObserver(records => { for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1) enhanceWithin(n); })
   .observe(document.documentElement, {childList: true, subtree: true});
 enhanceWithin(document);
-Object.assign(window, {confirmDialog, openDrawer, openMenu, openPopover, enhanceWithin});
+Object.assign(window, {confirmDialog, askConfirm, promptDialog, openDrawer, openMenu, openPopover, enhanceWithin});
 })();

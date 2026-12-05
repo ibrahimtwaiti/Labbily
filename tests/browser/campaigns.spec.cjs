@@ -18,8 +18,8 @@ for(const lang of ['en','ar'])test('campaign launch and report in '+lang,async({
  await expect(page.locator('dialog [name=template0]')).toBeVisible();
  await expect(page.locator('dialog [data-params="0"] input')).toHaveValue('{{contact.name}}');
  await expect(page.locator('dialog [data-params="0"]')).toContainText('spring offer is ready');
- page.once('dialog',d=>d.accept());
  await page.locator('dialog button[type=submit]').click();
+ await page.locator('dialog.v3-confirm button[value=ok]').click();   // P9-R8: confirmDialog replaces window.confirm
  await expect(page.locator('#campaign-list tr',{hasText:name})).toContainText(lang==='en'?'Sending':'قيد الإرسال');
  expect((await call('/api/__test__/drain-campaigns'))[0]).toBe(200);
  await page.locator('#campaign-list tr',{hasText:name}).locator('[data-report]').click();

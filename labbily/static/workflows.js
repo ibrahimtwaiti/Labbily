@@ -78,7 +78,7 @@ async function workflowsView(main, ident=null, preset=null) {
     const el=board.querySelector('#'+id);el.title=label;el.setAttribute('aria-label',label);
     if(id.startsWith('zoom'))el.onclick=()=>{scale=id==='zoom-reset'?100:Math.max(60,Math.min(150,scale+(id==='zoom-in'?10:-10)));board.querySelector('.flow-stack').style.zoom=scale+'%';board.querySelector('#flow-scale').textContent=scale+'%';if(id==='zoom-reset')center()};
   }
-  board.querySelector('#flow-back').onclick=wrap(async()=>{if(!dirty||confirm(sv('تجاهل تعديلات المسودة؟','Discard draft edits?')))await workflowDirectory(main)});
+  board.querySelector('#flow-back').onclick=wrap(async()=>{if(!dirty||await askConfirm(sv('تجاهل تعديلات المسودة؟','Discard draft edits?')))await workflowDirectory(main)});
   form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true);
   function reorder(next,openIndex){
     const destination=new Map();
@@ -212,10 +212,10 @@ async function workflowsView(main, ident=null, preset=null) {
   draw();last=snapshot();historyControls();
   form.elements.name.onchange=remember;
   form.elements.name.oninput=()=>{dirty=true};
-  form.elements.trigger.onchange=()=>{
+  form.elements.trigger.onchange=async()=>{
     const previous=JSON.parse(last).trigger;
     if((previous==='contact_created')!==crmTrigger()&&steps.length){
-      if(!confirm(sv('تغيير نوع المحفّز يستلزم إعادة إعداد الخطوات. متابعة؟','Switch trigger type and reset the steps?'))){form.elements.trigger.value=previous;return}
+      if(!await askConfirm(sv('تغيير نوع المحفّز يستلزم إعادة إعداد الخطوات. متابعة؟','Switch trigger type and reset the steps?'))){form.elements.trigger.value=previous;return}
       steps=[];gate={};
     }
     draw();remember();

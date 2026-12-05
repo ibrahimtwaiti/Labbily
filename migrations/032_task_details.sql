@@ -1,5 +1,5 @@
 -- P9-R5 advanced tasks. Additive only: existing tasks keep working without a details row.
--- task_series holds a recurrence rule and the template copied into each occurrence; occurrences are ordinary tasks.
+-- task_series holds a recurrence rule and the template copied into each occurrence. Occurrences are ordinary tasks.
 CREATE TABLE task_series (
  id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
  rule TEXT NOT NULL, template TEXT NOT NULL,

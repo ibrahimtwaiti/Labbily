@@ -6,7 +6,7 @@ from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi.testclient import TestClient
-from labbily.db import initialize, now, rows, uid, transaction, postgres
+from labbily.db import initialize, now, one, rows, uid, transaction, postgres
 from labbily.main import app
 from labbily.security import hash_password
 from labbily.identity import create_account
@@ -588,3 +588,49 @@ class PostgreSQLCompletion(unittest.TestCase):
             count=one(db,"SELECT count(*) AS total FROM users WHERE tenant_id=? AND role='admin' AND active=1",(self.tid,))
             self.assertEqual(count['total'],1)
             self.assertIn('workflows',platform_queue_counts(db))
+
+
+@unittest.skipUnless(TEST_URL,'Needs disposable PostgreSQL LABBILY_TEST_DATABASE_URL')
+class PostgreSQLRefinement(unittest.TestCase):
+    """P9-R5 and P9-R7 SQL on PostgreSQL: task series idempotency and the WhatsApp widget counters and CRM dedupe."""
+    setUpClass = classmethod(PostgreSQLAcceptance.setUpClass.__func__)
+    tearDownClass = classmethod(PostgreSQLAcceptance.tearDownClass.__func__)
+    def client(self):
+        c = TestClient(app); c.headers['Origin'] = 'http://localhost:8000'
+        self.assertEqual(c.post('/api/auth/login', json={'email':self.email_a,'password':self.password}).status_code, 200)
+        c.headers['X-CSRF-Token'] = c.get('/api/me').json()['csrf']
+        return c
+
+    def test_task_series_generation_is_idempotent(self):
+        from labbily import task_engine
+        c = self.client()
+        r = c.post('/api/tasks', json={'title':'Weekly review '+uid(),'due_at':'2027-01-04T09:00:00Z','kind':'meeting',
+                                        'recurrence':{'freq':'weekly','interval':1,'weekdays':[0],'end':{'type':'count','count':4}}})
+        self.assertEqual(r.status_code, 200, r.text)
+        with transaction() as db:
+            series = one(db, 'SELECT series_id FROM task_details WHERE task_id=?', (r.json()['id'],))['series_id']
+            before = one(db, 'SELECT COUNT(*) n FROM task_details WHERE series_id=?', (series,))['n']
+            db.execute("UPDATE task_series SET generated_until='0' WHERE id=?", (series,))
+        with transaction() as db:
+            row = one(db, 'SELECT * FROM task_series WHERE id=?', (series,))
+            task_engine.generate(db, row, task_engine.horizon(base=row['starts_at']))
+            self.assertEqual(one(db, 'SELECT COUNT(*) n FROM task_details WHERE series_id=?', (series,))['n'], before)
+        self.assertEqual(before, 4)
+
+    def test_wa_widget_counters_and_contact_dedupe(self):
+        c = self.client()
+        site = 'https://shop-'+uid()[:8]+'.example.com'
+        w = c.post('/api/v2/wa-widgets', json={'label':'PG','origins':[site],'config':{'buttons':[{'id':'sales','number':'+966500000009','message':{'en':'Hi {{page_link}}'}}]}})
+        self.assertEqual(w.status_code, 201, w.text)
+        key, public = w.json()['public_key'], TestClient(app)
+        headers = {'Origin':site,'Content-Type':'application/json'}
+        number = '+9665' + str(int(uid().replace('-','')[:8], 16) % 10**8).zfill(8)
+        for _ in range(2):
+            self.assertEqual(public.post(f'/api/public/wa-widget/{key}/events', json={'event':'open'}, headers=headers).status_code, 202)
+            lead = public.post(f'/api/public/wa-widget/{key}/leads', json={'button':'sales','phone':number,'consent':True,'page':site+'/p?q=1','language':'en'}, headers=headers)
+            self.assertEqual(lead.status_code, 201, lead.text)
+        stats = c.get('/api/v2/wa-widgets/%s/stats' % w.json()['id']).json()
+        self.assertEqual(stats['totals'], {'open':2,'phone':2,'redirect':2,'contact':1})
+        self.assertEqual(c.get('/api/v2/wa-widgets').json()['widgets'][-1]['stats']['phone'], 2)
+        with transaction() as db:
+            self.assertEqual(one(db, 'SELECT COUNT(*) n FROM contacts WHERE tenant_id=? AND phone=?', (self.a, number))['n'], 1)

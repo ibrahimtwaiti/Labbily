@@ -76,7 +76,7 @@ async function graphRunDetail(box,runId,refresh){
   table([sv('العقدة','Node'),sv('الحالة','Status'),sv('المحاولات','Attempts'),sv('المخرج','Port'),sv('الخطأ','Error'),''],run.steps.map(s=>'<tr><td><bdi dir="ltr">'+esc(s.node_id)+'</bdi></td><td>'+(graphRunStates[s.state]||esc(s.state))+'</td><td>'+s.attempt+'</td><td><bdi dir="ltr">'+esc(s.port)+'</bdi></td><td><bdi dir="ltr">'+esc(s.error)+'</bdi></td><td>'+(s.state==='dead'?'<button type="button" class="light" data-replay="'+esc(s.id)+'">'+sv('إعادة التشغيل','Replay')+'</button>':'')+'</td></tr>'));
  box.querySelector('h3').focus();
  const cancel=box.querySelector('#cancel-run');
- if(cancel)cancel.onclick=studioActions(box,async()=>{if(!confirm(sv('إلغاء هذا التشغيل؟','Cancel this run?')))return;await send('/v2/workflow-runs/'+runId+'/cancel','POST',{});toast(sv('أُلغي التشغيل','Run cancelled'));await refresh()});
+ if(cancel)cancel.onclick=studioActions(box,async()=>{if(!await askConfirm(sv('إلغاء هذا التشغيل؟','Cancel this run?')))return;await send('/v2/workflow-runs/'+runId+'/cancel','POST',{});toast(sv('أُلغي التشغيل','Run cancelled'));await refresh()});
  box.querySelectorAll('[data-replay]').forEach(b=>b.onclick=studioActions(box,async()=>{await send('/v2/workflow-steps/'+b.dataset.replay+'/replay','POST',{});toast(sv('ستُعاد الخطوة','Step queued again'));await refresh()}));
 }
 
@@ -439,7 +439,7 @@ async function graphWorkflowView(main,ident){
  $('#graph-zoom-in').onclick=()=>setZoom(zoom*1.2);
  $('#graph-zoom-out').onclick=()=>setZoom(zoom/1.2);
  $('#graph-fit').onclick=()=>{const w=Math.max(...graph.nodes.map(n=>n.position.x+NODE_W)),h=Math.max(...graph.nodes.map(n=>n.position.y+NODE_H));setZoom(Math.min(1,viewport.clientWidth/(w+40),viewport.clientHeight/(h+40)));viewport.scrollTo({left:0,top:0})};
- $('#flow-back').onclick=studioActions(main,async()=>{await save();if(dirty&&!confirm(sv('تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?')))return;await workflowDirectory(main)});
+ $('#flow-back').onclick=studioActions(main,async()=>{await save();if(dirty&&!await askConfirm(sv('تجاهل التعديلات غير المحفوظة؟','Discard unsaved changes?')))return;await workflowDirectory(main)});
  $('#graph-export').onclick=studioActions(main,async()=>{await save();const doc=await api('/v2/workflows/'+ident+'/graph/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(doc,null,2)],{type:'application/json'}));a.download=(doc.name||'workflow').replace(/[^\p{L}\p{N}_-]+/gu,'-')+'.labbily-workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
  $('#graph-publish').onclick=studioActions(main,async()=>{
   await save();if(dirty)return;
@@ -459,7 +459,7 @@ async function graphWorkflowView(main,ident){
  async function versions(){
   const list=await api('/v2/workflows/'+ident+'/graph/versions'),box=$('#graph-versions');
   box.innerHTML='<h2>'+sv('الإصدارات المنشورة','Published versions')+'</h2>'+(list.length?table([sv('الإصدار','Version'),sv('بواسطة','By'),sv('التاريخ','Date'),''],list.map(v=>'<tr><td>v'+v.version+(v.current?' · '+sv('الحالي','current'):'')+'</td><td>'+esc(v.created_by)+'</td><td>'+graphTime(v.created_at)+'</td><td>'+(v.current?'':'<button type="button" class="light" data-rollback="'+v.version+'">'+sv('استرجاع','Roll back')+'</button>')+'</td></tr>')):empty(sv('لم يُنشر بعد','Not published yet'),''));
-  box.querySelectorAll('[data-rollback]').forEach(b=>b.onclick=studioActions(box,async()=>{if(!confirm(sv('نشر هذا الإصدار كإصدار جديد؟ العمليات الجارية تكمل على إصدارها.','Publish this version as a new one? Running runs finish on their own version.')))return;await save();const r=await send('/v2/workflows/'+ident+'/graph/rollback','POST',{version:Number(b.dataset.rollback),revision});revision=r.revision;await graphWorkflowView(main,ident);toast(sv('نُشر الإصدار ','Published version ')+r.version)}));
+  box.querySelectorAll('[data-rollback]').forEach(b=>b.onclick=studioActions(box,async()=>{if(!await askConfirm(sv('نشر هذا الإصدار كإصدار جديد؟ العمليات الجارية تكمل على إصدارها.','Publish this version as a new one? Running runs finish on their own version.')))return;await save();const r=await send('/v2/workflows/'+ident+'/graph/rollback','POST',{version:Number(b.dataset.rollback),revision});revision=r.revision;await graphWorkflowView(main,ident);toast(sv('نُشر الإصدار ','Published version ')+r.version)}));
  }
  const drawer=$('#graph-drawer'),drawerButton=$('#graph-show-versions');
  const showDrawer=open=>{drawer.hidden=!open;drawerButton.setAttribute('aria-expanded',String(open));main.querySelector('.graph-layout').classList.toggle('drawer-open',open)};

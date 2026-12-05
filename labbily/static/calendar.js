@@ -34,11 +34,14 @@ function bindRichEditor(root,members){
  area.addEventListener('input',syncHidden);
  // Keep the caret and selection in the editor when a toolbar button is pressed.
  wrap.querySelector('.rich-tools').addEventListener('mousedown',e=>{if(e.target.closest('[data-cmd]'))e.preventDefault()});
- wrap.querySelector('.rich-tools').addEventListener('click',e=>{
+ wrap.querySelector('.rich-tools').addEventListener('click',async e=>{
   const b=e.target.closest('[data-cmd]');if(!b)return;
   if(document.activeElement!==area)area.focus();
   if(b.dataset.cmd==='createLink'){
-   const url=prompt(sv('أدخل الرابط (https://…)','Link address (https://…)'),'https://');
+   // The dialog takes focus, so the selection is kept and restored before the link is applied.
+   const sel=getSelection(),range=sel.rangeCount&&area.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():null;
+   const url=await promptDialog({title:sv('إضافة رابط','Add link'),label:sv('عنوان الرابط','Link address'),value:'https://',type:'url',pattern:'(https?://|mailto:).+',hint:sv('يبدأ بـ https:// أو mailto:','Starts with https:// or mailto:')});
+   area.focus();if(range){sel.removeAllRanges();sel.addRange(range)}
    if(url&&/^(https?:\/\/|mailto:)/i.test(url.trim()))document.execCommand('createLink',false,url.trim());
   }else document.execCommand(b.dataset.cmd);
   syncHidden();area.dispatchEvent(new Event('input',{bubbles:true}));

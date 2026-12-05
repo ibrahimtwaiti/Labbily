@@ -573,7 +573,7 @@ async function mountKnowledge(root,cfg,save,refresh){
     action(sv('فهرسة دلالية','Build semantic index'),async()=>{await send('/v2/agent-knowledge/'+doc.id+'/index','POST',{});await refresh()});
     if(doc.source_url){const selectBox=document.createElement('div');selectBox.innerHTML=select('sync',sv('تكرار المزامنة','Refresh schedule'),[['0',sv('يدوي','Manual')],['24',sv('يومي','Daily')],['168',sv('أسبوعي','Weekly')]],String(doc.sync_hours||0));pane.append(selectBox);selectBox.querySelector('select').onchange=async e=>{try{await send('/v2/agent-knowledge/'+doc.id+'/schedule','PUT',{hours:Number(e.target.value)});toast(tr('تم الحفظ بنجاح'))}catch(err){toast(err.message)}}}
     if(doc.source_url)action(sv('مزامنة الصفحة','Refresh page'),async()=>{await send('/v2/agent-knowledge/'+doc.id+'/refresh','POST',{});await refresh()});
-    action(sv('حذف المصدر','Delete source'),async()=>{if(!confirm(sv('حذف هذا المصدر نهائيًا؟','Delete this source permanently?')))return;try{await send('/v2/agent-knowledge/'+doc.id,'DELETE',{})}catch(e){toast(agentStudioError(e));return}await refresh()});
+    action(sv('حذف المصدر','Delete source'),async()=>{if(!await askConfirm(sv('حذف هذا المصدر نهائيًا؟','Delete this source permanently?')))return;try{await send('/v2/agent-knowledge/'+doc.id,'DELETE',{})}catch(e){toast(agentStudioError(e));return}await refresh()});
    }catch(e){pane.textContent=serviceError(e)}
   };
  }

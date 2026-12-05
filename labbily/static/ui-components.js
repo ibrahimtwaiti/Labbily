@@ -49,6 +49,7 @@ const settingIcons = Object.freeze({
   'api-keys': 'api-connection',
   webhooks: 'cable',
   webchat: 'chat',
+  'wa-widget': 'site-editor',
 });
 // Text arrow for flow notation ("No match → Finish"): it follows the reading direction.
 const flowArrow=()=>document.documentElement.dir==='rtl'?'←':'→';
@@ -291,7 +292,7 @@ const noResults=(body=sv('جرّب كلمة أخرى أو أزل بعض الفل
 
 function openFormDialog(dialog,title,body,onSubmit) {
   dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2>
-    <button class="icon" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></div>
+    <button class="icon v3-close" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></div>
     <form>${errorBox}<div class="form-grid">${body}</div><div class="actions">
       ${button('',tr("حفظ التغييرات"),'',{type:'submit'})}
       ${button('cancel-dialog',tr("إلغاء"),'outline')}</div></form>`;

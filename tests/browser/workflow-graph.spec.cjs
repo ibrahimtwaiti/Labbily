@@ -77,8 +77,8 @@ for(const lang of ['ar','en']){
   // P8g: versions live in a drawer opened from the top bar.
   if(await page.locator('#graph-drawer').isHidden()) await page.locator('#graph-show-versions').click();
   await expect(page.locator('#graph-show-versions')).toHaveAttribute('aria-expanded','true');
-  page.once('dialog',d=>d.accept());
   await page.locator('#graph-versions [data-rollback="1"]').click();
+  await page.locator('dialog.v3-confirm button[value=ok]').click();   // P9-R8: confirmDialog replaces window.confirm
   await expect(page.locator('.graph-workflow #graph-state')).toContainText('v3');
   await page.locator('.graph-node[data-id=ask]').click();
   await expect(page.locator('#graph-node-form [data-f=text]')).not.toHaveValue('Second version');

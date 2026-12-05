@@ -25,6 +25,13 @@ test('create a recurring call with rich text, a mention and reminders, then edit
   await page.keyboard.type(' for @Serv');
   await page.locator('.v3-menu [role=menuitem]').first().click();
   await expect(editor.locator('.mention')).toHaveText('@Service QA');
+  // P9-R8: the link tool uses the shared prompt dialog (no window.prompt) and links the selected word.
+  await editor.evaluate(el => { const b = el.querySelector('b,strong'); const r = document.createRange(); r.selectNodeContents(b); getSelection().removeAllRanges(); getSelection().addRange(r); });
+  await drawer.locator('[data-cmd=createLink]').click();
+  const linkDialog = page.locator('dialog.v3-confirm');
+  await linkDialog.locator('input').fill('https://example.com/pricing');
+  await linkDialog.locator('input').press('Enter');
+  await expect(editor.locator('a[href="https://example.com/pricing"]')).toHaveText('pricing');
   await drawer.locator('[name=due_at]').fill('2027-03-01T10:00');
   await drawer.locator('[name=duration_minutes]').selectOption('30');
   await drawer.locator('[name=reminders]').selectOption(['15', '1440']);
