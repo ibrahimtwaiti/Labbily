@@ -282,7 +282,17 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - the seed repeats the first message of three conversations;
   - excluded tables (webhook events, sessions, rate limits) start empty;
   - the `labbily_p9_runtime` role can connect to the older `wasla_staging` database through its PUBLIC CONNECT grant, but holds no table grants there;
-  - WebKit (webkit-mobile) showed different single failures on two runs (voice recorder on `d2b47fe`, agent template select on `88f7cbc`) that Chromium at the same size does not reproduce; WebKit cannot be installed in this container, so CI on the next head is the evidence.
+  - **CI on `27052d4` (code head of P9):** scope, acceptance, postgres and visual evidence pass. Browser, now complete for the first time since P8 (no tests left unrun):
+    - chromium-desktop 110 passed, 1 failed;
+    - firefox-tablet 107 passed, 1 failed;
+    - webkit-mobile 97 passed, 6 failed.
+    So the required `browser` check is red. Every failure passed on an earlier run and is intermittent:
+    - `motion.spec:135` (reduced-motion state) and `organizations.spec:9` (the other tab's reload): reproduced locally in Chromium, 1/16 and 2/16 repeats;
+    - WebKit only, not reproducible here because WebKit cannot be installed in this container:
+      - WebKit reports a request cut off by a reload as a page error (`Fetch API cannot load … due to access control checks`; inbox-composer header test, service V2 ar/en), although the app catches those rejections;
+      - the voice-recorder bar did not appear (inbox-composer voice tests);
+      - an onboarding field timed out.
+    These need a stabilisation workpack before merge. Tests were not skipped or loosened.
 - **Before merge:** remove or review the branch-scoped preview variables and the `labbily_p9_preview` pair in `db.pg_url()`.
 
 ## Next
