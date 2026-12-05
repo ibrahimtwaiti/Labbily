@@ -38,13 +38,15 @@ test('workspace modules load on demand, share downloads and recover after a fail
   await expect(page.locator('script[src*="/customers."]')).toHaveCount(0);
   expect(reads).toEqual([]);
 
-  // A fresh shell has no calendar in its loader map. The calendar is also preloaded beside the shared components, and
-  // engines differ on whether the script reuses a failed preload, so fail every calendar fetch until the retry shows.
+  // A fresh shell has no route chunks in its loader map. The shared components chunk is fetched by a script element
+  // in every engine (later chunks are also preloaded, and engines treat a failed preload differently), so fail it
+  // until the route shows its retry, then let the retry load everything.
+  const components = /\/static\/components\.[0-9a-f]{20}\.js$/;
   const offline = route => route.abort();
-  await page.route(calendar, offline);
+  await page.route(components, offline);
   await page.goto('/app/tasks?lang=en');
   await expect(page.locator('#main #retry')).toBeVisible();
-  await page.unroute(calendar, offline);
+  await page.unroute(components, offline);
   await page.locator('#main #retry').click();
   await expect(page.locator('.cal-cell').first()).toBeVisible();
   await expect(page.locator('script[src*="/calendar."]')).toHaveCount(1);

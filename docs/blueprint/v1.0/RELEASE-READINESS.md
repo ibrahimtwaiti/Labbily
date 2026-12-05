@@ -1,6 +1,6 @@
-# Production Readiness — Blueprint V1.0 workspace (P1–P8)
+# Production Readiness — Blueprint V1.0 workspace (P1–P9-R)
 
-Status on 2026-12-04: **Ready for owner review on staging. Not approved for production.** Merge, deployment and the production migrations are owner decisions. None of them has been done.
+Status on 2026-12-05: **P9-R (owner feedback refinement) delivered; ready for owner acceptance on the protected preview. Not approved for production.** Merge, deployment and the production migrations are owner decisions. None of them has been done.
 
 ## Candidate
 | Item | Value |
@@ -63,7 +63,7 @@ Statuses use the spec 09 terms. "Verified" means verified locally with synthetic
 | T34 | Implemented & Verified | No marketing file changed; `marketing.spec` passes |
 
 ## Database migrations deferred to the release (owner decision D3)
-Production has migrations up to 021. The release applies 022–031 in order through the existing startup migrator (`labbily/db.py`). The migrator skips versions already recorded in `schema_migrations`.
+Production has migrations up to 021. The release applies 022–033 in order through the existing startup migrator (`labbily/db.py`). The migrator skips versions already recorded in `schema_migrations`.
 
 | File | Version | Nature | Rollback note |
 |---|---|---|---|
@@ -77,12 +77,14 @@ Production has migrations up to 021. The release applies 022–031 in order thro
 | 029_graph_runtime | 28 | 4 tables | additive |
 | 030_campaign_delivery | 29 | 2 tables, 7 columns on `workspace_campaigns` | additive |
 | 031_webchat | 30 | 2 tables. The `service_accounts` channel CHECK widens to include `webchat`: dropped and re-added on PostgreSQL, table rebuilt in the same transaction on SQLite, with a foreign-key check | widening only. Reverting the constraint requires that no `webchat` accounts exist |
+| 032_advanced_tasks (P9-R5) | 31 | 4 tables: `task_series`, `task_details`, `task_reminders`, `task_mentions`; existing tables unchanged | additive; new tables only. The durable tick gains `process_tasks`, which returns at once when nothing is due |
+| 033_whatsapp_widget (P9-R7) | 32 | `wa_widgets`, `wa_widget_stats` (daily counters), `wa_widget_leads` | additive; new tables only. Erasure order in `privacy.py` deletes them before contacts |
 
 Rollout steps (owner-run):
 1. Take a Neon branch or snapshot of production. Record row counts for `users`, `tenants`, `service_accounts`, `service_tickets`, `service_messages` and `contacts`.
 2. Apply the migrations on that branch with the candidate build (staging), then:
    - compare the row counts;
-   - check that `SELECT max(version) FROM schema_migrations` returns 30;
+   - check that `SELECT max(version) FROM schema_migrations` returns 32;
    - check the `service_accounts_channel_check` definition;
    - run the smoke journeys.
 3. Restore test: restore the snapshot into a scratch branch and confirm it opens with the previous build.
@@ -114,9 +116,40 @@ Scope: `git diff 423c91d..6f3bf61`. Done by hand plus three review agents; the `
 - **Reports.** The new figures use cohort ids in batches of 500 and indexed joins. Campaign and automation figures are admin-only.
 - **Not measured.** p95 API, INP and realtime latency were not measured, and no before/after comparison exists (T30). Any claim needs matched journeys on the same fixture, plus Vercel, Neon and field data where available.
 
+## P9-R refinement (owner feedback, 2026-12-05)
+Scope: [specs/11-product-refinement.md](specs/11-product-refinement.md). Item-by-item evidence: [p9/OWNER-FEEDBACK-MATRIX.md](p9/OWNER-FEEDBACK-MATRIX.md). Code candidate: `b0feae6` on `docs/blueprint-v1.0`; base for comparison is the P9 preview candidate `26c5986`.
+
+| Gate | Result |
+|---|---|
+| Python (SQLite) | 342 passed, 26 skipped (PostgreSQL-only); `test_restore_portability` needs `pglast`, run in CI. CI `acceptance` green on `b0feae6` |
+| PostgreSQL 16 | 28/28 locally (new `PostgreSQLRefinement`: task-series idempotency, widget counters and CRM dedupe); CI `postgres` green |
+| Migrations | 032 and 033 upgrade v30 → v32 on SQLite and PostgreSQL with a clean foreign-key check; a migration comment containing `;` broke the PostgreSQL splitter and is now covered by a test |
+| Staging | `labbily_p9_preview` (isolated staging project, synthetic data): 032 + 033 in one transaction, DML grants to the runtime role on the 7 new tables, version 32. Not a production copy |
+| Node / i18n | 13/13; dictionary coverage passed |
+| Browser (CI, three engines) | chromium-desktop and firefox-tablet green on `b0feae6`; webkit-mobile: see STATE.md |
+| Accessibility | `npm run qa:a11y` 168/168 (axe, WCAG 2.2 AA tags) on the final code; the widget builder and its shadow-DOM preview have their own axe check |
+| Visual | baseline `26c5986`, candidate compared: 84/168 identical, 84 changed. Every change was inspected and is intended: the R3 light rail and logo (every desktop and tablet screen), the R2 conversation card, R4 V3 selects and date pickers, R5 day view and type filter. One finding fixed in `b0feae6` (phone toolbar squeezed the assignee filter to an ellipsis). The new baseline is the candidate |
+| Lighthouse (same machine, 3 runs, 13 screens) | performance 97–98 (P9: 98), CLS 0, TBT 0, LCP within 0–75 ms of P9. Cost: +45–66 KB JS per screen (Shared Components V3 load before every route) and +31 KB CSS. `channels` scores 82 with CLS 0.297 on both revisions (pre-existing) |
+| Marketing exclusions | `git diff 4a2bf5f..b0feae6` empty for every excluded path |
+
+CI note: from R3 until `0a1e014` the chromium job stopped at the node token test (the contrast test still checked the old dark-rail pair), so its browser suite did not run in CI; Firefox and WebKit showed two test-design faults introduced by R4 (calendar preload consumed the one aborted request) and R2 (same-size check on master-detail tablets). All three were fixed without lowering any threshold (`0a1e014`; the route retry test now fails the shared components chunk, which every engine fetches by script element, since WebKit still showed no error state when only the preloaded calendar failed). Lesson recorded: run `node --test tests/test_*.cjs` with every UI workpack.
+
+### Security review (P9-R)
+Scope: `git diff 26c5986..b0feae6`. Manual checklist (`labbily-saas-security`) plus `/code-review`; `/security-review` needs an `origin/HEAD` this clone lacks, as in P8.
+- **WhatsApp widget public endpoints** (`/api/public/wa-widget/{key}/config|events|leads`): unknown or paused keys and non-allowlisted origins return 404; CORS only for the allowlisted origin; no cookies read; JSON required by the middleware. Rate limits per address and per widget on config, events and leads. Numbers never reach the browser: the server builds the `wa.me` link. Consent is mandatory; leads dedupe into the CRM with `ON CONFLICT (tenant_id, phone) DO NOTHING`, never overwriting an existing contact or its marketing consent. The page link is same-site only, without fragment or credential-like query keys; stored paths mask token-like segments. Fixed in review (`bd05fce`): a malformed port raised 500, a long page URL was refused instead of cut.
+- **Authenticated widget API**: settings permission, tenant-scoped lookups (404 across tenants), audit entries, optimistic revision (409), `account_id` must be a WhatsApp account of the same tenant. Negative tests cover two tenants and a sales role.
+- **Tasks (R5)**: rich text goes through the sanitizer (XSS payloads stripped); mentions resolve to members of the same tenant only; reminders and series are tenant-scoped; attachments stay disabled (owner gate below).
+- **UI consolidation (R8)**: `confirm()`/`prompt()` replaced by shared dialogs; no new `innerHTML` with unescaped user data; CSP unchanged (`style-src 'self'`, no style attributes).
+- **Residual**: the widget depends on the customer's site allowing the Labbily script host; documented for customers, not a vulnerability.
+- **Residual (robustness, not security)**: in WebKit, when the preloaded calendar chunk failed, CI saw neither the page nor its retry within 5 s. A script that reuses a failed `<link rel=preload>` may never fire `load` or `error` in Safari, which would leave the route loader waiting. Not reproduced locally (WebKit cannot be downloaded in this container). Suggested follow-up: drop the preload hints and insert route scripts with `async=false` (parallel download, ordered execution, one `error` per script), proven with the WebKit CI job.
+
+### Open owner gates added by P9-R
+- R5.6 task attachments: need private storage and file scanning; the drawer says so plainly. Enabling external storage needs owner approval.
+- Before merge: remove or review the branch-scoped preview variables and the `labbily_p9_preview` pair in `db.pg_url()` (unchanged from P9).
+
 ## External blockers and owner decisions (open)
 1. Merge of PR #51 and production deployment: owner approval.
-2. Production migrations 022–031 (D3): owner-run, after the staging snapshot test above.
+2. Production migrations 022–033 (D3): owner-run, after the staging snapshot test above.
 3. Meta: app review, Embedded Signup live, Instagram/Messenger live, coexistence, ads and comments (T23, CH-02/03/04/07/09/13, IN-15, CRM-09).
 4. Payment gateway and referral payouts (BL-04, BL-06): commercial approval and provider choice.
 5. Google login: deferred by owner decision.

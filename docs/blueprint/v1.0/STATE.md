@@ -307,18 +307,20 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
     - CI on `29e0dff` (docs only): webkit-mobile red on two other intermittent tests, both of which failed before this work: `meta.spec:10` (failed on main `4a2bf5f` too) and `agents.spec:78` (failed once before, run 47402042661). They were not changed. Diagnosing them needs the CI trace artifacts, which this container cannot download (blob host blocked).
 - **Before merge:** remove or review the branch-scoped preview variables and the `labbily_p9_preview` pair in `db.pg_url()`.
 
-## P9-R (owner feedback refinement) — in progress, 2026-12-05
+## P9-R (owner feedback refinement) — delivered, 2026-12-05; stopped at the owner gate
 - Scope: [specs/11-product-refinement.md](specs/11-product-refinement.md); per-item evidence: [p9/OWNER-FEEDBACK-MATRIX.md](p9/OWNER-FEEDBACK-MATRIX.md). Owner-approved in one brief: setup, then R1–R9 continuously; stop at the final owner gate.
-- Done: P9-R-SETUP `ea94c6d` (design/a11y/ux-copy skills, feature-dev agents, playwright-cli, 7 Labbily skills); R1 feedback `87881d4`; R2 cards + ChannelBadge `deed365`; R3 rail/logo `fea3bc0`; R4 Shared Components V3 `8c1b7ab` (`components.js` chunk loaded before every workspace route); R5 advanced tasks `a82109d` (migration 032, schema v31; `task_engine.py`; `process_tasks` in the durable tick); R6 automation connection chips and Arabic labels `9c50a98` (display only, no schema change); R7 WhatsApp website widget (migration 033, schema v32; `wa_widget.py`, `wa-widget.js`, `wa-widget-builder.js`).
+- Done: P9-R-SETUP `ea94c6d` (design/a11y/ux-copy skills, feature-dev agents, playwright-cli, 7 Labbily skills); R1 feedback `87881d4`; R2 cards + ChannelBadge `deed365`; R3 rail/logo `fea3bc0`; R4 Shared Components V3 `8c1b7ab` (`components.js` chunk loaded before every workspace route); R5 advanced tasks `a82109d` (migration 032, schema v31; `task_engine.py`; `process_tasks` in the durable tick); R6 automation connection chips and Arabic labels `9c50a98` (display only, no schema change); R7 WhatsApp website widget `c68fcaf` (migration 033, schema v32; `wa_widget.py`, `wa-widget.js`, `wa-widget-builder.js`); R8 consolidation `503becc`; R9 review and gate fixes `bd05fce`, `0a1e014`, `b0feae6`.
 - Evidence at R5: Chromium browser suite 131/131 local; Python 339 passed, 1 env-only failure (`pglast` not installed locally: `test_restore_portability`). Firefox/WebKit and PostgreSQL run in CI only.
-- Resume point: **R8** consolidation (`.notice` → `alertBox`, `confirm()` → `confirmDialog`, CSS cleanup), R9 gates, RELEASE-READINESS, Vercel protected preview only.
+- R9 gates on candidate `b0feae6`: see [RELEASE-READINESS.md](RELEASE-READINESS.md) (P9-R section). Protected preview redeployed from the candidate (Vercel target preview; URL in chat only, never in Git). Staging `labbily_p9_preview` at v32.
+- Resume point: **owner gate.** Owner acceptance of the preview, then merge of PR #51, deployment and production migrations 022–033. No further workpack without an owner decision.
+- Lesson: run `node --test tests/test_*.cjs` with every UI workpack; a red node test stops the chromium CI job before its browser suite.
 - Local browser runs need `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` (config falls back to Playwright's own browser in CI).
 - Owner gates recorded: task attachments need private storage + scanning approval (R5.6).
 
 ## Next
-- Finish P9-R (R6–R9), then owner acceptance of the P9 preview, then owner decisions only: merge of PR #51, staging/production deployment and production migrations 022–033 (D3). Nothing has been merged, deployed or migrated.
+- P9-R is done. Owner acceptance of the refreshed preview, then owner decisions only: merge of PR #51, staging/production deployment and production migrations 022–033 (D3). Nothing has been merged, deployed or migrated.
 - Optional follow-ups (not blocking):
   - fold the P8 CSS layers into the base sheets;
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change.
-- Last update: 2026-12-05 (P9-R: R1–R7 delivered; next R8)
+- Last update: 2026-12-05 (P9-R: R1–R9 delivered; stopped at the owner gate)
