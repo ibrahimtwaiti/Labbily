@@ -15,6 +15,8 @@ html[data-theme] .app-main {max-width:none}
 .studio-tools,.schedule header,.schedule-dates,.card-line,.flow-bar,.switcher{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .studio-tools{margin:14px 0 20px;align-items:end}
 .studio-tools .search{min-width:0;width:min(265px,100%);margin:0}
+/* P9-R9: on phones the search takes its own row and filters sit two per row, so none is squeezed to an ellipsis. */
+@media(max-width:560px){.studio-tools .search{flex:1 1 100%;width:100%}.studio-tools .field{flex:1 1 40%}}
 .studio-tools .field,.flow-bar .field{font-size:11px;gap:3px;min-width:110px}
 .switcher{width:fit-content;border:1px solid var(--stroke);background:var(--panel-alt);padding:3px;border-radius:11px;gap:2px}
 html[data-theme] .switcher button.light{min-height:29px;padding:3px 11px;border:0;background:transparent;box-shadow:none;color:var(--secondary)}
