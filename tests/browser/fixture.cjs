@@ -49,6 +49,15 @@ const test = base.extend({
       const instant = () => document.documentElement && (document.documentElement.style.scrollBehavior = 'auto');
       if (!instant()) new MutationObserver((_, observer) => { if (instant()) observer.disconnect(); }).observe(document, {childList: true});
     });
+    // A document navigation cancels the reads of a workspace route still rendering. The app handles that, but WebKit
+    // logs the cancelled fetch as "Fetch API cannot load ... due to access control checks." and Playwright reports
+    // that console error as a pageerror. Let the current route finish (aria-busy cleared) before navigating; a route
+    // a test holds on purpose is left after five seconds, as before.
+    const goto = page.goto.bind(page);
+    page.goto = async (url, options) => {
+      await page.waitForFunction(() => !document.querySelector('.app-main[aria-busy], #main[aria-busy]'), null, {timeout: 5000}).catch(() => {});
+      return goto(url, options);
+    };
     await use(page);
   }
 });
