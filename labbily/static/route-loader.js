@@ -51,19 +51,32 @@ const publicScripts = Object.freeze({
 const chunkFiles = JSON.parse(document.currentScript.dataset.assets);
 const loadedChunks = new Map();
 const chunkHints = new Map();
+// Modules that ran after an earlier module of the same batch failed. They cannot run twice, so a route needing one reloads.
+const staleChunks = new Set();
 
 function chunkURL(name) {
   if (!Object.hasOwn(chunkFiles,name)) throw new Error('Unknown application asset');
   return chunkFiles[name];
 }
 
-function loadChunk(name) {
+// Scripts inserted with async=false share one ordered queue per document. Insert a batch that way only when no other
+// script is in flight, so a stalled module of an abandoned route never holds back the next route.
+let scriptsInFlight = 0;
+
+function loadChunk(name, ordered = false) {
   if (loadedChunks.has(name)) return loadedChunks.get(name);
   const script = document.createElement('script');
   script.src = chunkURL(name);
+  // Dynamically inserted scripts with async=false download in parallel and run in insertion order.
+  script.async = !ordered;
+  scriptsInFlight++;
   const pending = new Promise((resolve,reject) => {
-    script.onload = resolve;
+    script.onload = () => {
+      scriptsInFlight--;
+      resolve();
+    };
     script.onerror = () => {
+      scriptsInFlight--;
       loadedChunks.delete(name);
       script.remove();
       reject(new Error(sv('تعذر تحميل أدوات الصفحة. أعد المحاولة أو حدّث الصفحة لاستلام أحدث إصدار.','Page tools could not load. Retry or refresh for the latest version.')));
@@ -89,9 +102,26 @@ function hintChunk(name, rel) {
 }
 
 async function loadScripts(files) {
-  // Download independent bytes together, then evaluate the legacy modules in dependency order.
-  for (const name of files.slice(1)) hintChunk(name,'preload');
-  for (const name of files) await loadChunk(name);
+  // Insert every script at once instead of preloading: each script element fires load or error, while a script that
+  // reused a failed preload could leave WebKit waiting forever. Wait for the whole batch before reporting a failure,
+  // so that a retry cannot queue the failed module behind modules that are still downloading.
+  if (files.some(name => staleChunks.has(name))) {
+    location.reload();
+    return new Promise(() => {});
+  }
+  if (scriptsInFlight) {
+    for (const name of files) await loadChunk(name);
+    return;
+  }
+  const inserted = files.map(name => !loadedChunks.has(name));
+  const results = await Promise.allSettled(files.map(name => loadChunk(name, true)));
+  const failed = results.findIndex(result => result.status === 'rejected');
+  if (failed < 0) return;
+  // Later modules of this batch ran without the failed one and may have wrapped globals it was meant to define first.
+  results.forEach((result, index) => {
+    if (index > failed && inserted[index] && result.status === 'fulfilled') staleChunks.add(files[index]);
+  });
+  throw results[failed].reason;
 }
 
 // P9-R4: Shared Components V3 (selects, pickers, date and time, dialogs, drawers) load before any workspace screen.
