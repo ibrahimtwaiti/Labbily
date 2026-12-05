@@ -3,7 +3,9 @@ blocked contacts, disconnected accounts and message types the channel cannot car
 import json
 import os
 import time
+import types
 import unittest
+from unittest import mock
 
 from fastapi import HTTPException
 
@@ -42,6 +44,11 @@ class ChannelPolicy(unittest.TestCase):
 
     def test_window_boundary_and_templates(self):
         clock = int(time.time())
+        # The policy reads the clock later than this test. Pin it, or a second boundary between the two reads turns
+        # 86399 seconds into 86400 and the window check correctly reports expiry.
+        frozen = mock.patch.object(service, 'time', types.SimpleNamespace(time=lambda: clock))
+        frozen.start()
+        self.addCleanup(frozen.stop)
         self.assertEqual(self.check(self.prepare(clock - 86399), {'kind': 'text', 'body': 'hi'}), 'allowed')
         late = self.prepare(clock - 86400)
         self.assertEqual(self.check(late, {'kind': 'text', 'body': 'hi'}), 'reply_window_expired_template_required')
