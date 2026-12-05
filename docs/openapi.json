@@ -24094,7 +24094,7 @@
           },
           "page": {
             "type": "string",
-            "maxLength": 2000,
+            "maxLength": 8000,
             "title": "Page",
             "default": ""
           },

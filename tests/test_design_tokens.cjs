@@ -14,14 +14,15 @@ const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/
 
 const light=block('body:not(:has(.public-site))');
 const dark={...light,...block(':root[data-theme=dark] body:not(:has(.public-site))')};
-// [foreground, background, minimum]: text 4.5:1, control boundaries and the rail signal 3:1.
+// [foreground, background, minimum]: text 4.5:1, control boundaries and the rail indicator 3:1.
 const pairs=[
   ['text','canvas',4.5],['text','panel',4.5],['text','panel-alt',4.5],
   ['secondary','canvas',4.5],['secondary','panel',4.5],['secondary','panel-alt',4.5],
   ['accent-text','panel',4.5],['accent-text','soft',4.5],
   ['on-disabled','disabled',4.5],['ai-text','ai-surface',4.5],
-  ['rail-text','rail',4.5],['rail-text','rail-active',4.5],
-  ['edge','panel',3],['signal','rail-active',3],
+  ['rail-text','rail',4.5],['rail-text','rail-active',4.5],['rail-active-text','rail-active',4.5],
+  // P9-R3: the active marker is --rail-indicator (action blue on the light rail, lime on the dark one).
+  ['edge','panel',3],['rail-indicator','rail',3],['rail-indicator','rail-active',3],
 ];
 for (const [name,tokens] of [['light',light],['dark',dark]]) {
   test('V2 '+name+' tokens meet AA contrast',()=>{

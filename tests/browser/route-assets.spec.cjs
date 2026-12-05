@@ -38,10 +38,13 @@ test('workspace modules load on demand, share downloads and recover after a fail
   await expect(page.locator('script[src*="/customers."]')).toHaveCount(0);
   expect(reads).toEqual([]);
 
-  // A fresh shell has no calendar in its loader map. Abort one fetch and use the real route retry.
-  await page.route(calendar, route => route.abort(), {times: 1});
+  // A fresh shell has no calendar in its loader map. The calendar is also preloaded beside the shared components, and
+  // engines differ on whether the script reuses a failed preload, so fail every calendar fetch until the retry shows.
+  const offline = route => route.abort();
+  await page.route(calendar, offline);
   await page.goto('/app/tasks?lang=en');
   await expect(page.locator('#main #retry')).toBeVisible();
+  await page.unroute(calendar, offline);
   await page.locator('#main #retry').click();
   await expect(page.locator('.cal-cell').first()).toBeVisible();
   await expect(page.locator('script[src*="/calendar."]')).toHaveCount(1);

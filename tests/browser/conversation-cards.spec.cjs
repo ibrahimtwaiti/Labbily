@@ -66,8 +66,9 @@ for (const language of ['ar', 'en']) {
   });
 }
 
-test('selecting a card changes its look, not its size, and states are marked', async ({page}, info) => {
-  test.skip(info.project.name.includes('mobile'), 'on phones selecting opens the thread full screen');
+test('selecting a card changes its look, not its size, and states are marked', async ({page}) => {
+  // Below 1024px the inbox is master-detail (P8e): selecting opens the thread in place of the list.
+  test.skip(page.viewportSize().width < 1024, 'tablets and phones open the thread in place of the list');
   await openDenseInbox(page, 'ar');
   const row = page.locator('.service-ticket').nth(3);
   const before = await row.boundingBox();
