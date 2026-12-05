@@ -64,6 +64,10 @@ The routing table in `CLAUDE.md` is the authority. In short:
 5. Agents only where they add something: `playwright-test-healer` for mechanical repairs, planner/generator for new
    coverage, `silent-failure-hunter` for catch/fallback changes, `pr-test-analyzer` for coverage, `code-architect` for a
    shared-layer design question, `code-simplifier` after the fix. Superpowers skills when the plugin is enabled.
+6. CI: the `accessibility` job runs the full `qa:a11y` matrix only for interface changes (the `scope` job's `interface`
+   output) and is part of the required `browser` check.
+7. Superpowers is optional and not installed in the repository: enable the "Superpowers" plugin (upstream
+   `obra/superpowers`, Anthropic plugin directory) in Claude settings when wanted. Nothing depends on it.
 
 ## Verification results (2026-12-04, cloud container, synthetic data)
 | Check | Evidence |
