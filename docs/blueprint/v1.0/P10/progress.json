@@ -56,6 +56,28 @@
           "guard_self_block": 2
         }
       }
+    },
+    "architecture": {
+      "sha": "87e35454e83a865bb19c6635393d7ac84faae1d2",
+      "gates": {
+        "baseline measurements": "docs/blueprint/v1.0/P10/ARCHITECTURE-AUDIT.md section 1: npm run qa:lighthouse p10-baseline (13 screens, median of 3) + arch_metrics.py at ee41464; tooling tests report:qa-reports/ltees/20261205T235942.176007Z-architecture-gate.json",
+        "frontend/backend audit": "docs/blueprint/v1.0/P10/ARCHITECTURE-AUDIT.md sections 2-4 (F1-F8, B1-B6, legacy UI)",
+        "ADRs and migration/rollback plan": "docs/blueprint/v1.0/adr/ADR-002, ADR-003, ADR-004 (options, decision, migration, rollback)"
+      },
+      "evidence": "33c020adcb7a2ff7cdfdd9f635ca0105ab109ef83c50d3fb1eef1591c771b7e3",
+      "task_digest": "9742f178db17e406bf7b9d8921910bcd9e69eb7e212455fd2f2f52c87630e1ad",
+      "recorded": "2026-12-05T23:59:45+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261205T235942.176007Z-architecture-gate.json": {
+          "sha": "87e35454e83a865bb19c6635393d7ac84faae1d2",
+          "label": "architecture-gate",
+          "counts": [
+            {
+              "tests": 26
+            }
+          ]
+        }
+      }
     }
   }
 }
