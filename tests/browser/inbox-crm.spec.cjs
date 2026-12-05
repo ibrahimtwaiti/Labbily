@@ -33,7 +33,8 @@ for(const lang of ['ar','en']){
   await quote.click();
   await expect(messages.locator('.message-highlight')).toHaveCount(1);
   // Bulk archive with the per-item report, then the archived view.
-  if(testInfo.project.name.includes('mobile')) await page.locator('#back-to-tickets').click();
+  // Below 1024px the inbox is master-detail (phones and tablets): go back to the list first.
+  if(await page.locator('#back-to-tickets').isVisible()) await page.locator('#back-to-tickets').click();
   await page.locator('.inbox-options > summary').click();
   await page.locator('#inbox-bulk').click();
   await page.locator('dialog [data-bulk-all]').check();

@@ -26,8 +26,10 @@ for(const lang of ['ar','en']){
   const toggle=page.locator('#sidebar-toggle');
   await toggle.click();
   await expect(composer).toHaveValue(draft);
-  // On phones the open navigation drawer covers the toggle; Escape closes it (P8d-R).
-  if(testInfo.project.name.includes('mobile')){await page.keyboard.press('Escape');await expect(toggle).toHaveAttribute('aria-expanded','false')}else await toggle.click();
+  // Below 1200px the open rail floats over the toggle: phones close it with Escape, tablets with the rail's own close button.
+  if(testInfo.project.name.includes('mobile')){await page.keyboard.press('Escape');await expect(toggle).toHaveAttribute('aria-expanded','false')}
+  else if(testInfo.project.name.includes('tablet')){await page.locator('.ws-rail-close').click();await expect(toggle).toHaveAttribute('aria-expanded','false');await expect(toggle).toBeFocused()}
+  else await toggle.click();
   await expect(composer).toHaveValue(draft);
   await page.locator('.service-thread-head').scrollIntoViewIfNeeded();
   await testInfo.attach('labbily-inbox-'+lang,{body:await page.screenshot(),contentType:'image/png'});

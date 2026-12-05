@@ -346,7 +346,7 @@ const menus={provider:[['overview',tr("نظرة عامة")],['integrations',LANG
 // Phones: the rail is an off-canvas drawer with a scrim; Escape, the scrim or a link closes it.
 function bindSidebar() {
   const layout = document.querySelector('.app-layout'), toggle = document.querySelector('#sidebar-toggle');
-  const rail = layout.querySelector('.ws-rail'), scrim = layout.querySelector('.ws-scrim');
+  const rail = layout.querySelector('.ws-rail'), scrim = layout.querySelector('.ws-scrim'), railClose = rail.querySelector('.ws-rail-close');
   const breakpoint = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mobile').trim();
   const mobile = matchMedia(`(max-width:${breakpoint || '760px'})`);
   // Below 1200px an expanded rail floats over the content, so it closes like a drawer.
@@ -360,6 +360,8 @@ function bindSidebar() {
     layout.classList.toggle('sidebar-collapsed', !expanded);
     layout.classList.toggle('drawer-open', floating);
     scrim.hidden = !floating;
+    // A floating rail covers the topbar toggle, so it carries its own close button (touch has no Escape).
+    railClose.hidden = !floating;
     toggle.setAttribute('aria-expanded', String(expanded));
     toggle.setAttribute('aria-label', mobile.matches ? (expanded ? sv('إغلاق القائمة','Close menu') : sv('فتح القائمة','Open menu'))
       : (expanded ? sv('طي قائمة التنقل', 'Collapse navigation') : sv('فتح قائمة التنقل', 'Expand navigation')));
@@ -371,7 +373,7 @@ function bindSidebar() {
     paint();
     if (overlay.matches && expanded) rail.querySelector('[aria-current=page], a')?.focus();
   };
-  scrim.onclick = () => { close(); toggle.focus(); };
+  scrim.onclick = railClose.onclick = () => { close(); toggle.focus(); };
   rail.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !overlay.matches || !expanded || event.target.closest('details[open] .profile-menu')) return;
     close(); toggle.focus();
@@ -557,7 +559,7 @@ function dashboardShell(view) {
   const scope = me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل");
   app.innerHTML = `<div class="app-layout" data-view="${esc(view)}">
     <aside id="workspace-sidebar" class="ws-rail" aria-label="${tr("تنقل مساحة العمل")}">
-      <div class="ws-rail-head">${brandLogo(true,true)}<span class="ws-org-name">${esc(scope)}</span></div>
+      <div class="ws-rail-head">${brandLogo(true,true)}<span class="ws-org-name">${esc(scope)}</span><button type="button" class="ws-icon-button ws-rail-close" aria-controls="workspace-sidebar" aria-label="${sv('إغلاق القائمة','Close menu')}" hidden>${icon('close')}</button></div>
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
         <span class="avatar">${esc(me.name[0])}</span><span class="ws-profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span>${icon('arrow-up')}

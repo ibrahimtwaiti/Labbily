@@ -88,6 +88,8 @@ Rollout steps (owner-run):
 3. Restore test: restore the snapshot into a scratch branch and confirm it opens with the previous build.
 4. Code rollback: the previous build runs against the migrated schema, because every change is additive. Data written by new features stays in the new tables until a forward fix. Do not drop tables during an incident.
 
+Staging evidence (P9, 2026-12-04): 001–021 and then 022–031 applied on an isolated staging database (`labbily_p9_preview`, synthetic data, not a production copy). Version 30, schema fingerprint identical to a local `migrate()`, identity backfill complete. This is not the production-snapshot test in step 2, which still needs the owner, because copying production data needs the owner's approval.
+
 ## Security review (P7)
 Scope: every new or changed API since the base, focusing on public and background paths.
 
@@ -124,4 +126,5 @@ Scope: `git diff 423c91d..6f3bf61`. Done by hand plus three review agents; the `
 - Website chat: text only (no attachments), no typing indicator, polling instead of push for visitors. Visitor messages reach the inbox on the next worker `inbound` tick.
 - Campaigns: WhatsApp templates only. No cost estimate, because Meta pricing belongs to Meta.
 - Notifications: in-app only (no e-mail or push delivery).
-- Browser coverage: Chromium only in this environment.
+- Browser coverage: Chromium only in this environment; Firefox and WebKit run in CI (one job per project since P9).
+- P9 preview: no media storage, worker, AI key or Meta tokens, so voice/uploads, outbound delivery, agent runs and live channels cannot be tried there (STATE.md, P9).

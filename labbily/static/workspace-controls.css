@@ -342,6 +342,10 @@ html[data-theme] body:not(:has(.public-site)) .app-layout.sidebar-collapsed { gr
 .ws-rail-head .brand-logo { padding: 0; inline-size: auto; block-size: 30px; display: flex; align-items: center; background: none; }
 .ws-rail-head .brand-logo img { block-size: 26px; inline-size: auto; }
 .ws-rail-head .brand-logo img.brand-symbol { display: none; }
+.ws-rail-head:has(.ws-rail-close:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; }
+.ws-rail-head:has(.ws-rail-close:not([hidden])) .ws-org-name { grid-column: 1; }
+html[data-theme] body:not(:has(.public-site)) .ws-rail-close { grid-column: 2; grid-row: 1; align-self: center; color: var(--rail-text); }
+html[data-theme] body:not(:has(.public-site)) .ws-rail-close:hover { background: var(--rail-hover); }
 .ws-org-name { font-size: 12px; color: var(--rail-text); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #workspace-nav { flex: 1; min-block-size: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 14px; padding-block: 8px; scrollbar-width: thin; scrollbar-color: var(--rail-rule) transparent; }
 .ws-nav-group { display: grid; gap: 1px; }
