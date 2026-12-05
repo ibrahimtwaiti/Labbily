@@ -2,8 +2,8 @@
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
-- **Branch:** `docs/blueprint-v1.0` (PR #51 into `main`, open, owner gate). Agent sessions work on a task branch and merge into it through owner-approved PRs (#55–#58). **New session: start at [DEVELOPMENT-HANDOVER.md](DEVELOPMENT-HANDOVER.md).**
-- **Active workpack:** none. P8 (P8a–P8l), the phase-end review and the P7 gates rerun are done; candidate `6f3bf61`. Stopped at the owner gate (merge, deploy, production migrations). Done under amendment 1: P8d-R shell `b5f5c67`, P8e-R inbox `807e69f` plus the reference rework `5b1a332` and its follow-up `dbb606a` (voice notes, emoji, linked-contact stage acceptance test), P8f CRM `d51aec9`, P8g automation builder `e7e8da0`, P8h AI agents studio `c9c92a4`, P8i–P8k (see git log). P8a–P8c are foundations. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8g–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations.
+- **Branch:** `docs/blueprint-v1.0` (PR #51 into `main`, open, owner gate). P10 commits go directly here (owner directive); PRs #55–#59 merged the P9-Q work and the handover. **Orientation for a new session: [DEVELOPMENT-HANDOVER.md](DEVELOPMENT-HANDOVER.md).**
+- **Active workpack (P10, 2026-12-05):** the LTEES plan — run `python tools/ai-engineering/ltees.py status` for the live next workpack; see the P10 section below. Before P10: none. P8 (P8a–P8l), the phase-end review and the P7 gates rerun are done; candidate `6f3bf61`. Stopped at the owner gate (merge, deploy, production migrations). Done under amendment 1: P8d-R shell `b5f5c67`, P8e-R inbox `807e69f` plus the reference rework `5b1a332` and its follow-up `dbb606a` (voice notes, emoji, linked-contact stage acceptance test), P8f CRM `d51aec9`, P8g automation builder `e7e8da0`, P8h AI agents studio `c9c92a4`, P8i–P8k (see git log). P8a–P8c are foundations. P7 candidate `3c8d813` remains the last gated release candidate ([RELEASE-READINESS.md](RELEASE-READINESS.md)). Owner instruction of 2026-12-04: P8g–P8l continuously, then rerun the P7 gates and stop before merge/deploy/production migrations.
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
@@ -324,12 +324,18 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - PR #58 (`b54651e`, CI 9/9 on `19eba8f`): `labbily-quality-engineering` skill, Playwright Test Agents, `QUALITY-AUDIT.md` (12 root causes), coverage A–D (smooth scrolling, entrance animations, rapid navigation, conditional `accessibility` CI gate), and the widget Escape fix.
 - Production workflow failures on `main`: recorded only, in `OPERATIONS-OBSERVATIONS.md`.
 
+## P10 (advanced engineering, owner-authorized 2026-12-05/06) — in progress
+- Scope: `P10/MASTER-ORIGINAL.md` (binding), plan `P10/workpacks.json`, progress `P10/progress.json`. Direct commits on `docs/blueprint-v1.0`; no P10 branch or PR; #51 stays open.
+- Resume: `ltees.py status` then `ltees.py context --files`. Checkpoints are the source of truth for which workpacks passed.
+- P10.0 intake `2a42f0f` + checkpoint `35a3038`: live refs, handover discrepancy (no `DEVELOPMENT-HANDOVER.md` at intake; STATE.md is the handover; the orientation file was added later by PR #59), runtime plugin inventory — `P10/INTAKE.md`.
+- WP-00 (LTEES): incremental index, test selection and structured reports, transcript usage tracker, `status`/`reconcile`, report-verified checkpoints, policy-guard `PreToolUse` hook (live in the client and in `claude -p` children), session runner with explicit tool allow-list and hook. 25 LTEES tests. Measurements and pilot: AI-TOOLCHAIN.md "P10 — LTEES". Baseline before P10 code: Python 380 OK (28 skipped) in 107 s, Node 13/13.
+
 ## Next
-- **Resume point: P10 — Advanced UI/UX Modernization & Functional Expansion**, in a new session; the owner gives its requirements there. Nothing of P10 has been started. Read [DEVELOPMENT-HANDOVER.md](DEVELOPMENT-HANDOVER.md) first.
-- Owner gates unchanged: merge of PR #51, staging/production deployment and production migrations 022–033 (D3). Nothing has been merged into `main`, deployed or migrated.
+- P10: continue from `ltees.py status` (next after WP-00: P10.1 architecture).
+- P9-R is done. Owner acceptance of the refreshed preview, then owner decisions only: merge of PR #51, staging/production deployment and production migrations 022–033 (D3). Nothing has been merged, deployed or migrated.
 - Optional follow-ups (not blocking):
   - fold the P8 CSS layers into the base sheets;
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-05 (P9-Q merged as `b54651e`; handover written; next P10)
+- Last update: 2026-12-05 (P10: intake and WP-00; P9-Q handover merged)

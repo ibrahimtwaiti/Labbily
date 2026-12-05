@@ -25,3 +25,4 @@ tests/visual/__screenshots__/
 .claude/settings.local.json
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+.ltees/

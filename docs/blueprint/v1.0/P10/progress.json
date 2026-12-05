@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "spec_sha256": "2c2f7b69b61b6efa395c62c833e3be914a7111436ebb3885e248d0284579671b",
+  "completed": {
+    "intake": {
+      "sha": "2a42f0fc581a77e460407fa019f4d5395f611739",
+      "gates": {
+        "git head and PR #58/#51": "docs/blueprint/v1.0/P10/INTAKE.md#git-and-prs: local=remote ccb1f99, #51 open, #58/#55-57/#60 merged (gh api pulls)",
+        "project instructions and current STATE": "AGENTS.md, CLAUDE.md, STATE.md (P9-R owner gate), START-P10, EXECUTION-POLICY read at ccb1f99",
+        "tool inventory and missing handover resolution": "docs/blueprint/v1.0/P10/INTAKE.md: DEVELOPMENT-HANDOVER.md absent -> STATE.md + project-knowledge/WORK_HANDOVER.md; runtime plugin/MCP table"
+      },
+      "evidence": "13853c4e9c324bb16fe06365d90f81d602affc7215414fd39907d12c72f2b36f"
+    },
+    "wp00": {
+      "sha": "a3af5720bd1dd6bd12bd1076abe96a7cf78cfb7c",
+      "gates": {
+        "engine self-tests": "report:qa-reports/ltees/20261205T234714.175147Z-wp00-gate.json (full Python 397 OK incl. 25 test_ltees behavioural tests, Node 13/13)",
+        "real environment pilot and measured usage": "docs/development/AI-TOOLCHAIN.md#fresh-session-pilot: 3 claude -p sessions with counters; transcript usage tracker; context 152412->17654 bytes",
+        "permission isolation and resume proof": "policy_guard hook live in client and in claude -p child (AI-TOOLCHAIN P10 section); test_ltees CheckpointResumeTest (new-process resume, stale/failing/lost-history rejection, reconcile, divergence)"
+      },
+      "evidence": "1811c4bdb6b8fb4a4bcb3db43160fbc2be55821508b8915d0d5372d381c80aec",
+      "task_digest": "44d9ad9622642edbdd2dc05a454e64b236d1151438b459a547865099b1595585",
+      "recorded": "2026-12-05T23:49:14+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261205T234714.175147Z-wp00-gate.json": {
+          "sha": "a3af5720bd1dd6bd12bd1076abe96a7cf78cfb7c",
+          "label": "wp00-gate",
+          "counts": [
+            {
+              "tests": 397,
+              "skipped": 28
+            },
+            {
+              "tests": 13,
+              "pass": 13,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "session_usage_until_checkpoint": {
+          "input_tokens": 174,
+          "output_tokens": 99227,
+          "cache_creation_input_tokens": 278469,
+          "cache_read_input_tokens": 17099393
+        },
+        "api_responses": 86,
+        "tool_calls": 102,
+        "pilot_sessions": 3,
+        "repair_attempts": {
+          "report_name_collision": 1,
+          "guard_self_block": 2
+        }
+      }
+    }
+  }
+}

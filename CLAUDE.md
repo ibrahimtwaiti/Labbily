@@ -2,8 +2,8 @@
 `AGENTS.md` is the shared engineering contract for every agent. Claude Code loads it as project instructions next to this file (verified 2026-12-04), so it is not imported here; if a client does not load it, read it first. This file only adds Claude Code tool use. If they ever disagree, AGENTS.md wins; fix the conflict here.
 
 ## Resume
-1. Read `docs/blueprint/v1.0/DEVELOPMENT-HANDOVER.md`, then `docs/blueprint/v1.0/STATE.md`, and check them against `git log` on the working branch; dated notes are evidence, not live truth.
-2. Take the next workpack from `docs/blueprint/v1.0/codex/WORKPACKS.md`; read only the specs it names.
+1. Read `docs/blueprint/v1.0/DEVELOPMENT-HANDOVER.md` (orientation) and `docs/blueprint/v1.0/STATE.md`, and check them against `git log` on the working branch; dated notes are evidence, not live truth.
+2. For P10 on `docs/blueprint-v1.0`, follow `docs/blueprint/v1.0/P10/START-P10.md` and the LTEES `next`/`context` commands; otherwise take the next workpack from `docs/blueprint/v1.0/codex/WORKPACKS.md`. Read only relevant specs. The owner authorizes direct P10 commits on `docs/blueprint-v1.0` only; no new P10 branch or PR. Keep #51 open.
 3. Run the cycle: implement → affected tests → review → commit → push → update STATE.md → next workpack. Continue without asking when the work is inside the approved scope; stop only for the gates in AGENTS.md (owner decision, new cost, production action, critical security risk, real blocker).
 
 ## Tools (details, versions and verification: `docs/development/AI-TOOLCHAIN.md`)

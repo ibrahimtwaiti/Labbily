@@ -17,7 +17,7 @@ All phases in scope, but this order is proposed. Reuse existing verified work an
 | P8-R (amendment 1) | 10 §Amendment 1 + p8/REFERENCE-STUDY.md | P8a–P8c | radical structural redesign: P8d-R shell, P8e-R inbox, P8f CRM, P8g automation builder, P8h AI agents, then P8i–P8l; each screen passes the visual acceptance gate, recorded in p8/EVALUATION.md, with screenshots from the `visual-evidence` workflow; new markup and components, with old CSS removed rather than overridden |
 | P9 / P9-R | 11 + p9/OWNER-FEEDBACK-MATRIX.md | P8 | staging preview and owner refinement R1–R9 — delivered (STATE.md) |
 | P9-Q | `.claude/skills/labbily-quality-engineering` + QUALITY-AUDIT.md | P9-R | root-cause stabilization, coverage A–D, accessibility CI gate — merged (PRs #55–#58) |
-| P10 | requirements to be given by the owner in a new session; start at DEVELOPMENT-HANDOVER.md | P9-Q | Advanced UI/UX Modernization & Functional Expansion — **next, not started** |
+| P10 | `P10/MASTER-ORIGINAL.md`, `P10/START-P10.md`, `P10/workpacks.json` | P9-Q | Advanced UI/UX Modernization & Functional Expansion — **in progress** (intake, WP-00 done; live state: `ltees.py status`) |
 
 ## Avoid token waste
 - P0 inventory once at a recorded SHA; after new commit read `git diff --stat` and relevant paths, not whole repo. Cache findings as short state keyed to commit.

@@ -11,11 +11,11 @@ against `git log` before relying on it. No secrets, credentials, preview URLs or
 | PR #51 | `docs/blueprint-v1.0` → `main`, **open, not merged**. Merge, deploy and production migrations are owner decisions |
 | Merged into the development branch | #55 route loader + WebKit stabilization (`e90630c`), #56 route lifecycle (`a173c19`), #57 widget preview a11y race (`e6210a4`), #58 quality engineering + coverage A–D (`b54651e`) |
 | Phases | P0–P9 and P9-R delivered, plus quality engineering (P9-Q). Per-phase SHAs and evidence: `STATE.md` |
-| **Next phase** | **P10 — Advanced UI/UX Modernization & Functional Expansion.** Starts in a new session; the owner gives its requirements there. Nothing of P10 has been started |
+| **Current phase** | **P10 — Advanced UI/UX Modernization & Functional Expansion**, in progress in its own session (owner-authorized direct commits on `docs/blueprint-v1.0`). Done: intake `2a42f0f` and WP-00 (LTEES tooling) `a3af572`. Live next workpack: `python tools/ai-engineering/ltees.py status` |
 
 ## 2. Read first (in this order, targeted)
 1. `AGENTS.md` and `CLAUDE.md` (rules, gates, tool routing).
-2. This file, then `STATE.md` → "P9-Q" and "Next".
+2. This file, then `STATE.md` → "P9-Q", "P10" and "Next"; for P10 work, `P10/START-P10.md`.
 3. `RELEASE-READINESS.md` → "External blockers" and "Known limitations".
 4. `.claude/skills/labbily-quality-engineering/SKILL.md` before touching tests, timers, fetches, animations or dialogs.
 5. The spec for the area in hand (`specs/01`–`11`); for UI also `specs/10-visual-transformation.md` and `p8/EVALUATION.md`.
@@ -113,8 +113,8 @@ repeats per scenario, then one full CI run.
 
 ## 12. Resuming
 1. `git fetch` and check `origin/docs/blueprint-v1.0` against the "Last update" line in `STATE.md`; read `git log` since.
-2. Work on a task branch from `docs/blueprint-v1.0`; one combined PR per approved batch, into `docs/blueprint-v1.0` only.
-3. P10: wait for the owner's P10 requirements, then plan with `labbily-token-efficiency` and route UI work through
-   `frontend-design` + `labbily-ui-engineering` + `labbily-rtl-localization`, with `labbily-quality-engineering` for tests.
+2. P10 commits go directly on `docs/blueprint-v1.0` (owner directive, see `CLAUDE.md`); other approved batches use one PR into it.
+3. P10: follow `P10/START-P10.md` and `ltees.py status`/`context` (binding scope `P10/MASTER-ORIGINAL.md`); route UI work
+   through `frontend-design` + `labbily-ui-engineering` + `labbily-rtl-localization`, with `labbily-quality-engineering` for tests.
 4. Never: merge into `main`, deploy, run production migrations, touch production infrastructure or marketing files, or
    weaken a test.
