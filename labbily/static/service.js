@@ -176,26 +176,37 @@ function inboxTime(seconds){
 function initials(name){return [...String(name||'?').trim()][0]?.toUpperCase()||'?'}
 // A stable hue per name keeps each person's avatar colour the same everywhere.
 function nameHue(name){let h=0;for(const c of String(name||''))h=(h*31+c.codePointAt(0))%360;return h}
-function avatarMarkup(name,channel,extra=''){
- return `<span class="inbox-avatar ${extra}" data-hue="${nameHue(name)}" data-channel="${esc(channel||'')}" aria-hidden="true">${esc(initials(name))}</span>`;
+// The avatar is decorative; its channel badge carries the channel name (and account) for assistive technology.
+function avatarMarkup(name,channel,extra='',account=''){
+ return `<span class="inbox-avatar ${extra}" data-hue="${nameHue(name)}" data-channel="${esc(channel||'')}"><span class="avatar-initial" aria-hidden="true">${esc(initials(name))}</span>${channelBadge(channel,{account})}</span>`;
 }
 function stagePill(id){
- return id?`<span class="stage-pill" data-stage-n="${stageIndex(id)}">${esc(stageLabel(id))}</span>`:'';
+ return id?`<span class="stage-pill" data-stage="${esc(id)}" data-stage-n="${stageIndex(id)}">${esc(stageLabel(id))}</span>`:'';
 }
+// P9-R2 card: three independent zones (avatar with channel badge · name, preview, stage · time, unread, owner).
 function inboxRow(t){
  const owner=inboxPeople.find(p=>p.id===t.assignee_id);
- const flags=[t.has_draft&&`<span class="row-flag draft-flag">${sv('مسودة','Draft')}</span>`,
-  t.archived_at&&`<span class="row-flag draft-flag">${sv('مؤرشفة','Archived')}</span>`,
-  t.priority==='urgent'&&`<span class="row-flag urgent">${sv('عاجلة','Urgent')}</span>`,
-  t.agent_name&&!t.automation_paused&&!t.assignee_id&&`<span class="row-flag ai">${icon('ai-assistant')}${esc(t.agent_name)}</span>`].filter(Boolean).join('');
+ const snoozed=Number(t.snoozed_until)>Date.now()/1000;
+ const human=Number(t.automation_paused)===1&&!t.assignee_id;
+ const ai=t.agent_name&&!Number(t.automation_paused)&&!t.assignee_id;
+ const flags=[t.priority==='urgent'&&`<span class="row-flag urgent">${sv('عاجلة','Urgent')}</span>`,
+  human&&`<span class="row-flag human">${icon('user-profile')}${sv('يحتاج موظفًا','Needs a person')}</span>`,
+  ai&&`<span class="row-flag ai">${icon('ai-assistant')}<bdi>${esc(t.agent_name)}</bdi></span>`,
+  snoozed&&`<span class="row-flag snoozed">${icon('clock')}${sv('مؤجلة','Snoozed')}</span>`,
+  t.archived_at&&`<span class="row-flag archived">${sv('مؤرشفة','Archived')}</span>`,
+  t.has_draft&&`<span class="row-flag draft-flag">${sv('مسودة','Draft')}</span>`].filter(Boolean).join('');
  const unread=t.unread_count>0;
  const mine=t.last_direction&&t.last_direction!=='in'?`<span class="row-you">${sv('أنت:','You:')}</span> `:'';
- return `<button class="service-ticket inbox-row${serviceSelection===t.id?' active':''}${unread?' unread':''}" data-ticket="${t.id}" aria-pressed="${serviceSelection===t.id}">`+
-  avatarMarkup(t.name,t.channel)+
-  `<span class="inbox-row-top"><strong><bdi>${esc(t.name)}</bdi></strong><time datetime="${new Date((t.updated_at||0)*1000).toISOString()}" title="${esc(epoch(t.updated_at))}"><bdi>${esc(inboxTime(t.updated_at))}</bdi></time></span>`+
-  `<span class="inbox-row-snippet" dir="auto">${mine}${esc((t.last_message||'').slice(0,120))||'—'}</span>`+
-  `<span class="inbox-row-meta">${stagePill(t.contact_stage)}${flags}<span class="service-channel">${esc(t.account_label||t.channel)}</span></span>`+
-  `<span class="inbox-row-side">${unread?'<b class="unread-count">'+Number(t.unread_count)+'</b>':''}<span class="row-owner" title="${esc(owner?.name||sv('غير مسند','Unassigned'))}">${owner?esc(initials(owner.name)):icon('user-profile')}</span></span></button>`;
+ const ownerName=owner?.name||sv('غير مسندة','Unassigned');
+ const state=[unread?'unread':'read',owner?'assigned':'unassigned',ai?'ai':'',human?'human':'',snoozed?'snoozed':'',t.archived_at?'archived':''].filter(Boolean).join(' ');
+ return `<button class="service-ticket inbox-row${serviceSelection===t.id?' active':''}${unread?' unread':''}" data-ticket="${t.id}" data-state="${state}" aria-pressed="${serviceSelection===t.id}">`+
+  avatarMarkup(t.name,t.channel,'',t.account_label||'')+
+  `<span class="inbox-row-main"><strong class="inbox-row-name"><bdi>${esc(t.name)}</bdi></strong>`+
+  `<span class="inbox-row-snippet" dir="auto">${mine}${esc((t.last_message||'').slice(0,160))||'—'}</span>`+
+  `<span class="inbox-row-meta">${stagePill(t.contact_stage)}${flags}</span></span>`+
+  `<span class="inbox-row-side"><time datetime="${new Date((t.updated_at||0)*1000).toISOString()}" title="${esc(epoch(t.updated_at))}"><bdi>${esc(inboxTime(t.updated_at))}</bdi></time>`+
+  `${unread?`<b class="unread-count" aria-label="${esc(sv('غير مقروءة: ','Unread: ')+Number(t.unread_count))}">${Number(t.unread_count)>99?'99+':Number(t.unread_count)}</b>`:''}`+
+  `<span class="row-owner${owner?'':' none'}" title="${esc(ownerName)}" aria-label="${esc(owner?sv('المسؤول: ','Owner: ')+owner.name:ownerName)}">${owner?esc(initials(owner.name)):icon('user-profile')}</span></span></button>`;
 }
 // A small disclosure menu used by the list and conversation pickers; Escape closes it and returns focus.
 function bindPicker(details){
@@ -570,7 +581,7 @@ inboxView=async function(main){
  function paintThreadHeader(ticket){
   const assignee=team.find(member=>member.id===ticket.assignee_id);
   const heading=thread.querySelector('#ticket-overview');
-  heading.innerHTML='<span class="service-channel">'+esc(ticket.account.label||ticket.account.channel)+'</span> · '+ss(ticket.status)+
+  heading.innerHTML='<span class="service-channel channel-label">'+channelBadge(ticket.account.channel,{decorative:true})+'<span>'+esc(ticket.account.label||channelName(ticket.account.channel))+'</span></span> · '+ss(ticket.status)+
    (thread.querySelector('#assignee-pick')?'':' · <bdi>'+esc(assignee?.name || (ticket.assignee_id ? sv('مسند','Assigned') : sv('غير مسند','Unassigned')))+'</bdi>');
   const owner=thread.querySelector('#assignee-pick');
   if(owner){

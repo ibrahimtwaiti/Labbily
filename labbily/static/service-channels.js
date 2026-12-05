@@ -29,7 +29,7 @@ function channelAccountRow(a){
   ?`<a class="button light small" href="/app/channels?app=${esc(a.channel)}&lang=${esc(LANG)}">${sv('إدارة التفويض','Manage authorization')}</a>`:'';
  const details=disclosure(sv('التفاصيل والصلاحيات','Details and permissions'),accountStatus(a)+
   '<div class="actions">'+check+authorization+'</div><p role="status" class="channel-check-status"></p>','account-disclosure');
- return `<tr><td><b>${esc(a.label)}</b><small>${esc(a.channel)} · ${esc(a.provider_id)}</small></td>
+ return `<tr><td><span class="channel-label">${channelBadge(a.channel,{size:'md'})}<span><b>${esc(a.label)}</b><small>${esc(channelName(a.channel))} · ${esc(a.provider_id)}</small></span></span></td>
   <td>${connectionStates[a.state]?uiBadge(connectionLabel(a.state)):ss(a.state)}<small>${a.checked_at?date(a.checked_at):sv('بانتظار الفحص','Awaiting check')}</small></td>
   <td>${details}</td></tr>`;
 }

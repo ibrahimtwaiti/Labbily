@@ -190,7 +190,7 @@ async function contactsView(main) {
           const tickets=await api(path+'/conversations');
           if(!region.isConnected)return;
           region.innerHTML=tickets.length ? '<ul>'+tickets.map(ticket=>'<li><a href="/app/inbox?ticket='+
-            encodeURIComponent(ticket.id)+'">'+esc(ticket.channel)+' · '+ss(ticket.status)+'</a> · '+
+            encodeURIComponent(ticket.id)+'">'+channelBadge(ticket.channel)+' '+esc(channelName(ticket.channel))+' · '+ss(ticket.status)+'</a> · '+
             esc(ticket.assignee||sv('غير مسند','Unassigned'))+' · <bdi>'+epoch(ticket.updated_at)+'</bdi></li>').join('')+'</ul>' :
             '<p>'+sv('لا توجد محادثات مرتبطة ضمن صلاحياتك.','No linked conversations within your access.')+'</p>';
           loaded=true;

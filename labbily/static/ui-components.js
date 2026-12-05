@@ -94,6 +94,25 @@ function stateArt(scene){
 }
 const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),scene)=>
   `<div class="empty">${stateArt(scene)}<h3>${title}</h3><p>${body}</p></div>`;
+// P9-R2 channels: exactly the channel types the backend stores (service_accounts.channel). One registry gives
+// each its name, brand colour and a simple word-free mark; never inferred from a name or phone number.
+const channelRegistry={
+ whatsapp:{name:['واتساب','WhatsApp'],mark:'<path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/>'},
+ instagram:{name:['إنستغرام','Instagram'],mark:'<rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/>'},
+ messenger:{name:['ماسنجر','Messenger'],mark:'<path class="cm-fill" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path class="cm-cut" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/>'},
+ tiktok:{name:['تيك توك','TikTok'],mark:'<path class="cm-fill" d="M14 2h3.2c.2 2.5 1.7 4.3 4.4 4.6v3.3a8.5 8.5 0 0 1-4.4-1.6V16a6 6 0 1 1-7-5.9v3.4a2.8 2.8 0 1 0 3.8 2.6Z"/>'},
+ snapchat:{name:['سناب شات','Snapchat'],mark:'<path class="cm-snap" d="M6.9 10c-.6-3.8 1.3-7 5.1-7s5.7 3.2 5.1 7c1.2.3 2-.9 2.5-.1.5 1-1.4 1.7-2.2 2.1.4 2.2 2.3 3.9 4.1 4.4-.3 1-1.4 1.2-2.6 1.4l-.5 1.4c-1.3-.3-2.2-.4-3.3.4-1.8 1.5-4.4 1.5-6.2 0-1.1-.8-2-.7-3.3-.4l-.5-1.4c-1.2-.2-2.3-.4-2.6-1.4 1.8-.5 3.7-2.2 4.1-4.4-.8-.4-2.7-1.1-2.2-2.1.5-.8 1.3.4 2.5.1Z"/>'},
+ webchat:{name:['دردشة الموقع','Website chat'],mark:'<path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/>'}
+};
+const channelName=key=>channelRegistry[key]?sv(...channelRegistry[key].name):String(key||'');
+const channelMark=key=>`<svg class="ch-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${channelRegistry[key]?.mark||''}</svg>`;
+// A badge carries its accessible name; on an avatar the name and account also appear as a tooltip.
+function channelBadge(key,{account='',size='',decorative=false}={}){
+ if(!channelRegistry[key])return '';
+ const label=channelName(key)+(account?' · '+account:'');
+ return `<span class="channel-badge${size?' '+esc(size):''}" data-channel="${esc(key)}" title="${esc(label)}"${decorative?' aria-hidden="true"':` role="img" aria-label="${esc(label)}"`}>${channelMark(key)}</span>`;
+}
+const channelChoices=(keys=Object.keys(channelRegistry))=>keys.filter(k=>channelRegistry[k]).map(k=>[k,channelName(k)]);
 // The CSP refuses style attributes, so per-item colour variables travel as data attributes and reach CSS through the CSSOM,
 // before the next paint (mutation observers run as microtasks).
 function paintItemVars(root){

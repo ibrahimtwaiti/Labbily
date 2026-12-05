@@ -93,6 +93,33 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
                     db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tid,'ui-whatsapp','96650000099'+str(n),name,contact,now()))
                     db.execute("INSERT INTO service_consents(id,tenant_id,identity_id,purpose,source,captured_at) VALUES(?,?,?,'template_messages','test',?)",(uid(),tid,identity,int(time.time())))
         return {'ok':True}
+    @app.post('/api/__test__/inbox-fixture')
+    def test_inbox_fixture(u=Depends(user)):
+        """P9-R2: dense synthetic conversations on every supported channel, long and mixed-language text, all card states."""
+        from labbily.db import uid
+        tid=u['tenant_id'];t0=int(time.time())
+        channels=[('whatsapp','QA WhatsApp'),('instagram','@labbily.qa'),('messenger','Labbily QA Page'),('webchat','Website · labbily.test'),('tiktok','QA TikTok'),('snapchat','QA Snapchat')]
+        people=[('عمرو','وعليكم السلام ورحمة الله'),('Mahmoud Fawzee','أرغب في معرفة تفاصيل الباقة'),('Mustafa Mahmoud','هل الخدمة متوفرة حاليًا؟'),('EDUNEX','شكرًا لكم على سرعة الاستجابة'),
+                ('عبدالرحمن بن محمد بن عبدالله آل سعود الطويل جدًا','Hello! I would like to know whether you can deliver the order to Jeddah before the weekend, thanks a lot'),
+                ('Alexandria International Trading & Logistics Company LLC','مرحبا، أريد تعديل موعد التسليم إلى يوم الخميس القادم من فضلكم مع تأكيد الفاتورة'),
+                ('Sara','👍'),('نورة','📎 صورة'),('Customer-with-a-very-long-unbroken-handle-1234567890','ok'),('ليلى','Bonjour, est-ce possible ?'),('Khalid','تمام'),('Huda','I need help')]
+        stages=['new','interested','payment','customer','uninterested']
+        with transaction() as db:
+            if one(db,"SELECT id FROM service_accounts WHERE id='ui-instagram'"):return {'ok':True}
+            for ch,label in channels[1:]:
+                db.execute('INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,?,?,?,?,?,?)',('ui-'+ch,tid,ch,'p-'+ch,label,'v27.0','verified',now()))
+            for n,(name,body) in enumerate(people):
+                ch=channels[n%len(channels)][0];acct='ui-'+ch
+                contact,identity,ticket=uid(),uid(),uid()
+                db.execute("INSERT INTO contacts(id,tenant_id,name,phone,tags,created_at) VALUES(?,?,?,?,'',?)",(contact,tid,name,'+9665010000'+str(10+n),now()))
+                db.execute('INSERT INTO contact_profiles(contact_id,stage,revision) VALUES(?,?,1)',(contact,stages[n%len(stages)]))
+                db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tid,acct,'fx-'+str(n),name,contact,now()))
+                at=t0-n*86400*(1 if n<4 else 9)
+                db.execute('INSERT INTO service_tickets(id,tenant_id,identity_id,status,priority,assignee_id,automation_paused,snoozed_until,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
+                           (ticket,tid,identity,'new','urgent' if n==5 else 'normal',u['id'] if n%3==1 else None,1 if n in (2,6) else 0,t0+7200 if n==7 else 0,at,at))
+                for k in range([1,0,2,0,12,140,1,0,3,0,0,1][n]+1):
+                    db.execute("INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,provider_id,direction,body,status,occurred_at,created_at) VALUES(?,?,?,?,?,'in',?,'received',?,?)",(uid(),tid,ticket,acct,'fx-'+uid(),body,at-k,at-k))
+        return {'ok':True}
     @app.post('/api/__test__/drain-campaigns')
     def test_drain_campaigns(u=Depends(user)):
         from labbily.campaign_delivery import process_campaigns

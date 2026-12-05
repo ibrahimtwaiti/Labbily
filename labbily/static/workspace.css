@@ -309,3 +309,22 @@ html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
 #toast[data-tone=success]{background:var(--success-text)}#toast[data-tone=success] .fb-glyph{--tone-bg:var(--success-text)}
 :root[data-theme=dark] #toast[data-tone=error],:root[data-theme=dark] #toast[data-tone=success]{color:#10131a}
 :root[data-theme=dark] #toast[data-tone] .fb-glyph{color:#10131a}
+
+/* P9-R2 channel badge: brand colour + word-free mark, ringed so it reads on top of an avatar. */
+.channel-badge{--ch:#5b6474;--ch-ink:#fff;display:inline-grid;place-items:center;inline-size:18px;block-size:18px;border-radius:50%;flex:none;
+ background:var(--ch);color:var(--ch-ink);box-shadow:0 0 0 2px var(--panel,#fff);line-height:0}
+.channel-badge.md{inline-size:22px;block-size:22px}.channel-badge.lg{inline-size:28px;block-size:28px}
+.channel-badge .ch-glyph{inline-size:72%;block-size:72%}
+.ch-glyph .cm-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.ch-glyph .cm-fill{fill:currentColor}.ch-glyph .cm-cut{fill:var(--ch,#fff)}
+.channel-badge>.ch-glyph{color:var(--ch-ink)}
+.channel-badge[data-channel=whatsapp]{--ch:#1faa53}
+.channel-badge[data-channel=instagram]{--ch:#d62976;background:radial-gradient(circle at 30% 110%,#feda75 0,#fa7e1e 25%,#d62976 55%,#962fbf 80%,#4f5bd5 100%)}
+.channel-badge[data-channel=messenger]{--ch:#0a7cff;background:linear-gradient(200deg,#a033ff 0%,#0a7cff 60%,#00b2ff 100%)}
+.channel-badge[data-channel=messenger] .cm-cut{fill:#0a7cff}
+.channel-badge[data-channel=tiktok]{--ch:#111}
+.channel-badge[data-channel=tiktok] .ch-glyph{filter:drop-shadow(-.6px -.4px 0 #25f4ee) drop-shadow(.6px .4px 0 #fe2c55)}
+.channel-badge[data-channel=snapchat]{--ch:#fffc00;--ch-ink:#111}.ch-glyph .cm-snap{fill:#fff;stroke:currentColor;stroke-width:1.35}
+.channel-badge[data-channel=webchat]{--ch:var(--action,#2b4fd0)}
+.channel-label{display:inline-flex;align-items:center;gap:6px;min-inline-size:0}
+.channel-label>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
