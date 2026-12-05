@@ -1,0 +1,28 @@
+# Temporary diagnostic for the intermittent WebKit component-gallery failure. Not for merge.
+name: Diagnose gallery WebKit
+on:
+  push:
+    branches: [claude/diag-gallery-webkit]
+permissions:
+  contents: read
+env:
+  LABBILY_LOCAL_ONLY: '1'
+jobs:
+  webkit-gallery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - run: npx playwright test zz-diag-gallery --project webkit-mobile --repeat-each 40 --reporter line --trace off
