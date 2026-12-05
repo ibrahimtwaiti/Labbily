@@ -61,7 +61,7 @@ html[data-theme] :is(.service-toolbar input,.service-toolbar select,.toolbar .se
   color:var(--text);background:var(--panel-alt);border:1px solid var(--edge);border-radius:var(--radius-input)
 }
 html[data-theme] :is(.service-toolbar,.toolbar,.field) :is(input,textarea)::placeholder {color:var(--secondary);opacity:1}
-html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.conversation-item,.icon,.light,.outline,.theme-control,.accent,[class*=v3-]):not(:disabled){
+html[data-theme] :is(.app-main,dialog,.login) :is(button,.button):not(.conversation-item,.icon,.light,.outline,.theme-control,.accent,[class*=v3-],[class*=rich-]):not(:disabled){
   background:var(--action);color:var(--on-action);
   border:1px solid var(--action);border-radius:var(--radius-control);
   &:hover {background:var(--action-hover)}
@@ -126,7 +126,7 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
 .sheet-dialog .table-scroll {max-height:67dvh}
 .sheet-dialog th {position:sticky;top:0}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  html[data-theme] :is(.app-main,dialog) :is(.button,button):not(:disabled,.conversation-item,[class*=v3-]):hover{transform:translateY(-1px);border-color:var(--accent-text)}
+  html[data-theme] :is(.app-main,dialog) :is(.button,button):not(:disabled,.conversation-item,[class*=v3-],[class*=rich-]):hover{transform:translateY(-1px);border-color:var(--accent-text)}
 }
 .public-site .login-layout {margin:clamp(24px,5vw,72px) auto;max-width:900px;display:grid;grid-template-columns:.82fr 1fr;border:1px solid var(--stroke);border-radius:var(--radius-feature);overflow:hidden;background:var(--panel);box-shadow:var(--float)}
 .login-layout .login {max-width:none;margin:0;padding:clamp(24px,4vw,54px);border:0;box-shadow:none;border-radius:0}
@@ -472,3 +472,6 @@ dialog.v3-drawer.full {inline-size:min(1100px,100vw)}
   @media (prefers-reduced-motion:no-preference) {dialog.v3-drawer[open],[dir=rtl] dialog.v3-drawer[open] {animation-name:v3-sheet}}
 }
 .graph-workflow .graph-link-row > .v3-select {grid-column:2}
+html[data-theme] body .v3-close {display:grid;place-items:center;inline-size:36px;block-size:36px;min-block-size:0;padding:0;border-radius:10px;border:1px solid var(--stroke);background:var(--panel);color:var(--text);cursor:pointer}
+html[data-theme] body .v3-close:hover {background:var(--panel-alt)}
+.v3-close .ui-icon {inline-size:18px;block-size:18px}

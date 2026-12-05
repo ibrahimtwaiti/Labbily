@@ -452,7 +452,7 @@ function openDatePicker(input, trigger, sync) {
 }
 
 // ---------- Menus (context menu / action menu) on the same popover.
-function openMenu(anchor, items) {
+function openMenu(anchor, items, {autofocus = true} = {}) {
   const pop = document.createElement('div');
   pop.className = 'v3-menu';
   pop.setAttribute('role', 'menu');
@@ -472,7 +472,8 @@ function openMenu(anchor, items) {
     else if (event.key === 'End') { event.preventDefault(); list.at(-1)?.focus(); }
     else if (event.key === 'Tab') close();
   });
-  entries()[0]?.focus();
+  if (autofocus) entries()[0]?.focus();
+  close.menu = pop;
   return close;
 }
 
@@ -501,7 +502,7 @@ function confirmDialog({title, body = '', confirm = T('تأكيد', 'Confirm'), 
 function openDrawer({title, body, submitLabel = T('حفظ', 'Save'), onSubmit, size = 'md', subtitle = '', footer = ''} = {}) {
   const returnTo = document.activeElement;
   const id = nextId('drawer');
-  const dialog = modal(`v3-drawer ${size}`, `<form novalidate><header class="v3-drawer-head"><div><h2 id="${id}">${esc(title)}</h2>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div><button type="button" class="ws-icon-button" data-close aria-label="${esc(T('إغلاق', 'Close'))}">${icon('close')}</button></header><div class="v3-drawer-body"><div class="error" role="alert"></div>${body}</div><footer class="v3-drawer-foot">${footer}<span class="v3-actions"><button type="button" class="outline" data-close>${esc(T('إلغاء', 'Cancel'))}</button>${onSubmit ? `<button type="submit">${esc(submitLabel)}</button>` : ''}</span></footer></form>`);
+  const dialog = modal(`v3-drawer ${size}`, `<form novalidate><header class="v3-drawer-head"><div><h2 id="${id}">${esc(title)}</h2>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div><button type="button" class="ws-icon-button v3-close" data-close aria-label="${esc(T('إغلاق', 'Close'))}">${icon('close')}</button></header><div class="v3-drawer-body"><div class="error" role="alert"></div>${body}</div><footer class="v3-drawer-foot">${footer}<span class="v3-actions"><button type="button" class="outline" data-close>${esc(T('إلغاء', 'Cancel'))}</button>${onSubmit ? `<button type="submit">${esc(submitLabel)}</button>` : ''}</span></footer></form>`);
   dialog.setAttribute('aria-labelledby', id);
   const form = dialog.querySelector('form');
   let dirty = false, saving = false;

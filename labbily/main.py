@@ -24,6 +24,7 @@ from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIR
 from .catalog_en import SERVICES_EN, CONSENT_EN
 from .legal import DEFAULT_LEGAL_CONTENT
 from . import brand
+from . import task_engine
 
 STATIC=Path(__file__).parent/'static'
 REQUEST_STATES={'new','review','information','quoted','accepted','rejected','closed'}
@@ -575,9 +576,10 @@ def tasks(scope:str='mine',contact_id:str='',u=Depends(user)):
     permit(u,'crm')
     if scope not in {'mine','team'}: raise HTTPException(422,'نطاق المهام غير صالح')
     if scope=='team' and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'عرض الفريق للمشرف')
-    query = """SELECT t.*,u.name owner_name,COALESCE(p.priority,'normal') priority
+    query = """SELECT t.*,u.name owner_name,COALESCE(p.priority,'normal') priority,COALESCE(d.kind,'todo') kind,
+               COALESCE(d.duration_minutes,0) duration_minutes,d.series_id
                FROM tasks t JOIN users u ON u.id=t.owner_id AND u.tenant_id=t.tenant_id
-               LEFT JOIN task_priorities p ON p.task_id=t.id WHERE t.tenant_id=?"""
+               LEFT JOIN task_priorities p ON p.task_id=t.id LEFT JOIN task_details d ON d.task_id=t.id WHERE t.tenant_id=?"""
     params = [u['tenant_id']]
     if scope=='mine':
         query += ' AND t.owner_id=?'
@@ -607,47 +609,148 @@ def task_priority(db,data,ident):
         priority=choice(data,'priority',{'normal','high','low'})
         db.execute('INSERT INTO task_priorities(task_id,priority) VALUES(?,?) ON CONFLICT(task_id) DO UPDATE SET priority=excluded.priority',(ident,priority))
 
+def task_access(db,ident,u):
+    r=scoped(db,'tasks',ident,u)
+    if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
+    return r
+
+def task_template(db,task,extra=None):
+    """P9-R5: the fields a series copies into each occurrence, read from a saved task."""
+    d=one(db,'SELECT kind,body,duration_minutes FROM task_details WHERE task_id=?',(task['id'],)) or {}
+    p=one(db,'SELECT priority FROM task_priorities WHERE task_id=?',(task['id'],))
+    reminders=[r['minutes_before'] for r in rows(db,'SELECT minutes_before FROM task_reminders WHERE task_id=? ORDER BY minutes_before',(task['id'],))]
+    base={'title':task['title'],'owner_id':task['owner_id'],'contact_id':task.get('contact_id'),'kind':d.get('kind','todo'),'body':d.get('body',''),
+          'duration':d.get('duration_minutes',0),'priority':(p or {}).get('priority','normal'),'reminders':reminders}
+    return {**base,**(extra or {})}
+
+@app.get('/api/tasks/{ident}')
+def task_detail(ident:str,u=Depends(user)):
+    permit(u,'crm')
+    with transaction() as db:
+        r=task_access(db,ident,u)
+        t=task_template(db,r)
+        owner=one(db,'SELECT name FROM users WHERE id=?',(r['owner_id'],))
+        d=one(db,'SELECT series_id FROM task_details WHERE task_id=?',(ident,)) or {}
+        series=one(db,'SELECT rule FROM task_series WHERE id=? AND tenant_id=?',(d.get('series_id'),u['tenant_id'])) if d.get('series_id') else None
+        rule=json.loads(series['rule']) if series else None
+        if rule and rule['end']['type']=='before': rule['end']={'type':'never'}
+        return {'id':r['id'],'title':r['title'],'due_at':r['due_at'],'status':r['status'],'owner_id':r['owner_id'],'owner_name':(owner or {}).get('name',''),
+                'contact_id':r.get('contact_id'),'kind':t['kind'],'body':t['body'],'duration_minutes':t['duration'],'priority':t['priority'],
+                'reminders':t['reminders'],'series_id':d.get('series_id'),'recurrence':rule}
+
 @app.post('/api/tasks')
 def task_create(data:dict,u=Depends(user)):
-    permit(u,'crm'); title=text(data,'title'); due=valid_date(text(data,'due_at',1,40)); ident=uid()
+    permit(u,'crm'); title=text(data,'title'); due=task_engine.utc_text(valid_date(text(data,'due_at',1,40))); ident=uid()
     with transaction() as db:
         owner=task_owner(db,data,u,u['id'])
-        db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,status,created_at,contact_id) VALUES(?,?,?,?,?,?,?,?)',(ident,u['tenant_id'],owner,title,due,'open',now(),task_contact(db,data,u)))
-        task_priority(db,data,ident)
-        audit(db,u,'task.created',ident)
-    return {'id':ident}
+        extra=task_engine.details_payload(db,u,data)
+        contact=task_contact(db,data,u)
+        series_id=None
+        if extra.get('rule'):
+            template={'title':title,'owner_id':owner,'contact_id':contact,'kind':extra.get('kind','todo'),'body':extra.get('body',''),
+                      'duration':extra.get('duration',0),'priority':data.get('priority') if data.get('priority') in {'normal','high','low'} else 'normal',
+                      'reminders':extra.get('reminders',[])}
+            series_id,created=task_engine.create_series(db,u,extra['rule'],template,due)
+            if not created: raise HTTPException(422,'recurrence_has_no_occurrences')
+            ident=created[0]
+        else:
+            db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,status,created_at,contact_id) VALUES(?,?,?,?,?,?,?,?)',(ident,u['tenant_id'],owner,title,due,'open',now(),contact))
+            task_priority(db,data,ident)
+            task_engine.save_details(db,u['tenant_id'],ident,extra)
+            task_engine.set_reminders(db,u['tenant_id'],ident,due,extra.get('reminders',[]))
+        task_engine.notify_assignment(db,ident,owner,u['id'],title,'create')
+        task_engine.notify_mentions(db,ident,extra.get('mentions',()),u['id'],title)
+        audit(db,u,'task.created',ident,'series' if series_id else '')
+    return {'id':ident,'series_id':series_id}
+
+TASK_FIELDS={'status','due_at','title','priority','owner_id','contact_id','kind','body','duration_minutes','reminders','recurrence'}
 
 @app.patch('/api/tasks/{ident}')
 def task_update(ident:str,data:dict,u=Depends(user)):
     permit(u,'crm')
-    if not set(data).intersection({'status','due_at','title','priority','owner_id','contact_id'}): raise HTTPException(422,'حدّد التعديل')
+    scope=data.get('scope','this')
+    if scope not in {'this','following','series'}: raise HTTPException(422,'قيمة غير صالحة: scope')
+    if not set(data).intersection(TASK_FIELDS): raise HTTPException(422,'حدّد التعديل')
     with transaction() as db:
-        r=scoped(db,'tasks',ident,u)
-        if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
+        r=task_access(db,ident,u)
+        extra=task_engine.details_payload(db,u,data)
         values={}
         if 'status' in data:
             # Done and cancelled stay in the record with their closing time; deleting is a separate action.
             values['status']=choice(data,'status',{'open','done','cancelled'})
             values['closed_at']=None if values['status']=='open' else (r.get('closed_at') if r['status']==values['status'] else now())
         if 'title' in data: values['title']=text(data,'title')
-        if 'due_at' in data: values['due_at']=valid_date(text(data,'due_at',1,40))
+        if 'due_at' in data: values['due_at']=task_engine.utc_text(valid_date(text(data,'due_at',1,40)))
         if 'owner_id' in data: values['owner_id']=task_owner(db,data,u,r['owner_id'])
         if 'contact_id' in data: values['contact_id']=task_contact(db,data,u)
+        details=one(db,'SELECT series_id,occurrence_at FROM task_details WHERE task_id=?',(ident,)) or {}
+        series_id=details.get('series_id')
+        if series_id and scope!='this' or (not series_id and extra.get('rule')):
+            # A recurring change: rebuild the open occurrences from a new series; completed ones stay as history.
+            fields={k:v for k,v in values.items() if k in {'title','owner_id','contact_id'}}
+            if 'priority' in data: fields['priority']=choice(data,'priority',{'normal','high','low'})
+            for k in ('kind','body','reminders'):
+                if k in extra: fields[k]=extra[k]
+            if 'duration' in extra: fields['duration']=extra['duration']
+            template={**task_template(db,r),**fields}
+            start=values.get('due_at',r['due_at'])
+            if series_id:
+                old=one(db,'SELECT * FROM task_series WHERE id=? AND tenant_id=?',(series_id,u['tenant_id']))
+                rule=extra.get('rule') or json.loads(old['rule'])
+                if rule['end']['type']=='before': rule={**rule,'end':{'type':'never'}}
+                if scope=='following':
+                    boundary=details['occurrence_at'] or r['due_at']
+                    if (not extra.get('rule') or extra['rule']==json.loads(old['rule'])) and rule['end']['type']=='count':
+                        # Keep the total: the new series has only the occurrences the old one had left.
+                        before=db.execute('SELECT count(*) FROM task_details WHERE series_id=? AND occurrence_at<?',(series_id,boundary)).fetchone()[0]
+                        rule={**rule,'end':{'type':'count','count':max(1,rule['end']['count']-before)}}
+                    task_engine.end_series_before(db,series_id,boundary)
+                    task_engine.delete_tasks(db,[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'],boundary)])
+                    task_engine.create_series(db,u,rule,template,start)
+                else:
+                    first=one(db,"SELECT min(d.occurrence_at) AS first_at FROM task_details d JOIN tasks t ON t.id=d.task_id WHERE d.series_id=? AND t.status='open'",(series_id,))
+                    begin=task_engine.series_start(first and first["first_at"] or start,start,task_engine.tenant_zone(db,u['tenant_id']))
+                    task_engine.delete_tasks(db,[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'])])
+                    db.execute("UPDATE task_series SET rule=?,template=?,starts_at=?,generated_until='0',ended=0 WHERE id=?",(json.dumps(rule),json.dumps(template),begin,series_id))
+                    task_engine.generate(db,one(db,'SELECT * FROM task_series WHERE id=?',(series_id,)),task_engine.horizon(base=begin))
+            else:
+                task_engine.delete_tasks(db,[ident])
+                task_engine.create_series(db,u,extra['rule'],template,start)
+            audit(db,u,'task.series.updated',series_id or ident,scope)
+            return {'ok':True}
         if values:
             assignments=','.join(key+'=?' for key in values)
             db.execute('UPDATE tasks SET '+assignments+' WHERE id=? AND tenant_id=?',(*values.values(),ident,u['tenant_id']))
         task_priority(db,data,ident)
+        task_engine.save_details(db,u['tenant_id'],ident,extra)
+        if 'due_at' in values:
+            db.execute('UPDATE task_details SET overdue_notified=0 WHERE task_id=?',(ident,))
+        if 'reminders' in extra or 'due_at' in values:
+            current=extra.get('reminders',[x['minutes_before'] for x in rows(db,'SELECT minutes_before FROM task_reminders WHERE task_id=?',(ident,))])
+            task_engine.set_reminders(db,u['tenant_id'],ident,values.get('due_at',r['due_at']),current)
+        if values.get('owner_id',r['owner_id'])!=r['owner_id']:
+            task_engine.notify_assignment(db,ident,values['owner_id'],u['id'],values.get('title',r['title']),now())
+        task_engine.notify_mentions(db,ident,extra.get('mentions',()),u['id'],values.get('title',r['title']))
         audit(db,u,'task.updated',ident,values.get('status',''))
     return {'ok':True}
 
 @app.delete('/api/tasks/{ident}')
-def task_delete(ident:str,u=Depends(user)):
+def task_delete(ident:str,scope:str='this',u=Depends(user)):
     permit(u,'crm')
+    if scope not in {'this','following','series'}: raise HTTPException(422,'قيمة غير صالحة: scope')
     with transaction() as db:
-        r=scoped(db,'tasks',ident,u)
-        if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
-        db.execute('DELETE FROM task_priorities WHERE task_id=?',(ident,))
-        db.execute('DELETE FROM tasks WHERE id=? AND tenant_id=?',(ident,u['tenant_id']))
+        r=task_access(db,ident,u)
+        details=one(db,'SELECT series_id,occurrence_at FROM task_details WHERE task_id=?',(ident,)) or {}
+        series_id=details.get('series_id')
+        if series_id and scope=='following':
+            boundary=details['occurrence_at'] or r['due_at']
+            task_engine.end_series_before(db,series_id,boundary)
+            task_engine.delete_tasks(db,{ident,*[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'],boundary)]})
+        elif series_id and scope=='series':
+            db.execute('UPDATE task_series SET ended=1 WHERE id=?',(series_id,))
+            task_engine.delete_tasks(db,{ident,*[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'])]})
+        else:
+            task_engine.delete_tasks(db,[ident])
         audit(db,u,'task.deleted',ident,r['title'][:80])
     return {'ok':True}
 
