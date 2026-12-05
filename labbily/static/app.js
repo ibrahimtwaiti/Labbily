@@ -207,8 +207,9 @@ async function requestJson(path,options){
    } else if(me && response.status === 403) {
      workspaceCache.clear();
    }
-   const e=new Error(typeof data.detail==='string'?tr(data.detail):tr("تحقق من البيانات المدخلة"));
-   e.status=response.status;
+   const code=typeof data.detail==='string'?data.detail:'';
+   const e=new Error(code?readableError(response.status,code):tr("تحقق من البيانات المدخلة"));
+   e.status=response.status;e.code=code;e.kind=errorKind(response.status,code);
    throw e;
  }
  return data;
@@ -536,7 +537,7 @@ function bindNotifications() {
         + (data.items.length ? `<ul>${data.items.map(n => `<li class="${n.read ? '' : 'unread'}"><button type="button" data-note="${esc(n.id)}" data-read="${n.read ? 1 : 0}"><span>${esc(n.title)}</span><small>${date(n.created_at)}${n.silent ? ' · ' + sv('مكتوم','muted') : ''}</small></button></li>`).join('')}</ul>`
         : `<p class="micro">${sv('لا توجد إشعارات','No notifications')}</p>`);
     } catch (error) {
-      panel.innerHTML = `<p class="error" role="alert">${esc(error.message)}</p><button type="button" class="light small" data-retry>${sv('إعادة المحاولة','Retry')}</button>`;
+      panel.innerHTML = errorState(error, `<button type="button" class="light small" data-retry>${sv('إعادة المحاولة','Retry')}</button>`);
     }
   }
   bell.onclick = async () => {
@@ -837,7 +838,7 @@ async function renderDashboard(view, {focus=false}={}) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { endWorkspaceSession(); return; }
     const boundary = view === 'settings' && activeRoot.querySelector('#settings-panel') || main;
-    boundary.innerHTML = errorState(error.message,button('retry',tr("إعادة المحاولة")));
+    boundary.innerHTML = errorState(error,button('retry',tr("إعادة المحاولة")));
     boundary.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
   } finally {
     clearTimeout(pending);

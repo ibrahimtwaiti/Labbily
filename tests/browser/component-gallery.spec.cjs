@@ -69,3 +69,26 @@ for (const lang of ['ar','en']) {
     }
   });
 }
+
+// P9-R1: alerts separate the cause (setup, connection, permission) and never show a raw code or English inside Arabic.
+for (const lang of ['ar','en']) {
+  test('feedback alerts are classified, translated and word-free in their art in ' + lang, async ({page}) => {
+    await page.goto('/__test__/components?lang='+lang);
+    const alerts=page.locator('#gallery-alerts .ui-alert');
+    await expect(alerts).toHaveCount(5);
+    await expect(alerts.nth(0)).toHaveAttribute('data-tone','warning');
+    await expect(alerts.nth(0).locator('strong')).toHaveText(lang==='ar'?'القناة غير مُعدّة':'Channel not set up');
+    await expect(alerts.nth(1).locator('strong')).toHaveText(lang==='ar'?'انقطع الاتصال':'Connection lost');
+    await expect(alerts.nth(2).locator('strong')).toHaveText(lang==='ar'?'لا تملك الصلاحية':'You do not have access');
+    await expect(alerts.nth(0)).toHaveAttribute('role','alert');
+    await expect(alerts.nth(3)).toHaveAttribute('role','status');
+    const text=await page.locator('#gallery-alerts').innerText();
+    expect(text).not.toMatch(/[a-z]+_[a-z_]+/);
+    if (lang==='ar') expect(text).not.toMatch(/Connection|interrupted|Failed/i);
+    // The glyph is inline, has no text node and is hidden from assistive technology.
+    expect(await page.locator('#gallery-alerts .fb-glyph').evaluateAll(list=>list.every(svg=>!svg.querySelector('text')&&svg.getAttribute('aria-hidden')==='true'))).toBe(true);
+    const box=await alerts.nth(0).locator('.fb-glyph').boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(18);
+    expect(box.width).toBeLessThanOrEqual(24);
+  });
+}

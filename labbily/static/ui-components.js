@@ -113,10 +113,12 @@ function button(id,label,cls='',{type='button',disabled=false,pressed,ariaLabel}
 const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet" aria-label="${sv('توسيع الجدول','Expand table')}" title="${sv('توسيع الجدول','Expand table')}">${icon('expand')}</button></div><div class="table-scroll" tabindex="0" role="region" aria-label="${sv('جدول قابل للتمرير','Scrollable table')}"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
 const errorBox='<div class="error" role="alert"></div>';
 let toastTimer;
-function toast(message) {
+function toast(message,tone='') {
   const el=document.querySelector('#toast');
   clearTimeout(toastTimer);
-  el.textContent=message;
+  if(message&&typeof message==='object'){const d=describeError(message);message=d.body;tone=tone||d.tone}
+  el.dataset.tone=tone||'info';
+  el.innerHTML=(tone?feedbackGlyph(tone):'')+`<span>${esc(message)}</span>`;
   el.classList.add('visible');
   toastTimer=setTimeout(()=>el.classList.remove('visible'),4500);
 }
@@ -213,8 +215,56 @@ function loadingStatus(text,variant='loading') {
   return status;
 }
 
-const errorState = (message,action='') =>
-  `<div class="ui-feedback">${stateArt('error')}<div class="error" role="alert">${esc(message)}</div>${action}</div>`;
+// P9-R1 feedback. Glyphs carry no words (text stays translatable beside them). One alert component for
+// error, warning, success and info; server codes become a readable title and next step, never raw text.
+const feedbackGlyphs={
+ error:'<circle class="fg-fill" cx="10" cy="10" r="8.5"/><path class="fg-mark" d="M10 5.6v5.2"/><circle class="fg-dot" cx="10" cy="14.2" r="1.2"/>',
+ warning:'<path class="fg-fill" d="M8.6 2.9a1.6 1.6 0 0 1 2.8 0l7 12.3a1.6 1.6 0 0 1-1.4 2.4H3a1.6 1.6 0 0 1-1.4-2.4z"/><path class="fg-mark" d="M10 7.2v4.6"/><circle class="fg-dot" cx="10" cy="14.6" r="1.1"/>',
+ success:'<circle class="fg-fill" cx="10" cy="10" r="8.5"/><path class="fg-mark" d="m6.2 10.3 2.6 2.6 5-5.3"/>',
+ info:'<circle class="fg-fill" cx="10" cy="10" r="8.5"/><path class="fg-mark" d="M10 9v5.2"/><circle class="fg-dot" cx="10" cy="5.9" r="1.2"/>'
+};
+const feedbackGlyph=tone=>`<svg class="fb-glyph" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">${feedbackGlyphs[tone]||feedbackGlyphs.info}</svg>`;
+const errorTexts={
+ connection:['error',['انقطع الاتصال','Connection lost'],['تعذر الوصول إلى الخادم. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.','We could not reach the server. Check your internet connection and try again.']],
+ setup:['warning',['القناة غير مُعدّة','Channel not set up'],['أكمل ربط القناة وإعداداتها من صفحة القنوات ثم أعد المحاولة.','Finish connecting and configuring the channel on the Channels page, then try again.']],
+ credentials:['warning',['انتهت صلاحية الربط','Account authorization expired'],['أعد تفويض الحساب المرتبط من صفحة القنوات.','Authorize the linked account again from the Channels page.']],
+ permission:['warning',['لا تملك الصلاحية','You do not have access'],['هذا الإجراء غير متاح لدورك. اطلب الصلاحية من مدير المساحة.','This action is not available for your role. Ask a workspace admin for access.']],
+ session:['warning',['انتهت الجلسة','Your session ended'],['سجّل الدخول مرة أخرى للمتابعة.','Sign in again to continue.']],
+ validation:['error',['تحقق من البيانات','Check the details'],['بعض البيانات غير صالحة. راجعها ثم أعد المحاولة.','Some details are not valid. Review them and try again.']],
+ conflict:['warning',['تعارض في البيانات','The data conflicts'],['تغيّر هذا العنصر أو يتعارض مع عنصر موجود. أعد التحميل وراجعه.','This item changed or conflicts with an existing one. Reload and review it.']],
+ notfound:['warning',['العنصر غير موجود','Not found'],['ربما حُذف هذا العنصر أو لم يعد متاحًا لك.','This item may have been deleted or is no longer available to you.']],
+ limit:['warning',['طلبات كثيرة','Too many requests'],['انتظر قليلًا ثم أعد المحاولة.','Wait a moment and try again.']],
+ unavailable:['info',['الخدمة غير متاحة الآن','Not available right now'],['هذه الميزة غير مفعلة في هذه البيئة بعد.','This feature is not enabled in this environment yet.']],
+ server:['error',['تعذّر إكمال الطلب','We could not finish this'],['حدث خطأ غير متوقع. أعد المحاولة بعد قليل.','Something went wrong. Try again in a moment.']]
+};
+function errorKind(status,code=''){
+ if(!status)return 'connection';
+ if(/^channel_(credentials_missing|requires_connection_check|cannot_start_conversations|not_configured|not_connected|unavailable)|_not_connected$|^no_channel|^unknown_or_disconnected_account$/.test(code))return 'setup';
+ if(status!==401&&/expired|reauthori|token_invalid|invalid_token|authorization_changed|permissions_missing/.test(code))return 'credentials';
+ return {401:'session',403:'permission',404:'notfound',409:'conflict',413:'validation',429:'limit',501:'unavailable',503:'unavailable'}[status]||(status>=500?'server':'validation');
+}
+// Readable message for a server answer: a catalogued code, an Arabic server sentence, or the generic next step.
+function readableError(status,code){
+ const catalogs=[typeof serviceErrors!=='undefined'&&serviceErrors,typeof completionErrors!=='undefined'&&completionErrors];
+ for(const catalog of catalogs)if(catalog&&catalog[code])return sv(...catalog[code]);
+ if(/[؀-ۿ]/.test(code))return tr(code);
+ return sv(...errorTexts[errorKind(status,code)][2]);
+}
+function describeError(error){
+ if(typeof error==='string')return {tone:'error',title:sv(...errorTexts.server[1]),body:error};
+ const kind=error?.kind||(error instanceof TypeError?'connection':error?.status?errorKind(error.status,error.code):'');
+ if(!kind)return {tone:'error',title:sv(...errorTexts.server[1]),body:error?.message||sv(...errorTexts.server[2])};
+ const [tone,title,body]=errorTexts[kind];
+ const raw=!error.message||/^[a-z0-9_.:-]+$/i.test(error.message)&&/_|:/.test(error.message);
+ return {tone,kind,title:sv(...title),body:kind==='connection'||raw?sv(...body):error.message};
+}
+function alertBox({tone='info',title='',body='',action='',id=''}={}){
+ const role=tone==='error'||tone==='warning'?'alert':'status';
+ return `<div class="ui-alert"${id?` id="${esc(id)}"`:''} data-tone="${esc(tone)}" role="${role}"><div class="ui-alert-body">${feedbackGlyph(tone)}<div class="ui-alert-text">${title?`<strong>${esc(title)}</strong>`:''}${body?`<p>${esc(body)}</p>`:''}</div>${action?`<div class="ui-alert-action">${action}</div>`:''}</div></div>`;
+}
+// Page or panel level failure: the same inline alert, with the retry action beside the next step.
+const errorState=(error,action='')=>alertBox({...describeError(error),action});
+const noResults=(body=sv('جرّب كلمة أخرى أو أزل بعض الفلاتر.','Try another word or remove some filters.'))=>empty(sv('لا توجد نتائج','No results'),body,'search');
 
 function openFormDialog(dialog,title,body,onSubmit) {
   dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2>

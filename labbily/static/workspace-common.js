@@ -11,7 +11,7 @@ Object.assign(serviceErrors,{
  facebook_permissions_missing:['صلاحيات الصفحة المطلوبة غير مكتملة. أعد التفويض عبر Meta.','Required Page permissions are missing. Authorize again through Meta.'],
  meta_connection_changed_retry:['تغير الاتصال في أثناء الفحص. أعد المحاولة.','The connection changed during the check. Try again.']
 });
-function serviceError(e){return serviceErrors[e.message]?sv(...serviceErrors[e.message]):e.message}
+function serviceError(e){const key=e.code||e.message;return serviceErrors[key]?sv(...serviceErrors[key]):e.message}
 // CH-14: readable reason and next step for Meta send errors; the code stays visible for support.
 const metaReasons={unsupported_message_type:['نوع الرسالة غير مدعوم لهذا المستلم. أرسل نصًا أو نوعًا مدعومًا.','Message type not supported for this recipient. Send text or a supported type.'],
  recipient_unreachable:['تعذر التسليم للمستلم (قد لا يملك واتساب أو لم يقبل الشروط).','Recipient unreachable (may not use WhatsApp or accept the terms).'],
@@ -35,4 +35,4 @@ const secretField=(name,label)=>`<label class="field">${esc(label)}<input name="
 const riyadhWall=instant=>new Date(new Date(instant).getTime()+3*3600000).toISOString().slice(0,16);
 const completionErrors={plan_limit_seats:['بلغت الخطة حد المستخدمين. اختر خطة أعلى أو عطّل مستخدمًا.','Seat limit reached. Upgrade the plan or deactivate a user.'],plan_limit_channels:['بلغت الخطة حد القنوات. ارفع الحد أو افصل قناة.','Channel limit reached. Upgrade or disconnect a channel.'],plan_limit_meta_accounts:['بلغت الخطة حد حسابات Meta.','Meta account limit reached.'],plan_limit_api_requests:['استهلكت حد طلبات API الشهري. اختر خطة أعلى.','Monthly API quota reached. Select a higher plan.'],plan_below_current_usage:['حدود الخطة أقل من استخدام الشركة الحالي.','Plan limits are below current workspace usage.'],verification_expired_or_used:['رابط التحقق منتهي أو مستخدم. اطلب رسالة جديدة.','Verification link expired or already used. Request another email.'],email_provider_not_configured:['خدمة إرسال البريد لم تُهيأ بعد لدى مدير المنصة.','The platform administrator must configure email delivery.'],transfer_last_admin_or_delete_workspace:['انقل الإدارة إلى مستخدم آخر أو اختر حذف الشركة.','Transfer administration to another user or choose workspace deletion.'],password_confirmation_failed:['كلمة المرور غير صحيحة.','Password confirmation failed.'],subscription_paused:['الاشتراك موقوف. تواصل مع مدير المنصة.','Subscription paused. Contact the platform administrator.']};
 const previousApi=api;
-api=async function(...args){try{return await previousApi(...args)}catch(e){if(completionErrors[e.message])e.message=sv(...completionErrors[e.message]);throw e}};
+api=async function(...args){try{return await previousApi(...args)}catch(e){const key=e.code||e.message;if(completionErrors[key])e.message=sv(...completionErrors[key]);throw e}};

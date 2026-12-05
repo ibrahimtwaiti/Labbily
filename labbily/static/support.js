@@ -66,7 +66,7 @@ async function supportView(main, selected = new URLSearchParams(location.search)
       await supportView(main, created.id);
     });
   if (selected) await supportDetail(main, selected).catch(error => {
-    main.querySelector('#support-detail').innerHTML = errorState(error.message);
+    main.querySelector('#support-detail').innerHTML = errorState(error);
   });
 }
 

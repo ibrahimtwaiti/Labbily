@@ -196,7 +196,7 @@ async function contactsView(main) {
           loaded=true;
         }catch(error){
           if(error.name==='AbortError' || !region.isConnected)return;
-          region.innerHTML=errorState(serviceError(error),button('retry-crm-conversations',tr("إعادة المحاولة"),'light'));
+          region.innerHTML=errorState(error,button('retry-crm-conversations',tr("إعادة المحاولة"),'light'));
           region.querySelector('button').onclick=loadConversations;
         }finally{loading=false}
       }
@@ -278,7 +278,7 @@ function contactNotes(region,path){
         try{await send(path+'/notes','POST',{body:body.value,parent_id:parent.value});await load()}catch(error){toast(error.message)}
       };
     }catch(error){
-      if(region.isConnected) region.innerHTML=errorState(error.message);
+      if(region.isConnected) region.innerHTML=errorState(error);
     }
   }
   let started=false;
@@ -308,7 +308,7 @@ function contactTasks(region,contactId){
         try{await send('/tasks','POST',{title,due_at:new Date(due).toISOString(),contact_id:contactId});await load()}catch(error){toast(error.message)}
       };
     }catch(error){
-      if(region.isConnected) region.innerHTML=errorState(error.message);
+      if(region.isConnected) region.innerHTML=errorState(error);
     }
   }
   let started=false;

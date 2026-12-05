@@ -259,16 +259,6 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
   }
 }
 
-.ui-feedback {
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:var(--space-2) var(--space-3);
-  margin-block:var(--space-3);
-}
-.ui-feedback .error {
-  overflow-wrap:anywhere;
-}
 #contact-feedback:empty {
   display:none;
 }
@@ -294,3 +284,28 @@ html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
 .onboarding-choice:has(input:checked) {border-color:var(--action);background:var(--soft);color:var(--accent-text)}
 .onboarding-choice:focus-within {outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
 
+
+/* P9-R1 feedback: one inline alert, word-free glyphs, theme tokens. Scoped away from the marketing pages. */
+.ui-alert{container-type:inline-size;margin-block:var(--space-3,12px);--tone:var(--accent-text);--tone-bg:var(--soft,#eef2ff);
+ padding:12px 14px;border:1px solid color-mix(in srgb,var(--tone) 28%,transparent);border-inline-start-width:4px;border-radius:12px;background:var(--tone-bg);color:var(--text,var(--ink))}
+.ui-alert[data-tone=error]{--tone:var(--danger-text);--tone-bg:var(--danger-surface)}
+.ui-alert[data-tone=warning]{--tone:var(--warning-text);--tone-bg:var(--warning-surface)}
+.ui-alert[data-tone=success]{--tone:var(--success-text);--tone-bg:var(--success-surface)}
+.ui-alert-body{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:4px 12px}
+.ui-alert .fb-glyph{width:20px;height:20px;margin-block-start:1px;color:var(--tone)}
+.fb-glyph .fg-fill{fill:currentColor}.fb-glyph .fg-mark{fill:none;stroke:var(--tone-bg,#fff);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.fb-glyph .fg-dot{fill:var(--tone-bg,#fff)}
+.ui-alert-text{min-width:0;overflow-wrap:anywhere}.ui-alert-text strong{display:block;font-size:14px;line-height:1.45;color:var(--tone)}
+.ui-alert-text p{margin:2px 0 0;font-size:13.5px;line-height:1.55;color:var(--text,var(--ink))}
+.ui-alert-action{align-self:center;display:flex;gap:8px;flex-wrap:wrap}
+@container (max-width:460px){.ui-alert-body{grid-template-columns:auto minmax(0,1fr)}.ui-alert-action{grid-column:2;margin-block-start:6px}}
+:is(.app-layout,.app-main,dialog,.login-layout,.auth-entry) .error:not(:empty)::before{background:var(--danger-text);background-image:none;
+ -webkit-mask:url('/static/labbily/feedback/error.svg') center/contain no-repeat;mask:url('/static/labbily/feedback/error.svg') center/contain no-repeat;
+ -webkit-mask-mode:luminance;mask-mode:luminance;width:18px;height:18px}
+:is(.app-layout,.app-main,dialog,.login-layout,.auth-entry) .success::before{background:var(--success-text);background-image:none;
+ -webkit-mask:url('/static/labbily/feedback/success.svg') center/contain no-repeat;mask:url('/static/labbily/feedback/success.svg') center/contain no-repeat;mask-mode:luminance;width:18px;height:18px}
+#toast:has(.fb-glyph){display:none;align-items:center;gap:10px}#toast.visible:has(.fb-glyph){display:flex}
+#toast .fb-glyph{width:20px;height:20px;flex:none;color:#fff;--tone-bg:var(--brand)}
+#toast[data-tone=error]{background:var(--danger-text)}#toast[data-tone=error] .fb-glyph{--tone-bg:var(--danger-text)}
+#toast[data-tone=success]{background:var(--success-text)}#toast[data-tone=success] .fb-glyph{--tone-bg:var(--success-text)}
+:root[data-theme=dark] #toast[data-tone=error],:root[data-theme=dark] #toast[data-tone=success]{color:#10131a}
+:root[data-theme=dark] #toast[data-tone] .fb-glyph{color:#10131a}

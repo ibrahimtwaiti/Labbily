@@ -37,7 +37,13 @@ gallery.innerHTML=heading(title,sv('أمثلة تُشغَّل ببيانات ا�
     messageBubble({direction:'note',body:sv('ملاحظة داخلية','Internal note')})+
     '</div><div id="gallery-loading"></div>'+
     empty(sv('لا توجد نتائج','No results'),sv('غيّر الفلتر وحاول مجددًا.','Change the filter and try again.'))+
-    errorState(sv('تعذّر تحميل البيانات','Could not load data'),button('retry-example',sv('إعادة المحاولة','Retry'),'light')))+
+    errorState(sv('تعذّر تحميل البيانات','Could not load data'),button('retry-example',sv('إعادة المحاولة','Retry'),'light'))+
+    '<div id="gallery-alerts">'+
+    errorState(Object.assign(new Error('channel_credentials_missing'),{status:409,code:'channel_credentials_missing',kind:errorKind(409,'channel_credentials_missing')}))+
+    errorState(new TypeError('Failed to fetch'),button('',sv('إعادة المحاولة','Retry'),'light small'))+
+    errorState(Object.assign(new Error(readableError(403,'workspace_admin_required')),{status:403,code:'workspace_admin_required',kind:'permission'}))+
+    alertBox({tone:'success',title:sv('تم الحفظ','Saved'),body:sv('حُفظت إعدادات القناة.','Channel settings saved.')})+
+    alertBox({tone:'info',title:sv('معلومة','Note'),body:sv('تظهر الإحصائيات بعد أول زيارة.','Statistics appear after the first visit.')})+'</div>')+
   '</div>';
 
 const notify=()=>toast(sv('إشعار تجريبي','Example notification'));

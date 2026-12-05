@@ -104,7 +104,7 @@ async function agentPolicyView(main){
       sv('تقديرات الاستخدام بالدولار وفق أسعار المنصة المسجلة وقت القياس.','USD estimates use the configured platform rates at metering time.')+'</p>'+agentCostTable(costs);
     }catch(error){
      if(!current()||error.name==='AbortError')return;
-     usage.innerHTML=errorState(serviceError(error),button('',sv('إعادة المحاولة','Retry'),'light'));
+     usage.innerHTML=errorState(error,button('',sv('إعادة المحاولة','Retry'),'light'));
      usage.querySelector('button').onclick=loadCosts;
     }
    }
@@ -122,7 +122,7 @@ async function agentPolicyView(main){
    });
   }catch(error){
    if(!current() || error.name==='AbortError')return;
-   root.innerHTML=errorState(serviceError(error),button('',tr("إعادة المحاولة"),'light'));
+   root.innerHTML=errorState(error,button('',tr("إعادة المحاولة"),'light'));
    root.querySelector('button').onclick=loadPolicy;
   }
  }
@@ -225,8 +225,9 @@ function agentStudioError(error){
   agent_workflow_not_published:sv('اختر سير عمل منشورًا يبدأ كمسار فرعي.','Choose a published workflow that starts as a sub-workflow.'),
   document_in_use:sv('المصدر مستخدم في مسودة أو إصدار منشور. افصله أولًا.','A draft or published agent still uses this source. Detach it first.')
  };
- return messages[error.message] || (['test_current_draft_first','approved_document_required','knowledge_changed_retest_required','agent_archived'].includes(error.message)
-  ? agentReleaseStatus(error.message) : serviceError(error));
+ const code=error.code||error.message;
+ return messages[code] || (['test_current_draft_first','approved_document_required','knowledge_changed_retest_required','agent_archived'].includes(code)
+  ? agentReleaseStatus(code) : serviceError(error));
 }
 
 // P8h: the agent studio. The directory lists agents and templates; the editor keeps a section rail, the configuration and a live test chat side by side.

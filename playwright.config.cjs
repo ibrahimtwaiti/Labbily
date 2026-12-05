@@ -18,7 +18,8 @@ module.exports = defineConfig({
     name, use: {
       ...devices[device],
       viewport: {width, height},
-      launchOptions: {args: name.startsWith('chromium') ? ['--no-sandbox'] : []}
+      // PW_CHROMIUM_PATH: a local Chromium when the pinned build is not installed (cloud containers); unset in CI.
+      launchOptions: {args: name.startsWith('chromium') ? ['--no-sandbox'] : [], executablePath: name.startsWith('chromium') ? process.env.PW_CHROMIUM_PATH || undefined : undefined}
     }
   }))
 });

@@ -394,7 +394,7 @@ async function graphWorkflowView(main,ident){
  $('#graph-publish').onclick=studioActions(main,async()=>{
   await save();if(dirty)return;
   try{const r=await send('/v2/workflows/'+ident+'/graph/publish','POST',{revision});problems([]);$('#graph-state').textContent=sv('نشط','Active')+' · v'+r.version;toast(sv('نُشر الإصدار ','Published version ')+r.version);await versions()}
-  catch(e){if(e.status===422){problems([e.message]);return}throw e}
+  catch(e){if(e.status===422){problems([e.code||e.message]);return}throw e}
  });
  $('#graph-test').onclick=()=>{
   const sample={contact:{first_name:'Sara',name:'Sara Ali',tags:['VIP'],stage:'new'},conversation:{channel:'whatsapp',status:'open',assigned:false},trigger:{text:'Hello'},replies:{}};

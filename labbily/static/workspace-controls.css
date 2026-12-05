@@ -827,9 +827,6 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording > label.fi
 .state-art .g { stroke: var(--sa-spark); stroke-width: 3; }
 .state-art .d { stroke-dasharray: 2 5; }
 :root:not([data-theme=dark]) .state-art .g { filter: drop-shadow(0 0 .6px #5a6b00); }
-.ui-feedback > .state-art { width: 40px; height: auto; flex: none; margin: 0; }
-.ui-feedback > .state-art .sh { display: none; }
-.ui-feedback > .state-art + .error::before { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .empty > .state-art .g { stroke-dasharray: 100; animation: ws-draw .7s var(--ws-ease-out, ease-out) .15s backwards; }
   .empty > .state-art[data-scene=success] .l { stroke-dasharray: 100; animation: ws-draw .5s var(--ws-ease-out, ease-out) backwards; }
