@@ -27,12 +27,15 @@ test('P9-R7: build a WhatsApp button with a live preview, then a visitor leaves 
  await drawer.locator('[data-b="1"][data-k="label.en"]').fill('Support');
  await drawer.locator('[data-b="1"][data-k=number]').fill('+966500000002');
  await drawer.locator('[data-path="texts.ar.title"]').fill('مرحبًا بك في المتجر');
+ const shadow=page.locator('.wa-stage [data-labbily-wa-widget]');
+ // Each edit re-renders the preview after a short debounce; the new title shows that the last render has landed.
+ await expect(shadow.locator('h2')).toHaveText('مرحبًا بك في المتجر');
  await drawer.locator('[data-preview-open]').click();
+ // Scan the panel at rest, not while its entrance animation is still fading it in.
+ await shadow.evaluate(h=>Promise.all(h.shadowRoot.getAnimations().map(a=>a.finished)));
  // WCAG 2.2 AA on the builder and the widget it previews (axe reaches into open shadow roots).
  const axe=await new AxeBuilder({page}).include('dialog.v3-drawer').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
  expect(axe.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(', '))).toEqual([]);
- const shadow=page.locator('.wa-stage [data-labbily-wa-widget]');
- await expect(shadow.locator('h2')).toHaveText('مرحبًا بك في المتجر');
  await expect(shadow.locator('.choice')).toHaveCount(2);
  await shadow.locator('.choice').nth(1).click();
  await expect(shadow.locator('.note')).toBeVisible();          // preview says nothing is sent
