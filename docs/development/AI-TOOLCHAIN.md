@@ -15,7 +15,11 @@ Set up on 2026-12-04 on `docs/blueprint-v1.0` (Claude Code cloud). This file rec
 | security-guidance plugin | Plugin (hooks) | `claude-plugins-official/plugins/security-guidance` | Apache-2.0 | — | Not Required: hooks run on every prompt and edit, pip-install at each session start and add a model review on every stop (recurring cost). `/security-review` covers the need on demand |
 | Playwright MCP | MCP server (stdio) | npm `@playwright/mcp@0.0.86` (bundles Playwright 1.66 alpha) | Apache-2.0 | project: `.mcp.json` → `playwright` | Installed & Verified (protocol smoke) |
 | Playwright Test + CLI | Testing library / CLI | npm `@playwright/test` 1.56.1 (lockfile; CI image `v1.56.1-noble`) | Apache-2.0 | devDependency, `playwright.config.cjs`, `playwright.qa.config.cjs` | Installed & Verified |
-| Playwright "skills" / `@playwright/cli` | — | — | — | — | Not Required: the Playwright CLI (`npx playwright`) and project scripts cover it; `anthropics/skills` `webapp-testing` duplicates Playwright Test |
+| Playwright agent CLI | CLI + skill | npm `@playwright/cli@0.1.25` (Apache-2.0, bundles Playwright 1.66 alpha); skill written by its own `playwright-cli install --skills` | Apache-2.0 | skill: `.claude/skills/playwright-cli/`; binary not in `package.json` (keeps the CI lockfile and `@playwright/test` 1.56.1 untouched): `npm i --prefix <scratch> @playwright/cli@0.1.25`, or `npx -y @playwright/cli@0.1.25` | Installed & Verified (P9-R-SETUP: `--help`, `open` + `snapshot` + `close` on a page; uses `/opt/pw-browsers/chromium`) |
+| Design skills (P9-R) | Skills | `anthropics/knowledge-work-plugins@93a4bd1` `design/skills/{design-critique,design-system,ux-copy,accessibility-review}`. The brief's `design-system-management` and `ux-writing` are named `design-system` and `ux-copy` upstream | Apache-2.0 (`.claude/skills/LICENSE-knowledge-work-plugins-design`) | project: `.claude/skills/<name>/`; local note appended (no connectors, WCAG 2.2 AA, Signal tokens); the CONNECTORS.md link removed; no connectors installed | Installed & Verified (listed and loaded in the session that installed them) |
+| Feature Development agents | Subagents | `anthropics/claude-plugins-official@0222014` `plugins/feature-dev/agents/{code-architect,code-explorer}.md` | Apache-2.0 (`.claude/agents/LICENSE-feature-dev`) | project: `.claude/agents/`. Its `code-reviewer` is not copied (name clash with the toolkit's, same purpose); the `/feature-dev` command is not copied (full cycle not wanted per change) | Installed |
+| Skill Creator | Skill | Built into this Claude Code account (`anthropic-skills:skill-creator`, same content as `claude-plugins-official/plugins/skill-creator`) | Apache-2.0 | not vendored | Used once in P9-R-SETUP to author the Labbily skills (no eval loop) |
+| Labbily engineering skills | Skills (project-authored) | this repository | project | `.claude/skills/labbily-{ui-engineering,rtl-localization,workflow-engineering,task-engineering,widget-engineering,saas-security,token-efficiency}/` | Installed (see Verification) |
 | Visual regression | Playwright `toHaveScreenshot` | `tests/qa/visual.spec.cjs`, `scripts/qa/visual-baseline.sh` | — | baselines ignored by Git | Installed & Verified |
 | axe-core | Testing library | npm `@axe-core/playwright@4.14.1` (axe-core 4.14.1) | MPL-2.0 | devDependency, `tests/qa/a11y.spec.cjs` | Installed & Verified |
 | Lighthouse | Testing library / CLI | npm `lighthouse@13.7.0` (Node ≥ 22.19) | Apache-2.0 | devDependency, `scripts/qa/lighthouse.mjs` | Installed & Verified |
@@ -74,6 +78,11 @@ The routing table in `CLAUDE.md` is the authority. In short:
 | settings | 98 | 100 | 1061 | 0.001 | 0 | 12 | 240 | 144 | 36 |
 
 These are lab numbers from one container, not Vercel CPU, Neon compute or field Web Vitals. Compare them only against a run of the same command on the same kind of machine.
+
+### P9-R-SETUP verification (2026-12-05)
+- Design skills: the session's skill list picked up `design-critique`, `design-system`, `ux-copy`, `accessibility-review` and `playwright-cli` right after they were written.
+- Labbily skills: see STATE.md (P9-R-SETUP) for the load result. A SKILL.md on disk is not taken as proof of loading.
+- `playwright-cli`: `--help` lists the commands; `open data:…`, `snapshot` (accessibility tree with refs), `close` ran headless in the cloud container.
 
 ## Recovery in a future session
 1. `npm ci` installs the pinned dev tools. The skills, agents, command and MCP config come with the checkout.

@@ -19,7 +19,18 @@
 | Performance claim | `npm run qa:lighthouse -- <label> <screens>` on both revisions, same machine and runs |
 | End of a phase | `/review-pr` (PR review toolkit agents) + full gate suites |
 
-Use only what the task needs. Prefer Playwright Test and scripts over repeated interactive MCP steps.
+Use only what the task needs. Prefer Playwright Test and scripts over repeated interactive MCP steps; for a quick look use `playwright-cli` (skill `playwright-cli`, pinned `@playwright/cli@0.1.25`, see AI-TOOLCHAIN) and keep Playwright MCP for deeper interactive debugging.
+
+### Skill routing (P9-R and later; invoke the minimum set for the part in hand)
+| Work | Skills / agents |
+|---|---|
+| Shared UI, cards, components (`labbily-ui-engineering`) | `frontend-design` to build, `design-critique` on the screenshot, `design-system` when adding or changing a shared component |
+| Copy, dates, RTL/LTR (`labbily-rtl-localization`) | + `ux-copy` for alerts, empty states and buttons |
+| Accessibility claims | `accessibility-review` (WCAG 2.2 AA) + `npm run qa:a11y` |
+| Tasks (`labbily-task-engineering`), widget (`labbily-widget-engineering`), automation (`labbily-workflow-engineering`) | + `labbily-saas-security` for endpoints, uploads, public routes, mentions; `code-architect` / `code-explorer` agents only for a hard architecture question |
+| Workpack cleanup | `/simplify` or the `code-simplifier` agent |
+| Planning a long workpack | `labbily-token-efficiency` |
+P9-R map: R1 feedback → frontend-design, ux-copy, rtl. R2 cards → frontend-design, design-critique, ui, rtl. R3 nav/brand → frontend-design, design-system, ui. R4 components → design-system, frontend-design, accessibility-review, ui, rtl. R5 tasks → task, saas-security, frontend-design. R6 automation → workflow, rtl, frontend-design. R7 widget → widget, saas-security, frontend-design, design-critique. R8 consolidation → design-system, design-critique, accessibility-review, ui, simplifier. R9 → labbily-qa, Playwright Test, visual, axe, Lighthouse, /security-review, /review-pr.
 
 ## Token economy
 Targeted reads (grep, line ranges), review the git diff rather than the repo, no re-analysis of finished workpacks or raw reference files, affected tests while working and full suites at phase gates, short reports, large logs and screenshots in `qa-reports/` (ignored) or CI artifacts. Subagents only for phase-end reviews or genuinely parallel work.
