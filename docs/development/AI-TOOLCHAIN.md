@@ -56,6 +56,15 @@ The routing table in `CLAUDE.md` is the authority. In short:
 - `mcp-builder` only when an MCP server is the right design.
 - `/review-pr` at the end of a phase.
 
+## Quality workflow (failures, flakes, async code)
+1. `labbily-quality-engineering` skill first: its known root-cause classes and `docs/blueprint/v1.0/QUALITY-AUDIT.md`.
+2. Evidence once (job log grep or the `browser-report-<project>` trace), one local repro on the failing project, one probe.
+3. Regression test that fails on the old code, then the fix at the owning layer (product → fixture → spec).
+4. ≤10 targeted repeats per affected project, then one full CI run. Stop and report after two refuted hypotheses.
+5. Agents only where they add something: `playwright-test-healer` for mechanical repairs, planner/generator for new
+   coverage, `silent-failure-hunter` for catch/fallback changes, `pr-test-analyzer` for coverage, `code-architect` for a
+   shared-layer design question, `code-simplifier` after the fix. Superpowers skills when the plugin is enabled.
+
 ## Verification results (2026-12-04, cloud container, synthetic data)
 | Check | Evidence |
 |---|---|
