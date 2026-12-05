@@ -48,8 +48,10 @@ test('workspace modules load on demand, share downloads and recover after a fail
   await expect(page.locator('#main #retry')).toBeVisible();
   await page.unroute(components, offline);
   await page.evaluate(() => { window.beforeRetry = true; });
+  const reloaded = page.waitForEvent('load');
   await page.locator('#main #retry').click();
-  await expect.poll(() => page.evaluate(() => window.beforeRetry === undefined)).toBe(true);
+  await reloaded;
+  expect(await page.evaluate(() => window.beforeRetry)).toBeUndefined();
   await expect(page.locator('.cal-cell').first()).toBeVisible();
   await expect(page.locator('script[src*="/calendar."]')).toHaveCount(1);
 });
