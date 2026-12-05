@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("ltees", ROOT / "tools/ai-engineering/ltees.py")
@@ -21,6 +22,14 @@ class LTEESTest(unittest.TestCase):
         engine.validate(self.plan, self.lines)
         self.assertIn("Advanced Plugin & Skill Orchestration", "\n".join(self.lines))
         self.assertEqual(len(self.plan["tasks"]), 15)
+
+    def test_approved_branch_only(self):
+        with patch.object(engine, 'git', return_value='docs/blueprint-v1.0'):
+            self.assertEqual(engine.check_branch(ROOT), 'docs/blueprint-v1.0')
+        for branch in ('main', 'master', 'production', 'engineering/p10-token-efficient-execution', ''):
+            with self.subTest(branch=branch), patch.object(engine, 'git', return_value=branch):
+                with self.assertRaises(ValueError):
+                    engine.check_branch(ROOT)
 
     def test_workpack_order(self):
         done = set()
