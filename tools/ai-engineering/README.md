@@ -4,7 +4,7 @@ A lightweight Python 3.12+ standard-library foundation for P10; not part of the 
 
 ## Start in an isolated development checkout
 
-From the repository root, verify the actual branch and HEAD, PR #58/#51, current project rules and canonical docs/blueprint/v1.0/STATE.md. The development handover path named in P10 was not found on the verified base; locate the real handover with git ls-files and reconcile the discrepancy. Never substitute a stale snapshot for live Git. Do not work on main or the integration branch directly.
+From the repository root, verify the actual branch and HEAD, PR #58/#51, current project rules and canonical docs/blueprint/v1.0/STATE.md. The development handover path named in P10 was not found on the verified base; locate the real handover with git ls-files and reconcile the discrepancy. Never substitute a stale snapshot for live Git. Work directly on the owner-designated docs/blueprint-v1.0 branch for P10 only. Do not create a P10 task branch or work on main. Coordinate one writer at a time; fetch and fast-forward only, never reset or force-push over newer work.
 
 ```sh
 python -m unittest discover -s tests -p test_ltees.py -v
