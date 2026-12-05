@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 P10 = Path("docs/blueprint/v1.0/P10")
-PROTECTED = {"main", "master", "production", "docs/blueprint-v1.0"}
+APPROVED_BRANCH = "docs/blueprint-v1.0"
 
 
 def git(root, *args):
@@ -100,8 +100,8 @@ def trace_matrix(plan, lines):
 
 def check_branch(root):
     branch = git(root, "branch", "--show-current")
-    if not branch or branch.lower() in PROTECTED:
-        raise ValueError("Use an isolated development task branch; protected/detached branch")
+    if branch != APPROVED_BRANCH:
+        raise ValueError("P10 requires docs/blueprint-v1.0; all other or detached branches are refused")
     return branch
 
 
