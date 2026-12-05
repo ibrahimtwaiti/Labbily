@@ -302,8 +302,9 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - Voice bar (WebKit): these tests had never passed on webkit-mobile. Playwright's Linux WebKit has no `navigator.mediaDevices`, so the test stub threw before replacing `MediaRecorder`. The stub now defines `mediaDevices`.
   - Onboarding (ar, WebKit): failed once in two runs. The CI artifacts (traces) are on a host this container cannot reach, and no cause was found in the code. It passed on `b1091f4`. Watch it.
   - Evidence:
-    - local Chromium (pinned Playwright 1.56.1, at the three CI viewports 1440×1000, 820×1180, 390×844), `--repeat-each 16`: motion:135 + organizations 96/96;
+    - local Chromium (pinned Playwright 1.56.1, at the three CI viewports 1440×1000, 820×1180, 390×844), `--repeat-each 16`: motion:135 + organizations 96/96; inbox-composer, service and onboarding: desktop 242/242 (all specs ×16), tablet 160/160, mobile 160/160;
     - CI on `b1091f4`: browser green (chromium-desktop 112 passed/1 skipped, firefox-tablet 109/4, webkit-mobile 104/9); scope, acceptance and postgres pass.
+    - CI on `29e0dff` (docs only): webkit-mobile red on two other intermittent tests, both of which failed before this work: `meta.spec:10` (failed on main `4a2bf5f` too) and `agents.spec:78` (failed once before, run 47402042661). They were not changed. Diagnosing them needs the CI trace artifacts, which this container cannot download (blob host blocked).
 - **Before merge:** remove or review the branch-scoped preview variables and the `labbily_p9_preview` pair in `db.pg_url()`.
 
 ## Next
