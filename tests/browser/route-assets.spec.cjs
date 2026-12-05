@@ -38,16 +38,44 @@ test('workspace modules load on demand, share downloads and recover after a fail
   await expect(page.locator('script[src*="/customers."]')).toHaveCount(0);
   expect(reads).toEqual([]);
 
-  // A fresh shell has no route chunks in its loader map. The shared components chunk is fetched by a script element
-  // in every engine (later chunks are also preloaded, and engines treat a failed preload differently), so fail it
-  // until the route shows its retry, then let the retry load everything.
+  // A fresh shell has no route chunks in its loader map. When the first chunk fails, the calendar chunk still runs
+  // (all route scripts are inserted together and run in order). Legacy modules cannot run twice, so the retry
+  // reloads the document instead of running components after calendar.
   const components = /\/static\/components\.[0-9a-f]{20}\.js$/;
   const offline = route => route.abort();
   await page.route(components, offline);
   await page.goto('/app/tasks?lang=en');
   await expect(page.locator('#main #retry')).toBeVisible();
   await page.unroute(components, offline);
+  await page.evaluate(() => { window.beforeRetry = true; });
+  const reloaded = page.waitForEvent('load');
   await page.locator('#main #retry').click();
+  await reloaded;
+  expect(await page.evaluate(() => window.beforeRetry)).toBeUndefined();
   await expect(page.locator('.cal-cell').first()).toBeVisible();
   await expect(page.locator('script[src*="/calendar."]')).toHaveCount(1);
+});
+
+// The second route chunk used to be preloaded before its script element was inserted. WebKit let a script that
+// reused a failed preload fire neither load nor error, so the route waited forever without offering a retry.
+test('a failed later route chunk shows the retry in every engine and recovers', async ({page, baseURL}) => {
+  const login = await page.request.post('/api/auth/login', {
+    headers: {Origin: baseURL},
+    data: {email:'controls@example.test', password:'service-test-password'}
+  });
+  expect(login.ok()).toBeTruthy();
+  const calendar = /\/static\/calendar\.[0-9a-f]{20}\.js$/;
+  const offline = route => route.abort();
+  await page.route(calendar, offline);
+  await page.goto('/app/tasks?lang=en');
+  await expect(page.locator('#main #retry')).toBeVisible({timeout: 5000});
+  await expect(page.locator('.cal-cell')).toHaveCount(0);
+  await page.unroute(calendar, offline);
+  // Calendar is the last chunk, so nothing ran out of order: the retry inserts it again without reloading.
+  await page.evaluate(() => { window.beforeRetry = true; });
+  await page.locator('#main #retry').click();
+  await expect(page.locator('.cal-cell').first()).toBeVisible();
+  expect(await page.evaluate(() => window.beforeRetry)).toBe(true);
+  await expect(page.locator('script[src*="/calendar."]')).toHaveCount(1);
+  await expect(page.locator('script[src*="/components."]')).toHaveCount(1);
 });

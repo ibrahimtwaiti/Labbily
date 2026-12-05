@@ -37,6 +37,19 @@ const test = base.extend({
       child.kill();
       await exited;
     }
+  },
+  // brand.css sets html{scroll-behavior:smooth}. In WebKit, a reveal animation (focus, scrollIntoView, route scrollTo)
+  // keeps running through Playwright's own scrolling, so the page moved under the pointer between press and release
+  // and the click landed on another element. Tests scroll instantly unless they opt in with test.use({smoothScroll:true}).
+  // Inline style through CSSOM is allowed by the CSP; the init script runs in every document before the app.
+  smoothScroll: [false, {option: true}],
+  page: async ({page, smoothScroll}, use) => {
+    if (!smoothScroll) await page.addInitScript(() => {
+      // WebKit can run init scripts before the root element exists.
+      const instant = () => document.documentElement && (document.documentElement.style.scrollBehavior = 'auto');
+      if (!instant()) new MutationObserver((_, observer) => { if (instant()) observer.disconnect(); }).observe(document, {childList: true});
+    });
+    await use(page);
   }
 });
 module.exports = {test, expect};

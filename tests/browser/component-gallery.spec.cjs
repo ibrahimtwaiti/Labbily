@@ -45,6 +45,11 @@ for (const lang of ['ar','en']) {
     await expect(page.locator('#menu-action')).toBeVisible();
 
     const expand=page.locator('.expand-sheet');
+    // With html{scroll-behavior:smooth}, a focus change starts a reveal animation that WebKit keeps running through
+    // Playwright's own scrolling, so the page moved under the pointer and the click landed on the table. Scroll
+    // instantly here (CSSOM, allowed by the CSP) and focus first, so nothing moves between press and release.
+    await page.evaluate(()=>{document.documentElement.style.scrollBehavior='auto'});
+    await expand.focus();
     await expand.click();
     await expect(page.locator('.sheet-dialog[open] tbody tr')).toBeVisible();
     await page.keyboard.press('Escape');
