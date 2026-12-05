@@ -1,0 +1,82 @@
+{
+  "note": "Candidate capabilities only; verify installed names, versions, licensing, permissions and current availability. No automatic installation or external calls. Reuse CLAUDE.md and AI-TOOLCHAIN.md.",
+  "routes": {
+    "intake": [
+      "Engineering",
+      "Product Management",
+      "Labbily Quality Engineering"
+    ],
+    "wp00": [
+      "Engineering",
+      "Superpowers",
+      "labbily-token-efficiency"
+    ],
+    "architecture": [
+      "Engineering",
+      "code-architect",
+      "Product Management"
+    ],
+    "infra-evaluation": [
+      "Engineering",
+      "Vercel",
+      "Data",
+      "Neon",
+      "PostgreSQL",
+      "Cloudflare"
+    ],
+    "design": [
+      "Frontend Design",
+      "Design",
+      "design-system",
+      "labbily-rtl-localization"
+    ],
+    "components": [
+      "Frontend Design",
+      "Design",
+      "accessibility-review"
+    ],
+    "navigation": [
+      "Engineering",
+      "Labbily Quality Engineering"
+    ],
+    "inbox": [
+      "Frontend Design",
+      "Design",
+      "Playwright Test Agents"
+    ],
+    "calendar": [
+      "Frontend Design",
+      "labbily-rtl-localization"
+    ],
+    "templates": [
+      "Engineering",
+      "Frontend Design",
+      "Data",
+      "labbily-saas-security"
+    ],
+    "functional": [
+      "Product Management",
+      "Engineering",
+      "Data"
+    ],
+    "infrastructure": [
+      "Engineering",
+      "Vercel",
+      "Neon",
+      "PostgreSQL",
+      "Cloudflare"
+    ],
+    "quality": [
+      "Labbily Quality Engineering",
+      "Superpowers",
+      "Playwright Test Agents"
+    ],
+    "staging": [
+      "Vercel",
+      "Labbily Quality Engineering"
+    ],
+    "report": [
+      "Product Management"
+    ]
+  }
+}

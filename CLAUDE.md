@@ -3,7 +3,7 @@
 
 ## Resume
 1. Read `docs/blueprint/v1.0/STATE.md` and check it against `git log` on the working branch; dated notes are evidence, not live truth.
-2. Take the next workpack from `docs/blueprint/v1.0/codex/WORKPACKS.md`; read only the specs it names.
+2. For P10 on `docs/blueprint-v1.0`, follow `docs/blueprint/v1.0/P10/START-P10.md` and the LTEES `next`/`context` commands; otherwise take the next workpack from `docs/blueprint/v1.0/codex/WORKPACKS.md`. Read only relevant specs. The owner authorizes direct P10 commits on `docs/blueprint-v1.0` only; no new P10 branch or PR. Keep #51 open.
 3. Run the cycle: implement → affected tests → review → commit → push → update STATE.md → next workpack. Continue without asking when the work is inside the approved scope; stop only for the gates in AGENTS.md (owner decision, new cost, production action, critical security risk, real blocker).
 
 ## Tools (details, versions and verification: `docs/development/AI-TOOLCHAIN.md`)
