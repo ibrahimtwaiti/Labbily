@@ -210,6 +210,7 @@ body:not(:has(.public-site)) {
   --night-text: var(--text);
   --night-muted: var(--secondary);
   --sidebar: var(--rail);
+  --focus-on-feature: var(--rail-indicator); /* P9-R3: the rail is light in the light theme; keep its focus ring readable */
   --sidebar-text: var(--rail-text);
   --sidebar-muted: var(--rail-text);
   --sidebar-hover: var(--rail-hover);

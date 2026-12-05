@@ -27,6 +27,19 @@ gallery.innerHTML=heading(title,sv('أمثلة تُشغَّل ببيانات ا�
     '<label class="field">'+sv('مرفق','Attachment')+'<input type="file"></label>'+
     '<label class="check"><input type="checkbox">'+sv('إظهار الإشعارات','Show notifications')+'</label>'+
     area('note',sv('ملاحظة','Note'),'',false)+'</div>')+
+  uiCard('<h2>'+sv('المكونات V3','Components V3')+'</h2><div class="form-grid" id="gallery-v3">'+
+    '<label class="field">'+sv('القناة','Channel')+'<select name="channel"><option value="">'+sv('اختر قناة','Choose a channel')+'</option>'+
+      channelChoices().map(([k,t])=>'<option value="'+k+'" data-channel="'+k+'">'+t+'</option>').join('')+'</select></label>'+
+    '<label class="field">'+sv('الموظف','Employee')+'<select name="employee" data-search><optgroup label="'+sv('المبيعات','Sales')+'">'+
+      ['سارة القحطاني','Mahmoud Fawzee','عبدالرحمن بن محمد بن عبدالله آل سعود'].map((n,i)=>'<option value="e'+i+'" data-avatar="'+n+'"'+(i===1?' data-description="'+sv('غير متاح الآن','Away now')+'"':'')+'>'+n+'</option>').join('')+
+      '</optgroup><optgroup label="'+sv('الدعم','Support')+'"><option value="e3" data-avatar="Huda">Huda</option><option value="e4" data-avatar="Khalid" disabled>Khalid</option></optgroup></select></label>'+
+    '<label class="field">'+sv('الوسوم','Tags')+'<select name="tags" multiple>'+
+      [['vip','VIP','#d97706'],['lead',sv('عميل محتمل','Lead'),'#2563eb'],['late',sv('متأخر','Late'),'#dc2626'],['new',sv('جديد','New'),'#16a34a']].map(([v,t,c])=>'<option value="'+v+'" data-color="'+c+'">'+t+'</option>').join('')+'</select></label>'+
+    '<label class="field">'+sv('موعد المتابعة','Follow-up')+'<input type="datetime-local" name="due" value="2026-12-10T15:30"></label>'+
+    '<label class="field">'+sv('الوقت','Time')+'<input type="time" name="at"></label>'+
+    '<label class="field">'+sv('تاريخ الانتهاء','End date')+'<input type="date" name="end" min="2026-12-03" max="2027-01-20" required></label>'+
+    '</div><div class="actions">'+button('v3-confirm',sv('حذف','Delete'),'outline')+button('v3-drawer',sv('فتح درج','Open drawer'),'outline')+
+    button('v3-menu',sv('المزيد','More'),'light',{ariaLabel:sv('المزيد','More')})+'</div><p id="v3-result" role="status"></p>')+
   uiCard('<h2>'+labelsForGallery.views+'</h2><div id="gallery-switch"></div>'+
     table([sv('الاسم','Name'),sv('الحالة','Status')],
       ['<tr><td>'+sv('محادثة تجريبية','Example conversation')+'</td><td>'+uiBadge(sv('نشطة','Active'),'active')+'</td></tr>'])+
@@ -58,6 +71,19 @@ gallery.querySelector('#open-form').onclick=()=>{
       notify();
     });
 };
+
+const v3Result=gallery.querySelector('#v3-result');
+gallery.querySelector('#gallery-v3').addEventListener('change',event=>{v3Result.textContent=event.target.name+'='+[...(event.target.selectedOptions||[{value:event.target.value}])].map(o=>o.value).join(',');});
+gallery.querySelector('#v3-confirm').onclick=async()=>{
+  v3Result.textContent='confirm='+await confirmDialog({title:sv('حذف المهمة؟','Delete this task?'),body:sv('لا يمكن التراجع عن هذا الإجراء.','This cannot be undone.'),confirm:sv('حذف','Delete'),danger:true});
+};
+gallery.querySelector('#v3-drawer').onclick=()=>openDrawer({title:sv('مهمة جديدة','New task'),subtitle:sv('تفاصيل المهمة','Task details'),
+  body:field('title',sv('العنوان','Title'))+'<label class="field">'+sv('الأولوية','Priority')+'<select name="priority"><option value="low">'+sv('منخفضة','Low')+'</option><option value="high">'+sv('عالية','High')+'</option></select></label>',
+  onSubmit:async data=>{v3Result.textContent='saved='+data.title+'/'+data.priority;}});
+gallery.querySelector('#v3-menu').onclick=event=>openMenu(event.currentTarget,[
+  {label:sv('تعديل','Edit'),icon:'note',run:()=>{v3Result.textContent='menu=edit';}},
+  {label:sv('تكرار','Duplicate'),icon:'plus',run:()=>{v3Result.textContent='menu=duplicate';}},'-',
+  {label:sv('حذف','Delete'),danger:true,run:()=>{v3Result.textContent='menu=delete';}}]);
 
 const views=[sv('قائمة','List'),sv('لوحة','Board')];
 const switcher=viewSwitch(labelsForGallery.views,views.map((text,index)=>({

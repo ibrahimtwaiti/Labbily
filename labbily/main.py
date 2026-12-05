@@ -332,7 +332,13 @@ def login(data:dict,request:Request,response:Response):
 
 @app.get('/api/me')
 def me(u=Depends(user)):
-    return {k:u[k] for k in ['id','tenant_id','name','email','role','csrf']}
+    body={k:u[k] for k in ['id','tenant_id','name','email','role','csrf']}
+    # P9-R4: date and time pickers show "today" and wall-clock times in the organization's timezone.
+    if u['tenant_id']:
+        with transaction() as db:
+            row=one(db,'SELECT timezone FROM tenants WHERE id=?',(u['tenant_id'],))
+        body['timezone']=(row or {}).get('timezone') or 'Asia/Riyadh'
+    return body
 
 @app.post('/api/auth/logout')
 def logout(request:Request,response:Response,u=Depends(user)):

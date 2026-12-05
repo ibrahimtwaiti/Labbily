@@ -49,7 +49,8 @@ test('temporary session lookup failure offers retry without logging out',async({
  await page.goto('/app?lang=en');
  await expect(page.locator('#reload')).toBeVisible();
  await expect(page).toHaveURL(/\/app\?lang=en$/);
- await expect(page.locator('main')).toContainText('Temporary service interruption');
+ // P9-R1: classified, translated next step instead of the raw server sentence.
+ await expect(page.locator('main')).toContainText('temporarily unavailable');
 });
 test('unauthenticated protected page redirects to login',async({page})=>{
  await page.goto('/app/content?lang=en');

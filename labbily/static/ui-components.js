@@ -116,10 +116,11 @@ const channelChoices=(keys=Object.keys(channelRegistry))=>keys.filter(k=>channel
 // The CSP refuses style attributes, so per-item colour variables travel as data attributes and reach CSS through the CSSOM,
 // before the next paint (mutation observers run as microtasks).
 function paintItemVars(root){
-  const items=[...root.querySelectorAll('[data-hue],[data-stage-n]')];
-  if(root.matches('[data-hue],[data-stage-n]'))items.push(root);
+  const items=[...root.querySelectorAll('[data-hue],[data-stage-n],[data-swatch]')];
+  if(root.matches('[data-hue],[data-stage-n],[data-swatch]'))items.push(root);
   for(const el of items){
     if(el.dataset.hue)el.style.setProperty('--hue',el.dataset.hue);
+    if(el.dataset.swatch)el.style.setProperty('--swatch',el.dataset.swatch);
     if(el.dataset.stageN)el.style.setProperty('--stage-n',el.dataset.stageN);
   }
 }
@@ -254,13 +255,16 @@ const errorTexts={
  notfound:['warning',['العنصر غير موجود','Not found'],['ربما حُذف هذا العنصر أو لم يعد متاحًا لك.','This item may have been deleted or is no longer available to you.']],
  limit:['warning',['طلبات كثيرة','Too many requests'],['انتظر قليلًا ثم أعد المحاولة.','Wait a moment and try again.']],
  unavailable:['info',['الخدمة غير متاحة الآن','Not available right now'],['هذه الميزة غير مفعلة في هذه البيئة بعد.','This feature is not enabled in this environment yet.']],
+ temporary:['warning',['الخدمة متوقفة مؤقتًا','Temporarily unavailable'],['تعذّر الوصول إلى الخدمة مؤقتًا. أعد المحاولة بعد قليل.','The service is temporarily unavailable. Try again in a moment.']],
  server:['error',['تعذّر إكمال الطلب','We could not finish this'],['حدث خطأ غير متوقع. أعد المحاولة بعد قليل.','Something went wrong. Try again in a moment.']]
 };
 function errorKind(status,code=''){
  if(!status)return 'connection';
  if(/^channel_(credentials_missing|requires_connection_check|cannot_start_conversations|not_configured|not_connected|unavailable)|_not_connected$|^no_channel|^unknown_or_disconnected_account$/.test(code))return 'setup';
  if(status!==401&&/expired|reauthori|token_invalid|invalid_token|authorization_changed|permissions_missing/.test(code))return 'credentials';
- return {401:'session',403:'permission',404:'notfound',409:'conflict',413:'validation',429:'limit',501:'unavailable',503:'unavailable'}[status]||(status>=500?'server':'validation');
+ // 503 with a configuration code means the feature is not enabled here; any other 503 is a passing interruption.
+ if(status===503)return /not_configured|configuration|_required|not_enabled|_missing|^model_unavailable$/.test(code)?'unavailable':'temporary';
+ return {401:'session',403:'permission',404:'notfound',409:'conflict',413:'validation',429:'limit',501:'unavailable',502:'temporary',504:'temporary'}[status]||(status>=500?'server':'validation');
 }
 // Readable message for a server answer: a catalogued code, an Arabic server sentence, or the generic next step.
 function readableError(status,code){

@@ -57,6 +57,12 @@ class Acceptance(unittest.TestCase):
         for url in ['/api/health','/','/services','/login','/static/app.js','/static/styles.css']:
             self.assertEqual(self.client.get(url).status_code,200)
         self.assertEqual(self.client.get('/api/not-real').status_code,404)
+    def test_me_reports_the_organization_timezone_for_date_pickers(self):
+        # P9-R4: "today" in the date picker follows the organization's timezone; the provider has no organization.
+        with transaction() as db: db.execute("UPDATE tenants SET timezone='Africa/Cairo' WHERE id='a'")
+        self.login('admin-a');self.assertEqual(self.client.get('/api/me').json()['timezone'],'Africa/Cairo')
+        self.login('admin-b');self.assertEqual(self.client.get('/api/me').json()['timezone'],'Asia/Riyadh')
+        self.login('provider');self.assertNotIn('timezone',self.client.get('/api/me').json())
     def test_public_solution_catalog_and_retired_routes(self):
         for lang in ('ar', 'en'):
             services = self.client.get('/api/catalog', params={'lang': lang}).json()['services']

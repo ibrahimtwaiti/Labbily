@@ -49,12 +49,14 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
 
     @app.get('/__test__/components', include_in_schema=False)
     def component_gallery():
-        scripts = {'appearance.js', 'motion.js', 'en.js', 'i18n.js', 'ui-components.js'}
+        scripts = {'appearance.js', 'motion.js', 'en.js', 'i18n.js', 'ui-components.js', 'components.js'}
         template = static_assets.template
         unused_urls = set(static_assets.versioned.values()) - {static_assets.versioned[name] for name in scripts}
         template = re.sub(r'<script src="([^"]+)"[^>]*></script>',
                           lambda match: '' if match[1] in unused_urls else match[0], template)
-        template = template.replace('</head>', '<script src="/__test__/component-gallery.js" defer></script></head>')
+        # P9-R4: Shared Components V3 is a route chunk in the workspace; the gallery loads it directly.
+        components = static_assets.versioned.get('components.js', '/static/components.js')
+        template = template.replace('</head>', f'<script src="/__test__/component-gallery.js" defer></script><script src="{components}" defer></script></head>')
         template = template.replace('<main id="main">', '<main id="main" class="app-main wrap">')
         return HTMLResponse(template, headers={'Cache-Control': 'no-store'})
 

@@ -94,9 +94,10 @@ async function loadScripts(files) {
   for (const name of files) await loadChunk(name);
 }
 
+// P9-R4: Shared Components V3 (selects, pickers, date and time, dialogs, drawers) load before any workspace screen.
 function loadRouteAssets(view) {
-  if(view==='overview'&&me.role==='provider')return loadScripts(['provider-console']);
-  return loadScripts(Object.hasOwn(routeScripts,view) ? routeScripts[view] : []);
+  if(view==='overview'&&me.role==='provider')return loadScripts(['components','provider-console']);
+  return loadScripts(['components',...(Object.hasOwn(routeScripts,view) ? routeScripts[view] : [])]);
 }
 
 function loadPublicAssets(path) {
