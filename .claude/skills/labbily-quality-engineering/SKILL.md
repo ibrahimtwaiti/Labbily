@@ -58,6 +58,7 @@ This skill decides *how* to debug, test and claim completion.
 | Cancelled fetch on document navigation | WebKit `pageerror` "access control checks" | fixture `goto` waits for `aria-busy` (PR #56) |
 | Failed preload reuse | WebKit route chunk never loads, no retry | `async=false` loading, no preload hints (`route-loader.js`) |
 | Debounced re-render under a scan/click | axe colour-contrast on a re-mounted node; `AbortError` | skip unchanged renders (PR #57) |
+| Unconsumed Escape in an embedded surface | Escape in the widget panel also closes the page dialog around it | `preventDefault` + `stopPropagation` while open (`wa-widget.js`) |
 | Clock boundary | Python test off by one second at a window edge | freeze the clock (`test_channel_policy`) |
 | Session switch race | stale 401 → /login in a second tab | identity-pending window (`b1091f4`) |
 | Missing device APIs in Linux WebKit | `navigator.mediaDevices` undefined | stub in the spec (`b1091f4`) |

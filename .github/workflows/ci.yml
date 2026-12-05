@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       documentation_only: ${{ steps.paths.outputs.documentation_only }}
+      interface: ${{ steps.paths.outputs.interface }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,8 +37,17 @@ jobs:
           docs_only = diff.returncode == 0 and bool(paths) and all(
               path.parts[0] == 'docs' and path.suffix == '.md' for path in paths
           )
+          # UI, styles, markup, copy, components, design tokens and the accessibility suite itself.
+          interface_prefixes = ('labbily/static/', 'tests/qa/')
+          interface_files = {'labbily/main.py', 'labbily/static_assets.py', 'labbily/brand.py', 'labbily/legal.py', 'labbily/catalog.py',
+                             'labbily/catalog_en.py', 'scripts/browser_server.py', 'tests/test_design_tokens.cjs',
+                             'playwright.qa.config.cjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml'}
+          interface = diff.returncode != 0 or any(
+              str(path).startswith(interface_prefixes) or str(path) in interface_files for path in paths
+          )
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
               print(f'documentation_only={str(docs_only).lower()}', file=output)
+              print(f'interface={str(interface).lower()}', file=output)
           PYTHON
 
   acceptance:
@@ -194,9 +204,39 @@ jobs:
             playwright-report/
             test-results/
 
-  # The required status check: green only when every browser project passed (or the change was documentation only).
+  # WCAG 2.2 AA (axe-core) on every workspace screen, ar/en x light/dark x desktop/tablet/mobile (tests/qa/a11y.spec.cjs).
+  # Runs only when the interface can have changed; fails on serious or critical violations.
+  accessibility:
+    needs: scope
+    if: always() && !cancelled() && needs.scope.outputs.interface == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - run: npm run qa:a11y
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accessibility-report
+          path: qa-reports/a11y/
+          retention-days: 14
+
+  # The required status check: green only when every browser project passed and, for interface changes, the
+  # accessibility gate passed (or the change was documentation only).
   browser:
-    needs: [scope, browser-project]
+    needs: [scope, browser-project, accessibility]
     if: always() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -204,6 +244,9 @@ jobs:
       - env:
           DOCS_ONLY: ${{ needs.scope.outputs.documentation_only }}
           RESULT: ${{ needs.browser-project.result }}
+          A11Y: ${{ needs.accessibility.result }}
+          INTERFACE: ${{ needs.scope.outputs.interface }}
         run: |
-          echo "browser projects: $RESULT (documentation only: $DOCS_ONLY)"
+          echo "browser projects: $RESULT (documentation only: $DOCS_ONLY); accessibility: $A11Y (interface: $INTERFACE)"
           test "$RESULT" = success || { test "$DOCS_ONLY" = true && test "$RESULT" = skipped; }
+          test "$A11Y" = success || { test "$INTERFACE" != true && test "$A11Y" = skipped; }

@@ -18,11 +18,12 @@ Status at writing: every class below is fixed on `docs/blueprint-v1.0` (`e6210a4
 | 9 | Clock read twice across a second boundary (86399 → 86400 s) | test | test_channel_policy (2) | `afeaa42` frozen clock | the test itself |
 | 10 | Tablet layout (P8e) not reflected in tests; one browser job over its 18-min budget | test + CI | inbox-crm :12 (ff 9), service V2 :3 (ff 8) | `27052d4` | per-project jobs |
 | 11 | R4 test-design faults (contrast token pair, calendar) | test | contacts-contrast, workspace-design, collection-feedback, meta (all engines, 1–6) | `0a1e014`, `133ba65` (attributed from commit notes, not re-verified) | same specs |
+| 12 | Escape inside the WhatsApp widget panel also closed the page dialog around it (the builder drawer, or a customer's own modal) | **product** | found by the new entrance-animation spec B (old code fails 2/2 on Chromium) | wa-widget.js consumes Escape while the panel is open | `entrance-animation.spec.cjs` |
 | — | Unexplained: focused-workspace :97 ar timed out once in 30 local WebKit runs | observation | — | not classified | RELEASE-READINESS |
 
-Product defects: 3, 4, 5, 6, 7 (five). Test or CI infrastructure: 1, 2, 8, 9, 10, 11. Scheduled production workflows on
-`main` (health, queue health, retention, backup) also failed in this window; they are production operations and are out of
-scope here (owner action).
+Product defects: 3, 4, 5, 6, 7, 12 (six). Test or CI infrastructure: 1, 2, 8, 9, 10, 11. Scheduled production workflows
+on `main` (health, queue health, retention, backup) also failed in this window; they are recorded separately in
+`OPERATIONS-OBSERVATIONS.md` for an operational audit (owner action).
 
 ## 2. Shared-layer review (targeted reads)
 | Area | Finding | Risk |
@@ -44,13 +45,13 @@ scope here (owner action).
 4. **Rapid in-app navigation during a render** is covered for one route (`route-lifecycle`); the shared `goto` wait means
    document navigations mid-render are covered only by that spec.
 
-## 4. Proposed fixes (need owner approval; none is a broad refactor)
-| # | Change | Files | Risk | Cost |
-|---|---|---|---|---|
-| A | One spec opting into `smoothScroll:true`: anchor and `scrollIntoView` targets end in view (wait on `scrollend`) | new `tests/browser/scroll-behaviour.spec.cjs` | low | ~10 s per engine |
-| B | Entrance-animation test: open drawer/sheet/widget panel, await `getAnimations().finished`, assert opacity 1 and focus inside | new spec | low | ~15 s per engine |
-| C | Add `qa:a11y` (Chromium, ar/en × light/dark, desktop + mobile) as a CI job on `labbily/static/**` changes | `.github/workflows/ci.yml` | low (may surface real violations) | CI minutes: owner decision |
-| D | Rapid-navigation spec over 3 heavy routes (inbox, agents, workflows): click away mid-render, assert no `pageerror`/`unhandledrejection` | extend `route-lifecycle.spec.cjs` | low | ~20 s per engine |
+## 4. Coverage added (approved 2026-12-05; no broad refactor)
+| # | Change | Files | What it proves |
+|---|---|---|---|
+| A | Real smooth scrolling (`smoothScroll:true`) | `tests/browser/smooth-scroll.spec.cjs` | smooth is on; a keyboard route change from the end of a long page lands at the top with focus on `#main`; reduced motion switches it off |
+| B | Entrance-animation lifecycle | `tests/browser/entrance-animation.spec.cjs` | drawer, phone sheet and widget panel animate with motion and not with reduced motion, end opaque and in place, take focus, and Escape returns it (found defect 12) |
+| C | Full `qa:a11y` as a conditional CI job `accessibility` | `.github/workflows/ci.yml` (`scope` emits `interface`) | WCAG 2.2 AA on every screen when `labbily/static/`, `tests/qa/`, server-rendered markup/copy, tokens, the QA config, packages or the workflow change; skipped otherwise |
+| D | Rapid navigation Inbox → Agents → Workflows → Reports | `tests/browser/route-lifecycle.spec.cjs` | each superseded read is aborted, late answers paint nothing, no unhandled rejection or page error (removing `routeReads.abort()` fails it) |
 
 ## 5. Tools used and configured
 `labbily-quality-engineering` skill (new), Playwright Test Agents planner/generator/healer (`@playwright/test` 1.56.1, healer
