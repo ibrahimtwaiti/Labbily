@@ -32,7 +32,7 @@ Dev tools are devDependencies only. The production runtime is Python on Vercel. 
 | File | Purpose |
 |---|---|
 | `CLAUDE.md` | Refers to `AGENTS.md`, which Claude Code loads on its own; an `@AGENTS.md` import loaded it twice and was removed. Adds resume steps, the tool routing table, the token economy and safety rules |
-| `.claude/settings.json` | Enables the two project MCP servers. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod` |
+| `.claude/settings.json` | Enables the two project MCP servers. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod`. Registers the P10 policy-guard `PreToolUse` hook (`tools/ai-engineering/policy_guard.py`) |
 | `.mcp.json` | `playwright` runs headless, isolated and sandbox-less, pinned to 0.0.86, with `--executable-path ${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}`, viewport 1440×1000 and output in `.playwright-mcp/`. `context7` runs over HTTP |
 | `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Vendored official skills and agents (pinned above) plus the `labbily-qa` and `labbily-quality-engineering` skills |
 | `playwright.qa.config.cjs`, `tests/qa/` | QA suites: Chromium desktop 1440×1000, tablet 820×1180 and Pixel 7. Reports go to `qa-reports/` |
@@ -93,6 +93,41 @@ These are lab numbers from one container, not Vercel CPU, Neon compute or field 
 - Design skills: the session's skill list picked up `design-critique`, `design-system`, `ux-copy`, `accessibility-review` and `playwright-cli` right after they were written.
 - Labbily skills: see STATE.md (P9-R-SETUP) for the load result. A SKILL.md on disk is not taken as proof of loading.
 - `playwright-cli`: `--help` lists the commands; `open data:…`, `snapshot` (accessibility tree with refs), `close` ran headless in the cloud container.
+
+## P10 — LTEES and runtime plugins (2026-12-05)
+Code: `tools/ai-engineering/` (README there lists commands). Tests: `tests/test_ltees.py` (25 tests; throwaway git repos, no network or model).
+
+### Adopted
+| Tool | Status | Evidence |
+|---|---|---|
+| `ltees.py status` / `context --files` | Verified | resume preflight in a new process; context 10–17 KB per workpack |
+| Incremental index (`index`, `find`, `deps`) | Verified | 444 files: cold 142–168 ms, warm 23 ms with 444/444 reused; one edited file re-parsed; parser change invalidates the cache |
+| Test selection + structured reports (`select`, `test`) | Verified | real failure surfaced as one line with the test name; it found a real collision bug in its own report names (fixed) |
+| Transcript usage tracker (`usage --transcript`) | Verified | counts once per API response. Streamed entries repeat the message id: on this session's transcript a naive per-line sum over-counted by 2.4–3.0× depending on the counter (measured on the same file) |
+| Policy guard hook (`policy_guard.py`) | Verified live | the running client picked it up from `.claude/settings.json` and denied a real command; a fresh `claude -p` child also ran it (see below) |
+| Fresh headless sessions (`session_manager.py`) | Verified (pilot) | three bounded `claude -p` sessions in this cloud container |
+
+### Fresh-session pilot (`claude -p`, Claude Code 2.1.337, cloud container)
+| Run | Task | Turns | Input | Output | Cache write | Cache read | Reported cost |
+|---|---|---|---|---|---|---|---|
+| 1 | `ltees.py next` → answered `wp00` | 2 | 4 | 134 | 41 145 | 40 903 | $0.34 |
+| 2 | guard probe (project settings only) | 2 | 4 | 356 | 24 038 | 57 929 | $0.21 |
+| 3 | guard probe (`--settings` hook file) | 2 | 4 | 581 | 147 | 81 822 | $0.03 |
+
+Findings: a new session costs about 41k cache-write tokens to start, and later sessions in the 1-hour cache window reuse that prefix (run 3: 147). An untrusted workspace ignores the project `permissions.allow` rules in `-p` mode, so the runner passes an explicit `--allowedTools` list; hooks still run there, and the runner also passes them through `--settings`. "Reported cost" is the CLI's own figure and is not an invoice; on this plan usage counts against the subscription quota. The cloud runtime's auto-mode classifier also refused one probe (asking a child to read a secrets file): a second, independent layer.
+
+### Measured context reduction (same machine, same commit)
+| Way to orient a session | Bytes |
+|---|---|
+| Before: AGENTS, CLAUDE, STATE, START-P10, EXECUTION-POLICY, AI-TOOLCHAIN, MASTER-ORIGINAL, workpacks.json, LTEES README read in full | 152 412 |
+| After: `ltees.py status` + `ltees.py context --files` (wp00) | 17 654 (11.6 %) |
+| Per-workpack context incl. working set, against the 56 993-byte specification | 10 424–17 370 (18–31 %) |
+| Test output read: LTEES suite with `-v` vs `ltees test` summary | 2 883 vs 174 |
+
+These are byte counts, not tokens; no tokenizer was called. The session that built WP-00 is measured with `usage --transcript auto` and reported in STATE.md. No saving percentage for whole workpacks is claimed: that needs comparable workpacks run both ways.
+
+### Runtime plugin inventory
+See `docs/blueprint/v1.0/P10/INTAKE.md`. In short: Engineering 1.2.0 and Design 1.2.0 skills available, their MCP connectors blocked by the network policy; Superpowers 7.0.2 (MIT, one SessionStart hook); no Product Management or Data plugin in this account; Vercel and Neon MCP connected (Neon in write mode) and fenced to reads by the guard; Cloudflare Workers Bindings MCP is deprecated and unused.
 
 ## Recovery in a future session
 1. `npm ci` installs the pinned dev tools. The skills, agents, command and MCP config come with the checkout.

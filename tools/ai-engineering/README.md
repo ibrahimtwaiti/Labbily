@@ -1,73 +1,44 @@
 # Labbily LTEES — local development tools
 
-A lightweight Python 3.12+ standard-library foundation for P10; not part of the SaaS runtime. No new dependencies, cloud resources or workflow triggers are introduced. The existing AGENTS.md, CLAUDE.md, quality skill, QA scripts and CI remain authoritative. This is a starter implementation, not a claim that WP-00 or any P10 workpack has passed.
+Python 3.12+ standard library only. Development tooling, never part of the SaaS runtime: no new dependencies, services, cloud resources or workflow triggers. AGENTS.md, CLAUDE.md, the quality skill, QA scripts and CI stay authoritative. Measured results and limitations: `docs/development/AI-TOOLCHAIN.md` (LTEES section).
 
-## Start in an isolated development checkout
-
-From the repository root, verify the actual branch and HEAD, PR #58/#51, current project rules and canonical docs/blueprint/v1.0/STATE.md. The development handover path named in P10 was not found on the verified base; locate the real handover with git ls-files and reconcile the discrepancy. Never substitute a stale snapshot for live Git. Work directly on the owner-designated docs/blueprint-v1.0 branch for P10 only. Do not create a P10 task branch or work on main. Coordinate one writer at a time; fetch and fast-forward only, never reset or force-push over newer work.
-
+## Resume in a fresh session (the whole protocol)
 ```sh
-python -m unittest discover -s tests -p test_ltees.py -v
-python tools/ai-engineering/ltees.py validate
-python tools/ai-engineering/ltees.py inventory
-python tools/ai-engineering/ltees.py next
-python tools/ai-engineering/ltees.py context --include skills
-python tools/ai-engineering/session_manager.py
+python tools/ai-engineering/ltees.py status              # branch, remote relation, dirty tree, checkpoints, next task
+python tools/ai-engineering/ltees.py context --files     # shared policy + active workpack + gates + working set
 ```
-
-The last command is dry-run. Open the task's code using targeted searches and actual dependency analysis. The source is preserved in docs/blueprint/v1.0/P10/MASTER-ORIGINAL.md. workpacks.json maps every source line, including shared policies and optional sections; plugin-routing.json lists candidate capabilities, not verified installations. Use CLAUDE.md and AI-TOOLCHAIN.md for precise routing. Consult P10.12 and the existing quality audit for relevant acceptance tests. No global re-audit at each task.
+`status` exits non-zero on a wrong branch, a diverged remote, a changed specification or a checkpoint missing from history. Stop there; never reset or force-push to get past it. Read only the files the working set lists, using `deps`/`find` to go further.
 
 ## Commands
-
-- validate: verify total specification coverage and dependency ordering.
-- next: show the next dependency-ready task; does not mark completion.
-- context: print common policy plus the active task section. Add --include skills or --include quality when needed.
-- matrix: emit line-level traceability JSON with all statuses initially unverified. Store outside the repository or in ignored QA reports; do not feed the whole matrix to every session.
-- inventory: list project skill/agent names and presence of configs; actual runtime plugin accessibility, MCP permissions, versions and hooks still require explicit verification.
-- affected --base SHA: classify changed files into suggested suites. This is advisory, not a complete dependency analysis or substitute for the current CI.
-- usage PATH: extract available counters from a compatible Claude JSON result. Unknown fields are not assumed to be zero.
-- checkpoint TASK EVIDENCE_PATH: record the completed task, committed SHA and gate evidence references in docs/blueprint/v1.0/P10/progress.json. Validate ancestry and unchanged specification at every resume.
+| Command | What it does |
+|---|---|
+| `validate` | every specification line is mapped; dependencies are ordered |
+| `next` / `context [--include skills\|quality] [--files] [--budget N]` | next dependency-ready workpack / its selective context. Stable policy comes first (cache-friendly prefix). `--files` adds paths, skills, candidate plugins and the model/effort hint from `P10/context-map.json`. The size goes to stderr; above the budget it warns, it never truncates |
+| `status [--no-fetch]` | deterministic resume preflight (see above) |
+| `index` / `find TERM` / `deps PATH` | incremental index in `.ltees/index.json` (ignored): files keyed by git blob id, Python/JS symbols with line numbers, FastAPI routes, API calls, `/app/` routes, `routeScripts` and `loadScripts` chunk maps, SQL tables, CSS variables, Markdown headings. Only changed files are re-parsed; a parser change invalidates the cache. `deps` gives direct and transitive importers and linked unit, route and browser tests |
+| `select [--base SHA] [--closure]` | concrete commands for the changed files (working tree by default). Direct importers for iteration, `--closure` for the transitive set; schema changes and unclassified files select full suites; static chunks map to specs through routes, with a full-suite fallback. Phase gates still run everything |
+| `test [--base SHA] [--closure] [--all] [--label L]` | runs the selection (or full Python + Node with `--all`), keeps full logs in `qa-reports/ltees/` and prints a few summary lines with counts and failing test names. Writes a JSON report bound to HEAD and the dirty flag |
+| `usage --transcript auto [--since T] [--until T]` / `usage RESULT.json` | token counters from the Claude Code transcript (one count per API response, subagents included) or a `claude -p --output-format json` result. Unknown counters are reported as unknown |
+| `checkpoint TASK EVIDENCE.json` | records the next workpack only: clean tree, evidence for HEAD, `status: passed`, no blockers, every gate referenced. `report:<path>` references are verified (clean passing run on this history) and summarised in `progress.json` |
+| `reconcile --reason TEXT` | adopts an edited plan or specification: keeps checkpoints whose workpack text and gates are unchanged, reopens the rest and their dependants, keeps the old evidence under `superseded` |
+| `matrix` | line-level traceability; rows of attested workpacks carry the checkpoint SHA |
+| `inventory` | project skills, agents and config presence (not proof of runtime availability) |
 
 ## Checkpoint protocol
-
-Run real targeted tests and required phase gates, review the diff, and commit the implementation and canonical STATE.md first. Create the evidence JSON outside the checkout. Use the exact gate strings returned by next. Each value must point to real, reviewable sanitized evidence (test command, count/result, CI run ID, ADR path or comparable artifact). Do not include credentials, customer data, private preview links or raw logs in Git. Example schema (placeholders; not actual evidence):
+1. Implement, run `ltees.py test`, review the diff, update STATE.md, commit.
+2. On the clean committed tree run the gate suites, for example `ltees.py test --all --label <task>-gate`.
+3. Write the evidence JSON outside the checkout (scratch directory). Use the exact gate strings from `next`; point test gates at `report:qa-reports/ltees/<file>.json`, and others at CI run ids, ADRs or documents. No credentials, customer data, private preview links or raw logs.
+4. `ltees.py checkpoint TASK evidence.json`, then commit `progress.json` separately (avoids a self-referencing SHA) and push after `status`.
 
 ```json
-{
-  "task": "<active task id>",
-  "sha": "<actual full committed HEAD>",
-  "status": "passed",
-  "blockers": [],
-  "gates": {
-    "<exact first gate>": "<real evidence reference>",
-    "<exact other gate>": "<real evidence reference>"
-  }
-}
+{"task": "<id>", "sha": "<full HEAD>", "status": "passed", "blockers": [],
+ "gates": {"<gate>": "report:qa-reports/ltees/<run>.json", "<gate>": "ADR path, CI run id or document"},
+ "metrics": {"optional": "usage or measurements"}}
 ```
+A report check proves a clean passing run happened on this history; attestations other than reports still need independent review and CI.
 
-```sh
-python tools/ai-engineering/ltees.py checkpoint TASK /path/outside/repo/evidence.json
-git add docs/blueprint/v1.0/P10/progress.json
-git commit -m "P10: record verified workpack checkpoint"
-python tools/ai-engineering/ltees.py next
-```
+## Policy guard (`policy_guard.py`)
+A `PreToolUse` hook registered in `.claude/settings.json` for Bash, file tools and the Vercel, Neon and Cloudflare MCP servers. It denies pushes to any branch but `docs/blueprint-v1.0`, force/delete/mirror pushes, merges and new PRs (including `gh api` field-implied POSTs), production Vercel actions and env pulls, hosted connection strings on a command line, production migrations, `.env` reads, package publishing and live payment/Meta/paid-model APIs. MCP: read tools pass, writes and secret-revealing reads are denied; `run_sql` and Neon branches ask. It asks before preview deploys, remote `psql` and hard resets to a remote ref. Malformed input fails closed. It scans the whole command text, so a forbidden literal inside a quoted argument is also refused: pass such text through a file. It is one layer, not a sandbox.
 
-Checkpoint validation checks structure, SHA, ancestry and gate attestation, not the truth of a test claim. Independent review and existing CI remain necessary. Do not mark partial or blocked work as passed. Commit progress separately to avoid a self-referencing SHA. If the plan changes, reconcile the fingerprint and previous evidence explicitly; do not delete progress to evade a gate.
-
-## Fresh session runner (experimental, opt-in)
-
-session_manager.py provides a bounded sequential adapter for an installed Claude Code CLI. It checks the installed help, refuses common live-service/API credentials, starts one new non-interactive session per task, parses available usage counters, and stops on missing checkpoints, dirty worktrees or errors. Default mode is dry-run. It neither installs a model nor enables new paid API use. Never use permission bypass. It has not been exercised against the owner's Claude runtime yet.
-
-Only after validating the environment and explicitly confirming independent sandbox/credential/network restrictions:
-
-```sh
-python tools/ai-engineering/session_manager.py --execute --isolated-environment-confirmed --max-sessions 1
-```
-
-Increase the bounded session count only after a successful pilot and review of real evidence. The runner does not push, merge or deploy; it instructs the agent not to perform these actions. Those instructions and the credential preflight are not a security sandbox. Enforce external permissions, clean isolated databases and blocked production resources independently. If Claude Code cloud cannot launch a CLI child process or lacks authenticated headless support, use next/context/checkpoint in fresh cloud sessions instead. No workaround through paid APIs, credentials or quotas.
-
-## Remaining WP-00 acceptance
-
-Before declaring WP-00 complete: verify live plugin inventory and permissions, run and extend unit/integration tests (including failure, stale checkpoint and clean-resume scenarios), prove the runner in the real environment, refine test selection against project dependencies, implement structured test reporting using existing QA reporters, validate an actual independent quality gate, measure comparable tasks with/without the toolkit and account for cache read/write separately. Do not claim a token saving percentage before measuring it. Add project-specific indexing or automation only when the pilot demonstrates a need. Update AI-TOOLCHAIN.md, STATE.md and relevant ADRs with facts. Do not change application architecture or identity merely to save agent tokens.
-
-All work remains development-only. No production modification, main merge, paid services or real customer data. Staging changes require the P10 safety gates and any necessary explicit owner approval under existing project rules.
+## Fresh sessions (`session_manager.py`)
+Default is a dry run. `--handover` prints the prompt for a new session (any client). `--execute --isolated-environment-confirmed [--max-sessions N] [--max-budget-usd X]` starts one headless `claude -p` session per workpack from a clean, non-diverged checkout, with the guard hook passed through `--settings`, an explicit tool allow-list (no permission bypass), the context-map model/effort hints, and outcome classification (passed, quota, turn limit, error). It stops on anything but a new valid checkpoint, logs usage to `.ltees/sessions.jsonl`, and never pushes, merges, deploys or retries on its own.
