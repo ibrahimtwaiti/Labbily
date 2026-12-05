@@ -16,6 +16,7 @@
 | External library or API detail | Context7 MCP (match the version in package.json / requirements.txt) |
 | MCP server or tool integration | `mcp-builder` skill, only when a plain API or existing function will not do |
 | Cleanup after a workpack | `/simplify`, then rerun affected tests |
+| Failing, flaky or engine-specific test; timers, debounce, fetch, animation or DOM-replacement code; any fix claim | `labbily-quality-engineering` skill: check its known classes and `docs/blueprint/v1.0/QUALITY-AUDIT.md` first, one probe, regression test before the fix, ≤10 repeats, one CI run, stop after two refuted hypotheses |
 | Performance claim | `npm run qa:lighthouse -- <label> <screens>` on both revisions, same machine and runs |
 | End of a phase | `/review-pr` (PR review toolkit agents) + full gate suites |
 

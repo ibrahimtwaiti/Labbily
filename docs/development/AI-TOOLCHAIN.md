@@ -16,6 +16,7 @@ Set up on 2026-12-04 on `docs/blueprint-v1.0` (Claude Code cloud). This file rec
 | Playwright MCP | MCP server (stdio) | npm `@playwright/mcp@0.0.86` (bundles Playwright 1.66 alpha) | Apache-2.0 | project: `.mcp.json` → `playwright` | Installed & Verified (protocol smoke) |
 | Playwright Test + CLI | Testing library / CLI | npm `@playwright/test` 1.56.1 (lockfile; CI image `v1.56.1-noble`) | Apache-2.0 | devDependency, `playwright.config.cjs`, `playwright.qa.config.cjs` | Installed & Verified |
 | Playwright agent CLI | CLI + skill | npm `@playwright/cli@0.1.25` (Apache-2.0, bundles Playwright 1.66 alpha); skill written by its own `playwright-cli install --skills` | Apache-2.0 | skill: `.claude/skills/playwright-cli/`; binary not in `package.json` (keeps the CI lockfile and `@playwright/test` 1.56.1 untouched): `npm i --prefix <scratch> @playwright/cli@0.1.25`, or `npx -y @playwright/cli@0.1.25` | Installed & Verified (P9-R-SETUP: `--help`, `open` + `snapshot` + `close` on a page; uses `/opt/pw-browsers/chromium`) |
+| Playwright Test Agents | Subagents + MCP server (stdio) | `npx playwright init-agents --loop=claude` from `@playwright/test` 1.56.1 (the pinned version) | Apache-2.0 | project: `.claude/agents/playwright-test-{planner,generator,healer}.md`, `.mcp.json` → `playwright-test` (`playwright run-test-mcp-server`). Patched: healer stops after 3 attempts and never uses `test.fixme`/waits; seed is an existing `.spec.cjs` (no `seed.spec.ts` added); `.mcp.json` merged, not overwritten | Installed & Verified (MCP `tools/list`: planner/generator/test_run/test_debug tools) |
 | Design skills (P9-R) | Skills | `anthropics/knowledge-work-plugins@93a4bd1` `design/skills/{design-critique,design-system,ux-copy,accessibility-review}`. The brief's `design-system-management` and `ux-writing` are named `design-system` and `ux-copy` upstream | Apache-2.0 (`.claude/skills/LICENSE-knowledge-work-plugins-design`) | project: `.claude/skills/<name>/`; local note appended (no connectors, WCAG 2.2 AA, Signal tokens); the CONNECTORS.md link removed; no connectors installed | Installed & Verified (listed and loaded in the session that installed them) |
 | Feature Development agents | Subagents | `anthropics/claude-plugins-official@0222014` `plugins/feature-dev/agents/{code-architect,code-explorer}.md` | Apache-2.0 (`.claude/agents/LICENSE-feature-dev`) | project: `.claude/agents/`. Its `code-reviewer` is not copied (name clash with the toolkit's, same purpose); the `/feature-dev` command is not copied (full cycle not wanted per change) | Installed |
 | Skill Creator | Skill | Built into this Claude Code account (`anthropic-skills:skill-creator`, same content as `claude-plugins-official/plugins/skill-creator`) | Apache-2.0 | not vendored | Used once in P9-R-SETUP to author the Labbily skills (no eval loop) |
@@ -33,7 +34,7 @@ Dev tools are devDependencies only. The production runtime is Python on Vercel. 
 | `CLAUDE.md` | Refers to `AGENTS.md`, which Claude Code loads on its own; an `@AGENTS.md` import loaded it twice and was removed. Adds resume steps, the tool routing table, the token economy and safety rules |
 | `.claude/settings.json` | Enables the two project MCP servers. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod` |
 | `.mcp.json` | `playwright` runs headless, isolated and sandbox-less, pinned to 0.0.86, with `--executable-path ${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}`, viewport 1440×1000 and output in `.playwright-mcp/`. `context7` runs over HTTP |
-| `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Vendored official skills and agents (pinned above) plus the `labbily-qa` skill |
+| `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Vendored official skills and agents (pinned above) plus the `labbily-qa` and `labbily-quality-engineering` skills |
 | `playwright.qa.config.cjs`, `tests/qa/` | QA suites: Chromium desktop 1440×1000, tablet 820×1180 and Pixel 7. Reports go to `qa-reports/` |
 | `package.json` scripts | `qa:a11y`, `qa:visual`, `qa:visual:baseline`, `qa:lighthouse` |
 | `.gitignore` | `.playwright-mcp/`, `qa-reports/`, `tests/visual/__screenshots__/`, `.claude/settings.local.json` |
@@ -54,6 +55,15 @@ The routing table in `CLAUDE.md` is the authority. In short:
 - Context7 for library details, matched to the installed version.
 - `mcp-builder` only when an MCP server is the right design.
 - `/review-pr` at the end of a phase.
+
+## Quality workflow (failures, flakes, async code)
+1. `labbily-quality-engineering` skill first: its known root-cause classes and `docs/blueprint/v1.0/QUALITY-AUDIT.md`.
+2. Evidence once (job log grep or the `browser-report-<project>` trace), one local repro on the failing project, one probe.
+3. Regression test that fails on the old code, then the fix at the owning layer (product → fixture → spec).
+4. ≤10 targeted repeats per affected project, then one full CI run. Stop and report after two refuted hypotheses.
+5. Agents only where they add something: `playwright-test-healer` for mechanical repairs, planner/generator for new
+   coverage, `silent-failure-hunter` for catch/fallback changes, `pr-test-analyzer` for coverage, `code-architect` for a
+   shared-layer design question, `code-simplifier` after the fix. Superpowers skills when the plugin is enabled.
 
 ## Verification results (2026-12-04, cloud container, synthetic data)
 | Check | Evidence |

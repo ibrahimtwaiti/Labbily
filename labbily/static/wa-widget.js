@@ -200,7 +200,14 @@
       else if (target.hasAttribute('data-back')) showChoices();
       else if (target.dataset.choose) { emit('click'); showPhone(buttons.find(b => b.id === target.dataset.choose)); }
     });
-    wrap.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
+    // Escape closes the open panel and stops there: a page dialog around the widget (the builder preview, or a
+    // customer's own modal) must not close with it.
+    wrap.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || panel.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    });
     (options.container || document.body).append(host);
     emit('impression');
     return {open, close, destroy: () => host.remove(), host};
