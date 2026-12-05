@@ -291,7 +291,8 @@ function enhanceDate(input) {
     trigger.innerHTML = icon(type === 'time' ? 'clock' : 'calendar') + `<span class="v3-value${shown ? '' : ' v3-placeholder'}"><bdi>${esc(shown || placeholder)}</bdi></span>`
       + (input.value && !input.required && !input.disabled ? `<span class="v3-clear" aria-hidden="true" title="${esc(T('مسح (Delete)', 'Clear (Delete)'))}">${icon('close')}</span>` : '');
     setDisabled(trigger, input.disabled || input.readOnly);
-    trigger.setAttribute('aria-label', [name, full || T('غير محدد', 'not set')].filter(Boolean).join(': '));
+    trigger.setAttribute('aria-label', [name, shown || T('غير محدد', 'not set')].filter(Boolean).join(': '));
+    if (full) trigger.title = full; else trigger.removeAttribute('title');
     trigger.toggleAttribute('aria-invalid', input.matches(':user-invalid'));
   };
   const property = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');

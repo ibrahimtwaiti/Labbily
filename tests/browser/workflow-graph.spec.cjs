@@ -20,7 +20,7 @@ for(const lang of ['ar','en']){
   await expect(nodes).toHaveCount(5);
   await expect(page.locator('#graph-problems')).toBeHidden();
   // The AI category offers the return-only agent node with its own name in each language.
-  await expect(page.locator('[data-add=run_ai_agent]')).toHaveText(lang==='en'?'Ask an AI agent':'سؤال وكيل ذكاء اصطناعي');
+  await expect(page.locator('[data-add=run_ai_agent]')).toHaveText(lang==='en'?'Run AI agent':'تشغيل وكيل ذكاء اصطناعي');
   // Add a node from the library: it is selected and its inspector opens.
   await page.locator('#graph-search').fill(lang==='en'?'Internal':'ملاحظة');
   await page.locator('[data-add=create_note]').click();
@@ -33,8 +33,13 @@ for(const lang of ['ar','en']){
   await page.locator('.graph-node[data-id=tag]').click();
   await page.locator('#graph-node-form [data-link=out]').selectOption('create1');
   await expect(page.locator('#graph-node-form [data-unlink="out|create1"]')).toBeVisible();
+  // P9-R6: the link shows as a chip with the translated target name; hovering it lights the edge.
+  const chip=page.locator('#graph-node-form .graph-chip[data-target=create1]');
+  await expect(chip).toContainText(lang==='en'?'Internal note':'ملاحظة داخلية');
+  await chip.hover();await expect(page.locator('#graph-edges path.is-hl')).toHaveCount(1);
   await page.locator('.graph-node[data-id=create1]').click();
-  await page.locator('#graph-node-form [data-link=out]').selectOption('tag');
+  // A loop is refused before it is made: the target is disabled in the picker, with the reason.
+  await expect(page.locator('#graph-node-form [data-link=out] option[value=tag]')).toBeDisabled();
   await expect(page.locator('#graph-node-form [data-unlink="out|tag"]')).toHaveCount(0);
   // Undo the link, redo it; arrows move the focused node; copy/paste duplicates it.
   const edges=page.locator('#graph-edges path');
@@ -88,7 +93,8 @@ test('P4b: a publish error points at the node, and the run history opens',async(
  await page.locator('dialog [name=name]').fill('Broken');
  await page.locator('dialog button[type=submit]').click();
  await page.locator('[data-add=send_message]').click();
- await expect(page.locator('#graph-problems')).toContainText('text_required:send1',{timeout:8000});
+ await expect(page.locator('#graph-problems')).toContainText('Fill in “Text”',{timeout:8000});
+ await expect(page.locator('#graph-problems li[data-code="text_required:send1"] [data-go=send1]')).toBeVisible();
  await page.locator('#graph-publish').click();
  await expect(page.locator('.graph-node[data-id=send1]')).toHaveClass(/has-problem/);
  await expect(page.locator('#graph-runs')).toContainText('No runs yet');

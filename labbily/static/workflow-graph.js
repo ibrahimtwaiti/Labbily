@@ -8,11 +8,44 @@ const graphCategories={trigger:sv('المحفزات','Triggers'),logic:sv('ال�
 const graphNodeNames={
  new_conversation:sv('محادثة جديدة','New conversation'),incoming_message:sv('رسالة واردة','Incoming message'),new_customer:sv('جهة اتصال جديدة','New contact'),
  conversation_status_changed:sv('إغلاق محادثة','Conversation closed'),manual_trigger:sv('تشغيل يدوي','Manual start'),sub_workflow_trigger:sv('بداية مسار فرعي','Sub-workflow start'),
- if_else:sv('شرط نعم/لا','If / else'),switch:sv('توجيه حسب الحالة','Switch'),filter:sv('تصفية','Filter'),parallel_branch:sv('تفرع متوازٍ','Parallel branches'),join:sv('دمج الفروع','Join'),
- stop_execution:sv('إيقاف التنفيذ','Stop'),send_message:sv('إرسال رسالة','Send message'),wait_for_reply:sv('انتظار رد العميل','Wait for reply'),assign_conversation:sv('إسناد المحادثة','Assign conversation'),
+ if_else:sv('شرط','Condition'),switch:sv('توجيه حسب الحالة','Switch'),filter:sv('تصفية','Filter'),parallel_branch:sv('تفرع متوازٍ','Parallel branches'),join:sv('دمج الفروع','Join'),
+ stop_execution:sv('إنهاء','End'),send_message:sv('إرسال رسالة','Send message'),wait_for_reply:sv('انتظار رد العميل','Wait for reply'),assign_conversation:sv('إسناد إلى موظف','Assign to a teammate'),
  close_conversation:sv('إغلاق المحادثة','Close conversation'),human_handoff:sv('تحويل لموظف','Hand over to a person'),create_note:sv('ملاحظة داخلية','Internal note'),
- add_tag:sv('إضافة وسم','Add tag'),remove_tag:sv('إزالة وسم','Remove tag'),update_customer_status:sv('تغيير المرحلة','Change stage'),delay:sv('تأخير','Delay'),
- execute_sub_workflow:sv('تشغيل مسار فرعي','Run sub-workflow'),return_result:sv('إرجاع نتيجة','Return result'),run_ai_agent:sv('سؤال وكيل ذكاء اصطناعي','Ask an AI agent')};
+ add_tag:sv('إضافة وسم','Add tag'),remove_tag:sv('إزالة وسم','Remove tag'),update_customer_status:sv('تغيير المرحلة','Change stage'),delay:sv('انتظار','Wait'),
+ execute_sub_workflow:sv('تشغيل مسار فرعي','Run sub-workflow'),return_result:sv('إرجاع نتيجة','Return result'),run_ai_agent:sv('تشغيل وكيل ذكاء اصطناعي','Run AI agent')};
+// P9-R6: translated values for choice fields, condition fields and publish problems.
+const graphChoiceNames={all:sv('بعد وصول كل الفروع','When every branch arrives'),any:sv('عند وصول أول فرع','When the first branch arrives')};
+const graphFieldLabels={'contact.name':sv('اسم جهة الاتصال','Contact name'),'contact.first_name':sv('الاسم الأول','First name'),'contact.phone':sv('الهاتف','Phone'),'contact.email':sv('البريد الإلكتروني','Email'),
+ 'contact.tags':sv('الوسوم','Tags'),'contact.stage':sv('المرحلة','Stage'),'contact.marketing_consent':sv('موافقة التسويق','Marketing consent'),'conversation.channel':sv('القناة','Channel'),
+ 'conversation.status':sv('حالة المحادثة','Conversation status'),'conversation.team':sv('الفريق','Team'),'conversation.priority':sv('الأولوية','Priority'),'conversation.language':sv('اللغة','Language'),
+ 'conversation.assigned':sv('مسندة','Assigned'),'trigger.text':sv('نص الرسالة','Message text'),'trigger.source':sv('المصدر','Source')};
+const graphProblemTexts={
+ graph_requires_one_trigger:['أضف محفّزًا واحدًا يبدأ به المسار.','Add one trigger to start the workflow.'],
+ graph_unreachable_nodes:['خطوات غير متصلة بالمسار. اربطها أو احذفها.','Some steps are not connected. Link them or delete them.'],
+ graph_cycle_not_allowed:['المسار يعود إلى خطوة سابقة، والحلقات غير مسموحة.','The workflow loops back to an earlier step; loops are not allowed.'],
+ graph_edge_dangling:['رابط يشير إلى خطوة محذوفة.','A link points to a step that no longer exists.'],graph_edge_invalid:['رابط غير صالح.','A link is not valid.'],
+ graph_edge_duplicate:['رابط مكرر بين الخطوتين نفسيهما.','The same link appears twice.'],graph_edge_into_trigger:['لا يمكن الربط إلى محفّز.','Nothing can link into a trigger.'],
+ graph_port_unknown:['مخرج لم يعد موجودًا في هذه الخطوة. احذف رابطه.','This step no longer has that output. Remove its link.'],
+ join_needs_two_branches:['خطوة الدمج تحتاج فرعين يصلان إليها على الأقل.','A join needs at least two incoming branches.'],
+ graph_node_config_invalid:['إعدادات هذه الخطوة غير صالحة.','This step has invalid settings.'],node_config_unknown_field:['في هذه الخطوة إعداد غير معروف.','This step has an unknown setting.'],
+ switch_cases_invalid:['راجع حالات التوجيه.','Check the switch cases.'],switch_port_invalid:['اسم مخرج الحالة يقبل حروفًا لاتينية صغيرة وأرقامًا فقط.','Case output names use lowercase letters, digits and _ only.'],
+ assignee_invalid:['اختر موظفًا أو فريقًا.','Choose a teammate or a team.'],assignee_not_in_workspace:['الموظف ليس في مساحة العمل.','That teammate is not in this workspace.'],team_not_in_workspace:['الفريق ليس في مساحة العمل.','That team is not in this workspace.'],
+ tag_invalid:['اكتب اسم وسم صالحًا.','Enter a valid tag name.'],tag_name_invalid:['اكتب اسم وسم صالحًا.','Enter a valid tag name.'],stage_required:['اختر المرحلة.','Choose a stage.'],
+ sub_workflow_required:['اختر مسارًا فرعيًا منشورًا.','Choose a published sub-workflow.'],sub_workflow_not_in_workspace:['المسار الفرعي ليس في مساحة العمل.','That sub-workflow is not in this workspace.'],
+ graph_recursive_sub_workflow:['المسار الفرعي يستدعي نفسه.','The sub-workflow calls itself.'],agent_required:['اختر وكيلًا منشورًا.','Choose a published agent.'],
+ published_agent_required:['اختر وكيلًا منشورًا.','Choose a published agent.'],published_workspace_agent_required:['اختر وكيلًا منشورًا من مساحة العمل.','Choose a published agent from this workspace.'],
+ return_fields_invalid:['أسماء الحقول المرجعة غير صالحة.','The returned field names are not valid.'],wait_seconds_invalid:['مدة الانتظار غير صالحة.','The wait time is not valid.'],
+ error_policy_invalid:['اختر ما يحدث عند الفشل.','Choose what happens on failure.'],condition_value_required:['أكمل قيمة الشرط.','Complete the condition value.'],
+ graph_size_invalid:['المسار أكبر من الحد المسموح.','The workflow is larger than allowed.'],graph_too_large:['المسار أكبر من الحد المسموح.','The workflow is larger than allowed.'],
+ graph_node_type_unsupported:['نوع خطوة غير مدعوم.','This step type is not supported.'],graph_node_id_invalid:['معرّف خطوة غير صالح.','A step id is not valid.']};
+// A server code such as "text_required:send1" becomes a sentence and the steps it is about.
+function graphProblem(code){
+ const raw=String(code),at=raw.indexOf(':'),key=at<0?raw:raw.slice(0,at),rest=at<0?'':raw.slice(at+1);
+ const nodes=key==='graph_port_unknown'?[rest.split('.')[0]]:key==='graph_unreachable_nodes'?rest.split(',').filter(Boolean):rest&&/^[a-z0-9_-]+$/i.test(rest)?[rest]:[];
+ let text=graphProblemTexts[key];
+ if(!text&&/_required$/.test(key)){const field=key.replace(/_required$/,''),label=graphFieldNames[field]||field;return {nodes,text:sv('أكمل الحقل «'+label+'».','Fill in “'+label+'”.')}}
+ return {nodes,text:text?sv(...text):sv('راجع هذه الخطوة.','Review this step.')};
+}
 const graphPortNames={out:sv('التالي','Next'),true:sv('نعم','Yes'),false:sv('لا','No'),reply:sv('رد','Reply'),timeout:sv('انتهت المهلة','Timed out'),default:sv('غير ذلك','Otherwise'),error:sv('خطأ','Error'),answer:sv('إجابة','Answer'),review:sv('تحتاج مراجعة','Needs review'),handover:sv('تحويل لموظف','Hand over')};
 const graphFieldNames={condition:sv('الشرط','Condition'),cases:sv('الحالات','Cases'),mode:sv('طريقة الدمج','Join mode'),timeout_seconds:sv('المهلة بالثواني','Timeout in seconds'),reason:sv('السبب','Reason'),
  text:sv('النص','Text'),assignee:sv('المسؤول','Assignee'),resolution:sv('سبب الإغلاق','Resolution'),tag:sv('الوسم','Tag'),stage:sv('المرحلة','Stage'),seconds:sv('المدة بالثواني','Duration in seconds'),
@@ -151,7 +184,7 @@ async function graphWorkflowView(main,ident){
   '<svg class="graph-minimap" id="graph-minimap" aria-label="'+sv('خريطة مصغرة','Minimap')+'"></svg></div>'+
   '<aside class="graph-inspector" id="graph-inspector" aria-label="'+sv('خصائص العقدة','Node settings')+'"></aside>'+
   '<aside class="graph-drawer" id="graph-drawer" aria-label="'+sv('الإصدارات والتشغيلات','Versions and runs')+'" hidden><header><h2>'+sv('الإصدارات والتشغيلات','Versions and runs')+'</h2><button type="button" class="ws-icon-button" id="graph-drawer-close" aria-label="'+sv('إغلاق','Close')+'">'+icon('close')+'</button></header><div class="graph-drawer-body"><div id="graph-test-result"></div><div id="graph-versions"></div><div id="graph-runs"></div></div></aside></div>'+
-  '<datalist id="graph-field-list">'+graphFields.map(f=>'<option value="'+f+'">').join('')+'</datalist><datalist id="graph-tag-list">'+tags.items.map(t=>'<option value="'+esc(t.name)+'">').join('')+'</datalist></section>';
+  '<datalist id="graph-field-list">'+graphFields.map(f=>'<option value="'+f+'" label="'+esc(graphFieldLabels[f]||f)+'">').join('')+'</datalist><datalist id="graph-tag-list">'+tags.items.map(t=>'<option value="'+esc(t.name)+'">').join('')+'</datalist></section>';
  setWideWorkspace(true);
  const $=s=>main.querySelector(s),viewport=$('#graph-viewport'),plane=$('#graph-plane'),edgesSvg=$('#graph-edges'),nodesBox=$('#graph-nodes'),inspector=$('#graph-inspector');
  const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
@@ -184,8 +217,10 @@ async function graphWorkflowView(main,ident){
   const box=$('#graph-problems');
   main.querySelectorAll('.graph-node.has-problem').forEach(n=>n.classList.remove('has-problem'));
   if(!list||!list.length){box.hidden=true;box.innerHTML='';return}
-  box.hidden=false;box.innerHTML='<p>'+sv('يحتاج المسار إلى مراجعة قبل النشر:','Fix these before publishing:')+'</p><ul>'+list.map(p=>'<li><bdi dir="ltr">'+esc(p)+'</bdi></li>').join('')+'</ul>';
-  for(const p of list){const id=String(p).split(':').pop();main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]')?.classList.add('has-problem')}
+  const named=id=>{const n=graph.nodes.find(x=>x.id===id);return n?'<button type="button" class="graph-problem-go" data-go="'+esc(id)+'">'+esc(graphNodeNames[n.type]||n.type)+' <code dir="ltr">'+esc(id)+'</code></button>':''};
+  box.hidden=false;box.innerHTML='<p>'+sv('يحتاج المسار إلى مراجعة قبل النشر:','Fix these before publishing:')+'</p><ul>'+list.map(p=>{const {nodes,text}=graphProblem(p);return '<li data-code="'+esc(p)+'">'+nodes.map(named).filter(Boolean).join(' ')+'<span>'+esc(text)+'</span></li>'}).join('')+'</ul>';
+  box.onclick=e=>{const id=e.target.closest('[data-go]')?.dataset.go;if(id){selected=new Set([id]);selectedEdge=null;draw();focusNode(id)}};
+  for(const p of list)for(const id of graphProblem(p).nodes)main.querySelector('.graph-node[data-id="'+CSS.escape(id)+'"]')?.classList.add('has-problem');
  }
  function library(){
   const q=$('#graph-search').value.trim().toLowerCase();
@@ -312,7 +347,7 @@ async function graphWorkflowView(main,ident){
    if(f.kind==='template')return '<label class="field full">'+label+'<textarea dir="auto" data-f="'+f.name+'" maxlength="'+f.max+'">'+esc(v||'')+'</textarea></label><div class="graph-vars" aria-label="'+sv('المتغيرات','Variables')+'">'+vars.map(x=>'<button type="button" class="light small" data-var="'+esc(x)+'" data-for="'+f.name+'">{{'+esc(x)+'}}</button>').join('')+'</div>';
    if(f.kind==='text')return '<label class="field">'+label+'<input dir="auto" data-f="'+f.name+'" maxlength="'+f.max+'" value="'+esc(v||'')+'"></label>';
    if(f.kind==='int')return '<label class="field">'+label+'<input type="number" data-f="'+f.name+'" min="'+f.min+'" max="'+f.max+'" value="'+esc(v??'')+'"></label>';
-   if(f.kind==='choice')return '<label class="field">'+label+'<select data-f="'+f.name+'">'+f.options.map(o=>'<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
+   if(f.kind==='choice')return '<label class="field">'+label+'<select data-f="'+f.name+'">'+f.options.map(o=>'<option value="'+esc(o)+'"'+(o===v?' selected':'')+'>'+esc(graphChoiceNames[o]||o)+'</option>').join('')+'</select></label>';
    if(f.kind==='tag')return '<label class="field">'+label+'<input list="graph-tag-list" dir="auto" data-f="'+f.name+'" maxlength="40" value="'+esc(v||'')+'"></label>';
    const opts=f.kind==='stage'?[['',sv('اختر','Choose')],...stages]:f.kind==='assignee'?assignees:f.kind==='workflow'?subflows:f.kind==='agent'?agentChoices:null;
    if(opts)return '<label class="field">'+label+'<select data-f="'+f.name+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
@@ -324,8 +359,18 @@ async function graphWorkflowView(main,ident){
   const cat=spec.category||'logic';
   inspector.innerHTML='<header class="graph-insp-head" data-cat="'+esc(cat)+'"><span class="graph-node-icon" aria-hidden="true">'+icon(graphCategoryIcons[cat]||'workflow')+'</span><div><h2>'+esc(graphNodeNames[n.type]||n.type)+'</h2><p><span>'+esc(graphCategories[cat]||cat)+'</span> · <code dir="ltr">'+esc(n.id)+'</code></p></div><button type="button" class="ws-icon-button" id="graph-insp-close" aria-label="'+sv('إلغاء التحديد','Deselect')+'">'+icon('close')+'</button></header><form id="graph-node-form">'+spec.fields.map(control).join('')+
    (spec.trigger?'':select('error_policy',sv('عند الفشل','On failure'),[['fail',sv('أوقف التشغيل أو اتبع مخرج الخطأ','Stop, or follow the error output')],['continue',sv('تابع إلى المخرج التالي','Continue to the next output')]],cfg.error_policy||'fail'))+
-   '<h3 class="graph-section">'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>'<div class="graph-link-row"><span>'+esc(graphPortNames[p]||p)+'</span>'+graph.edges.filter(e=>e.source===n.id&&(e.port||'out')===p).map(e=>'<button type="button" class="light small" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+sv('حذف الرابط إلى ','Remove link to ')+esc(e.target)+'">'+flowArrow()+' '+esc(e.target)+' '+icon('close')+'</button>').join('')+
-    '<select data-link="'+esc(p)+'" aria-label="'+sv('ربط ','Link ')+esc(graphPortNames[p]||p)+'"><option value="">'+sv('ربط بـ…','Link to…')+'</option>'+graph.nodes.filter(o=>o.id!==n.id&&!registry[o.type]?.trigger).map(o=>'<option value="'+esc(o.id)+'">'+esc(o.id+' · '+(graphNodeNames[o.type]||o.type))+'</option>').join('')+'</select></div>').join('')+
+   '<h3 class="graph-section">'+sv('الروابط','Links')+'</h3>'+[...graphTools.ports(spec,n),...(spec.trigger?[]:['error'])].map(p=>{
+    const linked=graph.edges.map((e,i)=>[e,i]).filter(([e])=>e.source===n.id&&(e.port||'out')===p);
+    const portName=graphPortNames[p]||p;
+    const chips=linked.map(([e,i])=>{const t=graph.nodes.find(o=>o.id===e.target),tcat=registry[t?.type]?.category||'logic',tname=t?(graphNodeNames[t.type]||t.type):e.target;
+     return '<span class="graph-chip" data-edge="'+i+'" data-target="'+esc(e.target)+'"><button type="button" class="graph-chip-go" data-go="'+esc(e.target)+'" title="'+esc(sv('انتقل إلى ','Go to ')+tname)+'"><span class="graph-node-icon" data-cat="'+esc(tcat)+'" aria-hidden="true">'+icon(graphCategoryIcons[tcat]||'workflow')+'</span><span class="graph-chip-name">'+esc(tname)+'</span><code dir="ltr">'+esc(e.target)+'</code></button>'+
+      '<button type="button" class="graph-chip-x" data-unlink="'+esc(p)+'|'+esc(e.target)+'" aria-label="'+esc(sv('حذف الرابط إلى ','Remove link to ')+tname)+'">'+icon('close')+'</button></span>'}).join('');
+    const reasons={self:sv('العقدة نفسها','This node'),into_trigger:sv('محفّز','A trigger'),duplicate:sv('مرتبطة بهذا المخرج','Already linked here'),cycle:sv('ستُنشئ حلقة','Would create a loop')};
+    const targets=graph.nodes.filter(o=>o.id!==n.id&&!registry[o.type]?.trigger&&!linked.some(([e])=>e.target===o.id));
+    const options=targets.map(o=>{const why=graphTools.canConnect(graph,registry,n.id,p,o.id),ocat=registry[o.type]?.category||'logic';
+     return '<option value="'+esc(o.id)+'" data-icon="'+esc(graphCategoryIcons[ocat]||'workflow')+'" data-description="'+esc(why?(reasons[why]||why)+' · '+o.id:o.id)+'"'+(why?' disabled':'')+'>'+esc(graphNodeNames[o.type]||o.type)+'</option>'}).join('');
+    return '<div class="graph-link-row" data-port="'+esc(p)+'"><span class="graph-port-label"><span class="graph-port-dot" aria-hidden="true"></span>'+esc(portName)+'<span class="graph-port-dir" aria-hidden="true">'+flowArrow()+'</span></span><div class="graph-chips">'+chips+
+     (targets.length?'<select data-link="'+esc(p)+'" data-search data-placeholder="'+esc(sv('ربط بعقدة…','Link to a node…'))+'" aria-label="'+esc(sv('ربط مخرج «','Link the “')+portName+sv('» بعقدة','” output to a node'))+'"><option value="" hidden>'+esc(sv('ربط بعقدة…','Link to a node…'))+'</option>'+options+'</select>':'')+'</div></div>'}).join('')+
    '<div class="graph-insp-foot"><button type="button" class="light danger-action" id="graph-delete-node">'+icon('close')+sv('حذف العقدة','Delete node')+'</button></div></form>';
   inspector.querySelector('#graph-insp-close').onclick=()=>{selected=new Set;draw();viewport.focus()};
   const form=inspector.querySelector('form');
@@ -342,6 +387,7 @@ async function graphWorkflowView(main,ident){
   form.onclick=e=>{
    const t=e.target.closest('button');if(!t)return;
    if(t.dataset.var!==undefined){const ta=form.querySelector('[data-f="'+t.dataset.for+'"]'),at=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,at)+'{{'+t.dataset.var+'}}'+ta.value.slice(ta.selectionEnd??at);commit();return}
+   if(t.dataset.go){const id=t.dataset.go;selected=new Set([id]);selectedEdge=null;draw();focusNode(id);return}
    if(t.dataset.unlink){const [p,target]=t.dataset.unlink.split('|');change(()=>{graph.edges=graph.edges.filter(x=>!(x.source===n.id&&(x.port||'out')===p&&x.target===target))});return}
    if(t.matches('[data-add-clause]')){t.closest('fieldset').querySelector('.actions').insertAdjacentHTML('beforebegin',graphCondition({all:[{field:'',op:'eq',value:''}]}).replace(/^[\s\S]*?<\/legend>/,'').replace(/<div class="actions">[\s\S]*$/,''));return}
    if(t.matches('[data-add-group]')){t.closest('fieldset').querySelector('.actions').insertAdjacentHTML('beforebegin',graphCondition({any:[{field:'',op:'eq',value:''}]},1));return}
@@ -352,6 +398,10 @@ async function graphWorkflowView(main,ident){
    if(t.id==='graph-delete-node')removeSelected();
   };
   form.onsubmit=e=>e.preventDefault();
+  // Hovering or focusing a link chip lights up its edge and target on the canvas.
+  const light=(chip,on)=>{if(!chip)return;edgesSvg.querySelector('[data-edge="'+chip.dataset.edge+'"]')?.classList.toggle('is-hl',on);main.querySelector('.graph-node[data-id="'+CSS.escape(chip.dataset.target)+'"]')?.classList.toggle('is-hl',on)};
+  for(const ev of ['pointerover','focusin'])form.addEventListener(ev,e=>light(e.target.closest?.('.graph-chip'),true));
+  for(const ev of ['pointerout','focusout'])form.addEventListener(ev,e=>light(e.target.closest?.('.graph-chip'),false));
  }
  // Keyboard: Delete, arrows, undo/redo, copy/paste, Escape. Text inputs keep their own keys.
  main.querySelector('.graph-workflow').addEventListener('keydown',e=>{
