@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "spec_sha256": "2c2f7b69b61b6efa395c62c833e3be914a7111436ebb3885e248d0284579671b",
+  "completed": {
+    "intake": {
+      "sha": "2a42f0fc581a77e460407fa019f4d5395f611739",
+      "gates": {
+        "git head and PR #58/#51": "docs/blueprint/v1.0/P10/INTAKE.md#git-and-prs: local=remote ccb1f99, #51 open, #58/#55-57/#60 merged (gh api pulls)",
+        "project instructions and current STATE": "AGENTS.md, CLAUDE.md, STATE.md (P9-R owner gate), START-P10, EXECUTION-POLICY read at ccb1f99",
+        "tool inventory and missing handover resolution": "docs/blueprint/v1.0/P10/INTAKE.md: DEVELOPMENT-HANDOVER.md absent -> STATE.md + project-knowledge/WORK_HANDOVER.md; runtime plugin/MCP table"
+      },
+      "evidence": "13853c4e9c324bb16fe06365d90f81d602affc7215414fd39907d12c72f2b36f"
+    }
+  }
+}
