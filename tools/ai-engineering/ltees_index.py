@@ -316,7 +316,7 @@ def select(files, changed, closure=False, root=None):
                                                                      else "tests/test_*.cjs")]})
     if browser:
         suites.append({"name": "browser", "commands": [
-            "npx playwright test --project chromium-desktop " + " ".join(sorted(Path(p).name for p in browser))]})
+            "npx playwright test --project=chromium-desktop " + " ".join(sorted(Path(p).name for p in browser))]})
     gates = sorted(x for x in full if x in ("postgres", "a11y-gate"))
     return {"suites": suites, "phase_gates": gates, "reasons": reasons,
             "note": "Iteration selection. Phase gates still run the full suites, PostgreSQL job and three engines in CI."}

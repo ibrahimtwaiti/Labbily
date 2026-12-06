@@ -294,6 +294,14 @@ class IndexAndSelectionTest(unittest.TestCase):
         self.assertEqual(index.select(files, ["docs/only.md"], root=ROOT)["suites"], [])
         tooling = index.select(files, ["tools/ai-engineering/ltees.py", ".claude/settings.json"], root=ROOT)
         self.assertEqual(tooling["suites"], [{"name": "python", "commands": ["PYTHONPATH=tests python -m unittest test_ltees"]}])
+        # Regression: "--project chromium-desktop a.spec.cjs" makes Playwright read the specs as project names.
+        browser = index.select(files, ["labbily/static/calendar.js"], root=ROOT)["suites"]
+        command = next(s for s in browser if s["name"] == "browser")["commands"][0]
+        self.assertTrue(command.startswith("npx playwright test --project=chromium-desktop "))
+        if shutil.which("npx") and (ROOT / "node_modules" / "@playwright" / "test").exists():
+            listed = subprocess.run(command + " --list", shell=True, cwd=ROOT, capture_output=True, text=True, timeout=120)
+            self.assertEqual(listed.returncode, 0, listed.stdout[-400:] + listed.stderr[-400:])
+            self.assertIn("tasks-advanced.spec.cjs", listed.stdout)
 
 
 class ReportingAndUsageTest(unittest.TestCase):
