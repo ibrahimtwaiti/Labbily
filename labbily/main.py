@@ -931,6 +931,10 @@ def provider_entry(request: Request):
         raise
     return None
 
+# Workspace and sign-in documents carry data-surface="workspace" from the first byte, so their
+# stylesheet scope (P10.2 type and density system) applies before any script runs.
+WORKSPACE_SURFACE = re.compile(r'(?:app|provider)(?:/.*)?|login|signup|setup|verify-email|accept-invite|reset-password')
+
 @app.get('/{path:path}')
 def shell(path:str,request:Request,restriction=Depends(provider_entry)):
     if restriction is not None:
@@ -941,6 +945,8 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
         lang = request.cookies.get('labbily_lang', request.cookies.get('wasla_lang', 'ar'))
     en = lang == 'en'
     source = static_assets.template if en else static_assets.arabic_template
+    if WORKSPACE_SURFACE.fullmatch(path.rstrip('/')):
+        source = source.replace('<html lang="ar"', '<html data-surface="workspace" lang="ar"', 1)
     public_origin = (os.getenv('LABBILY_ORIGIN') or str(request.base_url)).rstrip('/')
     image_path = '/static/labbily/digital/dark/open-graph.png'
     source = source.replace(f'content="{image_path}"', f'content="{html.escape(public_origin, quote=True)}{image_path}"')
