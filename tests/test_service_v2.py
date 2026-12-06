@@ -271,6 +271,18 @@ class ServiceV2(unittest.TestCase):
             self.assertEqual(self.client.post('/api/v2/tickets/'+t['id']+'/attachments',json={'mime_type':'application/pdf','base64':base64.b64encode(raw).decode()}).status_code,404)
             storage.put_object.assert_called_once()
 
+    def test_media_message_names_its_attachment_only_inside_the_tenant(self):
+        aid,t,*_=self.incoming()
+        with transaction() as db:
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('photo','a',t['id'],'k-photo','image/png',2048,'h','clean',1))
+        r=self.enqueue(t,kind='image',attachment_id='photo',body='Your receipt');self.assertEqual(r.status_code,201,r.text)
+        t=self.client.get('/api/v2/tickets/'+t['id']).json()
+        sent=[m for m in t['messages'] if m['body']=='Your receipt'][0]
+        self.assertEqual(sent['attachment'],{'id':'photo','mime_type':'image/png','size_bytes':2048})
+        self.assertNotIn('attachment',[m for m in t['messages'] if m['direction']=='in'][0])
+        # Another tenant reaches neither the conversation nor the file reference.
+        self.login('admin-b');self.assertEqual(self.client.get('/api/v2/tickets/'+t['id']).status_code,404)
+
     def test_voice_note_signatures_channel_rule_and_audio_payload(self):
         from labbily.service_media import validate
         from fastapi import HTTPException

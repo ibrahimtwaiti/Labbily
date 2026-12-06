@@ -200,6 +200,8 @@ def stream_state(version, messages):
     return {'version': version, 'messages': fingerprint}
 
 
+MEDIA_KINDS={'image','document','audio','video'}
+
 @router.get('/api/v2/tickets/{ident}')
 def ticket(ident:str,u=Depends(user)):
     permit(u,'inbox')
@@ -216,6 +218,17 @@ def ticket(ident:str,u=Depends(user)):
         t['account']={k:a[k] for k in ('id','channel','label','state')}
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
         t['attachments']=rows(db,'SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=?',(ident,u['tenant_id']))
+        # P10.4: a media message names its scanned attachment so the bubble can show and download it.
+        media={x['id']:x for x in t['attachments']}
+        by_id={m['id']:m for m in messages if m.get('kind') in MEDIA_KINDS}
+        sent=list(by_id)
+        for start in range(0,len(sent),500):
+            part=sent[start:start+500]
+            for o in rows(db,f"SELECT message_id,payload FROM service_outbox WHERE tenant_id=? AND message_id IN ({','.join('?'*len(part))})",(u['tenant_id'],*part)):
+                try: ref=json.loads(o['payload'] or '{}').get('attachment_id')
+                except ValueError: ref=None
+                if ref in media:
+                    by_id[o['message_id']]['attachment']={k:media[ref][k] for k in ('id','mime_type','size_bytes')}
         t['consents']=rows(db,'SELECT * FROM service_consents WHERE identity_id=? AND tenant_id=?',(t['identity_id'],u['tenant_id']))
         t['contact']=one(db,"SELECT c.id,c.name,c.phone,c.tags,COALESCE(s.name,p.stage,'new') stage,COALESCE(p.stage,'new') stage_id,COALESCE(p.revision,0) revision,COALESCE(p.email,'') email FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id LEFT JOIN contact_stages s ON s.id=p.stage AND s.tenant_id=c.tenant_id WHERE c.id=? AND c.tenant_id=?",(t['identity'].get('customer_id'),u['tenant_id']))
         t['linked_tasks']=rows(db,'SELECT k.title,k.status,k.due_at FROM agent_runs r JOIN tasks k ON k.id=r.task_id AND k.tenant_id=r.tenant_id WHERE r.ticket_id=? AND r.tenant_id=? ORDER BY k.created_at DESC LIMIT 20',(ident,u['tenant_id']))

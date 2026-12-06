@@ -6,7 +6,10 @@ addEventListener('pagehide',()=>{pageLeaving=true});
 addEventListener('pageshow',()=>{pageLeaving=false});
 const labels={new:tr("جديد"),review:tr("قيد المراجعة"),information:tr("يحتاج معلومات"),quoted:tr("تم إعداد عرض"),accepted:tr("مقبول"),rejected:tr("مرفوض"),closed:tr("مغلق"),qualified:tr("مؤهلة"),meeting:tr("اجتماع"),proposal:tr("عرض"),negotiation:tr("تفاوض"),won:tr("رابحة"),lost:tr("خاسرة"),setup:tr("قيد التجهيز"),active:tr("نشط"),suspended:tr("معلق"),requirements:tr("المتطلبات"),testing:tr("قيد الاختبار"),ready:tr("جاهز"),blocked:tr("متعثر"),complete:tr("مكتمل"),pending:tr("بانتظار التنفيذ"),submitted:tr("تم التسليم"),approved:tr("معتمد"),revision:tr("مطلوب تعديل"),open:tr("مفتوح"),waiting:tr("انتظار العميل"),done:tr("مكتملة"),unverified:tr("بانتظار اختبار الربط"),disconnected:tr("غير متصل"),provider:tr("مدير مقدم الخدمة"),admin:tr("مدير الشركة"),supervisor:tr("مشرف الفريق"),sales:tr("موظف المبيعات"),marketing:tr("مسؤول التسويق"),services:tr("مسؤول الخدمات"),reader:tr("قارئ التقارير"),internal:tr("ملاحظة داخلية"),received:tr("واردة"),processed:tr("تمت المعالجة"),dead:tr("تحتاج مراجعة")};
 const status=s=>uiBadge(labels[s]||s,s);
-const date=s=>s?new Intl.DateTimeFormat(LANG==='en'?'en-GB':'ar-SA',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Riyadh'}).format(new Date(s)):'—';
+// Wall-clock times follow the organization's timezone (from /api/me), not the browser's.
+const orgZone=()=>(typeof me!=='undefined'&&me?.timezone)||'Asia/Riyadh';
+const orgDay=seconds=>new Intl.DateTimeFormat('en-CA',{timeZone:orgZone(),year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date((seconds||0)*1000));
+const date=s=>s?new Intl.DateTimeFormat(LANG==='en'?'en-GB':'ar-SA',{dateStyle:'medium',timeStyle:'short',timeZone:orgZone()}).format(new Date(s)):'—';
 const logo=()=>brandLogo();
 // Retired identifiers remain readable on existing provider requests.
 const previousServiceNames = {

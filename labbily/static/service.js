@@ -17,21 +17,29 @@ function reconcileThreadMessages(container,ticket) {
  let cursor=container.firstElementChild;
  // Messages are grouped by day with a separator row; separators reconcile like messages, keyed by date.
  const items=[];let lastDay='';
+ let previousMessage=null;
  for(const message of ticket.messages){
-  const day=new Date((message.occurred_at||0)*1000).toDateString();
-  if(day!==lastDay){items.push({key:'day:'+day,markup:`<p class="day-sep"><span>${esc(dayLabel(message.occurred_at))}</span></p>`});lastDay=day}
+  const day=orgDay(message.occurred_at);
+  if(day!==lastDay){items.push({key:'day:'+day,markup:`<p class="day-sep"><span>${esc(dayLabel(message.occurred_at))}</span></p>`});lastDay=day;previousMessage=null}
   const incoming=message.direction==='in'&&!message.agent_result;
+  const author=message.direction!=='in'&&!message.agent_result?inboxPeople.find(p=>p.id===message.author_id)?.name:'';
+  // Consecutive messages from the same side and author within five minutes read as one group.
+  const continued=previousMessage&&previousMessage.direction===message.direction&&!previousMessage.agent_result===!message.agent_result&&
+   (previousMessage.author_id||'')===(message.author_id||'')&&(message.occurred_at-previousMessage.occurred_at)<300&&!message.reply_to_id;
+  previousMessage=message;
   const bubble=messageBubble({
    direction:message.agent_result ? message.direction+' ai' : message.direction,
    sender:message.agent_result ? agentResultLabel(message.agent_result) : message.direction==='in' ?
-    esc(ticket.identity.name) : message.direction==='note' ? sv('ملاحظة الفريق','Team note') : sv('فريق الخدمة','Service team'),
+    esc(ticket.identity.name) : message.direction==='note' ? (author?esc(author)+' · ':'')+sv('ملاحظة داخلية','Internal note') : author?esc(author):sv('فريق الخدمة','Service team'),
    body:message.body,source:message.agent_source,
-   metadata:'<span class="message-state">'+ss(message.status)+'</span> · <bdi>'+epoch(message.occurred_at)+'</bdi>'+
-    (message.direction!=='note'?` <button type="button" class="link-button" data-reply="${esc(message.id)}">${sv('رد','Reply')}</button>`:'')
-  }).replace(/^(<article[^>]*>)/,'$1'+quoteMarkup(ticket,message));
-  items.push({key:message.id,markup:incoming?bubble.replace(/^<article class="message in">/,`<article class="message in" data-hue="${nameHue(ticket.identity.name)}" data-initial="${esc(initials(ticket.identity.name))}">`):bubble});
+   metadata:messageMeta(message)
+  }).replace(/^(<article[^>]*>(?:<strong class="message-sender">.*?<\/strong>)?)/,(_,head)=>head+quoteMarkup(ticket,message)+messageMedia(message))
+   .replace(/^<article class="message ([^"]*)">/,(_,c)=>`<article class="message ${c}${continued?' continued':''}"${incoming?` data-hue="${nameHue(ticket.identity.name)}" data-initial="${esc(initials(ticket.identity.name))}"`:''}>`);
+  items.push({key:message.id,markup:bubble});
  }
+ const shown=new Set(previous.keys());let afterShown=false,newer=false;
  for(const {key,markup} of items){
+  if(shown.has(key)) afterShown=true; else if(afterShown&&!key.startsWith('day:')) newer=true;
   let row=previous.get(key);
   previous.delete(key);
   if(!row || renderedMessages.get(row)!==markup){
@@ -55,6 +63,9 @@ function reconcileThreadMessages(container,ticket) {
  for(const stale of previous.values()) stale.remove();
  if(atEnd) container.scrollTop=container.scrollHeight;
  else if(anchor?.isConnected) container.scrollTop+=anchor.getBoundingClientRect().top-offset;
+ // A message arriving while the reader is scrolled up does not move them; the thread offers a way down instead.
+ // New messages placed after ones already shown are arrivals; earlier pages are prepended before them.
+ if(!atEnd&&newer) container.dispatchEvent(new CustomEvent('newer-messages'));
 }
 
 // Composer helpers (P8e-R): an emoji picker that inserts at the caret, and a voice recorder.
@@ -137,10 +148,10 @@ async function recordVoiceOnce(form,deliver){
  bar.querySelector('[data-voice-send]').focus();
 }
 function dayLabel(seconds){
- const when=new Date((seconds||0)*1000), today=new Date(), yesterday=new Date(Date.now()-864e5);
- if(when.toDateString()===today.toDateString()) return sv('اليوم','Today');
- if(when.toDateString()===yesterday.toDateString()) return sv('أمس','Yesterday');
- return new Intl.DateTimeFormat(document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB',{day:'numeric',month:'long',year:when.getFullYear()===today.getFullYear()?undefined:'numeric'}).format(when);
+ const day=orgDay(seconds), now=Date.now()/1000;
+ if(day===orgDay(now)) return sv('اليوم','Today');
+ if(day===orgDay(now-86400)) return sv('أمس','Yesterday');
+ return new Intl.DateTimeFormat(document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB',{timeZone:orgZone(),day:'numeric',month:'long',year:day.slice(0,4)===orgDay(now).slice(0,4)?undefined:'numeric'}).format(new Date((seconds||0)*1000));
 }
 // IN-08: a quoted message links back to the original in the same timeline.
 function quoteMarkup(ticket,message){
@@ -148,6 +159,39 @@ function quoteMarkup(ticket,message){
  const quoted=ticket.messages.find(item=>item.id===message.reply_to_id);
  const text=quoted?quoted.body.slice(0,120):sv('رسالة أقدم','Earlier message');
  return `<button type="button" class="message-quote" data-jump="${esc(message.reply_to_id)}"><span dir="auto">${esc(text)}</span></button>`;
+}
+// P10.4 loading: the conversation's own shape (header, alternating bubbles, composer) instead of a spinner, so the
+// layout does not jump when it arrives. One status message for assistive technology; motion only when allowed.
+function threadSkeleton(){
+ return `<div class="thread-skeleton" role="status"><span class="visually-hidden">${sv('جارٍ تحميل المحادثة…','Loading conversation…')}</span>`+
+  '<div class="sk-head" aria-hidden="true"><i class="sk-avatar"></i><i class="sk-line"></i></div>'+
+  '<div class="sk-messages" aria-hidden="true"><i class="in"></i><i class="in short"></i><i class="out"></i><i class="in"></i><i class="out short"></i></div>'+
+  '<div class="sk-composer" aria-hidden="true"><i></i></div></div>';
+}
+// P10.4 bubble details: a short clock time (the day is in the separator), the delivery state as ticks with its
+// name for assistive technology, and the reply action.
+const tick='<path d="M5 12.5l4 4L19 7"/>', ticks='<path d="M2 12.5l4 4L16 7"/><path d="M11.5 15.5l1 1L22.5 7"/>';
+const deliveryGlyph={queued:'<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',accepted:tick,sent:tick,delivered:ticks,read:ticks,
+ failed:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.3"/>'};
+deliveryGlyph.blocked=deliveryGlyph.unknown=deliveryGlyph.failed;
+function messageMeta(message){
+ const when=new Date((message.occurred_at||0)*1000);
+ const clockText=new Intl.DateTimeFormat(document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB',{timeZone:orgZone(),hour:'2-digit',minute:'2-digit'}).format(when);
+ const glyph=message.direction==='out'&&deliveryGlyph[message.status];
+ const state=glyph?`<span class="message-state" data-state="${esc(message.status)}" role="img" aria-label="${ss(message.status)}" title="${ss(message.status)}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${glyph}</svg></span>`
+  : message.direction==='out'?`<span class="message-state" data-state="${esc(message.status)}">${ss(message.status)}</span>`:'';
+ return `<time datetime="${when.toISOString()}" title="${esc(epoch(message.occurred_at))}"><bdi>${esc(clockText)}</bdi></time>${state}`+
+  (message.direction!=='note'?` <button type="button" class="message-reply" data-reply="${esc(message.id)}" aria-label="${sv('رد على هذه الرسالة','Reply to this message')}" title="${sv('رد','Reply')}">${icon('undo')}</button>`:'');
+}
+const mediaLabels={image:['صورة','Image'],document:['مستند','Document'],audio:['رسالة صوتية','Voice note'],video:['فيديو','Video'],template:['قالب واتساب','WhatsApp template']};
+function messageMedia(message){
+ const label=mediaLabels[message.kind];
+ if(!label) return '';
+ const file=message.attachment;
+ const size=file?`${Math.max(1,Math.ceil(file.size_bytes/1024))} KB`:'';
+ const glyph=icon(message.kind==='template'?'file-text':message.kind==='audio'?'microphone':'attach');
+ return file?`<button type="button" class="message-media" data-kind="${esc(message.kind)}" data-download-media="${esc(file.id)}">${glyph}<span>${sv(...label)}<small>${esc(size)}</small></span></button>`
+  : `<span class="message-media" data-kind="${esc(message.kind)}">${glyph}<span>${sv(...label)}</span></span>`;
 }
 // Form values and operation keys live only in the active identity's tab.
 function sameReply(left,right){
@@ -171,9 +215,9 @@ const stageLabel=id=>(inboxStages.find(x=>x[0]===id)||[id,id])[1];
 const stageIndex=id=>Math.max(0,inboxStages.findIndex(x=>x[0]===id));
 function inboxTime(seconds){
  if(!seconds) return '';
- const when=new Date(seconds*1000), now=new Date(), locale=document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB';
- const sameDay=when.toDateString()===now.toDateString();
- return new Intl.DateTimeFormat(locale,sameDay?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short'}).format(when);
+ const locale=document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB';
+ const sameDay=orgDay(seconds)===orgDay(Date.now()/1000);
+ return new Intl.DateTimeFormat(locale,{timeZone:orgZone(),...(sameDay?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short'})}).format(new Date(seconds*1000));
 }
 function initials(name){return [...String(name||'?').trim()][0]?.toUpperCase()||'?'}
 // A stable hue per name keeps each person's avatar colour the same everywhere.
@@ -277,7 +321,7 @@ inboxView=async function(main){
   main.querySelector('.service-workspace').classList.add('thread-open');
   context.hidden=true;
   context.replaceChildren();
-  thread.replaceChildren(loadingStatus(sv('جارٍ تحميل المحادثة…','Loading conversation…')));
+  thread.innerHTML=threadSkeleton();
   let t;
   try {
    t=await api('/v2/tickets/'+id,{signal:detailRead.signal});
@@ -313,7 +357,7 @@ inboxView=async function(main){
  const moreLabel=sv('إجراءات المحادثة','Conversation actions'), detailsLabel=sv('ملف العميل','Customer details');
  const stagePicker=t.contact?`<details class="head-pick" id="stage-pick"><summary aria-label="${sv('مرحلة جهة الاتصال','Contact stage')}">${icon('chevron-down')}<span data-stage-current></span></summary><div class="drop-menu">${inboxStages.map(([k,l],i)=>`<button type="button" data-stage-choice="${esc(k)}" data-stage-n="${i}"><i class="dot stage-dot"></i>${esc(l)}</button>`).join('')}</div></details>`:'';
  const assigneePicker=canAssign?`<details class="head-pick" id="assignee-pick"><summary aria-label="${sv('المسؤول','Assignee')}"><span class="mini-avatar" data-owner-initial></span><span data-owner-name></span>${icon('chevron-down')}</summary><div class="drop-menu people-menu"><label class="drop-search">${icon('search')}<input type="search" data-keep placeholder="${sv('ابحث عن شخص','Search people')}" aria-label="${sv('ابحث عن شخص','Search people')}"></label><button type="button" data-assign="${esc(me.id)}" class="assign-me"><span class="mini-avatar">${esc(initials(me.name))}</span>${sv('تعيين لي','Assign to me')}</button><p class="drop-label">${sv('الفريق','Team')}</p>${inboxPeople.map(p=>`<button type="button" data-assign="${esc(p.id)}" data-name="${esc(p.name.toLowerCase())}"><span class="mini-avatar">${esc(initials(p.name))}</span>${esc(p.name)}</button>`).join('')}<button type="button" data-assign=""><span class="mini-avatar">${icon('user-profile')}</span>${sv('غير مسند','Unassigned')}</button><p class="drop-foot" data-ai-state></p></div></details>`:'';
- document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status" tabindex="0" role="group" aria-label="${sv('حالة المحادثة','Conversation status')}"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text')).replace('<textarea ','<textarea aria-describedby="composer-hint" rows="1" ')}<div class="composer-tools"><details class="composer-attach"><summary class="ws-icon-button" aria-label="${sv('المرفقات','Attachments')}" title="${sv('المرفقات','Attachments')}">${icon('attach')}</summary><div class="composer-pop">${select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])])}<label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button type="button" class="light small" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div></details><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><details class="composer-emoji"><summary class="ws-icon-button" aria-label="${sv('رموز تعبيرية','Emoji')}" title="${sv('رموز تعبيرية','Emoji')}">${icon('emoji')}</summary><div class="composer-pop emoji-pop"></div></details>${t.account.channel==='whatsapp'?`<button type="button" class="ws-icon-button" id="voice-record" aria-label="${sv('تسجيل رسالة صوتية','Record a voice note')}" title="${sv('تسجيل رسالة صوتية','Record a voice note')}">${icon('microphone')}</button>`:''}<span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${sv('رد','Reply')}</button><button type="button" role="tab" data-mode="note">${icon('note')}${sv('ملاحظة','Note')}</button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint visually-hidden" id="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
+ document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status" tabindex="0" role="group" aria-label="${sv('حالة المحادثة','Conversation status')}"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><button type="button" class="jump-latest" id="jump-latest" hidden>${icon('arrow-down')}<span>${sv('رسائل جديدة','New messages')}</span></button><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text')).replace('<textarea ','<textarea aria-describedby="composer-hint" rows="1" ')}<div class="composer-tools"><details class="composer-attach"><summary class="ws-icon-button" aria-label="${sv('المرفقات','Attachments')}" title="${sv('المرفقات','Attachments')}">${icon('attach')}</summary><div class="composer-pop">${select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])])}<label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button type="button" class="light small" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div></details><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><details class="composer-emoji"><summary class="ws-icon-button" aria-label="${sv('رموز تعبيرية','Emoji')}" title="${sv('رموز تعبيرية','Emoji')}">${icon('emoji')}</summary><div class="composer-pop emoji-pop"></div></details>${t.account.channel==='whatsapp'?`<button type="button" class="ws-icon-button" id="voice-record" aria-label="${sv('تسجيل رسالة صوتية','Record a voice note')}" title="${sv('تسجيل رسالة صوتية','Record a voice note')}">${icon('microphone')}</button>`:''}<span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${icon('chat')}<span class="mode-label">${sv('رد','Reply')}</span></button><button type="button" role="tab" data-mode="note">${icon('note')}<span class="mode-label">${sv('ملاحظة','Note')}</span></button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint visually-hidden" id="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
  // P8e-R: the overflow menu, details toggle, assignee control and composer modes.
  inboxTicketActions(main,t,()=>current);
  const detailsButton=thread.querySelector('#thread-details');
@@ -371,9 +415,15 @@ inboxView=async function(main){
    reconcileThreadMessages(messages,timeline(current));
   }catch(error){toast(serviceError(error))}finally{earlier.disabled=false}
  };
+ const jumpLatest=thread.querySelector('#jump-latest');
+ messages.addEventListener('newer-messages',()=>{jumpLatest.hidden=false});
+ messages.addEventListener('scroll',()=>{if(!jumpLatest.hidden&&messages.scrollHeight-messages.clientHeight-messages.scrollTop<40)jumpLatest.hidden=true},{passive:true});
+ jumpLatest.onclick=()=>{messages.scrollTo({top:messages.scrollHeight,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});jumpLatest.hidden=true;editor.elements.body.focus({preventScroll:true})};
  messages.addEventListener('click',event=>{
   const reply=event.target.closest('[data-reply]');
   if(reply){setReply(reply.dataset.reply);return}
+  const media=event.target.closest('[data-download-media]');
+  if(media){api('/v2/attachments/'+media.dataset.downloadMedia+'/download').then(r=>location.assign(r.url)).catch(e=>toast(serviceError(e)));return}
   const jump=event.target.closest('[data-jump]');
   const target=jump&&messages.querySelector(`[data-message="${CSS.escape(jump.dataset.jump)}"]`);
   if(target){target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});target.classList.add('message-highlight');setTimeout(()=>target.classList.remove('message-highlight'),1600)}
@@ -679,7 +729,10 @@ inboxView=async function(main){
   const params=new URLSearchParams({...criteria(),limit:pageSize+1});
   if(append&&last)params.set('before',last.updated_at+'|'+last.id);
   more.disabled=true;
-  feedback.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+  // Loading more appends below the rows; a new search or filter keeps the rows, dimmed, under one progress line.
+  const rows=main.querySelector('#service-list');
+  if(append) feedback.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+  else{rows.setAttribute('aria-busy','true');feedback.innerHTML=`<p class="list-progress" role="status"><span class="visually-hidden">${sv('جارٍ تحديث المحادثات…','Updating conversations…')}</span></p>`}
   try{
    const page=await api('/v2/tickets?'+params,{signal:listRead.signal});
    if(current!==request||!more.isConnected)return;
@@ -693,7 +746,7 @@ inboxView=async function(main){
    if(current!==request || !more.isConnected || error.name==='AbortError')return;
    feedback.innerHTML=errorState(serviceError(error),button('retry-inbox-list',tr("إعادة المحاولة"),'light'));
    feedback.querySelector('button').onclick=()=>loadPage(append);
-  }finally{if(current===request)more.disabled=false}
+  }finally{if(current===request){more.disabled=false;rows.removeAttribute('aria-busy');feedback.querySelector('.list-progress')?.remove()}}
  }
  function change(){
   inboxFilters=criteria();

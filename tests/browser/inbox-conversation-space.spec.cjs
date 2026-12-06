@@ -20,6 +20,11 @@ for(const lang of ['ar','en']){
     const box=await openConversation(page,baseURL,lang);
     const empty=await height(box);
     expect(empty).toBeLessThanOrEqual(48);
+    // One line of text: the whole composer stays inside the 56-76 px guideline on a mouse-driven screen.
+    await box.fill('Hello');
+    const form=await height(page.locator('#service-composer'));
+    if(await page.evaluate(()=>matchMedia('(pointer: fine)').matches)) expect(form).toBeLessThanOrEqual(76);
+    await box.fill('');
     await expect(box).toHaveAttribute('aria-describedby','composer-hint');
     await expect(page.locator('#composer-hint')).toHaveClass(/visually-hidden/);
     await box.fill('one\ntwo\nthree');
@@ -45,12 +50,132 @@ for(const lang of ['ar','en']){
       const form=document.querySelector('#service-composer').getBoundingClientRect();
       const send=document.querySelector('#service-composer .composer-send').getBoundingClientRect();
       const tools=[...document.querySelectorAll('.composer-tools > :not(.composer-spacer)')].map(e=>e.getBoundingClientRect());
+      const targets=[...document.querySelectorAll('.composer-tools :is(.ws-icon-button,.composer-modes button,.composer-send)')].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect());
       return {sendWidth:Math.round(send.width),inside:tools.every(r=>r.left>=form.left-0.5&&r.right<=form.right+0.5),
+        toolRows:new Set([...document.querySelectorAll('.composer-tools > :not(.composer-spacer,.composer-send)')].map(e=>Math.round(e.getBoundingClientRect().top/4))).size,
+        smallest:Math.round(Math.min(...targets.flatMap(r=>[r.width,r.height]))),coarse:matchMedia('(pointer: coarse)').matches,
         overflow:document.documentElement.scrollWidth>innerWidth};
     });
     expect(fit.sendWidth).toBeGreaterThanOrEqual(32);
+    // Touch screens keep full-size targets (40 px) for every tool, not just a fit inside the row.
+    expect(fit.smallest).toBeGreaterThanOrEqual(fit.coarse?40:28);
+    // The tools stay on one row (a wrapped row would push the composer up).
+    expect(fit.toolRows).toBe(1);
     expect(fit.inside).toBe(true);
     expect(fit.overflow).toBe(false);
     expect(await page.locator('.service-messages').evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('data:image/svg+xml');
   });
 }
+
+// Messages written through the API as the signed-in member (notes need no channel delivery).
+async function note(page,ticketId,body){
+  const origin=new URL(page.url()).origin;
+  const me=await (await page.request.get('/api/me')).json();
+  const {version}=await (await page.request.get('/api/v2/tickets/'+ticketId)).json();
+  const r=await page.request.post('/api/v2/tickets/'+ticketId+'/messages',{headers:{Origin:origin,'X-CSRF-Token':me.csrf,'Idempotency-Key':crypto.randomUUID()},
+    data:{direction:'note',body,version}});
+  expect(r.status()).toBe(201);
+}
+
+test.describe('in a browser far from the organization',()=>{
+test.use({timezoneId:'America/New_York'});
+test('bubbles group consecutive notes, name their author and show the organization time',async({page,baseURL})=>{
+  const box=await openConversation(page,baseURL,'en');
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  await note(page,ticket.id,'First note');
+  await note(page,ticket.id,'Second note');
+  await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
+  await expect(box).toBeVisible();
+  const first=page.locator('.message.note',{hasText:'First note'}), second=page.locator('.message.note',{hasText:'Second note'});
+  await expect(first.locator('.message-sender')).toContainText('Internal note');
+  await expect(first).not.toHaveClass(/continued/);
+  await expect(second).toHaveClass(/continued/);
+  await expect(second.locator('.message-sender')).toBeHidden();
+  await expect(first.locator('time')).toHaveText(/^\d{1,2}:\d{2}$/);
+  await expect(first.locator('time')).toHaveAttribute('title',/2\d{3}/);
+  // Times and the list follow the organization's timezone (Asia/Riyadh in the fixture), not the browser's.
+  const zone=(await (await page.request.get('/api/me')).json()).timezone;
+  const expected=await first.locator('time').evaluate((el,z)=>new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'}).format(new Date(el.getAttribute('datetime'))),zone);
+  await expect(first.locator('time')).toHaveText(expected);
+  await expect(page.locator('.inbox-row.active time')).toHaveText(expected);
+  // The customer message keeps its reply action as a labelled button.
+  await expect(page.locator('.message.in [data-reply]').first()).toHaveAttribute('aria-label','Reply to this message');
+});
+});
+
+test('a message that arrives while scrolled up offers a jump instead of moving the reader',async({page,baseURL})=>{
+  await openConversation(page,baseURL,'en');
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  for(let i=0;i<14;i++) await note(page,ticket.id,'Earlier note '+i+'\nwith a second line');
+  await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
+  const messages=page.locator('.service-messages');
+  await expect(messages.locator('.message',{hasText:'Earlier note 13'})).toBeVisible();
+  // The live stream's first snapshot settles the thread before the reader scrolls up.
+  await expect(page.locator('#stream-status')).toHaveAttribute('data-online','true');
+  await messages.evaluate(el=>{el.scrollTop=0});
+  await note(page,ticket.id,'Arrived while reading');
+  // The live stream brings the message in; no manual refresh.
+  await expect(messages.locator('.message',{hasText:'Arrived while reading'})).toHaveCount(1);
+  const jump=page.locator('#jump-latest');
+  await expect(jump).toBeVisible();
+  expect(await messages.evaluate(el=>el.scrollTop)).toBe(0);
+  await jump.click();
+  await expect(jump).toBeHidden();
+  await expect.poll(()=>messages.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(2);
+  await expect(page.locator('#service-composer textarea[name=body]')).toBeFocused();
+});
+
+test('opening a conversation shows its skeleton, one status, until it arrives',async({page,baseURL})=>{
+  await openConversation(page,baseURL,'en');
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  let release;const held=new Promise(r=>{release=r});
+  await page.route('**/api/v2/tickets/'+ticket.id,async route=>{await held;await route.continue()});
+  const back=page.locator('#back-to-tickets');
+  if(await back.isVisible()) await back.click();
+  await page.locator(`[data-ticket="${ticket.id}"]`).click();
+  const skeleton=page.locator('.thread-skeleton[role=status]');
+  await expect(skeleton).toBeVisible();
+  await expect(page.locator('#service-thread [role=status]')).toHaveCount(1);
+  await expect(page.locator('.request-activity')).toBeHidden();
+  release();
+  await expect(skeleton).toHaveCount(0);
+  await expect(page.locator('#service-composer')).toBeVisible();
+});
+
+// Delivery states and media are rendered from the ticket payload; the fixture channel has no credentials to send,
+// so the synthetic replies are added to the response the page receives.
+async function withSyntheticReplies(page){
+  await page.route(/\/api\/v2\/tickets\/[^/?]+$/,async route=>{
+    const response=await route.fetch();const ticket=await response.json();
+    const first=ticket.messages[0], at=first.occurred_at;
+    const reply=(id,status,extra={})=>({...first,id,direction:'out',status,body:extra.body||'Reply '+status,occurred_at:at+60,author_id:null,agent_result:null,reply_to_id:null,kind:'text',...extra});
+    ticket.messages.push(reply('r-read','read'),reply('r-delivered','delivered'),reply('r-queued','queued'),reply('r-failed','failed'),
+      reply('r-photo','delivered',{kind:'image',body:'Receipt',attachment:{id:'att-1',mime_type:'image/png',size_bytes:4096}}),
+      reply('r-template','sent',{kind:'template',body:'Appointment reminder'}));
+    await route.fulfill({response,json:ticket});
+  });
+}
+
+for(const lang of ['ar','en'])
+test(`replies show delivery ticks with their names and media as a chip (${lang})`,async({page,baseURL})=>{
+  await withSyntheticReplies(page);
+  await openConversation(page,baseURL,lang);
+  const names={ar:{read:'مقروء',delivered:'تم التسليم',queued:'في طابور الإرسال',failed:'فشل'},en:{read:'Read',delivered:'Delivered',queued:'Queued',failed:'Failed'}}[lang];
+  for(const [state,name] of Object.entries(names)){
+    const mark=page.locator(`[data-message="r-${state}"] .message-state`);
+    await expect(mark).toHaveAttribute('role','img');
+    await expect(mark).toHaveAttribute('aria-label',name);
+  }
+  expect(await page.locator('[data-message="r-read"] .message-state').evaluate(el=>getComputedStyle(el).color))
+    .not.toBe(await page.locator('[data-message="r-delivered"] .message-state').evaluate(el=>getComputedStyle(el).color));
+  const photo=page.locator('[data-message="r-photo"] .message-media');
+  await expect(photo).toHaveAttribute('data-download-media','att-1');
+  await expect(photo).toContainText(lang==='ar'?'صورة':'Image');
+  await expect(photo).toContainText('4 KB');
+  await expect(page.locator('[data-message="r-template"] .message-media')).toContainText(lang==='ar'?'قالب واتساب':'WhatsApp template');
+  // Downloading asks the server for a short-lived link for this attachment only.
+  const asked=page.waitForRequest(r=>r.url().endsWith('/api/v2/attachments/att-1/download'));
+  await page.route('**/api/v2/attachments/att-1/download',route=>route.fulfill({json:{url:'about:blank'}}));
+  await photo.click();
+  await asked;
+});
