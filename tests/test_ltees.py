@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -31,6 +32,7 @@ def _load(name):
 engine = _load("ltees")
 index = _load("ltees_index")
 report = _load("ltees_report")
+runs = _load("ltees_runs")
 guard = _load("policy_guard")
 runner = _load("session_manager")
 
@@ -353,6 +355,79 @@ class CandidateLifecycleTest(unittest.TestCase):
         self.assertEqual(window["counters"], {"input_tokens": 2, "output_tokens": 20})
         self.assertNotIn("cache_read_input_tokens", window["counters"])  # unreported stays absent
         self.assertEqual((window["repeated_file_reads"], window["test_runs"], window["test_reruns"]), (1, 2, 1))
+
+
+class RunLifecycleTest(unittest.TestCase):
+    """Detached gate runs: one completion event, stale and duplicate rejection, recovery, stop."""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.head = self.repo.commit("work")
+        self.addCleanup(lambda: [proc.wait(timeout=30) for proc in runs._SPAWNED])
+
+    def candidate(self, *commands):
+        return {"sha": self.head, "base": self.head, "suites": [{"name": "python", "commands": list(commands)}]}
+
+    def wait(self, run_id, head=None):
+        return runs.wait(self.repo.root, run_id, head or self.head, self.head, timeout=60, interval=0.2)
+
+    def events(self):
+        path = self.repo.root / runs.EVENTS
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.is_file() else []
+
+    def test_detached_run_completes_once_and_rejects_duplicates(self):
+        state = runs.start(self.repo.root, self.candidate("true"), "intake-gate")
+        self.assertEqual(runs.start(self.repo.root, self.candidate("true"), "intake-gate").get("reused"),
+                         True if runs.read(self.repo.root, state["run_id"])["status"] == "running" else None)
+        first = self.wait(state["run_id"])
+        self.assertEqual(first["status"], "passed")
+        self.assertTrue(first["summary"][0].startswith("PASSED intake-gate"))
+        self.assertTrue(self.wait(state["run_id"])["duplicate"])
+        self.assertEqual([e["status"] for e in self.events()], ["passed"])
+        self.assertEqual(engine.lifecycle(self.repo.root, "intake", self.head)["state"], "quality gate passed")
+
+    def test_failing_tests_are_not_retried_and_moved_head_is_stale(self):
+        state = runs.start(self.repo.root, self.candidate("false"), "intake-gate", retries=2)
+        moved = self.repo.commit("later")
+        result = self.wait(state["run_id"], head=moved)
+        self.assertEqual((result["status"], result.get("stale")), ("failed", True))
+        self.assertEqual(runs.read(self.repo.root, state["run_id"])["attempts"], 1)
+
+    def test_crashed_run_is_recovered_once(self):
+        dead = {"run_id": "x-run", "label": "intake-gate", "sha": self.head, "status": "running", "pid": 2 ** 22 + 4321}
+        runs._atomic(runs.path_of(self.repo.root, "x-run"), dead)
+        self.assertEqual(runs.runs(self.repo.root)[0]["status"], "crashed")
+        runs.runs(self.repo.root)
+        self.assertEqual([e["id"] for e in self.events()], ["x-run:crashed"])
+
+    def test_stop_terminates_the_process_group(self):
+        state = runs.start(self.repo.root, self.candidate("sleep 30"), "intake-gate")
+        deadline = time.monotonic() + 10
+        while runs.read(self.repo.root, state["run_id"]).get("pid") is None and time.monotonic() < deadline:
+            time.sleep(0.1)
+        time.sleep(0.5)
+        stopped = runs.stop(self.repo.root, state["run_id"])
+        self.assertEqual(stopped["status"], "stopped")
+        deadline = time.monotonic() + 10
+        while runs.alive(state["pid"]) and time.monotonic() < deadline:
+            time.sleep(0.1)
+        self.assertFalse(runs.alive(state["pid"]))
+        self.assertEqual(self.wait(state["run_id"])["status"], "stopped")
+
+    def test_evidence_builder_uses_exact_gates_and_the_valid_report(self):
+        gates = next(t for t in self.repo.plan["tasks"] if t["id"] == "intake")["gates"]
+        with self.assertRaisesRegex(ValueError, "missing"):
+            engine.build_evidence(self.repo.root, self.repo.plan, "intake", {gates[0]: "x"})
+        with self.assertRaisesRegex(ValueError, "No clean passing"):
+            engine.build_evidence(self.repo.root, self.repo.plan, "intake", {g: "{report}" for g in gates})
+        run = report.run_suites(self.repo.root, [{"name": "python", "commands": ["true"]}], "intake-gate")
+        path = engine.build_evidence(self.repo.root, self.repo.plan, "intake",
+                                     {g: "{report}" if i == 0 else "doc" for i, g in enumerate(gates)})
+        evidence = json.loads(path.read_text())
+        self.assertEqual(evidence["gates"][gates[0]], "report:" + run["path"])
+        sh(self.repo.root, "git", "add", "-A")  # .ltees and qa-reports are ignored, the tree stays clean
+        engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake", path)
 
 
 class IndexAndSelectionTest(unittest.TestCase):

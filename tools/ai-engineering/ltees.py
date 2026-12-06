@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ltees_index  # noqa: E402
 import ltees_report  # noqa: E402
+import ltees_runs  # noqa: E402
 
 P10 = Path("docs/blueprint/v1.0/P10")
 APPROVED_BRANCH = "docs/blueprint-v1.0"
@@ -382,6 +383,10 @@ def lifecycle(root, task_id, last_sha):
     head = git(root, "rev-parse", "HEAD")
     since = int(git(root, "rev-list", "--count", last_sha + "..HEAD")) if last_sha else None
     state = {"task": task_id, "implementation_commits": since}
+    for run in ltees_runs.runs(root):
+        if run["status"] == "running" and run["label"] == task_id + "-gate":
+            state.update(state="verification running", run_id=run["run_id"], running=run)
+            return state
     running = root / ".ltees" / "running.json"
     if running.is_file():
         info = load(running)
@@ -414,6 +419,44 @@ def lifecycle(root, task_id, last_sha):
     return state
 
 
+def latest_valid_report(root, task_id, head=None):
+    """Newest clean passing <task>-gate report whose evidence is still valid at HEAD."""
+    head = head or git(root, "rev-parse", "HEAD")
+    for path in sorted((root / ltees_report.REPORT_DIR).glob(f"*-{task_id}-gate.json"), reverse=True):
+        report = load(path)
+        if report.get("status") != "passed" or report.get("dirty"):
+            continue
+        if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", report["sha"], head],
+                          capture_output=True).returncode:
+            continue
+        suites = sorted({r["suite"] for r in report.get("results", [])})
+        if evidence_status(root, report["sha"], suites, head)["valid"]:
+            return str(path.relative_to(root))
+    return None
+
+
+def build_evidence(root, plan, task_id, refs, metrics=None):
+    """Checkpoint evidence with the exact gate strings; '{report}' becomes the valid gate report."""
+    task = next((t for t in plan["tasks"] if t["id"] == task_id), None)
+    if task is None:
+        raise ValueError("Unknown workpack: " + task_id)
+    unknown = set(refs) - set(task["gates"])
+    missing = [g for g in task["gates"] if not refs.get(g, "").strip()]
+    if unknown or missing:
+        raise ValueError(f"Gates must match exactly. Unknown: {sorted(unknown)}; missing: {missing}")
+    report = latest_valid_report(root, task_id) if any("{report}" in v for v in refs.values()) else None
+    if any("{report}" in v for v in refs.values()) and not report:
+        raise ValueError(f"No clean passing {task_id}-gate report is valid at HEAD")
+    gates = {g: refs[g].replace("{report}", "report:" + report if report else "") for g in task["gates"]}
+    evidence = {"task": task_id, "sha": git(root, "rev-parse", "HEAD"), "status": "passed",
+                "blockers": [], "gates": gates}
+    if metrics:
+        evidence["metrics"] = metrics
+    path = root / ".ltees" / "evidence" / (task_id + ".json")
+    atomic_json(path, evidence)
+    return path
+
+
 def usage(path):
     result = load(path)
     u = result.get("usage")
@@ -444,10 +487,27 @@ def main():
             a.add_argument("--label", default="ltees")
             a.add_argument("--candidate", action="store_true",
                            help="run the frozen candidate's gate selection (clean tree, HEAD = candidate)")
+            a.add_argument("--detach", action="store_true",
+                           help="with --candidate: start a detached run and return its id (then 'wait')")
+            a.add_argument("--retries", type=int, default=0, help="retry timeouts/crashes only (max 2)")
+            a.add_argument("--timeout", type=int, default=3600, help="per command, seconds")
     cd = sub.add_parser("candidate")
     cd.add_argument("--base", required=True, help="last accepted commit (usually the previous checkpoint)")
     cd.add_argument("--add", action="append", default=[], metavar="NAME::COMMAND",
                     help="extra gate suite on the same revision (e.g. a11y::npm run qa:a11y)")
+    w = sub.add_parser("wait")
+    w.add_argument("run", nargs="?", help="run id (default: the newest run)")
+    w.add_argument("--timeout", type=int, default=7200)
+    sub.add_parser("runs")
+    sp = sub.add_parser("stop")
+    sp.add_argument("run")
+    ex = sub.add_parser("_execute")
+    ex.add_argument("run")
+    ev = sub.add_parser("evidence")
+    ev.add_argument("task")
+    ev.add_argument("--gate", action="append", default=[], metavar="GATE=REF",
+                    help="one per gate; '{report}' is replaced by the valid TASK-gate report")
+    ev.add_argument("--metric", action="append", default=[], metavar="KEY=VALUE")
     rp = sub.add_parser("report")
     rp.add_argument("path", help="a qa-reports/ltees/*.json report")
     f = sub.add_parser("find")
@@ -496,6 +556,31 @@ def main():
         candidate = make_candidate(root, args.base, extra=args.add)
         emit({k: candidate[k] for k in ("sha", "base", "phase_gates")} |
              {"suites": [s["name"] for s in candidate["suites"]]})
+    elif args.command == "_execute":
+        ltees_runs.execute(root, args.run)
+    elif args.command == "runs":
+        emit([{k: r.get(k) for k in ("run_id", "status", "label", "sha", "attempts", "report")}
+              for r in ltees_runs.runs(root)])
+    elif args.command == "stop":
+        emit({k: v for k, v in ltees_runs.stop(root, args.run).items() if k != "summary"})
+    elif args.command == "wait":
+        all_runs = ltees_runs.runs(root)
+        run_id = args.run or (all_runs[-1]["run_id"] if all_runs else None)
+        if not run_id:
+            parser.error("no runs recorded")
+        frozen = root / CANDIDATE
+        result = ltees_runs.wait(root, run_id, git(root, "rev-parse", "HEAD"),
+                                 load(frozen)["sha"] if frozen.is_file() else None, args.timeout)
+        if result.get("summary"):
+            print("\n".join(result["summary"]))
+        else:
+            print(json.dumps({k: v for k, v in result.items() if k != "summary"}, ensure_ascii=False))
+        if result["status"] != "passed" or result.get("stale"):
+            sys.exit(1)
+    elif args.command == "evidence":
+        refs = dict(item.split("=", 1) for item in args.gate)
+        metrics = dict(item.split("=", 1) for item in args.metric) or None
+        print(build_evidence(root, plan, args.task, refs, metrics))
     elif args.command == "report":
         emit(ltees_report.failure_view(args.path, root))
     elif args.command == "test":
@@ -508,6 +593,10 @@ def main():
             if git(root, "rev-parse", "HEAD") != frozen["sha"] or git(root, "status", "--porcelain"):
                 parser.error("HEAD or the working tree differs from the candidate: commit, then refreeze")
             suites, candidate, base = frozen["suites"], frozen["sha"], frozen["base"]
+            if args.detach:
+                state = ltees_runs.start(root, frozen, args.label, args.timeout, args.retries)
+                emit({k: state.get(k) for k in ("run_id", "status", "sha", "label", "pid", "reused")})
+                return
         else:
             suites = ([{"name": "python", "commands": ["python -m unittest discover -s tests"]},
                        {"name": "node", "commands": ["node --test tests/test_*.cjs"]}]
@@ -516,7 +605,8 @@ def main():
         if not suites:
             print("No suites selected for the current changes.")
             return
-        report = ltees_report.run_suites(root, suites, args.label, candidate=candidate, base=base)
+        report = ltees_report.run_suites(root, suites, args.label, timeout=args.timeout,
+                                         candidate=candidate, base=base)
         print("\n".join(ltees_report.summary_lines(report)))
         if report["status"] != "passed":
             sys.exit(1)

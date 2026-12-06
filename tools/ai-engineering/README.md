@@ -20,6 +20,10 @@ python tools/ai-engineering/ltees.py context --files     # shared policy + activ
 | `test [--base SHA] [--closure] [--all] [--label L]` | runs the selection (or full Python + Node with `--all`), keeps full logs in `qa-reports/ltees/` and prints a few summary lines with counts and failing test names. Writes a JSON report bound to HEAD and the dirty flag |
 | `candidate --base SHA [--add NAME::COMMAND]` | freezes a clean committed revision and its gate-level (`--closure`) selection in `.ltees/candidate.json`; `--add` appends suites the file selection cannot infer (other engines, `npm run qa:a11y`) |
 | `test --candidate --label TASK-gate` | runs the frozen selection; refuses when HEAD or the tree differ from the candidate. The report records the tree state before and after; any change during the run marks it `invalidated` |
+| `test --candidate --detach [--retries N] [--timeout S]` | starts the gate as a detached process (own session and process group) and returns a run id at once; the same candidate and label already running is reused, not started twice. State: `.ltees/runs/<id>.json`; one completion event per run in `.ltees/events.jsonl` (idempotent by id). `--retries` (max 2) applies only to timeouts and crashes, never to failing tests |
+| `wait [RUN] [--timeout S]` | blocks in the script until the run is terminal, then prints the compact summary once. A run whose candidate or HEAD moved is reported `stale`; a second wait on the same completion prints `already delivered` (one line); a run whose process died is marked `crashed` |
+| `runs` / `stop RUN` | list runs (recovering dead ones) / terminate a run's process group and record `stopped` |
+| `evidence TASK --gate "GATE=REF" ... [--metric K=V]` | writes `.ltees/evidence/TASK.json` with the exact gate strings (unknown or missing gates are refused); `{report}` in a reference becomes the newest clean passing `TASK-gate` report still valid at HEAD |
 | `report PATH` | failing suites only: failing test names, short excerpts (traceback, Playwright error, the first lines when no counts parsed) and the log path. Passing logs are never printed |
 | `usage --transcript auto [--since T] [--until T]` / `usage RESULT.json` | token counters from the Claude Code transcript (one count per API response, subagents included) or a `claude -p --output-format json` result. A counter no response reported stays absent (unknown is not zero) |
 | `usage --by-workpack` | the same counters for each checkpoint window across every session transcript of the project, with sessions, tool calls, repeated `Read` calls of one file, ltees test runs and reruns (same label). `Bash` reads are not counted as reads |
@@ -38,6 +42,19 @@ python tools/ai-engineering/ltees.py context --files     # shared policy + activ
 | accepted | the checkpoint is in `progress.json` | next workpack |
 
 Pushing early is safe because acceptance is only the checkpoint: the environment's Stop hook asks for unpushed commits to be pushed at the end of a turn, and those pushes are recovery points. Reports keep their value across unrelated commits: `evidence_status` re-runs selection on the files changed since the report and expires it only when one of its suites would be selected again; a checkpoint refuses a stale report.
+
+## Event-driven gates (who does what)
+Scripts own deterministic work: running suites, watching processes, exit codes, report aggregation, evidence
+validation, candidate checks, duplicate filtering, workpack eligibility. The model is activated for reasoning only.
+- Start a gate with **one** background command (`test --candidate --label T-gate`, or `--detach` followed by one
+  background `wait`). Its single completion notice is the activation; never add a Monitor or a polling loop on the same
+  run, and never send progress messages while nothing changed. A notice for a superseded run is answered by `wait`
+  with `stale` and needs no action.
+- On failure read `report PATH` (failing tests and excerpts), not the log; follow the quality-engineering protocol.
+- On pass: `evidence T --gate ...` → `checkpoint T .ltees/evidence/T.json` → commit `progress.json` → `status` → push.
+- Verified in this Claude Code environment (2026-12-06): a background Bash command re-invokes the session once when it
+  exits; a Monitor notifies on each matching line and also when it expires (expired watches produced the stale
+  notices); scheduled wake-ups are only available in `/loop` mode, so a gate is not resumed without an active session.
 
 ## Checkpoint protocol
 1. Implement, run `ltees.py test` (targeted), review the diff, commit.
