@@ -1,7 +1,7 @@
 # ADR-006 — Workspace typography and density system
 
 - **Status:** Accepted for development (2026-12-06). Implements P10.2–3 (`P10/MASTER-ORIGINAL.md` lines 327–444) and the first step of ADR-003.
-- **Evidence:** `qa-reports/design/` (local, ignored): before/after density metrics from `tools/ai-engineering/design_metrics.cjs`, the before/after screenshots from `scripts/qa/evidence.sh`, test reports. Summary in `P10/DESIGN-SYSTEM.md`.
+- **Evidence:** `qa-reports/design/` (local, ignored): before/after density metrics from `tools/ai-engineering/design_metrics.cjs`, the before/after screenshots from `scripts/qa/evidence.sh`, test reports. Gate report `qa-reports/ltees/20261206T004930.696763Z-design-gate.json` (candidate `7a9973b`).
 
 ## Context
 The owner finds headings, cards, fields and sections oversized, and asks for an interface type matching the reference product's (Flovoo) or better, applied to the whole workspace and the provider console, without touching the marketing site. Measured before (1440 px, 12 screens × 2 languages):
@@ -24,6 +24,25 @@ The reference's public design system computes to **Noto Sans Arabic** (Arabic) a
 - Fewer font bytes on first visit; one font request per script instead of up to five.
 - Rules shared with public pages resolve because the scale lives at `:root`; public selectors are skipped by the fold.
 - Visual baselines of the old revision no longer match by design; the gate is the before/after evidence, not a refreshed baseline.
+
+## Measured after (final code `7a9973b`, same fixture, 12 screens × ar/en, `qa-reports/design/final-1440-390.json`)
+| 1440 px | Before | After |
+|---|---|---|
+| Page titles | 17 / 21 / 26 px | 17 / 20 / 22 px |
+| Section titles | 13–19 px | 13 / 15 / 17 / 20 px |
+| Body text (most frequent size) | 12–14 px, half sizes 12.5 / 13.5 | 12 / 13 / 14 px |
+| Distinct font sizes on one screen (max) | 11 | 7 (6 at 390 px) |
+| Distinct control heights | 17 values, 24–104 px | 12 values; buttons 24 / 29 / 32 / 36 px |
+| Topbar / rail | 56 / 244 px (collapsed 68) | 48 / 232 px (collapsed 64) |
+| Card padding | 20 / 23 px | 16 px (20 px on two screens) |
+| Horizontal overflow | none | none (also none at 390 px) |
+
+Known residuals, owned by later workpacks (not hidden by this gate):
+- Inbox heading is a compact 17 px title and Settings uses 20 px (inbox and navigation workpacks).
+- Arabic text inputs measure 36.4 px and some search/segmented controls 42–48 px: their height still comes from line metrics, not `--control-*` (shared components workpack).
+- Campaigns and Channels keep 20 px padding on one card type each.
+
+Verification of the frozen candidate `7a9973b` (one run, nothing changed during it): Python 368 OK (28 skipped), Node 3/3, Chromium 145 passed (1 skipped), Firefox 139 (7 skipped), WebKit 134 (12 skipped), axe matrix 168/168 (WCAG 2.2 AA, 12 screens + login × ar/en × light/dark × desktop/mobile). Before/after screenshots: `bash scripts/qa/evidence.sh 4ce1afb`, 140 pairs (ar/en, light/dark, desktop/tablet/mobile; 100 captures passed on each revision).
 
 ## Rollback
 Revert the commit: fonts, tokens and the surface marker are self-contained; no data or schema change.

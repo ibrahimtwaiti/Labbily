@@ -133,7 +133,11 @@ These are byte counts, not tokens; no tokenizer was called. The session that bui
 ### Runtime plugin inventory
 See `docs/blueprint/v1.0/P10/INTAKE.md`. In short: Engineering 1.2.0 and Design 1.2.0 skills available, their MCP connectors blocked by the network policy; Superpowers 7.0.2 (MIT, one SessionStart hook); no Product Management or Data plugin in this account; Vercel and Neon MCP connected (Neon in write mode) and fenced to reads by the guard; Cloudflare Workers Bindings MCP is deprecated and unused.
 
-## Recovery in a future session
+### Gate lifecycle (2026-12-06)
+States: implementation committed → verification running (frozen candidate) → quality gate passed (report on the candidate SHA, tree unchanged during the run) → accepted (`ltees checkpoint`). `ltees candidate --base REF` freezes HEAD and the selected suites; `ltees test --candidate` refuses a dirty tree and marks a report `invalidated` if the tree changes while it runs; `checkpoint` rejects a report whose SHA is stale for the suites it covers. Docs-only commits keep evidence valid; tooling changes select the Python suite and do not.
+Verified environment behaviour (cloud container): a background Bash command notifies once on exit; a Monitor notifies on matching lines and again on expiry (redundant with the exit notice, so one background command per gate is the rule); ScheduleWakeup works only under `/loop`. The Stop hook is environment-managed and requires pushing commits at turn end, so pushes are recovery points, not acceptance.
+Measured on the P10.2–3 gate: the six suites ran unattended in 47 min (Python 109 s, Chromium 637 s, Firefox 677 s, WebKit 977 s, axe 426 s) and produced one completion notice. Usage counters of the active session window (`ltees usage --by-workpack`, local transcripts): 240 API responses, 244 tool calls, 146 k output tokens, 0.46 M cache-creation and 54.5 M cache-read tokens. `repeated_file_reads` counts only the Read tool, so re-reads through `sed` are not in it; counters a transcript does not report are omitted, not zero. Known parser gap: the `qa:a11y` line reporter's cursor codes hide its counts ("no counts parsed"); the log showed 168 passed.
+
 1. `npm ci` installs the pinned dev tools. The skills, agents, command and MCP config come with the checkout.
 2. Check that `/mcp` lists `playwright` and `context7`. If not, approve the project servers and confirm the network allowlist above.
 3. Set `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` in the cloud container.

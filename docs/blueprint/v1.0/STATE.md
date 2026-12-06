@@ -331,9 +331,10 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - WP-00 (LTEES): incremental index, test selection and structured reports, transcript usage tracker, `status`/`reconcile`, report-verified checkpoints, policy-guard `PreToolUse` hook (live in the client and in `claude -p` children), session runner with explicit tool allow-list and hook. 25 LTEES tests. Measurements and pilot: AI-TOOLCHAIN.md "P10 — LTEES". Baseline before P10 code: Python 380 OK (28 skipped) in 107 s, Node 13/13.
 - P10.1 architecture audit: `P10/ARCHITECTURE-AUDIT.md` (Lighthouse `p10-baseline` on 13 screens; `arch_metrics.py` static baseline) and ADR-002 (evolve the frontend in place: ES modules + esbuild, safe `html` templating, one component system — no framework rewrite), ADR-003 (workspace stylesheet set without the marketing sheets, `@layer`, one token source), ADR-004 (keep the FastAPI monolith; typed request models; measure connection cost before changing it; evaluate RLS). Findings to fix later: Channels CLS 0.297 (navigation), CSS 305 KB/screen vs 144 KB pre-P8 (design), legacy `modal()` 55 uses (components).
 - P10.10 evaluation: `P10/INFRA-EVALUATION.md`, ADR-005. Measured: 2 DB connections per authenticated call (auth dependency + handler), 7–26 per screen open; new TLS+SCRAM connection 9.7 ms p50 vs 0.24 ms reused (local PG16 floor); the every-minute Neon trigger keeps production compute awake (~145 active h this period, read-only Neon counters). Decision: keep Vercel + Neon; per-thread connection reuse + Server-Timing in the infrastructure workpack; idle-trigger trade-off is an owner decision. Tools: `request_profile.py` + `request_profile_drive.cjs` (per-request DB profile of the fixture).
+- P10.2–3 design `3d7ae20` (+ `4855348`, `122c307`, `7a9973b`): ADR-006 — Noto Sans Arabic + Plus Jakarta Sans variable subsets scoped to `<html data-surface="workspace">` (marketing fetches none of them, proved in tests), one type scale 11–22 px folded by `type_scale.py --check`, density 32/36 px controls (40/44 on touch), topbar 48, rail 232, card padding 16, colour unchanged. Frozen gate on `7a9973b`: Python 368 OK, Node 3/3, Chromium 145, Firefox 139, WebKit 134, axe 168/168. Before/after: 140 screenshot pairs; metrics in ADR-006 (max sizes per screen 11 → 7). Known residuals listed in ADR-006 (inbox/settings titles, input heights, two 20 px cards).
 
 ## Next
-- P10: continue from `ltees.py status` (next: P10.2–3 design).
+- P10: continue from `ltees.py status` (next: P10.5 components — clearable V3 select, people picker, mention field; then legacy `modal()` migration).
 - Owner decision pending (no action taken): every-minute worker trigger vs inline processing + slower sweep (ADR-005 §3).
 - P9-R is done. Owner acceptance of the refreshed preview, then owner decisions only: merge of PR #51, staging/production deployment and production migrations 022–033 (D3). Nothing has been merged, deployed or migrated.
 - Optional follow-ups (not blocking):
@@ -341,4 +342,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-05 (P10: intake and WP-00; P9-Q handover merged)
+- Last update: 2026-12-06 (P10.2–3 design accepted; P10.5 started)
