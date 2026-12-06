@@ -697,7 +697,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .unread-count { min-i
 /* Conversation pane. */
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; background: var(--canvas); border: 0; border-radius: 0; padding: 0; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread > .empty { margin: auto; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head { display: flex; align-items: center; gap: 10px; min-block-size: 64px; padding: 0 12px 0 16px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head { display: flex; align-items: center; gap: 10px; min-block-size: 56px; padding-block: 0; padding-inline: 16px 12px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head > .inbox-avatar { grid-row: auto; inline-size: 38px; block-size: 38px; font-size: var(--fs-md); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-who { flex: 1; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-who h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -723,7 +723,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu { inset-
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu hr { order: 1; margin: 6px 4px; border: 0; border-block-start: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu > button:not(#ticket-manage, #ticket-suggest, #ticket-consent, #ticket-rating, #ticket-hold, #ticket-crm, #reply-create) { order: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-menu > :is(#ticket-manage, #ticket-suggest, #ticket-consent, #ticket-rating, #ticket-hold, #ticket-crm, #reply-create) { order: 2; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 5px 16px; font-size: var(--fs-xs); color: var(--secondary); background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; align-items: center; gap: 4px 14px; padding: 4px 16px; font-size: var(--fs-xs); color: var(--secondary); background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > span:empty, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > [hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stream-status::before { content: ""; display: inline-block; inline-size: 7px; block-size: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--secondary); vertical-align: middle; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stream-status[data-online=true]::before { background: #1f9d55; }
@@ -749,7 +749,11 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .file-chip small { co
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .file-chip .ui-icon { inline-size: 15px; block-size: 15px; }
 
 /* Composer card: message box on top, one row of tools, reply/note switch and a round send button; the hint sits below. */
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-wrap { padding: 0 16px 10px; }
+/* P10.4 conversation background: a quiet chat-motif tile (bubbles, typing dots, a wave) at ~6% ink, one per theme.
+   Inline SVG (CSP allows data: images), no request; it stays still while messages scroll. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-messages { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132' fill='none' stroke='%231f2a44' stroke-opacity='.07' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 18h24a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H29l-7 6v-6h-6a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z'/%3E%3Cpath d='M82 76h26a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-4v6l-7-6H82a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z'/%3E%3Ccircle cx='92' cy='28' r='1.6'/%3E%3Ccircle cx='100' cy='28' r='1.6'/%3E%3Ccircle cx='108' cy='28' r='1.6'/%3E%3Cpath d='M18 96q7-7 14 0t14 0'/%3E%3C/svg%3E"); background-size: 132px 132px; }
+html[data-theme=dark] body:not(:has(.public-site)) .inbox.inbox .service-messages { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132' fill='none' stroke='%23c9d4f0' stroke-opacity='.06' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 18h24a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H29l-7 6v-6h-6a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z'/%3E%3Cpath d='M82 76h26a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-4v6l-7-6H82a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z'/%3E%3Ccircle cx='92' cy='28' r='1.6'/%3E%3Ccircle cx='100' cy='28' r='1.6'/%3E%3Ccircle cx='108' cy='28' r='1.6'/%3E%3Cpath d='M18 96q7-7 14 0t14 0'/%3E%3C/svg%3E"); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-wrap { padding: 0 12px 8px; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer { margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 2px 6px rgb(13 21 48 / .06); overflow: visible; display: block; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer.mode-note { background: var(--warning-surface); border-color: color-mix(in srgb, var(--warning-text) 40%, transparent); }
@@ -761,11 +765,13 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention .v3
 html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 12px 0; padding: 6px 10px; border-inline-start: 3px solid var(--action); border-radius: 6px; background: var(--panel-alt); font-size: var(--fs-xs); }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > label.field { display: block; margin: 0; font-size: 0; color: transparent; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-composer .field textarea { display: block; inline-size: 100%; min-block-size: 56px; max-block-size: 220px; resize: none; field-sizing: content; margin: 0; padding: 12px 14px 4px; border: 0; border-radius: 14px 14px 0 0; background: transparent; box-shadow: none; color: var(--text); font-size: var(--fs-md); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-composer .field textarea { display: block; inline-size: 100%; min-block-size: 44px; max-block-size: 220px; resize: none; field-sizing: content; margin: 0; padding: 11px 14px 2px; box-sizing: border-box; border: 0; border-radius: 14px 14px 0 0; background: transparent; box-shadow: none; color: var(--text); font-size: var(--fs-md); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-composer .field textarea:focus { outline: none; box-shadow: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools { display: flex; align-items: center; gap: 2px; padding: 4px 8px 8px; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools .ws-icon-button { inline-size: 34px; block-size: 34px; min-block-size: 34px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools { display: flex; align-items: center; gap: 2px; padding: 2px 6px 6px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools .ws-icon-button { inline-size: var(--control-small); block-size: var(--control-small); min-block-size: var(--control-small); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-spacer { flex: 1; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > :not(.composer-spacer) { flex: none; }
+@media (max-width: 480px) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools { flex-wrap: wrap; gap: 0; padding-inline: 4px; } html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools .ws-icon-button { inline-size: clamp(24px, calc((100vw - 208px) / 6), var(--control-small)); min-inline-size: 0; } html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-modes { margin-inline-end: 4px; } }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details { position: relative; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details[open] > summary { background: var(--soft); color: var(--accent-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-pop { inset-block-end: calc(100% + 8px); inset-inline-start: 0; inline-size: min(320px, 80vw); gap: 10px; padding: 12px; }
@@ -785,7 +791,6 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.composer-send.
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-send .ui-icon { inline-size: 18px; block-size: 18px; }
 [dir=rtl] body:not(:has(.public-site)) .inbox.inbox .composer-send .ui-icon { transform: scaleX(-1); }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > .micro { display: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-hint { margin: 6px 4px 0; color: var(--secondary); font-size: var(--fs-xs); text-align: center; }
 
 /* Details column: a "Details" header, the contact, then collapsible cards and a footer action. */
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .customer-context { inline-size: var(--inbox-profile); display: flex; flex-direction: column; min-block-size: 0; border-inline-start: 1px solid var(--edge-soft); background: var(--canvas); padding: 0; border-block: 0; border-inline-end: 0; border-radius: 0; box-shadow: none; }
@@ -868,7 +873,6 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording > label.fi
   html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head > .inbox-avatar, html[data-theme] body:not(:has(.public-site)) .inbox.inbox #ticket-overview { display: none; }
   html[data-theme] body:not(:has(.public-site)) .inbox.inbox #assignee-pick [data-owner-name] { display: none; }
   html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stage-pick > summary { padding: 0 8px; }
-  html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-hint { display: none; }
   html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-wrap { padding: 0 8px 8px; }
   html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-messages { padding: 12px; }
   html[data-theme] body:not(:has(.public-site)) .inbox.inbox .message { max-inline-size: 86%; }
