@@ -122,6 +122,20 @@ dialog {padding:clamp(18px,2.5vw,32px);border-radius:var(--radius-overlay);borde
 dialog::backdrop {background:#09112482;backdrop-filter:blur(5px)}
 dialog .dialog-header {border-bottom:1px solid var(--stroke);padding-block-end:14px;gap:12px}
 dialog .dialog-header h2 {font-size:var(--fs-2xl)}
+/* P10.5 shared form dialog (openFormDialog): header, scrolling body, footer; bottom sheet on phones. */
+dialog.v3-form-dialog {padding:0;inline-size:min(560px,calc(100vw - 32px));max-inline-size:none;overflow:hidden}
+dialog.v3-form-dialog[open] {display:flex;flex-direction:column}
+dialog .v3-form {display:flex;flex-direction:column;flex:1 1 auto;min-block-size:0;margin:0}
+dialog .v3-form-head {margin:0;padding-block:14px;padding-inline:20px 14px;border-block-end:1px solid var(--stroke);gap:12px}
+dialog .v3-form-head h2 {margin:0;font-size:var(--fs-xl);line-height:1.3}
+dialog .v3-form-body {flex:1 1 auto;min-block-size:0;overflow-y:auto;padding:16px 20px 20px;overscroll-behavior:contain}
+dialog .v3-form-body > .error:empty {display:none}
+dialog .v3-form-body > .form-grid {gap:14px 16px}
+dialog .v3-form-foot {justify-content:flex-end;gap:8px;margin:0;padding:12px 20px;border-block-start:1px solid var(--stroke);background:var(--panel)}
+@media (max-width:640px) {
+  dialog.v3-form-dialog:not(.drawer) {margin:0;inset-block:auto 0;inset-inline:0;inline-size:auto;max-block-size:92dvh;border-radius:var(--radius-overlay) var(--radius-overlay) 0 0;border-block-end:0}
+  @media (prefers-reduced-motion:no-preference) {dialog.v3-form-dialog:not(.drawer)[open] {animation:v3-sheet .22s ease-out}}
+}
 dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
 .sheet-dialog .table-scroll {max-height:67dvh}
 .sheet-dialog th {position:sticky;top:0}

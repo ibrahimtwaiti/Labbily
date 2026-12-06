@@ -339,6 +339,10 @@ body:not(:has(.public-site)) .app-main .page-heading p { color: var(--secondary)
 html[data-theme] body:not(:has(.public-site)) :is(.field :is(input, select, textarea), input.search, .search, .service-toolbar > :is(input, select), .studio-tools .search) {
   background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: var(--radius-input); box-shadow: none; min-height: var(--control-default); font-size: var(--fs-md);
 }
+/* Field height comes from the density token, not from padding plus font metrics (the public sheet's 12px padding used
+   to make workspace fields 46px, and Arabic line-height made them taller still). */
+html[data-theme] body:not(:has(.public-site)) .field :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), select) { block-size: var(--control-default); padding-block: 0; padding-inline: 12px; line-height: 1.25; }
+html[data-theme] body:not(:has(.public-site)) .field textarea { padding: 8px 12px; }
 html[data-theme] body:not(:has(.public-site)) :is(.field :is(input, select, textarea), input.search, .search, .service-toolbar > :is(input, select)):hover { border-color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--focus-ring); }
 body:not(:has(.public-site)) .field { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }

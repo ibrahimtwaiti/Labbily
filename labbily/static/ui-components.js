@@ -297,17 +297,34 @@ function alertBox({tone='info',title='',body='',action='',id=''}={}){
 const errorState=(error,action='')=>alertBox({...describeError(error),action});
 const noResults=(body=sv('جرّب كلمة أخرى أو أزل بعض الفلاتر.','Try another word or remove some filters.'))=>empty(sv('لا توجد نتائج','No results'),body,'search');
 
+// P10.5: the shared form dialog has the V3 structure: header, scrolling body, footer with Cancel before the primary
+// action; a bottom sheet on phones. Closing with unsaved input (Cancel, ×, Escape) asks first. Ids stay for callers.
 function openFormDialog(dialog,title,body,onSubmit) {
-  dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2>
-    <button class="icon v3-close" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></div>
-    <form>${errorBox}<div class="form-grid">${body}</div><div class="actions">
-      ${button('',tr("حفظ التغييرات"),'',{type:'submit'})}
-      ${button('cancel-dialog',tr("إلغاء"),'outline')}</div></form>`;
-  dialog.querySelector('#close-dialog').onclick=()=>dialog.close();
-  dialog.querySelector('#cancel-dialog').onclick=()=>dialog.close();
-  bindForm(dialog.querySelector('form'),onSubmit);
+  dialog.formGuard?.abort();
+  const guard=dialog.formGuard=new AbortController(), opener=document.activeElement;
+  dialog.classList.add('v3-form-dialog');
+  dialog.innerHTML=`<form class="v3-form"><header class="dialog-header v3-form-head"><h2 id="dialog-title">${esc(title)}</h2>
+    <button class="icon v3-close" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></header>
+    <div class="v3-form-body">${errorBox}<div class="form-grid">${body}</div></div>
+    <footer class="actions v3-form-foot">${button('cancel-dialog',tr("إلغاء"),'outline')}${button('',tr("حفظ التغييرات"),'',{type:'submit'})}</footer></form>`;
+  const form=dialog.querySelector('form');
+  let dirty=false;
+  form.addEventListener('input',event=>{if(event.isTrusted||event.target.closest('.v3-select,.v3-date'))dirty=true});
+  form.addEventListener('change',event=>{if(event.isTrusted||event.target.closest('.v3-select,.v3-date'))dirty=true});
+  const tryClose=async()=>{
+    if(form.getAttribute('aria-busy')==='true')return;
+    if(dirty&&typeof confirmDialog==='function'&&!(await confirmDialog({title:sv('تجاهل التغييرات؟','Discard changes?'),
+      body:sv('لديك تعديلات لم تُحفظ. ستفقدها إذا أغلقت.','You have unsaved changes. Closing will lose them.'),
+      confirm:sv('تجاهل','Discard'),cancel:sv('متابعة التعديل','Keep editing'),danger:true})))return;
+    dialog.close();
+  };
+  dialog.querySelector('#close-dialog').onclick=tryClose;
+  dialog.querySelector('#cancel-dialog').onclick=tryClose;
+  dialog.addEventListener('cancel',event=>{if(dialog.contains(form)){event.preventDefault();tryClose();}},{signal:guard.signal});
+  dialog.addEventListener('close',()=>{guard.abort();dialog.classList.remove('v3-form-dialog');if(opener?.isConnected)opener.focus()},{signal:guard.signal});
+  bindForm(form,onSubmit);
   dialog.showModal();
-  dialog.querySelector('.form-grid :is(input,select,textarea):not([disabled],[type=hidden])')?.focus();
+  dialog.querySelector('.form-grid :is(input,select,textarea,.v3-trigger):not([disabled],[type=hidden],.v3-native)')?.focus();
 }
 
 // Pressed buttons represent view switches, even when choosing a view loads data.

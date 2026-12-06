@@ -36,6 +36,7 @@ for (const lang of ['ar', 'en']) {
     const meta = pop.locator('[role=option]').filter({hasText: 'Meta QA'});
     await expect(meta.locator('.v3-avatar')).toHaveText('M');
     await expect(meta.locator('small')).toHaveText(lang === 'ar' ? 'مدير الشركة' : 'Company administrator');
+    await pop.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));  // measure the sheet at rest
     const box = await pop.boundingBox(), view = page.viewportSize();
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(view.width);

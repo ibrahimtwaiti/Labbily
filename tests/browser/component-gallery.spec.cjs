@@ -24,7 +24,10 @@ for (const lang of ['ar','en']) {
     await dialog.locator('[type=submit]').click();
     await expect(dialog.getByRole('alert')).toBeVisible();
     await expect(dialog.locator('[type=submit]')).toBeEnabled();
+    // P10.5: closing with unsaved input asks first; discarding closes and returns focus to the opener.
     await page.keyboard.press('Escape');
+    await page.locator('dialog.v3-confirm[open] button[value=ok]').click();
+    await expect(page.locator('#dialog')).not.toHaveAttribute('open','');
     await expect(trigger).toBeFocused();
     await trigger.click();
     await dialog.locator('[name=title]').fill('Demo');
