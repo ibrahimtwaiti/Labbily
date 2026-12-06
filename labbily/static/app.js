@@ -814,17 +814,24 @@ async function renderDashboard(view, {focus=false}={}) {
   main.tabIndex = -1;
   main.setAttribute('aria-busy','true');
   // Draw the destination immediately without exposing data from the previous view.
-  const loading = loadingStatus(tr("جارٍ تحميل البيانات…"),initial ? 'loading' : 'route-pending');
+  // P10.6: a route that is still loading shows the page heading at its final size (same markup as heading()), and
+  // only after 120 ms a skeleton shaped like a toolbar and rows below it, so fast routes do not flash and nothing
+  // above the content moves when it arrives. One status for assistive technology; the bubble is for first load only.
+  let loading, placeholder;
   if (!initial) {
-    const title = document.createElement('h1');
-    title.textContent = app.querySelector('.ws-page-title').textContent;
-    main.append(title);
-  } else main.append(loading);
+    main.insertAdjacentHTML('beforeend', `<div class="page-heading route-heading"><div><h1></h1><p class="skeleton-line" aria-hidden="true"></p></div></div>`);
+    placeholder = main.firstElementChild;
+    placeholder.querySelector('h1').textContent = app.querySelector('.ws-page-title').textContent;
+    loading = document.createElement('div');
+    loading.className = 'route-pending route-skeleton';
+    loading.setAttribute('role','status');
+    loading.innerHTML = `<span class="visually-hidden">${esc(tr("جارٍ تحميل البيانات…"))}</span>` + '<i></i>'.repeat(5);
+  } else main.append(loading = loadingStatus(tr("جارٍ تحميل البيانات…"),'loading'));
   previous.replaceWith(main);
   const activeRoot = child ? root : main;
   activeRoot.setAttribute('aria-busy','true');
   const pending = setTimeout(() => {
-    if (main.isConnected && main.hasAttribute('aria-busy') && main.childElementCount === 1 && main.firstElementChild.tagName === 'H1') main.append(loading);
+    if (placeholder && main.isConnected && main.hasAttribute('aria-busy') && main.childElementCount === 1 && main.firstElementChild === placeholder) main.append(loading);
   }, 120);
   if (focus) main.focus({preventScroll:true});
   try {

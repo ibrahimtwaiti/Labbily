@@ -4,7 +4,7 @@ html[data-theme=light]{--canvas:#f1f2f4;--panel:#fff;--panel-alt:#f7f8fa;--raise
 
 
 html[data-theme] .app-main {max-width:none}
-.app-layout .page-heading{align-items:center;border-block-end:1px solid var(--stroke);padding-block-end:13px;margin-bottom:16px}
+.app-layout .page-heading{align-items:flex-start;border-block-end:1px solid var(--stroke);padding-block-end:13px;margin-bottom:16px}
 .app-main .page-heading h1{font-size:clamp(21px,1.8vw,28px);line-height:1.45}
 .app-main .page-heading p{font-size:var(--fs-sm);margin:3px 0 0}
 

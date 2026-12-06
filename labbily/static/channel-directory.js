@@ -2,10 +2,17 @@
 // Marks come from the shared channel registry (ui-components.js); website chat falls back to the chat icon.
 function channelLogo(key){return channelRegistry[key]?channelMark(key):icon('chat')}
 const connectedChannelDetails=channelsView;
-channelsView=async function(main){
- await connectedChannelDetails(main);
+// P10.6: the base view and three integrations render in four network steps, then this directory reorganises them.
+// Composing in a hidden staging element and revealing once removes the layout shift (Channels CLS 0.27). `main`
+// becomes the real outlet after the reveal, so later handlers find their elements; a refresh from inside the chain
+// passes the staging element back and is redirected to the outlet.
+channelsView=async function(target){
+ const outlet=target.composeTarget||target;
+ let main=document.createElement('div');main.hidden=true;main.composeTarget=outlet;outlet.append(main);
+ const reveal=()=>{const staging=main;main=outlet;outlet.replaceChildren(...staging.childNodes)};
+ try{await connectedChannelDetails(main)}catch(error){main.remove();throw error}
  const grid=main.querySelector('.service-accounts');
- if(!grid)return;
+ if(!grid){reveal();return}
  const headingEl=main.querySelector('.page-heading'),directory=document.createElement('div');
  directory.className='channel-directory';
  directory.innerHTML='<nav class="channel-nav" aria-label="'+sv('القنوات والتطبيقات','Channels and apps')+'"><h3>'+sv('القنوات والتطبيقات','Channels and apps')+'</h3>'+studioButton('channel-apps',sv('دليل التطبيقات','App directory'))+studioButton('channel-accounts',sv('الحسابات والتشغيل','Accounts and operations'))+'</nav><section class="channel-apps"><header class="studio-tools"><h2>'+sv('التطبيقات','Apps')+'</h2><input class="search" type="search" id="app-search" aria-label="'+sv('بحث في التطبيقات','Search apps')+'" placeholder="'+sv('ابحث عن تطبيق…','Search apps…')+'"></header></section>';
@@ -80,5 +87,6 @@ channelsView=async function(main){
  nav.querySelector('#channel-apps').onclick=()=>showApps(true);nav.querySelector('#channel-accounts').onclick=()=>showApps(false);
  const add=main.querySelector('#service-add');if(add){add.textContent=sv('اختيار قناة','Choose channel');add.onclick=()=>{showApps(true);search.focus()}}
  showApps(true);
+ reveal();
  const requested=new URLSearchParams(location.search).get('app');if(selectors[requested])openConnector(requested);
 };

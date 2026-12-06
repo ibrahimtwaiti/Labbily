@@ -1431,7 +1431,7 @@ html[data-theme] body:not(:has(.public-site)) .flow-card [data-flow] { grid-area
 /* P8f CRM: one header, one toolbar, a people table and a stage board coloured by stage. */
 html[data-theme] body:not(:has(.public-site)) .crm { align-content: start; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; --stage: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%); display: grid; gap: 14px; }
 html[data-theme] body:not(:has(.public-site)) .crm [data-stage-n] { --stage: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%); }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-head { margin: 0; align-items: center; }
+html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-head { margin: 0; align-items: flex-start; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-head h1 { display: flex; align-items: center; gap: 10px; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-count { min-inline-size: 28px; padding: 1px 9px; border-radius: 999px; background: var(--soft); color: var(--accent-text); font-size: var(--fs-sm); font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-count:empty { display: none; }
