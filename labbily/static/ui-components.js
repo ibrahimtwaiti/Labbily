@@ -67,6 +67,13 @@ function uiSelect(name,label,options,value='') {
     `<option value="${esc(key)}"${key===value?' selected':''}>${esc(text)}</option>`).join('');
   return `<label class="field">${esc(label)}<select name="${esc(name)}">${choices}</select></label>`;
 }
+// P10.5 people picker: a searchable V3 select with an avatar and a role line per person. Without `none` the empty
+// value is a hidden "nobody" option the user clears back to (button, Delete or Backspace) instead of a "—" row.
+function peopleSelect(name,label,people,value='',{placeholder='',none=''}={}) {
+  const empty=none?`<option value="">${esc(none)}</option>`:'<option value="" hidden></option>';
+  const choices=people.map(p=>`<option value="${esc(p.id)}" data-avatar="${esc(p.name)}"${p.description?` data-description="${esc(p.description)}"`:''}${p.id===value?' selected':''}>${esc(p.name)}</option>`).join('');
+  return `<label class="field">${esc(label)}<select name="${esc(name)}" data-search${none?'':' data-clearable'}${placeholder?` data-placeholder="${esc(placeholder)}"`:''}>${empty}${choices}</select></label>`;
+}
 // P8k: original state artwork drawn inline so it follows the workspace theme (light, dark) and the screen it explains.
 const stateScenes={
  inbox:'<path class="b" d="M16 46 26 30h44l10 16v14q0 6-6 6H22q-6 0-6-6z"/><path class="a" d="M16 46h18l5 7h18l5-7h18v14q0 6-6 6H22q-6 0-6-6z"/><path class="b" d="M40 8h24q5 0 5 5v10q0 5-5 5h-8l-7 6v-6h-9q-5 0-5-5V13q0-5 5-5z"/><path class="m" d="M43 15h17m-17 6h10"/><path class="g" d="M43 59h10"/>',

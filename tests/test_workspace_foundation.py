@@ -90,6 +90,31 @@ class WorkspaceFoundation(unittest.TestCase):
         self.login('sup-a')
         self.assertIn(restricted, self.visible())
 
+    def test_mentions_reach_only_eligible_active_teammates_of_the_tenant(self):
+        ticket = self.ticket('acc-2')
+        with transaction() as db:
+            create_account(db, *('sup-off', 'a', 'sup-off@example.test', 'sup-off', base.HASH, 'supervisor', now()))
+            db.execute("UPDATE users SET active=0 WHERE id='sup-off'")
+        self.login()
+
+        def note(mention, n):
+            version = self.client.get(f'/api/v2/tickets/{ticket}').json()['version']
+            return self.client.post(f'/api/v2/tickets/{ticket}/messages', headers={'Idempotency-Key': f'mention-{n:02d}'.ljust(20, 'x')},
+                                    json={'direction': 'note', 'body': 'Look', 'mention_id': mention, 'version': version})
+
+        start = self.client.get(f'/api/v2/tickets/{ticket}').json()['version']
+        # Another tenant's admin, an unknown id, an inactive supervisor, roles without inbox access, and a sales
+        # member who is not the assignee are all refused, and a refused note leaves the ticket untouched.
+        for n, mention in enumerate(['admin-b', 'missing-user', 'sup-off', 'services-a', 'reader-a', 'sales-a']):
+            response = note(mention, n)
+            self.assertEqual(response.status_code, 422, mention)
+            self.assertEqual(response.json()['detail'], 'mention_requires_ticket_access', mention)
+        self.assertEqual(self.client.get(f'/api/v2/tickets/{ticket}').json()['version'], start)
+        self.assertEqual(note('sup-a2', 10).status_code, 201)
+        with transaction() as db:
+            kinds = {(r['user_id'], r['kind']) for r in rows(db, "SELECT user_id,kind FROM notifications WHERE kind='mention'")}
+        self.assertEqual(kinds, {('sup-a2', 'mention')})
+
     def test_team_manager_sees_own_team_only(self):
         own, member, other, mine = (self.ticket('acc-2', 'Support'), self.ticket('acc-2', 'booking', 'sales-a'),
                                     self.ticket('acc-2', 'booking'), self.ticket('acc-2', 'booking', 'sup-a'))

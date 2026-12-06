@@ -332,7 +332,7 @@ html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
 /* P9-R4 Shared Components V3: custom select, combobox, multi-select, entity pickers, date & time pickers, menus,
    confirmation dialog and drawers. Native controls stay in the DOM as the source of truth (.v3-native). */
 :is(.v3-select,.v3-date) {position:relative;display:block;min-width:0}
-.field :is(.v3-select,.v3-date) {margin-block-start:6px;contain:inline-size}
+.field :is(.v3-select,.v3-date) {margin-block-start:6px;contain:inline-size;min-inline-size:min(100%,12rem)}
 :is(.service-toolbar,.toolbar,.actions) .field :is(.v3-select,.v3-date) {min-inline-size:9rem}
 :is(.service-toolbar,.toolbar) > :is(.v3-select,.v3-date) {min-inline-size:9rem}
 .v3-native {position:absolute!important;inset:0;inline-size:100%!important;block-size:100%!important;opacity:0;pointer-events:none;margin:0!important}
@@ -351,6 +351,7 @@ html[data-theme] body .v3-trigger[aria-disabled=true] {opacity:.55;cursor:not-al
 .v3-trigger[aria-expanded=true] > .ui-icon[data-icon=chevron-down] {transform:rotate(180deg)}
 .v3-value {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3-placeholder {color:var(--secondary)}
+.v3-clear + .ui-icon[data-icon=chevron-down] {margin-inline-start:0}
 .v3-clear {display:grid;place-items:center;inline-size:22px;block-size:22px;margin-inline-start:auto;border-radius:50%;color:var(--secondary)}
 .v3-clear:hover {background:var(--stroke);color:var(--text)}
 .v3-clear .ui-icon {inline-size:14px;block-size:14px}

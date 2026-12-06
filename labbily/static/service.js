@@ -4,6 +4,8 @@ const inboxDrafts=new Map();
 let inboxPeople=[];
 const TICKET_WINDOW=1000;
 const renderedMessages=new WeakMap();
+// A teammate as the people picker shows them: name, avatar initial and role.
+const teamPerson=a=>({id:a.id,name:a.name,description:labels[a.role]||a.role});
 
 function reconcileThreadMessages(container,ticket) {
  const atEnd=container.scrollHeight-container.clientHeight-container.scrollTop<40;
@@ -416,9 +418,8 @@ inboxView=async function(main){
  thread.querySelector('#reply-cancel').onclick=()=>{setReply('');editor.elements.body.focus()};
  thread.querySelector('#ticket-manage').onclick=()=>{
   const t=current;
-  const assignment=me.role==='sales'?'':select('assignee_id',sv('إسناد إلى موظف','Assign to teammate'),
-   [['',sv('غير مسند','Unassigned')],...team.filter(a=>a.active&&['admin','supervisor','sales'].includes(a.role))
-    .map(a=>[a.id,a.name])],t.assignee_id||'');
+  const assignment=me.role==='sales'?'':peopleSelect('assignee_id',sv('إسناد إلى موظف','Assign to teammate'),
+   team.filter(a=>a.active&&['admin','supervisor','sales'].includes(a.role)).map(teamPerson),t.assignee_id||'',{none:sv('غير مسند','Unassigned')});
   modal(sv('إدارة الطلب','Manage ticket'),
    select('status',sv('الحالة','Status'),Object.keys(sl).slice(0,6).map(x=>[x,ss(x)]),t.status)+assignment+
    select('priority',sv('الأولوية','Priority'),['low','normal','high','urgent'],t.priority)+
@@ -433,7 +434,7 @@ inboxView=async function(main){
    d=>send('/v2/tickets/'+id,'PATCH',{...d,assignee_id:d.assignee_id??t.assignee_id,
     followup_at:d.followup?Math.floor(new Date(d.followup+':00+03:00').getTime()/1000):null,version:t.version}));
  };
- const form=document.querySelector('#service-composer');mountCopilot(form,t);const mention=document.createElement('div');mention.innerHTML=select('mention_id',sv('إشارة داخلية إلى','Mention in team note'),[['','—'],...team.filter(v=>v.active&&['admin','supervisor','sales'].includes(v.role)&&(v.role!=='sales'||v.id===t.assignee_id)).map(v=>[v.id,v.name])]);mention.className='composer-mention';form.elements.body.closest('label').before(mention);
+ const form=document.querySelector('#service-composer');mountCopilot(form,t);const mention=document.createElement('div');mention.innerHTML=peopleSelect('mention_id',sv('إشارة داخلية إلى','Mention in team note'),team.filter(v=>v.active&&['admin','supervisor','sales'].includes(v.role)&&(v.role!=='sales'||v.id===t.assignee_id)).map(teamPerson),'',{placeholder:sv('اختر زميلًا (اختياري)','Choose a teammate (optional)')});mention.className='composer-mention';form.elements.body.closest('label').before(mention);
  const modeInput=form.elements.direction, sendLabel=form.querySelector('[data-send-label]');
  const setMode=()=>{
   const note=modeInput.value==='note';

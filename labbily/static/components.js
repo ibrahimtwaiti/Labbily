@@ -118,6 +118,9 @@ function enhanceSelect(select) {
   select.classList.add('v3-native');
   // A label click or form validation focuses the native control: hand focus to the visible one.
   select.addEventListener('focus', () => trigger.focus());
+  // data-clearable: a single select whose empty option means "none" gets a clear button and Delete/Backspace.
+  const clearsTo = () => select.dataset.clearable !== undefined && !select.multiple && [...select.options].find(o => o.value === '');
+  const clear = () => { select.value = ''; select.dispatchEvent(new Event('input', {bubbles: true})); select.dispatchEvent(new Event('change', {bubbles: true})); };
   const sync = () => {
     const chosen = [...select.selectedOptions];
     const empty = !chosen.length || chosen.length === 1 && chosen[0].value === '' && !select.multiple;
@@ -127,9 +130,12 @@ function enhanceSelect(select) {
         : `<span class="v3-placeholder">${esc(select.dataset.placeholder || T('اختر…', 'Choose…'))}</span>`;
     } else {
       const o = chosen[0];
-      content = `${o ? optionArt(o) : ''}<span class="v3-value${empty ? ' v3-placeholder' : ''}">${esc(o ? text(o) : (select.dataset.placeholder || T('اختر…', 'Choose…')))}</span>`;
+      content = `${o ? optionArt(o) : ''}<span class="v3-value${empty ? ' v3-placeholder' : ''}">${esc((o && text(o)) || select.dataset.placeholder || T('اختر…', 'Choose…'))}</span>`;
     }
-    trigger.innerHTML = content + icon('chevron-down');
+    const clearable = clearsTo() && !empty && !select.disabled;
+    trigger.innerHTML = content + (clearable ? `<span class="v3-clear" aria-hidden="true" title="${esc(T('مسح (Delete)', 'Clear (Delete)'))}">${icon('close')}</span>` : '') + icon('chevron-down');
+    trigger.toggleAttribute('aria-keyshortcuts', clearable);
+    if (clearable) trigger.setAttribute('aria-keyshortcuts', 'Delete');
     setDisabled(trigger, select.disabled);
     trigger.setAttribute('aria-label', [name, chosen.map(text).join('، ') || T('لا اختيار', 'none')].filter(Boolean).join(': '));
     trigger.toggleAttribute('aria-invalid', select.matches(':user-invalid'));
@@ -143,7 +149,11 @@ function enhanceSelect(select) {
   new MutationObserver(sync).observe(select, {childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected', 'label']});
   select.closest('form')?.addEventListener('reset', () => setTimeout(sync));
   // preventDefault: inside a <label>, the click would otherwise activate the native control and take focus back.
-  trigger.addEventListener('click', event => { event.preventDefault(); openListbox(select, trigger, sync); });
+  trigger.addEventListener('click', event => {
+    event.preventDefault();
+    if (event.target.closest('.v3-clear') && !isDisabled(trigger)) { clear(); return; }
+    openListbox(select, trigger, sync);
+  });
   trigger.addEventListener('keydown', event => {
     // Typing on the closed control picks the next option starting with that letter, as a native select does.
     if (event.key.length !== 1 || event.key === ' ' || event.ctrlKey || event.metaKey || select.multiple || isDisabled(trigger)) return;
@@ -154,6 +164,7 @@ function enhanceSelect(select) {
   });
   trigger.addEventListener('keydown', event => {
     if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) { event.preventDefault(); openListbox(select, trigger, sync); }
+    else if ((event.key === 'Delete' || event.key === 'Backspace') && trigger.hasAttribute('aria-keyshortcuts')) { event.preventDefault(); clear(); }
   });
   sync();
 }

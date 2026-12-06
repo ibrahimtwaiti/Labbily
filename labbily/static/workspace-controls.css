@@ -753,7 +753,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error:empty { d
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error { margin: 10px 12px 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention { padding: 8px 12px 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention .field { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-xs); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention.composer-mention select { inline-size: auto; max-inline-size: 220px; min-block-size: 30px; padding-block: 2px; font-size: var(--fs-sm); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention .v3-select { flex: 1 1 14rem; max-inline-size: 20rem; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 12px 0; padding: 6px 10px; border-inline-start: 3px solid var(--action); border-radius: 6px; background: var(--panel-alt); font-size: var(--fs-xs); }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > label.field { display: block; margin: 0; font-size: 0; color: transparent; }
