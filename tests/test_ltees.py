@@ -487,6 +487,9 @@ class ReportingAndUsageTest(unittest.TestCase):
         counts, failures = report.parse_output(pw)
         self.assertEqual((counts["passed"], counts["failed"]), (40, 1))
         self.assertTrue(failures[0].startswith("[chromium-desktop]"))
+        # The line reporter (npm run qa:a11y) prefixes its summary with cursor codes.
+        counts, _ = report.parse_output("\x1b[1A\x1b[2K[168/168] axe login\n\x1b[1A\x1b[2K  168 passed (7.1m)\n  2 did not run\n")
+        self.assertEqual((counts["passed"], counts["did_not_run"]), (168, 2))
 
     def test_transcript_usage_counts_each_response_once(self):
         with tempfile.TemporaryDirectory() as d:

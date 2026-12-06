@@ -19,6 +19,7 @@ COUNTERS = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cac
 
 def parse_output(text):
     """Extract counts and failing test names from unittest, node --test or Playwright output."""
+    text = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text)  # the line reporter redraws with cursor codes
     counts, failures = {}, []
     ran = re.findall(r"^Ran (\d+) tests? in ([\d.]+)s", text, re.M)
     if ran:
@@ -37,7 +38,8 @@ def parse_output(text):
     pw = re.findall(r"^\s+(\d+) (passed|failed|flaky|skipped|did not run|interrupted)\b", text, re.M)
     if pw:
         for n, key in pw:
-            counts[key.replace(" ", "_")] = counts.get(key, 0) + int(n)
+            key = key.replace(" ", "_")
+            counts[key] = counts.get(key, 0) + int(n)
         failures += re.findall(r"^\s+\d+\) (\[[\w-]+\] › .+?)\s*$", text, re.M)
     return counts, list(dict.fromkeys(failures))
 
