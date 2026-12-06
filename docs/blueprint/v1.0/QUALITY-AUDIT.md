@@ -2,7 +2,7 @@
 
 Scope: CI history of `Labbily checks` from 2026-12-02 to 2026-12-05 (46 failed runs, 78 failed jobs, logs read once; counts below are failed runs per test and engine) and a
 targeted, risk-based read of the shared front-end layers. Method and rules: `.claude/skills/labbily-quality-engineering`.
-Status at writing: every class below is fixed on `docs/blueprint-v1.0` (`e6210a4`); its last failure predates the fix.
+Status: every class below is fixed on `docs/blueprint-v1.0` (audit at `e6210a4`; coverage A–D and defect 12 merged with PR #58 as `b54651e`).
 
 ## 1. CI failures grouped by verified root cause
 | # | Root cause | Kind | Failing tests (engine, count) | Fixed by | Regression test |

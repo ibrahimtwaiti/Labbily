@@ -24,4 +24,4 @@ Review the live #43 head and its base #41 when resuming transformation work. Kee
 - Restrict preview overrides and temporary shares to the authorized staging branch and scope. Keep temporary access URLs and synthetic credentials out of this repository and test artifacts. The owner retains production migration, merge and release decisions.
 
 ## Blueprint V1.0
-For authenticated-workspace work, follow `docs/blueprint/v1.0/` (00-MASTER, codex/WORKPACKS and codex/AGENTS-ADDENDUM). Resume from `docs/blueprint/v1.0/STATE.md` after checking it against git, and update it after each workpack.
+For authenticated-workspace work, follow `docs/blueprint/v1.0/` (00-MASTER, codex/WORKPACKS and codex/AGENTS-ADDENDUM). Resume from `docs/blueprint/v1.0/DEVELOPMENT-HANDOVER.md` and `docs/blueprint/v1.0/STATE.md` after checking them against git, and update it after each workpack.
