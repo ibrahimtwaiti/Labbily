@@ -68,7 +68,9 @@ test('P2: stage board drag moves a contact; notes stay internal',async({page},te
  await tile.dragTo(page.locator('[data-stage-drop=customer]'));
  expect((await moved).ok()).toBeTruthy();
  await expect(page.locator('[data-stage-drop=customer]')).toContainText('Board Customer');
- await page.locator('.contact-tile',{hasText:'Board Customer'}).click();
+ // The tile is not a <button> (Firefox drags no buttons); Enter still opens the profile.
+ await page.locator('.contact-tile',{hasText:'Board Customer'}).focus();
+ await page.keyboard.press('Enter');
  await page.locator('dialog summary',{hasText:'Internal notes'}).click();
  await page.locator('dialog [data-note-body]').fill('Prefers a call after 5 pm');
  await page.locator('dialog [data-note-save]').click();

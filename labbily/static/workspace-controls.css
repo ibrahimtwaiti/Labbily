@@ -1486,8 +1486,9 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-board section { di
 html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-board section.drop-target { background: var(--soft); outline: 2px dashed var(--action); outline-offset: -4px; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-board h3 { display: flex; align-items: center; justify-content: space-between; margin: 2px 4px 4px; font-size: var(--fs-sm); font-weight: 650; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-board h3 small { padding: 0 8px; border-radius: 999px; background: var(--panel); color: var(--secondary); font-size: var(--fs-xs); line-height: 20px; font-variant-numeric: tabular-nums; }
-html[data-theme] body:not(:has(.public-site)) .crm.crm button.contact-tile { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px; text-align: start; background: var(--panel); border: 1px solid var(--edge-soft); border-radius: 10px; color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .05); font-weight: 400; cursor: grab; }
-html[data-theme] body:not(:has(.public-site)) .crm.crm button.contact-tile:hover { border-color: var(--edge); box-shadow: var(--float); }
+html[data-theme] body:not(:has(.public-site)) .crm.crm .contact-tile { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px; text-align: start; background: var(--panel); border: 1px solid var(--edge-soft); border-radius: 10px; color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .05); font-weight: 400; cursor: grab; }
+html[data-theme] body:not(:has(.public-site)) .crm.crm .contact-tile:hover { border-color: var(--edge); box-shadow: var(--float); }
+html[data-theme] body:not(:has(.public-site)) .crm.crm .contact-tile[draggable=false] { cursor: pointer; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .contact-tile .crm-avatar { grid-row: span 2; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .contact-tile b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .contact-tile small { color: var(--secondary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
