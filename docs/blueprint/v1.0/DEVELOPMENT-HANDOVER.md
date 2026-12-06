@@ -11,7 +11,7 @@ against `git log` before relying on it. No secrets, credentials, preview URLs or
 | PR #51 | `docs/blueprint-v1.0` → `main`, **open, not merged**. Merge, deploy and production migrations are owner decisions |
 | Merged into the development branch | #55 route loader + WebKit stabilization (`e90630c`), #56 route lifecycle (`a173c19`), #57 widget preview a11y race (`e6210a4`), #58 quality engineering + coverage A–D (`b54651e`) |
 | Phases | P0–P9 and P9-R delivered, plus quality engineering (P9-Q). Per-phase SHAs and evidence: `STATE.md` |
-| **Current phase** | **P10 — Advanced UI/UX Modernization & Functional Expansion**, in progress in its own session (owner-authorized direct commits on `docs/blueprint-v1.0`). Done: intake `2a42f0f` and WP-00 (LTEES tooling) `a3af572`. Live next workpack: `python tools/ai-engineering/ltees.py status` |
+| **Current phase** | **P10 — Advanced UI/UX Modernization & Functional Expansion**, in progress in its own session (owner-authorized direct commits on `docs/blueprint-v1.0`). Done so far: intake `2a42f0f`, WP-00 (LTEES tooling) `a3af572`, P10.1 architecture audit and ADR-002..004 `87e3545`. Live next workpack: `python tools/ai-engineering/ltees.py status` |
 
 ## 2. Read first (in this order, targeted)
 1. `AGENTS.md` and `CLAUDE.md` (rules, gates, tool routing).
