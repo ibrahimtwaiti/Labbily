@@ -161,6 +161,65 @@
         "control_heights_distinct": "17 -> 12",
         "a11y_checks": "168/168"
       }
+    },
+    "components": {
+      "sha": "22e803888ee7b78c38b538ceeaa5da5ee08e6a35",
+      "gates": {
+        "accessible combobox and shared primitives": "report:qa-reports/ltees/20261206T015342.711070Z-components-gate.json people-picker.spec, form-dialog.spec, components-v3.spec, component-gallery.spec on Chromium/Firefox/WebKit; axe 168/168",
+        "tenant and keyboard tests": "report:qa-reports/ltees/20261206T015342.711070Z-components-gate.json test_workspace_foundation.test_mentions_reach_only_eligible_active_teammates_of_the_tenant; keyboard search/Escape/Delete/focus return in people-picker.spec and form-dialog.spec"
+      },
+      "evidence": "859f981b306aa53bf559edf0a89da8706be8de197a63a5ebd6561f144a552019",
+      "task_digest": "fd742191d33ea4c2293e98af2bf9ad208da61c9eca58df13c5903201babfbb08",
+      "recorded": "2026-12-06T04:31:59+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T015342.711070Z-components-gate.json": {
+          "sha": "3a824b5e953e646f32a72cd4bc277c07eacf677c",
+          "label": "components-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {
+              "tests": 44
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 149
+            },
+            {
+              "passed": 19
+            },
+            {
+              "passed": 19
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "a11y_checks": "168/168",
+        "workspace_field_height_px": "46 -> 36",
+        "legacy_dialog_callers_migrated": "all openFormDialog/modal() callers (one shared implementation)"
+      }
     }
   }
 }
