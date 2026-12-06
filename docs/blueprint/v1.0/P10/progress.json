@@ -100,6 +100,67 @@
           ]
         }
       }
+    },
+    "design": {
+      "sha": "aa494cae2f9e0198a22bdbe146a4205c6ca65dfe",
+      "gates": {
+        "tokens and typography": "report:qa-reports/ltees/20261206T004930.696763Z-design-gate.json ADR-006; type_scale.py --check; tests/browser/workspace-type.spec.cjs (3 engines); qa-reports/design/final-1440-390.json",
+        "RTL/LTR, themes, responsive": "report:qa-reports/ltees/20261206T004930.696763Z-design-gate.json axe 168/168 (ar/en, light/dark, desktop/mobile); Firefox 139, WebKit 134; design metrics 1440/390 no overflow",
+        "before/after visual evidence": "qa-reports/evidence/index.html (scripts/qa/evidence.sh 4ce1afb vs 7a9973b, 140 pairs); qa-reports/design/before-1440.json vs final-1440-390.json; ADR-006 'Measured after'"
+      },
+      "evidence": "ab01d9dbded3c5e26919067183f8295d7fe94b11944077761b9471dd1cd081de",
+      "task_digest": "d295365453b3ec1c044a69fa9dd5f712087a25aa44a7d2457cfae9cd81dab952",
+      "recorded": "2026-12-06T01:37:40+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T004930.696763Z-design-gate.json": {
+          "sha": "7a9973b9dff11ac88c03cfc614918baac97b688a",
+          "label": "design-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {
+              "tests": 368,
+              "skipped": 28
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 145
+            },
+            {
+              "skipped": 7,
+              "passed": 139
+            },
+            {
+              "skipped": 12,
+              "passed": 134
+            },
+            {}
+          ]
+        }
+      },
+      "metrics": {
+        "max_font_sizes_per_screen": "11 -> 7",
+        "page_title_px": "26 -> 22",
+        "topbar_px": "56 -> 48",
+        "rail_px": "244 -> 232",
+        "card_padding_px": "20-23 -> 16",
+        "control_heights_distinct": "17 -> 12",
+        "a11y_checks": "168/168"
+      }
     }
   }
 }
