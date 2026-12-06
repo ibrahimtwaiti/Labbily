@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""P10 local execution coordinator. Standard library only; no cloud writes."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ltees_index  # noqa: E402
+import ltees_report  # noqa: E402
+
+P10 = Path("docs/blueprint/v1.0/P10")
+APPROVED_BRANCH = "docs/blueprint-v1.0"
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", str(root), *args], text=True).strip()
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def atomic_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def validate(plan, lines):
+    tasks = plan["tasks"]
+    ids = [t["id"] for t in tasks]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Duplicate workpack")
+    seen = set()
+    covered = set()
+    ranges = list(plan["common_ranges"]) + list(plan["on_demand_ranges"].values())
+    for task in tasks:
+        if not set(task["deps"]) <= seen or not task["gates"]:
+            raise ValueError("Invalid dependency order or missing gates: " + task["id"])
+        seen.add(task["id"])
+        ranges.append(task["range"])
+    for first, last in ranges:
+        if not 1 <= first <= last <= len(lines):
+            raise ValueError("Invalid source range")
+        covered.update(range(first, last + 1))
+    if covered != set(range(1, len(lines) + 1)):
+        raise ValueError("Unmapped specification lines")
+
+
+def fingerprint(plan, lines):
+    canonical = json.dumps(plan, sort_keys=True, ensure_ascii=False) + "\n" + "\n".join(lines)
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def task_digest(task, lines):
+    """Digest of one workpack's source text and gates, used to keep evidence across plan edits."""
+    body = json.dumps({"gates": task["gates"], "deps": task["deps"]}, sort_keys=True) + "\n" + section(lines, task["range"])
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def next_task(plan, completed):
+    for task in plan["tasks"]:
+        if task["id"] not in completed and set(task["deps"]) <= completed:
+            return task
+    if len(completed) != len(plan["tasks"]):
+        raise ValueError("Blocked dependency graph")
+    return None
+
+
+def section(lines, interval):
+    start, end = interval
+    return "\n".join(lines[start - 1:end])
+
+
+def context(plan, lines, task, include, working_set=None):
+    # Stable shared policy first (cache-friendly prefix); large skills and QA sections are opt-in.
+    chunks = [section(lines, r) for r in plan["common_ranges"]]
+    chunks.append(section(lines, task["range"]))
+    for name in dict.fromkeys(include):
+        chunks.append(section(lines, plan["on_demand_ranges"][name]))
+    chunks.append("## Workpack acceptance gates\n" + "\n".join("- " + g for g in task["gates"]))
+    if working_set:
+        chunks.append(working_set)
+    return "\n\n".join(chunks) + "\n"
+
+
+def working_set(root, task_id):
+    """Files, routing and model hint for the active workpack, from context-map.json and the index."""
+    cmap_path = root / P10 / "context-map.json"
+    if not cmap_path.is_file():
+        return None
+    cmap = load(cmap_path)
+    spec = cmap["tasks"].get(task_id, {})
+    index, _ = ltees_index.update(root)
+    files = index["files"]
+    tracked = sorted(ltees_index.blob_ids(root))  # tracked plus untracked, unignored work
+    patterns = cmap.get("always", []) + spec.get("paths", [])
+    matched = [p for p in tracked if any(Path(p).match(pat) or p == pat for pat in patterns)]
+    routes = load(root / P10 / "plugin-routing.json")["routes"].get(task_id, []) if (
+        root / P10 / "plugin-routing.json").is_file() else []
+    out = [f"## Working set for {task_id}",
+           f"Model hint: {spec.get('model', 'session default')}, effort {spec.get('effort', 'default')} (quality first).",
+           "Skills: " + (", ".join(spec.get("skills", [])) or "none required") +
+           ("; candidate plugins: " + ", ".join(routes) if routes else ""),
+           "Files (open with targeted reads; `ltees deps PATH` for dependents and tests):"]
+    for path in matched[:60]:
+        e = files.get(path, {})
+        detail = [f"{e['lines']} lines"] if "lines" in e else []
+        for key in ("symbols", "routes", "tables"):
+            if e.get(key):
+                detail.append(f"{len(e[key])} {key}")
+        out.append(f"- {path}" + (f" ({', '.join(detail)})" if detail else ""))
+    if len(matched) > 60:
+        out.append(f"- … {len(matched) - 60} more")
+    return "\n".join(out)
+
+
+def budget_report(text, budget):
+    size = {"chars": len(text), "bytes": len(text.encode()), "lines": text.count("\n")}
+    note = f"LTEES context: {size['chars']} chars, {size['bytes']} bytes, {size['lines']} lines"
+    if budget and size["chars"] > budget:
+        note += f" — above the {budget}-char budget: drop --include sections or read files on demand"
+    print(note, file=sys.stderr)
+    return size
+
+
+def trace_matrix(plan, lines, completed=None):
+    completed = completed or {}
+    rows = []
+    for task in plan["tasks"]:
+        first, last = task["range"]
+        record = completed.get(task["id"])
+        status = "attested:" + record["sha"][:12] if record else "unverified"
+        for n in range(first, last + 1):
+            line = lines[n - 1].strip()
+            if line and line != "---":
+                rows.append({"id": task["id"] + ":" + str(n), "line": n,
+                             "task": task["id"], "text": line, "status": status})
+    for name, ranges in [("global", plan["common_ranges"]),
+                         *[(key, [value]) for key, value in plan["on_demand_ranges"].items()]]:
+        for first, last in ranges:
+            for n in range(first, last + 1):
+                line = lines[n - 1].strip()
+                if line and line != "---":
+                    rows.append({"id": name + ":" + str(n), "line": n,
+                                 "task": name, "text": line, "status": "unverified"})
+    return rows
+
+
+def check_branch(root):
+    branch = git(root, "branch", "--show-current")
+    if branch != APPROVED_BRANCH:
+        raise ValueError("P10 requires docs/blueprint-v1.0; all other or detached branches are refused")
+    return branch
+
+
+def get_progress(root, plan, lines):
+    path = root / P10 / "progress.json"
+    digest = fingerprint(plan, lines)
+    data = load(path) if path.exists() else {"schema": 1, "spec_sha256": digest, "completed": {}}
+    if data["spec_sha256"] != digest:
+        raise ValueError("Specification changed; review and reconcile checkpoints explicitly")
+    known = {t["id"] for t in plan["tasks"]}
+    completed = data["completed"]
+    if not set(completed) <= known:
+        raise ValueError("Unknown checkpoint")
+    for task in plan["tasks"]:
+        if task["id"] not in completed:
+            continue
+        record = completed[task["id"]]
+        if not set(task["deps"]) <= set(completed):
+            raise ValueError("Missing checkpoint dependency")
+        if set(record["gates"]) != set(task["gates"]) or not record["evidence"]:
+            raise ValueError("Incomplete checkpoint evidence")
+        sha = record["sha"]
+        if not re.fullmatch(r"[a-f0-9]{40}", sha):
+            raise ValueError("Invalid checkpoint SHA")
+        if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", sha, "HEAD"],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+            raise ValueError("Checkpoint not in current history: " + task["id"])
+    return path, data
+
+
+def checkpoint(root, plan, lines, task_id, evidence):
+    check_branch(root)
+    if git(root, "status", "--porcelain"):
+        raise ValueError("Commit or safely preserve changes before checkpointing")
+    path, data = get_progress(root, plan, lines)
+    task = next_task(plan, set(data["completed"]))
+    if task is None or task["id"] != task_id:
+        raise ValueError("Only the next dependency-ready workpack can be checkpointed")
+    report = load(evidence)
+    if report.get("task") != task_id or report.get("sha") != git(root, "rev-parse", "HEAD"):
+        raise ValueError("Evidence must identify this task and the actual committed HEAD")
+    if report.get("status") != "passed" or report.get("blockers") != []:
+        raise ValueError("Evidence reports a failure or blocker")
+    gates = report.get("gates", {})
+    if set(gates) != set(task["gates"]) or any(
+        not isinstance(v, str) or not v.strip() for v in gates.values()
+    ):
+        raise ValueError("Each acceptance gate requires a nonempty evidence reference")
+    # Gate references of the form report:<path> must point to a clean passing ltees test
+    # report run on this history; other references are attestations for independent review.
+    verified = {}
+    for gate, ref in gates.items():
+        for token in re.findall(r"report:(\S+\.json)", ref):
+            verified[token] = ltees_report.verify_report(root, token, report["sha"])
+    record = {"sha": report["sha"], "gates": gates,
+              "evidence": hashlib.sha256(evidence.read_bytes()).hexdigest(),
+              "task_digest": task_digest(task, lines),
+              "recorded": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    if verified:
+        record["verified_reports"] = verified
+    if isinstance(report.get("metrics"), dict):
+        record["metrics"] = report["metrics"]
+    data["completed"][task_id] = record
+    atomic_json(path, data)
+    return path
+
+
+def reconcile(root, plan, lines, reason):
+    """Adopt an edited plan or spec: keep checkpoints whose workpack text and gates are unchanged."""
+    check_branch(root)
+    path = root / P10 / "progress.json"
+    data = load(path)
+    digest = fingerprint(plan, lines)
+    if data["spec_sha256"] == digest:
+        return {"kept": sorted(data["completed"]), "reopened": [], "changed": False}
+    tasks = {t["id"]: t for t in plan["tasks"]}
+    kept, reopened = {}, []
+    for task_id, record in data["completed"].items():
+        task = tasks.get(task_id)
+        if task and record.get("task_digest") == task_digest(task, lines):
+            kept[task_id] = record
+        else:
+            reopened.append(task_id)
+    # A kept task whose dependency was reopened must be re-verified too.
+    changed = True
+    while changed:
+        changed = False
+        for task_id in list(kept):
+            if not set(tasks[task_id]["deps"]) <= set(kept):
+                reopened.append(task_id)
+                del kept[task_id]
+                changed = True
+    data.setdefault("reconciliations", []).append({
+        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"), "reason": reason,
+        "from": data["spec_sha256"], "to": digest, "reopened": sorted(reopened)})
+    data.setdefault("superseded", {}).update({t: data["completed"][t] for t in reopened})
+    data["completed"], data["spec_sha256"] = kept, digest
+    atomic_json(path, data)
+    return {"kept": sorted(kept), "reopened": sorted(reopened), "changed": True}
+
+
+def status(root, plan, lines, fetch=True):
+    """Deterministic resume preflight: branch, tree, remote relation, checkpoints, next task."""
+    problems = []
+    try:
+        branch = check_branch(root)
+    except ValueError as error:
+        branch, _ = git(root, "branch", "--show-current"), problems.append(str(error))
+    head = git(root, "rev-parse", "HEAD")
+    remote = None
+    if fetch:
+        try:
+            subprocess.run(["git", "-C", str(root), "fetch", "-q", "origin", APPROVED_BRANCH],
+                           check=True, capture_output=True, timeout=120)
+            remote = git(root, "rev-parse", "FETCH_HEAD")
+        except (subprocess.SubprocessError, OSError):
+            problems.append("could not fetch origin/" + APPROVED_BRANCH)
+    relation = "unknown"
+    if remote:
+        ahead = int(git(root, "rev-list", "--count", remote + "..HEAD"))
+        behind = int(git(root, "rev-list", "--count", "HEAD.." + remote))
+        relation = ("equal" if not ahead and not behind else f"ahead {ahead}" if not behind
+                    else f"behind {behind} (fast-forward)" if not ahead else f"diverged +{ahead}/-{behind}")
+        if ahead and behind:
+            problems.append("local and remote diverged: stop and reconcile, never force")
+    dirty = git(root, "status", "--porcelain", "--untracked-files=no").splitlines()
+    try:
+        _, data = get_progress(root, plan, lines)
+        completed = data["completed"]
+        task = next_task(plan, set(completed))
+    except ValueError as error:
+        problems.append(str(error))
+        completed, task = {}, None
+    last = max(completed.values(), key=lambda r: r.get("recorded", ""), default=None)
+    since = int(git(root, "rev-list", "--count", last["sha"] + "..HEAD")) if last else None
+    return {"branch": branch, "head": head, "remote": remote, "relation": relation,
+            "uncommitted_files": len(dirty), "completed": sorted(completed),
+            "commits_since_last_checkpoint": since, "next": task["id"] if task else None,
+            "problems": problems, "ok": not problems}
+
+
+def inventory(root):
+    # Names only: never open local settings, .env files, MCP credentials or plugin logs.
+    return {
+        "skills": sorted(p.parent.name for p in (root / ".claude/skills").glob("*/SKILL.md")),
+        "agents": sorted(p.stem for p in (root / ".claude/agents").glob("*.md")),
+        "project_mcp_config_present": (root / ".mcp.json").is_file(),
+        "project_settings_present": (root / ".claude/settings.json").is_file(),
+        "note": "Disk inventory is not proof of runtime availability. Verify /mcp, plugins and hooks in the active client."
+    }
+
+
+def changed_files(root, base=None):
+    if base:
+        return git(root, "diff", "--name-only", base + "...HEAD").splitlines()
+    tracked = git(root, "diff", "--name-only", "HEAD").splitlines()
+    return sorted(set(tracked) | set(git(root, "ls-files", "-o", "--exclude-standard").splitlines()))
+
+
+def affected(root, base=None, closure=False):
+    files = changed_files(root, base)
+    index, _ = ltees_index.update(root)
+    return {"changed_files": files, **ltees_index.select(index["files"], files, closure, root)}
+
+
+def usage(path):
+    result = load(path)
+    u = result.get("usage")
+    if not isinstance(u, dict):
+        raise ValueError("No supported usage object; report unavailable rather than estimating")
+    keys = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+    counters = {k: u[k] for k in keys if isinstance(u.get(k), int) and not isinstance(u[k], bool) and u[k] >= 0}
+    if not counters:
+        raise ValueError("No recognized token counters")
+    return {"reported_counters": counters, "note": "Missing counters are unknown, not zero; subscription quota may differ."}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("validate", "next", "inventory", "matrix", "index"):
+        sub.add_parser(name)
+    c = sub.add_parser("context")
+    c.add_argument("--include", choices=["skills", "quality"], action="append", default=[])
+    c.add_argument("--files", action="store_true", help="append the workpack working set from context-map.json")
+    c.add_argument("--budget", type=int, default=60000, help="warn (never truncate) above this many characters")
+    for name in ("affected", "select", "test"):
+        a = sub.add_parser(name)
+        a.add_argument("--base", help="compare with this commit instead of the working tree")
+        a.add_argument("--closure", action="store_true", help="transitive importers (gate-level selection)")
+        if name == "test":
+            a.add_argument("--all", action="store_true", help="full Python and Node suites")
+            a.add_argument("--label", default="ltees")
+    f = sub.add_parser("find")
+    f.add_argument("term")
+    d = sub.add_parser("deps")
+    d.add_argument("path")
+    u = sub.add_parser("usage")
+    u.add_argument("result", type=Path, nargs="?", help="a claude --output-format json result")
+    u.add_argument("--transcript", help="'auto' or a Claude Code transcript .jsonl")
+    u.add_argument("--since")
+    u.add_argument("--until")
+    st = sub.add_parser("status")
+    st.add_argument("--no-fetch", action="store_true")
+    r = sub.add_parser("reconcile")
+    r.add_argument("--reason", required=True)
+    k = sub.add_parser("checkpoint")
+    k.add_argument("task")
+    k.add_argument("evidence", type=Path)
+    args = parser.parse_args()
+    root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
+    plan = load(root / P10 / "workpacks.json")
+    lines = (root / plan["source"]).read_text(encoding="utf-8").splitlines()
+    validate(plan, lines)
+    emit = lambda value: print(json.dumps(value, ensure_ascii=False, indent=2))
+    if args.command == "validate":
+        print("Validated source coverage and dependency order:", len(plan["tasks"]), "workpacks")
+    elif args.command == "inventory":
+        emit(inventory(root))
+    elif args.command == "matrix":
+        try:
+            completed = get_progress(root, plan, lines)[1]["completed"]
+        except ValueError:
+            completed = {}
+        emit(trace_matrix(plan, lines, completed))
+    elif args.command == "index":
+        _, stats = ltees_index.update(root)
+        emit(stats)
+    elif args.command == "find":
+        emit(ltees_index.find(ltees_index.update(root)[0]["files"], args.term)[:80])
+    elif args.command == "deps":
+        emit(ltees_index.dependents(ltees_index.update(root)[0]["files"], args.path, root))
+    elif args.command in ("affected", "select"):
+        emit(affected(root, args.base, args.closure))
+    elif args.command == "test":
+        suites = ([{"name": "python", "commands": ["python -m unittest discover -s tests"]},
+                   {"name": "node", "commands": ["node --test tests/test_*.cjs"]}]
+                  if args.all else affected(root, args.base, args.closure)["suites"])
+        if not suites:
+            print("No suites selected for the current changes.")
+            return
+        report = ltees_report.run_suites(root, suites, args.label)
+        print("\n".join(ltees_report.summary_lines(report)))
+        if report["status"] != "passed":
+            sys.exit(1)
+    elif args.command == "usage":
+        if args.transcript:
+            path = ltees_report.latest_transcript(root) if args.transcript == "auto" else Path(args.transcript)
+            emit(ltees_report.transcript_usage(path, args.since, args.until))
+        elif args.result:
+            emit(usage(args.result))
+        else:
+            parser.error("give a result file or --transcript")
+    elif args.command == "status":
+        result = status(root, plan, lines, fetch=not args.no_fetch)
+        emit(result)
+        if not result["ok"]:
+            sys.exit(1)
+    elif args.command == "reconcile":
+        emit(reconcile(root, plan, lines, args.reason))
+    elif args.command == "checkpoint":
+        print("Checkpoint written:", checkpoint(root, plan, lines, args.task, args.evidence))
+    else:
+        _, state = get_progress(root, plan, lines)
+        task = next_task(plan, set(state["completed"]))
+        if not task:
+            print("All planned workpacks attested. Final independent verification required.")
+        elif args.command == "next":
+            emit(task)
+        else:
+            text = context(plan, lines, task, args.include,
+                           working_set(root, task["id"]) if args.files else None)
+            budget_report(text, args.budget)
+            print(text, end="")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+        print("LTEES:", str(error), file=sys.stderr)
+        sys.exit(1)

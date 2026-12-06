@@ -25,14 +25,7 @@ class Connection(Input):
     endpoint:str=Field(min_length=9,max_length=1000)
     token:str=Field(default='',max_length=2048)
 
-def public_host(url):
-    p=urlsplit(url)
-    if p.scheme!='https' or not p.hostname or p.username or p.password or p.query or p.fragment or p.port not in (None,443):
-        raise ValueError('public_https_endpoint_required')
-    addresses=[ipaddress.ip_address(x[4][0]) for x in socket.getaddrinfo(p.hostname,443,type=socket.SOCK_STREAM)]
-    if not addresses or any(not a.is_global or a.is_multicast or getattr(a,'ipv4_mapped',None) for a in addresses):
-        raise ValueError('public_https_endpoint_required')
-    return p,str(addresses[0])
+from .egress import public_host  # shared SSRF-safe egress (CH-11)
 
 @router.get('/api/v2/agent-connections')
 def connections(u=Depends(user)):
@@ -68,7 +61,8 @@ def enqueue_job(db,t,d,mid,kind):
     rid=uid()
     db.execute('INSERT INTO agent_runs(id,tenant_id,agent_id,version,ticket_id,inbound_id,result,created_at) VALUES(?,?,?,?,?,?,?,?)',
                (rid,t['tenant_id'],d['id'],d['published'],t['id'],mid,'pending',now()))
-    state='approval' if kind=='webhook' else 'queued'
+    # Side effects wait for a person: outbound webhooks always, agent-started workflows unless approval was switched off.
+    state='approval' if kind=='webhook' or (kind=='workflow' and json.loads(d['config']).get('workflow_approval',True)) else 'queued'
     db.execute('INSERT INTO agent_jobs(id,tenant_id,run_id,ticket_version,job_type,state,created_at) VALUES(?,?,?,?,?,?,?)',
                (uid(),t['tenant_id'],rid,t['version'],kind,state,now()))
 
@@ -105,11 +99,11 @@ def approve_action(ident:str,data:dict,u=Depends(user)):
         if job['state']!='approval':raise HTTPException(409,'approval_already_processed')
         info=bundle(db,job,lock=True)
         approved=data['approve'] and bool(info)
-        if approved and not info[4]:raise HTTPException(409,'integration_unavailable')
+        if approved and not info[4] and job['job_type']!='workflow':raise HTTPException(409,'integration_unavailable')
         state='queued' if approved else 'canceled'
-        db.execute('UPDATE agent_jobs SET state=?,approved_connection=? WHERE id=?',(state,info[4]['updated_at'] if approved else '',ident))
+        db.execute('UPDATE agent_jobs SET state=?,approved_connection=? WHERE id=?',(state,info[4]['updated_at'] if approved and info[4] else '',ident))
         if not approved:db.execute("UPDATE agent_runs SET result='canceled' WHERE id=?",(job['run_id'],))
-        audit(db,u,'agent.webhook.'+('approved' if approved else 'canceled'),ident)
+        audit(db,u,'agent.'+job['job_type']+'.'+('approved' if approved else 'canceled'),ident)
     return {'state':state}
 
 def call_webhook(connection,job,conversation,customer):
@@ -172,6 +166,23 @@ def select_source(cfg,question):
     source=candidates[int(result)] if re.fullmatch(r'[0-9]{1,2}',result) and int(result)<len(candidates) else None
     return source,data.get('usage',{})
 
+def start_agent_workflow(db,job,info,allowed):
+    """T06: start the agent's allowlisted sub-workflow on this conversation. The permission is rechecked now."""
+    from .agent_api import agent_workflow
+    from . import graph_runtime
+    t,a,d,cfg,_,customer,question,_=info
+    flow=agent_workflow(db,t['tenant_id'],cfg.get('workflow_id','')) if 'workflow' in cfg.get('tools',[]) and allowed else None
+    run=None
+    if flow:
+        run=graph_runtime.start(db,t['tenant_id'],flow,'agent','agent-job:'+job['id'],ticket_id=t['id'],contact_id=customer,
+                                context={'text':question[:4000],'agent_id':d['id'],'agent_version':d['published']})
+    db.execute('UPDATE agent_runs SET result=?,source_title=? WHERE id=?',('workflow_started' if run else 'handover',flow['name'] if flow else '',job['run_id']))
+    db.execute('UPDATE agent_jobs SET state=?,error=? WHERE id=?',('done','' if run else ('usage_limit' if not allowed else 'workflow_unavailable'),job['id']))
+    if not run:
+        db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1 WHERE id=?",(t['id'],))
+    return True
+
+
 def process_job():
     clock=int(time.time())
     with transaction() as db:
@@ -193,6 +204,8 @@ def process_job():
         else:
             allowed=ceiling>0 and usage is not None and usage['runs']<=ceiling
         db.execute("UPDATE agent_jobs SET state='running',attempts=attempts+1,claimed_at=? WHERE id=?",(clock,job['id']))
+        if job['job_type']=='workflow':
+            return start_agent_workflow(db,job,info,allowed)
     t,a,d,cfg,conn,customer,question,policy=info
     answer='';source='';reason='no_reliable_source';usage={};excerpt=False;started=time.monotonic()
     try:

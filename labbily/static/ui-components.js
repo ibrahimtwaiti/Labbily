@@ -29,21 +29,30 @@ const workspaceIcons = Object.freeze({
   billing: 'credit-card',
   commerce: 'plans',
   operations: 'pulse',
+  support: 'help-center',
 });
 const settingIcons = Object.freeze({
   organization: 'organization',
   members: 'user-profile',
   teams: 'team',
+  access: 'security',
   hours: 'clock',
   stages: 'lifecycle',
   fields: 'custom-fields',
+  tags: 'catalog',
   replies: 'quick-reply',
   notifications: 'notifications',
   templates: 'file-text',
   library: 'book-open',
   costs: 'receipt',
   'ai-costs': 'ai-assistant',
+  'api-keys': 'api-connection',
+  webhooks: 'cable',
+  webchat: 'chat',
+  'wa-widget': 'site-editor',
 });
+// Text arrow for flow notation ("No match → Finish"): it follows the reading direction.
+const flowArrow=()=>document.documentElement.dir==='rtl'?'←':'→';
 // Compatibility names used by the public marketing pages.
 const iconAliases = Object.freeze({grid:'dashboard', trend:'analytics', people:'team', layers:'workflow', link:'integrations'});
 function icon(name) {
@@ -58,23 +67,79 @@ function uiSelect(name,label,options,value='') {
     `<option value="${esc(key)}"${key===value?' selected':''}>${esc(text)}</option>`).join('');
   return `<label class="field">${esc(label)}<select name="${esc(name)}">${choices}</select></label>`;
 }
-const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),illustration='/static/labbily/digital/light/empty.svg')=>
-  `<div class="empty"><img class="state-art" src="${esc(illustration)}" width="96" height="80" alt=""><h3>${title}</h3><p>${body}</p></div>`;
-// Empty-state artwork is optional. Keep the message and actions in normal document flow.
-document.addEventListener('error', event => {
-  if (event.target instanceof HTMLImageElement && event.target.matches('.empty .state-art')) event.target.hidden = true;
-}, true);
+// P8k: original state artwork drawn inline so it follows the workspace theme (light, dark) and the screen it explains.
+const stateScenes={
+ inbox:'<path class="b" d="M16 46 26 30h44l10 16v14q0 6-6 6H22q-6 0-6-6z"/><path class="a" d="M16 46h18l5 7h18l5-7h18v14q0 6-6 6H22q-6 0-6-6z"/><path class="b" d="M40 8h24q5 0 5 5v10q0 5-5 5h-8l-7 6v-6h-9q-5 0-5-5V13q0-5 5-5z"/><path class="m" d="M43 15h17m-17 6h10"/><path class="g" d="M43 59h10"/>',
+ search:'<rect class="b" x="14" y="14" width="50" height="50" rx="7"/><path class="m" d="M23 26h30m-30 9h22m-22 9h26m-26 9h14"/><circle class="b" cx="62" cy="48" r="13"/><circle class="s" cx="62" cy="48" r="8"/><path class="l" d="m71 57 10 10"/><path class="g" d="m71 57 10 10"/>',
+ people:'<rect class="b" x="10" y="20" width="44" height="46" rx="8"/><circle class="a" cx="32" cy="36" r="8"/><path class="l" d="M20 58q12-14 24 0"/><rect class="b" x="44" y="12" width="42" height="44" rx="8"/><circle class="s" cx="65" cy="27" r="7"/><path class="l" d="M54 48q11-13 22 0"/><path class="g" d="M54 64h22"/>',
+ flow:'<rect class="b" x="8" y="12" width="28" height="18" rx="6"/><rect class="a" x="34" y="50" width="28" height="18" rx="6"/><rect class="b" x="60" y="12" width="28" height="18" rx="6"/><path class="l d" d="M22 30v8q0 6 6 6h6m26-14v8q0 6-6 6h-6"/><path class="m" d="M15 21h14m38 0h14"/><path class="g" d="M42 59h12"/>',
+ agent:'<path class="l" d="M48 6v8"/><circle class="a" cx="48" cy="6" r="3"/><rect class="b" x="20" y="14" width="56" height="42" rx="14"/><rect class="s" x="28" y="24" width="40" height="20" rx="10"/><circle class="a" cx="39" cy="34" r="4"/><circle class="a" cx="57" cy="34" r="4"/><path class="m" d="M30 66h36"/><path class="g" d="M80 18l4-4m-2 12h6"/>',
+ chart:'<rect class="b" x="10" y="10" width="76" height="56" rx="8"/><rect class="s" x="22" y="40" width="10" height="18" rx="2"/><rect class="s" x="38" y="32" width="10" height="26" rx="2"/><rect class="a" x="54" y="22" width="10" height="36" rx="2"/><path class="m" d="M20 58h56"/><path class="g" d="M22 34l16-8 16 4 16-12"/>',
+ campaigns:'<path class="b" d="M14 36h12l34-18v44L26 46H14q-4 0-4-4v-2q0-4 4-4z"/><path class="a" d="M26 36v10l-2 16h10l2-16"/><path class="l" d="M70 30q6 10 0 20"/><path class="g" d="M78 24q10 16 0 32"/>',
+ billing:'<path class="b" d="M22 8h52v60l-7-5-6 5-7-5-6 5-7-5-6 5-7-5-6 5z"/><path class="m" d="M32 22h32m-32 10h20m-20 10h26"/><circle class="a" cx="62" cy="50" r="9"/><path class="g" d="M58 50l3 3 5-6"/>',
+ channels:'<rect class="b" x="8" y="26" width="30" height="28" rx="8"/><rect class="b" x="58" y="26" width="30" height="28" rx="8"/><path class="l d" d="M38 40h20"/><circle class="a" cx="48" cy="40" r="6"/><path class="m" d="M16 36h14m-14 8h10m36-8h14m-14 8h10"/><path class="g" d="M44 64h8"/>',
+ calendar:'<rect class="b" x="12" y="14" width="72" height="54" rx="8"/><path class="a" d="M12 22q0-8 8-8h56q8 0 8 8v6H12z"/><path class="l" d="M30 8v12m36-12v12"/><rect class="s" x="22" y="36" width="12" height="10" rx="2"/><rect class="s" x="42" y="36" width="12" height="10" rx="2"/><rect class="s" x="62" y="36" width="12" height="10" rx="2"/><rect class="s" x="22" y="52" width="12" height="10" rx="2"/><path class="g" d="m44 57 4 4 8-9"/>',
+ keys:'<circle class="b" cx="30" cy="40" r="16"/><circle class="s" cx="30" cy="40" r="6"/><path class="b" d="M44 36h38v8h-8v8h-8v-8H44z"/><path class="g" d="M58 26h18"/>',
+ support:'<path class="b" d="M10 24q0-6 6-6h64q6 0 6 6v6q-6 0-6 10t6 10v6q0 6-6 6H16q-6 0-6-6v-6q6 0 6-10t-6-10z"/><path class="l d" d="M62 20v40"/><path class="m" d="M24 34h28m-28 10h20"/><circle class="a" cx="74" cy="40" r="4"/>',
+ page:'<path class="b" d="M24 8h34l16 16v44q0 4-4 4H24q-4 0-4-4V12q0-4 4-4z"/><path class="s" d="M58 8v16h16"/><path class="m" d="M30 34h30m-30 10h22m-22 10h26"/><path class="g" d="M30 62h10"/>',
+ error:'<circle class="s" cx="48" cy="40" r="30"/><path class="b" d="M48 14 76 62H20z"/><path class="l" d="M48 32v14"/><circle class="a" cx="48" cy="54" r="2.6"/>',
+ success:'<circle class="s" cx="48" cy="40" r="30"/><circle class="b" cx="48" cy="40" r="20"/><path class="l" d="m39 40 7 7 12-13"/><path class="g" d="M78 18l5-5m-3 15h7M16 58l-5 5"/>'
+};
+const stateSceneFor={inbox:'inbox',overview:'inbox',contacts:'people',team:'people',tenants:'people',tasks:'calendar',
+ workflows:'flow',agents:'agent',agentpolicy:'agent',reports:'chart',campaigns:'campaigns',billing:'billing',commerce:'billing',
+ channels:'channels',integrations:'channels',settings:'keys',support:'support',requests:'support',audit:'page',privacy:'page',
+ privacyops:'page',operations:'chart',metadata:'chart',projects:'page',lifecycle:'people',setup:'channels'};
+function stateArt(scene){
+  const name=stateScenes[scene]?scene:stateSceneFor[location.pathname.split('/')[2]]||'inbox';
+  return `<svg class="state-art" data-scene="${name}" viewBox="0 0 96 80" width="96" height="80" aria-hidden="true" focusable="false"><ellipse class="sh" cx="48" cy="73" rx="30" ry="3.5"/>${stateScenes[name].replace(/class="(g|l)"/g,'class="$1" pathLength="100"')}</svg>`;
+}
+const empty=(title,body=tr("ستظهر البيانات هنا بعد إضافتها."),scene)=>
+  `<div class="empty">${stateArt(scene)}<h3>${title}</h3><p>${body}</p></div>`;
+// P9-R2 channels: exactly the channel types the backend stores (service_accounts.channel). One registry gives
+// each its name, brand colour and a simple word-free mark; never inferred from a name or phone number.
+const channelRegistry={
+ whatsapp:{name:['واتساب','WhatsApp'],mark:'<path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/>'},
+ instagram:{name:['إنستغرام','Instagram'],mark:'<rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/>'},
+ messenger:{name:['ماسنجر','Messenger'],mark:'<path class="cm-fill" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path class="cm-cut" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/>'},
+ tiktok:{name:['تيك توك','TikTok'],mark:'<path class="cm-fill" d="M14 2h3.2c.2 2.5 1.7 4.3 4.4 4.6v3.3a8.5 8.5 0 0 1-4.4-1.6V16a6 6 0 1 1-7-5.9v3.4a2.8 2.8 0 1 0 3.8 2.6Z"/>'},
+ snapchat:{name:['سناب شات','Snapchat'],mark:'<path class="cm-snap" d="M6.9 10c-.6-3.8 1.3-7 5.1-7s5.7 3.2 5.1 7c1.2.3 2-.9 2.5-.1.5 1-1.4 1.7-2.2 2.1.4 2.2 2.3 3.9 4.1 4.4-.3 1-1.4 1.2-2.6 1.4l-.5 1.4c-1.3-.3-2.2-.4-3.3.4-1.8 1.5-4.4 1.5-6.2 0-1.1-.8-2-.7-3.3-.4l-.5-1.4c-1.2-.2-2.3-.4-2.6-1.4 1.8-.5 3.7-2.2 4.1-4.4-.8-.4-2.7-1.1-2.2-2.1.5-.8 1.3.4 2.5.1Z"/>'},
+ webchat:{name:['دردشة الموقع','Website chat'],mark:'<path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/>'}
+};
+const channelName=key=>channelRegistry[key]?sv(...channelRegistry[key].name):String(key||'');
+const channelMark=key=>`<svg class="ch-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${channelRegistry[key]?.mark||''}</svg>`;
+// A badge carries its accessible name; on an avatar the name and account also appear as a tooltip.
+function channelBadge(key,{account='',size='',decorative=false}={}){
+ if(!channelRegistry[key])return '';
+ const label=channelName(key)+(account?' · '+account:'');
+ return `<span class="channel-badge${size?' '+esc(size):''}" data-channel="${esc(key)}" title="${esc(label)}"${decorative?' aria-hidden="true"':` role="img" aria-label="${esc(label)}"`}>${channelMark(key)}</span>`;
+}
+const channelChoices=(keys=Object.keys(channelRegistry))=>keys.filter(k=>channelRegistry[k]).map(k=>[k,channelName(k)]);
+// The CSP refuses style attributes, so per-item colour variables travel as data attributes and reach CSS through the CSSOM,
+// before the next paint (mutation observers run as microtasks).
+function paintItemVars(root){
+  const items=[...root.querySelectorAll('[data-hue],[data-stage-n],[data-swatch]')];
+  if(root.matches('[data-hue],[data-stage-n],[data-swatch]'))items.push(root);
+  for(const el of items){
+    if(el.dataset.hue)el.style.setProperty('--hue',el.dataset.hue);
+    if(el.dataset.swatch)el.style.setProperty('--swatch',el.dataset.swatch);
+    if(el.dataset.stageN)el.style.setProperty('--stage-n',el.dataset.stageN);
+  }
+}
+new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)paintItemVars(n)})
+  .observe(document.documentElement,{childList:true,subtree:true});
 const heading=(title,subtitle,action='')=>`<div class="page-heading"><div><h1>${title}</h1><p>${subtitle}</p></div>${action}</div>`;
 function button(id,label,cls='',{type='button',disabled=false,pressed,ariaLabel}={}) {
   return `<button type="${esc(type)}"${id ? ` id="${esc(id)}"` : ''} class="${esc(cls)}"${disabled ? ' disabled' : ''}${pressed == null ? '' : ` aria-pressed="${Boolean(pressed)}"`}${ariaLabel ? ` aria-label="${esc(ariaLabel)}"` : ''}>${label}</button>`;
 }
-const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet">${icon('expand')} ${sv('توسيع الجدول','Expand table')}</button></div><div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
+const table=(headers,body)=>`<div class="data-sheet"><div class="sheet-tools"><button type="button" class="light small expand-sheet" aria-label="${sv('توسيع الجدول','Expand table')}" title="${sv('توسيع الجدول','Expand table')}">${icon('expand')}</button></div><div class="table-scroll" tabindex="0" role="region" aria-label="${sv('جدول قابل للتمرير','Scrollable table')}"><table><thead><tr>${headers.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div></div>`;
 const errorBox='<div class="error" role="alert"></div>';
 let toastTimer;
-function toast(message) {
+function toast(message,tone='') {
   const el=document.querySelector('#toast');
   clearTimeout(toastTimer);
-  el.textContent=message;
+  if(message&&typeof message==='object'){const d=describeError(message);message=d.body;tone=tone||d.tone}
+  el.dataset.tone=tone||'info';
+  el.innerHTML=(tone?feedbackGlyph(tone):'')+`<span>${esc(message)}</span>`;
   el.classList.add('visible');
   toastTimer=setTimeout(()=>el.classList.remove('visible'),4500);
 }
@@ -109,7 +174,7 @@ document.addEventListener('click', event => {
   const grid = sheet.querySelector('.table-scroll');
   const title = sheet.closest('dialog')?.querySelector('h2')?.textContent ||
     sheet.closest('.card')?.querySelector('h3,h2')?.textContent ||
-    document.querySelector('.page-heading h1,.workspace-location b')?.textContent || sv('الجدول','Table');
+    document.querySelector('.page-heading h1,.ws-page-title')?.textContent || sv('الجدول','Table');
   const viewer = document.createElement('dialog');
   viewer.className = 'sheet-dialog';
   viewer.setAttribute('aria-label', title);
@@ -130,7 +195,7 @@ const uiCard = (body, variant='') => `<article class="card ${esc(variant)}">${bo
 const uiBadge = (label, variant='') => `<span class="status ${esc(variant)}">${esc(label)}</span>`;
 const filterBar = (label, body, variant='') =>
   `<div class="service-toolbar ${esc(variant)}" role="group" aria-label="${esc(label)}">${body}</div>`;
-const searchField = (id,label) => `<label class="field">${esc(label)}<input type="search" class="search" id="${esc(id)}"></label>`;
+const searchField = (id,label) => `<label class="field search-field"><span class="visually-hidden">${esc(label)}</span>${icon('search')}<input type="search" class="search" id="${esc(id)}" placeholder="${esc(label)}…"></label>`;
 function wireTableFilters(root,searchId,label,facets=[]){
   const input=root.querySelector('#'+searchId);
   const body=root.querySelector('tbody');
@@ -171,12 +236,63 @@ function loadingStatus(text,variant='loading') {
   return status;
 }
 
-const errorState = (message,action='') =>
-  `<div class="ui-feedback"><div class="error" role="alert">${esc(message)}</div>${action}</div>`;
+// P9-R1 feedback. Glyphs carry no words (text stays translatable beside them). One alert component for
+// error, warning, success and info; server codes become a readable title and next step, never raw text.
+const feedbackGlyphs={
+ error:'<circle class="fg-fill" cx="10" cy="10" r="8.5"/><path class="fg-mark" d="M10 5.6v5.2"/><circle class="fg-dot" cx="10" cy="14.2" r="1.2"/>',
+ warning:'<path class="fg-fill" d="M8.6 2.9a1.6 1.6 0 0 1 2.8 0l7 12.3a1.6 1.6 0 0 1-1.4 2.4H3a1.6 1.6 0 0 1-1.4-2.4z"/><path class="fg-mark" d="M10 7.2v4.6"/><circle class="fg-dot" cx="10" cy="14.6" r="1.1"/>',
+ success:'<circle class="fg-fill" cx="10" cy="10" r="8.5"/><path class="fg-mark" d="m6.2 10.3 2.6 2.6 5-5.3"/>',
+ info:'<circle class="fg-fill" cx="10" cy="10" r="8.5"/><path class="fg-mark" d="M10 9v5.2"/><circle class="fg-dot" cx="10" cy="5.9" r="1.2"/>'
+};
+const feedbackGlyph=tone=>`<svg class="fb-glyph" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">${feedbackGlyphs[tone]||feedbackGlyphs.info}</svg>`;
+const errorTexts={
+ connection:['error',['انقطع الاتصال','Connection lost'],['تعذر الوصول إلى الخادم. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.','We could not reach the server. Check your internet connection and try again.']],
+ setup:['warning',['القناة غير مُعدّة','Channel not set up'],['أكمل ربط القناة وإعداداتها من صفحة القنوات ثم أعد المحاولة.','Finish connecting and configuring the channel on the Channels page, then try again.']],
+ credentials:['warning',['انتهت صلاحية الربط','Account authorization expired'],['أعد تفويض الحساب المرتبط من صفحة القنوات.','Authorize the linked account again from the Channels page.']],
+ permission:['warning',['لا تملك الصلاحية','You do not have access'],['هذا الإجراء غير متاح لدورك. اطلب الصلاحية من مدير المساحة.','This action is not available for your role. Ask a workspace admin for access.']],
+ session:['warning',['انتهت الجلسة','Your session ended'],['سجّل الدخول مرة أخرى للمتابعة.','Sign in again to continue.']],
+ validation:['error',['تحقق من البيانات','Check the details'],['بعض البيانات غير صالحة. راجعها ثم أعد المحاولة.','Some details are not valid. Review them and try again.']],
+ conflict:['warning',['تعارض في البيانات','The data conflicts'],['تغيّر هذا العنصر أو يتعارض مع عنصر موجود. أعد التحميل وراجعه.','This item changed or conflicts with an existing one. Reload and review it.']],
+ notfound:['warning',['العنصر غير موجود','Not found'],['ربما حُذف هذا العنصر أو لم يعد متاحًا لك.','This item may have been deleted or is no longer available to you.']],
+ limit:['warning',['طلبات كثيرة','Too many requests'],['انتظر قليلًا ثم أعد المحاولة.','Wait a moment and try again.']],
+ unavailable:['info',['الخدمة غير متاحة الآن','Not available right now'],['هذه الميزة غير مفعلة في هذه البيئة بعد.','This feature is not enabled in this environment yet.']],
+ temporary:['warning',['الخدمة متوقفة مؤقتًا','Temporarily unavailable'],['تعذّر الوصول إلى الخدمة مؤقتًا. أعد المحاولة بعد قليل.','The service is temporarily unavailable. Try again in a moment.']],
+ server:['error',['تعذّر إكمال الطلب','We could not finish this'],['حدث خطأ غير متوقع. أعد المحاولة بعد قليل.','Something went wrong. Try again in a moment.']]
+};
+function errorKind(status,code=''){
+ if(!status)return 'connection';
+ if(/^channel_(credentials_missing|requires_connection_check|cannot_start_conversations|not_configured|not_connected|unavailable)|_not_connected$|^no_channel|^unknown_or_disconnected_account$/.test(code))return 'setup';
+ if(status!==401&&/expired|reauthori|token_invalid|invalid_token|authorization_changed|permissions_missing/.test(code))return 'credentials';
+ // 503 with a configuration code means the feature is not enabled here; any other 503 is a passing interruption.
+ if(status===503)return /not_configured|configuration|_required|not_enabled|_missing|^model_unavailable$/.test(code)?'unavailable':'temporary';
+ return {401:'session',403:'permission',404:'notfound',409:'conflict',413:'validation',429:'limit',501:'unavailable',502:'temporary',504:'temporary'}[status]||(status>=500?'server':'validation');
+}
+// Readable message for a server answer: a catalogued code, an Arabic server sentence, or the generic next step.
+function readableError(status,code){
+ const catalogs=[typeof serviceErrors!=='undefined'&&serviceErrors,typeof completionErrors!=='undefined'&&completionErrors];
+ for(const catalog of catalogs)if(catalog&&catalog[code])return sv(...catalog[code]);
+ if(/[؀-ۿ]/.test(code))return tr(code);
+ return sv(...errorTexts[errorKind(status,code)][2]);
+}
+function describeError(error){
+ if(typeof error==='string')return {tone:'error',title:sv(...errorTexts.server[1]),body:error};
+ const kind=error?.kind||(error instanceof TypeError?'connection':error?.status?errorKind(error.status,error.code):'');
+ if(!kind)return {tone:'error',title:sv(...errorTexts.server[1]),body:error?.message||sv(...errorTexts.server[2])};
+ const [tone,title,body]=errorTexts[kind];
+ const raw=!error.message||/^[a-z0-9_.:-]+$/i.test(error.message)&&/_|:/.test(error.message);
+ return {tone,kind,title:sv(...title),body:kind==='connection'||raw?sv(...body):error.message};
+}
+function alertBox({tone='info',title='',body='',action='',id=''}={}){
+ const role=tone==='error'||tone==='warning'?'alert':'status';
+ return `<div class="ui-alert"${id?` id="${esc(id)}"`:''} data-tone="${esc(tone)}" role="${role}"><div class="ui-alert-body">${feedbackGlyph(tone)}<div class="ui-alert-text">${title?`<strong>${esc(title)}</strong>`:''}${body?`<p>${esc(body)}</p>`:''}</div>${action?`<div class="ui-alert-action">${action}</div>`:''}</div></div>`;
+}
+// Page or panel level failure: the same inline alert, with the retry action beside the next step.
+const errorState=(error,action='')=>alertBox({...describeError(error),action});
+const noResults=(body=sv('جرّب كلمة أخرى أو أزل بعض الفلاتر.','Try another word or remove some filters.'))=>empty(sv('لا توجد نتائج','No results'),body,'search');
 
 function openFormDialog(dialog,title,body,onSubmit) {
   dialog.innerHTML=`<div class="dialog-header"><h2 id="dialog-title">${esc(title)}</h2>
-    <button class="icon" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></div>
+    <button class="icon v3-close" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></div>
     <form>${errorBox}<div class="form-grid">${body}</div><div class="actions">
       ${button('',tr("حفظ التغييرات"),'',{type:'submit'})}
       ${button('cancel-dialog',tr("إلغاء"),'outline')}</div></form>`;

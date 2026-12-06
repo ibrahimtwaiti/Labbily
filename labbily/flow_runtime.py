@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from .agent_engine import HUMAN, normalized
 from .db import now, one, rows, postgres, transaction, uid
-from . import service, agent_engine
+from . import service, agent_engine, graph_runtime
 
 
 TERMINAL = {'assign','close','agent'}
@@ -48,9 +48,8 @@ def update_contact_step(db, contact, kind, value):
     profile=one(db,'SELECT stage FROM contact_profiles WHERE contact_id=?',(cid,)) or {'stage':'new'}
     stage=value if kind=='stage' else profile['stage']
     if kind=='tag':
-        tags=[x.strip() for x in contact['tags'].split(',') if x.strip()]
-        if value not in tags:tags.append(value)
-        joined=', '.join(tags)
+        from .tags import canonical
+        joined=canonical(db,contact['tenant_id'],contact['tags']+', '+value)
         if len(joined)>400:raise HTTPException(409,'tag_limit')
         db.execute('UPDATE contacts SET tags=? WHERE id=?',(joined,cid))
     elif stage!=profile['stage']:
@@ -60,7 +59,12 @@ def update_contact_step(db, contact, kind, value):
 
 
 def on_contact_created(db, tenant, ident, source):
+    from .developer import emit
+    emit(db, tenant, 'contact.created', ident, {'contact_id': ident, 'source': source})
     flow=one(db,"SELECT id,published,published_revision,published_gate FROM workspace_flows WHERE tenant_id=? AND active_trigger='contact_created'",(tenant,))
+    if flow and graph_runtime.is_graph(flow['published']):
+        graph_runtime.start(db,tenant,flow,'contact_created',ident,contact_id=ident,context={'source':source})
+        return
     if not flow or not evaluate(json.loads(flow['published_gate']),{'source':source})[0]:return
     if one(db,'SELECT contact_id FROM contact_creation_runs WHERE flow_id=? AND contact_id=?',(flow['id'],ident)):return
     steps=json.loads(flow['published'])
@@ -72,7 +76,7 @@ def on_contact_created(db, tenant, ident, source):
         while pos<len(steps):
             step=steps[pos]
             if step['action']!='condition':
-                contact=one(db,'SELECT id,tags FROM contacts WHERE tenant_id=? AND id=?',(tenant,ident))
+                contact=one(db,'SELECT id,tenant_id,tags FROM contacts WHERE tenant_id=? AND id=?',(tenant,ident))
                 update_contact_step(db,contact,step['action'],step['value'])
             target=advance(step,pos,{'source':source})
             trace.append({'step':pos+1,'action':step['action'],'next':target+1 if target<len(steps) else None,'state':'done','detail':''})
@@ -93,6 +97,8 @@ def trigger(db, tid, ticket_id, kind, event_id, flow_id=None):
     sql='SELECT * FROM workspace_flows WHERE tenant_id=? AND active_trigger=?'
     flow=one(db,sql+' AND id=?',(tid,kind,flow_id)) if flow_id else one(db,sql,(tid,kind))
     if not flow:return None
+    if graph_runtime.is_graph(flow['published']):
+        return graph_runtime.start(db,tid,flow,kind,event_id,ticket_id=ticket_id,context={'event_id':event_id})
     previous=one(db,'SELECT id FROM workspace_flow_runs WHERE flow_id=? AND event_id=? AND ticket_id=?',(flow['id'],event_id,ticket_id))
     if previous:return previous['id']
     gate=json.loads(flow['published_gate'])
@@ -118,6 +124,7 @@ def trigger(db, tid, ticket_id, kind, event_id, flow_id=None):
 
 def stop_ticket_runs(db,ticket_id,reason):
     db.execute("UPDATE workspace_flow_runs SET state='stopped',detail=? WHERE ticket_id=? AND state IN ('pending','queued','answer','dispatch')",(reason,ticket_id))
+    graph_runtime.stop_ticket(db,ticket_id,reason)
 
 
 _HANDOVER_TERMS=tuple(normalized(word) for word in HUMAN)
@@ -131,6 +138,15 @@ def requests_human(body):
 def on_inbound(db,tid,ticket_id,message_id,body,opened):
     if not one(db,'SELECT id FROM workspace_flows WHERE tenant_id=? AND active_trigger IS NOT NULL LIMIT 1',(tid,)):
         return
+    if requests_human(body):
+        stop_ticket_runs(db,ticket_id,'human_requested')
+    elif graph_runtime.on_reply(db,tid,ticket_id,message_id,body):
+        # A graph run waiting for this conversation's reply owns the message.
+        return True
+    else:
+        flow=one(db,"SELECT * FROM workspace_flows WHERE tenant_id=? AND active_trigger='message'",(tid,))
+        if flow and graph_runtime.is_graph(flow['published']):
+            graph_runtime.start(db,tid,flow,'message',message_id,ticket_id=ticket_id,context={'message_id':message_id,'text':body[:4000]})
     if requests_human(body):
         db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1 WHERE id=? AND automation_paused=0",(ticket_id,))
         stop_ticket_runs(db,ticket_id,'human_requested')
@@ -215,29 +231,37 @@ def perform(db,run,t,step,clock,event):
         if not contact:raise HTTPException(409,'linked_customer_required')
         update_contact_step(db,contact,kind,value)
     elif kind=='assign':
-        owner=None
-        team=t['team']
-        if value.startswith('user:'):
-            owner=value[5:]
-            member=one(db,"SELECT id FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','sales','supervisor')"+
-                       (' FOR UPDATE' if postgres() else ''),(owner,t['tenant_id']))
-            if not member:raise HTTPException(409,'assignee_unavailable')
-            workload=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(owner,)).fetchone()[0]
-            if workload>=cfg['max_active']:raise HTTPException(409,'assignee_at_capacity')
-        elif value.startswith('team:'):
-            group=one(db,'SELECT name FROM workspace_teams WHERE tenant_id=? AND id=?',(t['tenant_id'],value[5:]))
-            if not group:raise HTTPException(409,'team_unavailable')
-            team=group['name']
-            members={r['user_id'] for r in rows(db,'SELECT user_id FROM workspace_team_members WHERE team_id=?',(value[5:],))}
-            owner=service.choose_agent(db,t['tenant_id'],{**cfg,'available_agents':[a for a in cfg['available_agents'] if a in members]})
-        else:
-            team=value
-        db.execute("UPDATE service_tickets SET team=?,assignee_id=?,automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?",(team,owner,clock,t['id']))
+        assign_ticket(db,t,value,cfg,clock)
         return pos+1,'done',clock
     elif kind=='close':
         db.execute("UPDATE service_tickets SET status='closed',resolution_code=?,resolved_at=?,first_resolved_at=COALESCE(first_resolved_at,?),version=version+1,updated_at=? WHERE id=?",(value,clock,clock,clock,t['id']))
         return pos+1,'done',clock
     return pos+1,'queued',clock
+
+
+def assign_ticket(db,t,value,cfg,clock):
+    """Hand the conversation to a member, a team or a queue; shared by the linear and graph engines."""
+    owner=None
+    team=t['team']
+    if value.startswith('user:'):
+        owner=value[5:]
+        member=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','sales','supervisor')"+
+                   (' FOR UPDATE' if postgres() else ''),(owner,t['tenant_id']))
+        if not member:raise HTTPException(409,'assignee_unavailable')
+        from .access_policy import can_use_account,ticket_account
+        if not can_use_account(db,owner,member['role'],ticket_account(db,t['id'])):raise HTTPException(409,'assignee_lacks_channel_access')
+        workload=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(owner,)).fetchone()[0]
+        if workload>=cfg['max_active']:raise HTTPException(409,'assignee_at_capacity')
+    elif value.startswith('team:'):
+        group=one(db,'SELECT name FROM workspace_teams WHERE tenant_id=? AND id=?',(t['tenant_id'],value[5:]))
+        if not group:raise HTTPException(409,'team_unavailable')
+        team=group['name']
+        members={r['user_id'] for r in rows(db,'SELECT user_id FROM workspace_team_members WHERE team_id=?',(value[5:],))}
+        from .access_policy import ticket_account
+        owner=service.choose_agent(db,t['tenant_id'],{**cfg,'available_agents':[a for a in cfg['available_agents'] if a in members]},ticket_account(db,t['id']),team)
+    else:
+        team=value
+    db.execute("UPDATE service_tickets SET team=?,assignee_id=?,automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?",(team,owner,clock,t['id']))
 
 
 def process_flow():

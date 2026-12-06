@@ -30,15 +30,17 @@ test('Provider overview connects company access, billing, model settings and ope
  await row.getByRole('button',{name:'Users',exact:true}).click();
  const dialog=page.getByRole('dialog');
  await expect(dialog).toContainText('service@example.test');
- await dialog.getByRole('button',{name:'Add user'}).click();
- await dialog.locator('[name=name]').fill('Console QA');
+ await dialog.getByRole('button',{name:'Invite user'}).click();
+ await expect(dialog.locator('[name=password]')).toHaveCount(0);
  await dialog.locator('[name=email]').fill('console@example.test');
- await dialog.locator('[name=password]').fill('synthetic-console-password');
  await dialog.locator('[type=submit]').click();
+ // The provider gets a one-time link; the person sets their own password when accepting.
+ await expect(dialog.locator('input[readonly]')).toHaveValue(/\/accept-invite#/);
+ await dialog.getByRole('button',{name:'Close'}).click();
  await expect(dialog).not.toBeVisible();
  await row.getByRole('button',{name:'Users',exact:true}).click();
- await expect(dialog).toContainText('console@example.test');
- await dialog.locator('tr').filter({hasText:'console@example.test'}).getByRole('button',{name:'Edit'}).click();
+ await expect(dialog).toContainText('meta@example.test');
+ await dialog.locator('tr').filter({hasText:'meta@example.test'}).getByRole('button',{name:'Edit'}).click();
  await dialog.locator('[name=active]').selectOption('false');
  await dialog.locator('[type=submit]').click();
  await expect(dialog).not.toBeVisible();

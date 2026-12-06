@@ -18,7 +18,10 @@ const flowTemplates=[
   [sv('تأهيل وتسليم','Qualify and hand over'),'manual',[{action:'question',value:sv('ما الخدمة التي تهمك؟','Which service are you interested in?')},{action:'tag',value:'qualified'},{action:'assign',value:'sales'}]]
 ];
 async function workflowsView(main, ident=null, preset=null) {
-  const [flow,crm,team,groups,studio]=await Promise.all([ident?api('/v2/workflows/'+ident):null,api('/v2/crm/settings'),api('/team'),api('/v2/workspace/team-options'),api('/v2/agents')]);
+  // Graph workflows (schema_version 2) open in the graph builder.
+  const loaded=ident?await api('/v2/workflows/'+ident):null;
+  if(loaded&&!Array.isArray(loaded.draft)){await graphWorkflowView(main,ident);return}
+  const [flow,crm,team,groups,studio]=await Promise.all([loaded,api('/v2/crm/settings'),api('/team'),api('/v2/workspace/team-options'),api('/v2/agents')]);
   const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
   const wrap=fn=>studioActions(main,fn);
   let dirty=false;
@@ -35,7 +38,7 @@ async function workflowsView(main, ident=null, preset=null) {
     '<details class="flow-trigger" open><summary><span class="node-icon">'+icon('automation')+'</span><span><small>'+sv('المحفّز','Trigger')+'</small><strong id="trigger-title"></strong></span></summary><div>'+
     select('trigger',sv('عند حدوث','When this happens'),Object.entries(flowTriggers),flow?.trigger_type||'contact_created')+
     (flow?'':select('template',sv('قالب البداية','Starting template'),[['',blank],...flowTemplates.map(([name],i)=>[String(i),name])]))+
-    '<fieldset id="flow-gate"></fieldset></div></details><ol class="flow-steps"></ol><span id="flow-end" tabindex="-1">'+sv('نهاية المسار','End of workflow')+'</span>'+studioButton('add-step',sv('＋ إضافة خطوة','＋ Add step'))+
+    '<fieldset id="flow-gate"></fieldset></div></details><ol class="flow-steps"></ol><span id="flow-end" tabindex="-1">'+sv('نهاية المسار','End of workflow')+'</span>'+studioButton('add-step',sv('إضافة خطوة','Add step'),true,'plus')+
     '</div></div></div></div></form><section id="flow-run"></section>';
   const form=board.querySelector('form'),nodes=form.querySelector('ol'),run=board.querySelector('#flow-run');
   let steps=flow?.draft||[{action:'condition',field:'source',value:'manual',otherwise:2}];
@@ -75,7 +78,7 @@ async function workflowsView(main, ident=null, preset=null) {
     const el=board.querySelector('#'+id);el.title=label;el.setAttribute('aria-label',label);
     if(id.startsWith('zoom'))el.onclick=()=>{scale=id==='zoom-reset'?100:Math.max(60,Math.min(150,scale+(id==='zoom-in'?10:-10)));board.querySelector('.flow-stack').style.zoom=scale+'%';board.querySelector('#flow-scale').textContent=scale+'%';if(id==='zoom-reset')center()};
   }
-  board.querySelector('#flow-back').onclick=wrap(async()=>{if(!dirty||confirm(sv('تجاهل تعديلات المسودة؟','Discard draft edits?')))await workflowDirectory(main)});
+  board.querySelector('#flow-back').onclick=wrap(async()=>{if(!dirty||await askConfirm(sv('تجاهل تعديلات المسودة؟','Discard draft edits?')))await workflowDirectory(main)});
   form.addEventListener('invalid',e=>{const group=e.target.closest('details');if(group)group.open=true},true);
   function reorder(next,openIndex){
     const destination=new Map();
@@ -131,7 +134,7 @@ async function workflowsView(main, ident=null, preset=null) {
       const links=document.createElement('div');links.className='flow-links';
       for(const [label,target] of [[sv('تطابق','Match'),i+2],[sv('عدم تطابق','No match'),step.otherwise]]){
         const link=document.createElement('button');link.type='button';link.className='light small';
-        link.textContent=label+' → '+destination(target);link.onclick=()=>focusStep(target);links.append(link);
+        link.textContent=label+' '+flowArrow()+' '+destination(target);link.onclick=()=>focusStep(target);links.append(link);
       }
       node.append(links);
       if(step.otherwise>i+2 && step.otherwise<=steps.length+1){
@@ -209,10 +212,10 @@ async function workflowsView(main, ident=null, preset=null) {
   draw();last=snapshot();historyControls();
   form.elements.name.onchange=remember;
   form.elements.name.oninput=()=>{dirty=true};
-  form.elements.trigger.onchange=()=>{
+  form.elements.trigger.onchange=async()=>{
     const previous=JSON.parse(last).trigger;
     if((previous==='contact_created')!==crmTrigger()&&steps.length){
-      if(!confirm(sv('تغيير نوع المحفّز يستلزم إعادة إعداد الخطوات. متابعة؟','Switch trigger type and reset the steps?'))){form.elements.trigger.value=previous;return}
+      if(!await askConfirm(sv('تغيير نوع المحفّز يستلزم إعادة إعداد الخطوات. متابعة؟','Switch trigger type and reset the steps?'))){form.elements.trigger.value=previous;return}
       steps=[];gate={};
     }
     draw();remember();
@@ -257,7 +260,7 @@ async function workflowsView(main, ident=null, preset=null) {
       const row=document.createElement('p'),link=document.createElement('button');
       link.type='button';link.className='light small';link.textContent=effect.step+'. '+flowActions[effect.action];link.onclick=()=>focusStep(effect.step);
       const info=effect.checks?describe(effect.checks)+' · '+(effect.matched?sv('تطابق','Match'):sv('عدم تطابق','No match')):effect.action==='agent'?(studio.agents.find(a=>a.id===effect.value)?.name||effect.value):effect.value;
-      row.append(link,' '+info+' → '+(effect.blocked?runLabel(effect.blocked):effect.next?destination(effect.next):finish));trace.append(row);
+      row.append(link,' '+info+' '+flowArrow()+' '+(effect.blocked?runLabel(effect.blocked):effect.next?destination(effect.next):finish));trace.append(row);
     }
     if(result.completed)publish.disabled=false;
   });
@@ -292,7 +295,7 @@ async function workflowsView(main, ident=null, preset=null) {
       for(const event of item.trace||[]){
         const line=document.createElement('p');line.textContent=destination(event.step)+' · '+flowActions[event.action]+' · '+runLabel(event.state);
         if(typeof event.matched==='boolean')line.append(' · '+(event.matched?sv('تطابق','Match'):sv('عدم تطابق','No match')));
-        if(event.next)line.append(' → '+destination(event.next));
+        if(event.next)line.append(' '+flowArrow()+' '+destination(event.next));
         if(event.agent_run)line.append(' · '+sv('تشغيل الوكيل','Agent run')+' '+event.agent_run+' · '+event.agent_result);
         if(event.detail)line.append(' · '+runLabel(event.detail));entry.append(line);
       }

@@ -38,6 +38,21 @@ class ServiceV2(unittest.TestCase):
     def enqueue(self,t,**extra):
         return self.client.post('/api/v2/tickets/'+t['id']+'/messages',json={'version':t['version'],'body':'Test human reply','direction':'out',**extra},headers={'Idempotency-Key':str(uuid4())})
 
+    def test_whatsapp_profile_name_names_the_customer(self):
+        aid=self.account()
+        def send(mid,contacts):
+            value={'metadata':{'phone_number_id':'12345'},'messages':[{'id':mid,'from':'966500000003','timestamp':str(int(time.time())),'type':'text','text':{'body':'hello'}}]}
+            if contacts is not None: value['contacts']=contacts
+            raw=json.dumps({'object':'whatsapp_business_account','entry':[{'changes':[{'value':value}]}]}).encode()
+            r=self.client.post('/api/webhooks/v2/whatsapp',content=raw,headers={'X-Hub-Signature-256':'sha256='+hmac.new(b'test-webhook-secret',raw,hashlib.sha256).hexdigest(),'Content-Type':'application/json'})
+            self.assertEqual(r.status_code,200,r.text); self.assertTrue(s.process_event())
+            with transaction() as db: return one(db,'SELECT name FROM service_identities WHERE account_id=?',(aid,))['name']
+        self.assertEqual(send('n1',None),'966500000003')  # no profile: the number stays as the placeholder
+        self.assertEqual(send('n2',[{'wa_id':'966500000004','profile':{'name':'Other'}}]),'966500000003')  # another sender's profile is ignored
+        self.assertEqual(send('n3',[{'wa_id':'966500000003','profile':{'name':'ريم'}}]),'ريم')  # placeholder upgraded
+        with transaction() as db: db.execute("UPDATE service_identities SET name='Chosen' WHERE account_id=?",(aid,))
+        self.assertEqual(send('n4',[{'wa_id':'966500000003','profile':{'name':'New profile'}}]),'Chosen')  # a chosen name is kept
+
     def test_raw_signature_four_failure_modes(self):
         raw=b'{"x": 1}'
         valid='sha256='+hmac.new(b'secret',raw,hashlib.sha256).hexdigest()
@@ -100,6 +115,13 @@ class ServiceV2(unittest.TestCase):
             db.execute('UPDATE service_outbox SET next_attempt=0')
         with patch('labbily.service.provider_request',return_value=httpx.Response(401)):s.send_outbox()
         with transaction() as db:self.assertEqual(one(db,'SELECT state FROM service_accounts')['state'],'reauthorize')
+        # SU-01: the tenant's admins are alerted once; sales users and other tenants are not.
+        with transaction() as db:
+            alerts=db.execute("SELECT n.title,u.tenant_id,u.role FROM notifications n JOIN users u ON u.id=n.user_id WHERE n.kind='channel'").fetchall()
+            self.assertTrue(alerts);self.assertEqual({(a[1],a[2]) for a in alerts},{('a','admin')})
+            self.assertTrue(all('reauthorization' in a[0] and 'token' not in a[0].lower() for a in alerts))
+            from labbily.access_policy import alert_channel_reauthorization
+            self.assertEqual(alert_channel_reauthorization(db,aid),0)              # same day: no duplicate
 
     def test_worker_crash_stale_claim_requires_reconciliation(self):
         aid,t,*_=self.incoming();self.enqueue(t)
@@ -248,6 +270,46 @@ class ServiceV2(unittest.TestCase):
             self.login('admin-b');self.assertEqual(self.client.get('/api/v2/attachments/'+mid+'/download').status_code,404)
             self.assertEqual(self.client.post('/api/v2/tickets/'+t['id']+'/attachments',json={'mime_type':'application/pdf','base64':base64.b64encode(raw).decode()}).status_code,404)
             storage.put_object.assert_called_once()
+
+    def test_voice_note_signatures_channel_rule_and_audio_payload(self):
+        from labbily.service_media import validate
+        from fastapi import HTTPException
+        for raw,mime in [(b'OggS\x00voice','audio/ogg'),(b'\x00\x00\x00\x18ftypM4A voice','audio/mp4'),(b'ID3voice','audio/mpeg'),(b'\x1a\x45\xdf\xa3voice','audio/webm')]:
+            validate(raw,mime)
+        validate(b'\xff\xfb\x90\x64voice','audio/mpeg')  # MPEG-1 layer III, 128 kbit/s, 44.1 kHz
+        for raw,mime in [(b'MZevil','audio/ogg'),(b'OggS','audio/mp4'),(b'\x00\x00\x00\x18ftyp','audio/wav'),
+                         (b'\xff\xfe<\x00h\x00t\x00','audio/mpeg'),(b'\xff\xd8\xff\xe0JFIF','audio/mpeg'),(b'\xff\xfb','audio/mpeg'),
+                         (b'\x00\x00\x00\x18ftypheic','audio/mp4'),(b'\x00\x00\x00','audio/mp4')]:
+            with self.assertRaises(HTTPException,msg=(raw,mime)):validate(raw,mime)
+        aid,t,*_=self.incoming()
+        with transaction() as db:
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('voice-ogg','a',t['id'],'k1','audio/ogg',10,'h','clean',1))
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('voice-webm','a',t['id'],'k2','audio/webm',10,'h','clean',1))
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('picture','a',t['id'],'k3','image/png',10,'h','clean',1))
+        self.assertEqual(self.enqueue(t,kind='audio',attachment_id='picture').json()['detail'],'attachment_kind_mismatch')
+        # The voice file cannot leave as another kind, and only a clean file of this tenant and ticket can be sent.
+        for kind in ('image','document'):
+            self.assertEqual(self.enqueue(t,kind=kind,attachment_id='voice-ogg').json()['detail'],'attachment_kind_mismatch')
+        with transaction() as db:
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('voice-pending','a',t['id'],'k5','audio/ogg',10,'h','pending',1))
+        # Mis-scoped rows cannot exist through the API (the foreign key ties a file to its ticket and tenant), so they are
+        # planted with foreign keys off to prove the send query refuses them on its own.
+        import sqlite3
+        planted=sqlite3.connect(os.environ['LABBILY_DB'])
+        try:
+            planted.execute('PRAGMA foreign_keys=OFF')
+            planted.executemany('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',[('voice-other-tenant','b',t['id'],'k4','audio/ogg',10,'h','clean',1),
+                                ('voice-other-ticket','a','another-ticket','k6','audio/ogg',10,'h','clean',1)])
+            planted.commit()
+        finally:planted.close()
+        for attachment in ('voice-other-tenant','voice-pending','voice-other-ticket'):
+            r=self.enqueue(t,kind='audio',attachment_id=attachment)
+            self.assertEqual((r.status_code,r.json()['detail']),(422,'clean_attachment_required'),attachment)
+        self.assertEqual(self.enqueue(t,kind='audio',attachment_id='voice-webm').json()['detail'],'voice_format_unsupported_by_channel')
+        r=self.enqueue(t,kind='audio',attachment_id='voice-ogg');self.assertEqual(r.status_code,201,r.text)
+        with patch('labbily.service_media.media_url',return_value='https://private.example/voice'),patch('labbily.service.provider_request',return_value=httpx.Response(200,json={'messages':[{'id':'voice'}]})) as provider:
+            s.send_outbox();body=provider.call_args.args[3]
+        self.assertEqual(body['type'],'audio');self.assertEqual(body['audio'],{'link':'https://private.example/voice'})
 
     def test_template_parameter_count_and_provider_payload(self):
         aid,t,*_=self.incoming(stamp=int(time.time())-90000)

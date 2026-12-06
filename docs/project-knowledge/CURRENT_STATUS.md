@@ -1,5 +1,22 @@
 # Current status
 
+## 4 December 2026 — Blueprint V1.0 P1 complete (not merged or deployed)
+P1 is implemented and locally tested on branch `docs/blueprint-v1.0` (PR #51) and is ready for owner review. It covers:
+- invitations;
+- multi-organization membership ([ADR-001](../blueprint/v1.0/adr/ADR-001-multi-organization-membership.md));
+- teams and routing;
+- channel grants;
+- the tag catalogue;
+- notifications;
+- password reset;
+- support tickets;
+- the activity log.
+
+Production needs operator migrations 022–026 (schema v25) with owner approval before any deployment. Evidence and gates are in [STATE.md](../blueprint/v1.0/STATE.md).
+
+## 3 December 2026 — Blueprint V1.0
+The workspace blueprint is in `docs/blueprint/v1.0/`. Its live state, including phase, commits, tests, blockers and next step, is kept in [STATE.md](../blueprint/v1.0/STATE.md) on branch `docs/blueprint-v1.0`. P1a (invitations, activity log filters, notification read state) is implemented and locally tested; it is not merged or deployed.
+
 ## 29 November workspace transformation
 
 The active transformation candidate is Draft PR #43 on `feature/workspace-transformation`. Its product base is #41 at `d1a9ff8f`. The core implementation entered #43 at `2ca3225`. The dedicated preview for that revision returned HTTP 200 from the database-backed health endpoint. Latest checked revision, exact suite results, timing regressions and any outstanding hosted checks are recorded together in the final reports. [Requirement matrix](TRANSFORMATION_ACCEPTANCE.md) · [Testing](../../LABBILY_TESTING_REPORT.md) · [Deployment](../../LABBILY_DEPLOYMENT_READINESS.md)

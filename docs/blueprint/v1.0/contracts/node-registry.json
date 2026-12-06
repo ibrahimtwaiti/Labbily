@@ -1,0 +1,2541 @@
+{
+  "version": "1.0",
+  "status": "proposed",
+  "nodes": [
+    {
+      "id": "N01",
+      "type": "incoming_message",
+      "label": "Incoming Message",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "message_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "event"
+      ],
+      "outputs": [
+        "message",
+        "contact",
+        "conversation"
+      ],
+      "errors": [
+        "invalid_event",
+        "blocked"
+      ],
+      "acceptance": "duplicate webhook produces one run and blocked inbound never starts",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N02",
+      "type": "new_conversation",
+      "label": "New Conversation",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "event"
+      ],
+      "outputs": [
+        "conversation",
+        "contact"
+      ],
+      "errors": [
+        "invalid_event"
+      ],
+      "acceptance": "existing conversation opened again does not start a new creation trigger",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N03",
+      "type": "new_customer",
+      "label": "New Customer",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "manual",
+              "any"
+            ]
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "event"
+      ],
+      "outputs": [
+        "contact",
+        "source"
+      ],
+      "errors": [
+        "invalid_source"
+      ],
+      "acceptance": "manual source matches without a channel and inbound source carries channel",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N04",
+      "type": "customer_updated",
+      "label": "Customer Updated",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "event"
+      ],
+      "outputs": [
+        "contact",
+        "changed_fields"
+      ],
+      "errors": [
+        "invalid_event"
+      ],
+      "acceptance": "unrelated field changes do not trigger",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N05",
+      "type": "tag_added",
+      "label": "Tag Added",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "tag_ids"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "event"
+      ],
+      "outputs": [
+        "contact",
+        "tag_id"
+      ],
+      "errors": [
+        "invalid_event"
+      ],
+      "acceptance": "duplicate tag add does not create another logical event",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N06",
+      "type": "conversation_status_changed",
+      "label": "Conversation Status Changed",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived",
+              "blocked"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived",
+              "blocked"
+            ]
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "to"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "event"
+      ],
+      "outputs": [
+        "contact",
+        "conversation",
+        "old_status",
+        "new_status"
+      ],
+      "errors": [
+        "invalid_transition"
+      ],
+      "acceptance": "archive/reopen triggers match once; blocked remains separate flag",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N07",
+      "type": "scheduled_trigger",
+      "label": "Scheduled Trigger",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "misfire": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "catch_up_once"
+            ]
+          }
+        },
+        "required": [
+          "schedule",
+          "timezone",
+          "misfire"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "schedule_event"
+      ],
+      "outputs": [
+        "scheduled_at",
+        "run_key"
+      ],
+      "errors": [
+        "invalid_schedule"
+      ],
+      "acceptance": "same scheduled instant cannot fire twice; DST handled",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N08",
+      "type": "webhook_trigger",
+      "label": "Webhook Trigger",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_schema": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "input_schema"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "verified_event"
+      ],
+      "outputs": [
+        "body",
+        "event_id"
+      ],
+      "errors": [
+        "signature_invalid",
+        "schema_invalid"
+      ],
+      "acceptance": "bad signature or replay does not enqueue",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N09",
+      "type": "manual_trigger",
+      "label": "Manual Trigger",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "input_schema": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "input_schema"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "authorized_input"
+      ],
+      "outputs": [
+        "input"
+      ],
+      "errors": [
+        "permission_denied",
+        "schema_invalid"
+      ],
+      "acceptance": "authorized tester starts one run, cross-tenant ID denied",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N10",
+      "type": "ai_agent_trigger",
+      "label": "AI Agent Trigger",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "allowed_agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "input_schema": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "allowed_agent_ids",
+          "input_schema"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "agent_call"
+      ],
+      "outputs": [
+        "input",
+        "parent_execution_id"
+      ],
+      "errors": [
+        "permission_denied",
+        "depth_exceeded"
+      ],
+      "acceptance": "unlisted agent cannot invoke; parent budget respected",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N11",
+      "type": "sub_workflow_trigger",
+      "label": "Sub-Workflow Trigger",
+      "category": "Trigger",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "input_schema": {
+            "type": "object"
+          },
+          "allowed_workflow_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "input_schema"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "parent_call"
+      ],
+      "outputs": [
+        "input",
+        "parent_execution_id"
+      ],
+      "errors": [
+        "permission_denied",
+        "depth_exceeded"
+      ],
+      "acceptance": "only published tenant-approved parent invokes",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N12",
+      "type": "if_else",
+      "label": "IF / ELSE",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "condition"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "true/false"
+      ],
+      "errors": [
+        "condition_invalid"
+      ],
+      "acceptance": "true and false ports exclusive; null distinct from missing",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N13",
+      "type": "switch",
+      "label": "Switch",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "expression": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "cases": {
+            "type": "array",
+            "items": {}
+          },
+          "default_port": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "expression",
+          "cases",
+          "default_port"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "case/default"
+      ],
+      "errors": [
+        "ambiguous_case"
+      ],
+      "acceptance": "matching case only; no match uses default",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N14",
+      "type": "router",
+      "label": "Router",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "routes": {
+            "type": "array",
+            "items": {}
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "first_match",
+              "all_matching"
+            ]
+          },
+          "default_port": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "routes",
+          "mode",
+          "default_port"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "route(s)"
+      ],
+      "errors": [
+        "route_invalid"
+      ],
+      "acceptance": "priority stable; all_matching forks only allowed paths",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N15",
+      "type": "filter",
+      "label": "Filter",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "items",
+          "condition"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "items",
+        "passed"
+      ],
+      "errors": [
+        "type_mismatch"
+      ],
+      "acceptance": "nonmatching elements dropped; input order preserved",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N16",
+      "type": "merge",
+      "label": "Merge",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "object_merge",
+              "concat",
+              "by_key"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conflict": {
+            "type": "string",
+            "enum": [
+              "error",
+              "left",
+              "right"
+            ]
+          }
+        },
+        "required": [
+          "strategy",
+          "conflict"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "branch_outputs"
+      ],
+      "outputs": [
+        "merged"
+      ],
+      "errors": [
+        "merge_conflict"
+      ],
+      "acceptance": "collision handled according to declared policy",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N17",
+      "type": "split",
+      "label": "Split",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "batch_size": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "items",
+          "batch_size"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "items",
+        "batch_index"
+      ],
+      "errors": [
+        "invalid_items",
+        "budget_exceeded"
+      ],
+      "acceptance": "bounded batches preserve order and stable branch IDs",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N18",
+      "type": "loop",
+      "label": "Loop",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "max_iterations": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "items": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          }
+        },
+        "required": [
+          "max_iterations"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "body/done",
+        "iteration"
+      ],
+      "errors": [
+        "iteration_limit"
+      ],
+      "acceptance": "limit enforced even when condition never becomes false",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N19",
+      "type": "parallel_branch",
+      "label": "Parallel Branch",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "branches": {
+            "type": "array",
+            "items": {}
+          },
+          "max_concurrency": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "branches",
+          "max_concurrency"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "branch_tokens"
+      ],
+      "errors": [
+        "concurrency_limit"
+      ],
+      "acceptance": "each branch gets unique token, shared budget capped",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N20",
+      "type": "join",
+      "label": "Join",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ]
+          },
+          "branch_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "mode",
+          "branch_ids",
+          "timeout_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "branch_results"
+      ],
+      "outputs": [
+        "joined",
+        "results"
+      ],
+      "errors": [
+        "join_timeout",
+        "branch_failed"
+      ],
+      "acceptance": "join releases once despite duplicate branch completion",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N21",
+      "type": "error_handler",
+      "label": "Error Handler",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "route",
+              "stop"
+            ]
+          },
+          "error_port": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "action",
+          "error_port"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "error"
+      ],
+      "outputs": [
+        "handled",
+        "error_info"
+      ],
+      "errors": [
+        "unhandled_error"
+      ],
+      "acceptance": "classified error routed without leaking secrets",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N22",
+      "type": "stop_execution",
+      "label": "Stop Execution",
+      "category": "Logic",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "cancelled",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "terminal_status"
+      ],
+      "errors": [
+        "invalid_outcome"
+      ],
+      "acceptance": "downstream nodes never execute",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N23",
+      "type": "send_message",
+      "label": "Send Message",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "text": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "reply_to": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "message_id",
+        "status"
+      ],
+      "errors": [
+        "policy_denied",
+        "provider_unknown"
+      ],
+      "acceptance": "expired window rejected and stable intent ID prevents duplicate send",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N24",
+      "type": "send_template",
+      "label": "Send Template",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "channel_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "template_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "language": {
+            "type": "string",
+            "minLength": 1
+          },
+          "parameters": {
+            "type": "array",
+            "items": {}
+          }
+        },
+        "required": [
+          "channel_id",
+          "contact_id",
+          "template_id",
+          "language",
+          "parameters"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "message_id",
+        "status"
+      ],
+      "errors": [
+        "template_not_usable",
+        "policy_denied"
+      ],
+      "acceptance": "variable count and approval checked before provider call",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N25",
+      "type": "send_media",
+      "label": "Send Media",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "attachment_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "caption": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "attachment_refs"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "message_ids",
+        "statuses"
+      ],
+      "errors": [
+        "media_invalid",
+        "policy_denied"
+      ],
+      "acceptance": "all attachment refs owned by tenant and capabilities enforced",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N26",
+      "type": "send_interactive_message",
+      "label": "Send Interactive Message",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "content": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "message_id",
+        "status"
+      ],
+      "errors": [
+        "unsupported_capability",
+        "policy_denied"
+      ],
+      "acceptance": "unsupported channel fails before sending",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N27",
+      "type": "ask_question",
+      "label": "Ask Question",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "question": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "reply_schema": {
+            "type": "object"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "conversation_id",
+          "question",
+          "reply_schema",
+          "timeout_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "answer/timeout"
+      ],
+      "errors": [
+        "policy_denied",
+        "invalid_reply"
+      ],
+      "acceptance": "sends once then durable wait, valid response resumes once",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N28",
+      "type": "wait_for_reply",
+      "label": "Wait for Reply",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "reply_schema": {
+            "type": "object"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "conversation_id",
+          "timeout_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "reply/timeout"
+      ],
+      "errors": [
+        "wait_expired"
+      ],
+      "acceptance": "message from different conversation cannot resume run",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N29",
+      "type": "assign_conversation",
+      "label": "Assign Conversation",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "assignee_type": {
+            "type": "string",
+            "enum": [
+              "member",
+              "team",
+              "agent",
+              "unassigned"
+            ]
+          },
+          "assignee_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "conversation_id",
+          "assignee_type"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact_id",
+        "assignee"
+      ],
+      "errors": [
+        "assignee_invalid",
+        "permission_denied"
+      ],
+      "acceptance": "contact assignment and authorized conversation lists updated atomically",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N30",
+      "type": "close_conversation",
+      "label": "Close Conversation",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "conversation_id"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact_id",
+        "status"
+      ],
+      "errors": [
+        "permission_denied"
+      ],
+      "acceptance": "archive behavior follows contact policy; no deletion",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N31",
+      "type": "reopen_conversation",
+      "label": "Reopen Conversation",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          }
+        },
+        "required": [
+          "conversation_id"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact_id",
+        "status"
+      ],
+      "errors": [
+        "blocked_contact"
+      ],
+      "acceptance": "blocked contact cannot be reopened for sending",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N32",
+      "type": "human_handoff",
+      "label": "Human Handoff",
+      "category": "Conversation",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "target_type": {
+            "type": "string",
+            "enum": [
+              "previous",
+              "member",
+              "team",
+              "unassigned"
+            ]
+          },
+          "target_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          }
+        },
+        "required": [
+          "conversation_id",
+          "target_type"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "owner_epoch",
+        "assignee"
+      ],
+      "errors": [
+        "no_eligible_member"
+      ],
+      "acceptance": "handoff fences late AI sends and sends notification once",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N33",
+      "type": "find_customer",
+      "label": "Find Customer",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "object"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "query",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contacts"
+      ],
+      "errors": [
+        "permission_denied"
+      ],
+      "acceptance": "search scoped to tenant and bounded",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N34",
+      "type": "create_customer",
+      "label": "Create Customer",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "phone": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "email": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "fields": {
+            "type": "object"
+          },
+          "duplicate": {
+            "type": "string",
+            "enum": [
+              "return_existing",
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "duplicate"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact_id",
+        "created"
+      ],
+      "errors": [
+        "validation_failed",
+        "duplicate_contact"
+      ],
+      "acceptance": "retry returns same contact; unverified identities not merged silently",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N35",
+      "type": "update_customer",
+      "label": "Update Customer",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "patch": {
+            "type": "object"
+          },
+          "overwrite": {
+            "type": "string",
+            "enum": [
+              "missing_only",
+              "authorized"
+            ]
+          }
+        },
+        "required": [
+          "contact_id",
+          "patch",
+          "overwrite"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact"
+      ],
+      "errors": [
+        "validation_failed",
+        "permission_denied"
+      ],
+      "acceptance": "missing-only preserves human-entered data",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N36",
+      "type": "add_tag",
+      "label": "Add Tag",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "contact_id",
+          "tag_ids"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact",
+        "added"
+      ],
+      "errors": [
+        "tag_invalid"
+      ],
+      "acceptance": "repeat is no-op and preserves existing tags",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N37",
+      "type": "remove_tag",
+      "label": "Remove Tag",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "tag_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "contact_id",
+          "tag_ids"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact",
+        "removed"
+      ],
+      "errors": [
+        "tag_invalid",
+        "permission_denied"
+      ],
+      "acceptance": "removes only selected permitted tags",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N38",
+      "type": "update_custom_fields",
+      "label": "Update Custom Fields",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "fields": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "contact_id",
+          "fields"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact"
+      ],
+      "errors": [
+        "field_type_invalid"
+      ],
+      "acceptance": "archived field or incompatible value rejected",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N39",
+      "type": "assign_customer",
+      "label": "Assign Customer",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "assignee_type": {
+            "type": "string",
+            "enum": [
+              "member",
+              "team",
+              "agent",
+              "unassigned"
+            ]
+          },
+          "assignee_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "contact_id",
+          "assignee_type"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "assignee"
+      ],
+      "errors": [
+        "assignee_invalid"
+      ],
+      "acceptance": "related conversations reflect contact-level assignment",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N40",
+      "type": "create_note",
+      "label": "Create Note",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "text": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          }
+        },
+        "required": [
+          "contact_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "note_id"
+      ],
+      "errors": [
+        "validation_failed"
+      ],
+      "acceptance": "note is internal and idempotent",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N41",
+      "type": "update_customer_status",
+      "label": "Update Customer Status",
+      "category": "CRM",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived",
+              "blocked"
+            ]
+          },
+          "stage_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "contact_id"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "contact"
+      ],
+      "errors": [
+        "invalid_transition",
+        "permission_denied"
+      ],
+      "acceptance": "block requires privileged scope; stage belongs to tenant",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N42",
+      "type": "run_ai_agent",
+      "label": "Run AI Agent",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_map": {
+            "type": "object"
+          },
+          "include_context": {
+            "type": "boolean"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cost_budget": {
+            "type": "number",
+            "minimum": 0
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "return_only",
+              "authorized_send"
+            ]
+          }
+        },
+        "required": [
+          "agent_id",
+          "version_id",
+          "input_map",
+          "include_context",
+          "output_schema",
+          "timeout_seconds",
+          "token_budget",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "success/failure",
+        "result",
+        "usage"
+      ],
+      "errors": [
+        "budget_exceeded",
+        "permission_denied",
+        "agent_failed"
+      ],
+      "acceptance": "pinned agent version, typed result, no duplicate direct send",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N43",
+      "type": "classify_intent",
+      "label": "Classify Intent",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "model_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "fallback_label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "model_policy_id",
+          "input",
+          "labels",
+          "fallback_label",
+          "token_budget"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "label",
+        "usage"
+      ],
+      "errors": [
+        "model_failed",
+        "schema_invalid"
+      ],
+      "acceptance": "output must be declared label or fallback",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N44",
+      "type": "generate_response",
+      "label": "Generate Response",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "model_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "model_policy_id",
+          "input",
+          "instructions",
+          "token_budget"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "text",
+        "usage"
+      ],
+      "errors": [
+        "model_failed",
+        "budget_exceeded"
+      ],
+      "acceptance": "returns text only, no implicit delivery",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N45",
+      "type": "summarize_conversation",
+      "label": "Summarize Conversation",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "model_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "conversation_id": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "model_policy_id",
+          "conversation_id",
+          "token_budget"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "summary",
+        "usage"
+      ],
+      "errors": [
+        "permission_denied",
+        "budget_exceeded"
+      ],
+      "acceptance": "authorized history only, summary capped",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N46",
+      "type": "extract_structured_data",
+      "label": "Extract Structured Data",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "model_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "model_policy_id",
+          "input",
+          "output_schema",
+          "token_budget"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "data",
+        "usage"
+      ],
+      "errors": [
+        "schema_invalid",
+        "budget_exceeded"
+      ],
+      "acceptance": "invalid model output rejected",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N47",
+      "type": "sentiment_analysis",
+      "label": "Sentiment Analysis",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "model_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "model_policy_id",
+          "input",
+          "labels",
+          "token_budget"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "label",
+        "usage"
+      ],
+      "errors": [
+        "model_failed",
+        "schema_invalid"
+      ],
+      "acceptance": "ambiguous result handled without unsupported certainty",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N48",
+      "type": "translate_text",
+      "label": "Translate Text",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "model_policy_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "target_locale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "token_budget": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "model_policy_id",
+          "input",
+          "target_locale",
+          "token_budget"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "text",
+        "usage"
+      ],
+      "errors": [
+        "model_failed",
+        "budget_exceeded"
+      ],
+      "acceptance": "target language selected and no action taken",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N49",
+      "type": "knowledge_base_search",
+      "label": "Knowledge Base Search",
+      "category": "AI",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "knowledge_base_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "query": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_context_tokens": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "knowledge_base_ids",
+          "query",
+          "top_k",
+          "max_context_tokens"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "matches",
+        "provenance"
+      ],
+      "errors": [
+        "permission_denied",
+        "index_not_ready"
+      ],
+      "acceptance": "only authorized tenant chunks, cap result size",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N50",
+      "type": "http_request",
+      "label": "HTTP Request",
+      "category": "Integration",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "connector_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          },
+          "path": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "body": {
+            "type": "object"
+          },
+          "response_schema": {
+            "type": "object"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "connector_id",
+          "method",
+          "path",
+          "timeout_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "status",
+        "data"
+      ],
+      "errors": [
+        "ssrf_denied",
+        "timeout",
+        "remote_error"
+      ],
+      "acceptance": "reject private destination/redirect, use scoped credential refs",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N51",
+      "type": "api_connector",
+      "label": "API Connector",
+      "category": "Integration",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "connector_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arguments": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "connector_id",
+          "operation_id",
+          "arguments"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "data"
+      ],
+      "errors": [
+        "permission_denied",
+        "remote_error"
+      ],
+      "acceptance": "operation allowlist and argument schema applied",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N52",
+      "type": "webhook",
+      "label": "Webhook",
+      "category": "Integration",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "payload": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "delivery_id",
+        "status"
+      ],
+      "errors": [
+        "destination_denied",
+        "delivery_failed"
+      ],
+      "acceptance": "sign outbound payload, stable delivery ID, retry bounded",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N53",
+      "type": "json_transformation",
+      "label": "JSON Transformation",
+      "category": "Integration",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "mapping": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "mapping",
+          "output_schema"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "data"
+      ],
+      "errors": [
+        "schema_invalid"
+      ],
+      "acceptance": "typed mapping only, no executable code",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N54",
+      "type": "external_integration",
+      "label": "External Integration",
+      "category": "Integration",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "integration_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arguments": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "integration_id",
+          "operation_id",
+          "arguments"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "result"
+      ],
+      "errors": [
+        "permission_denied",
+        "provider_error"
+      ],
+      "acceptance": "revoked integration cannot execute",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N55",
+      "type": "delay",
+      "label": "Delay",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "duration_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "duration_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "resumed_at"
+      ],
+      "errors": [
+        "deadline_exceeded"
+      ],
+      "acceptance": "persistent due_at, no active sleep, resume once",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N56",
+      "type": "wait_until",
+      "label": "Wait Until",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "target_time": {
+            "description": "Typed literal or allowed reference expression, validated by expression compiler"
+          },
+          "condition": {
+            "type": "object",
+            "description": "Typed condition DSL; recursive validation by shared condition validator"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "timeout_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "ready/timeout"
+      ],
+      "errors": [
+        "wait_expired",
+        "invalid_time"
+      ],
+      "acceptance": "requires event or durable schedule; no continuous polling",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N57",
+      "type": "schedule",
+      "label": "Schedule",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "type": "string",
+            "minLength": 1
+          },
+          "timezone": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_map": {
+            "type": "object"
+          },
+          "target_workflow_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "misfire": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "catch_up_once"
+            ]
+          }
+        },
+        "required": [
+          "schedule",
+          "timezone",
+          "input_map",
+          "target_workflow_id",
+          "misfire"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "job_id"
+      ],
+      "errors": [
+        "invalid_schedule",
+        "permission_denied"
+      ],
+      "acceptance": "scheduled child runs once per occurrence within quota",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N58",
+      "type": "retry",
+      "label": "Retry",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "max_attempts": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "backoff_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_backoff_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "retryable_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "max_attempts",
+          "backoff_seconds",
+          "max_backoff_seconds",
+          "retryable_codes"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "error",
+        "context"
+      ],
+      "outputs": [
+        "retry/exhausted"
+      ],
+      "errors": [
+        "not_retryable",
+        "deadline_exceeded"
+      ],
+      "acceptance": "permanent policy error never retried; same intent ID",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N59",
+      "type": "timeout",
+      "label": "Timeout",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "duration_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "node",
+              "branch",
+              "subflow"
+            ]
+          }
+        },
+        "required": [
+          "duration_seconds",
+          "scope"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "completed/timeout"
+      ],
+      "errors": [
+        "deadline_exceeded"
+      ],
+      "acceptance": "late completion cannot advance timed-out branch",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N60",
+      "type": "execute_sub_workflow",
+      "label": "Execute Sub-Workflow",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input_map": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "workflow_id",
+          "version_id",
+          "input_map",
+          "output_schema",
+          "timeout_seconds"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "result/failure"
+      ],
+      "errors": [
+        "depth_exceeded",
+        "permission_denied",
+        "schema_invalid"
+      ],
+      "acceptance": "typed child result and budget/correlation inherited",
+      "source": "S9 node name; P configuration/behavior"
+    },
+    {
+      "id": "N61",
+      "type": "return_result",
+      "label": "Return Result",
+      "category": "Execution & Timing",
+      "config_schema": {
+        "type": "object",
+        "properties": {
+          "output_map": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "output_map",
+          "output_schema"
+        ],
+        "additionalProperties": false
+      },
+      "inputs": [
+        "context"
+      ],
+      "outputs": [
+        "result"
+      ],
+      "errors": [
+        "schema_invalid"
+      ],
+      "acceptance": "result validated before parent resumes",
+      "source": "S9 node name; P configuration/behavior"
+    }
+  ]
+}

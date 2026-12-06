@@ -1,0 +1,1 @@
+PASS package consistency: 99 feature groups; 61 nodes; 123 proposed routes; 31 internal events; 17 reference events; 70 articles. No repository tests performed.

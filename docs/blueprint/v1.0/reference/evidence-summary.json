@@ -1,0 +1,75 @@
+{
+  "help_articles_indexed": 70,
+  "help_pdf_pages": 274,
+  "public_api": {
+    "operations": 42,
+    "paths": 28,
+    "schemas": 45
+  },
+  "frontend_archive": {
+    "files": 155,
+    "extensions": {
+      ".woff2": 18,
+      ".html": 4,
+      ".css": 4,
+      ".js": 128,
+      ".txt": 1
+    },
+    "indicators_file_counts": {
+      "useQuery": 69,
+      "invalidateQueries": 48,
+      "staleTime": 40,
+      "setQueryData": 32,
+      "refetchInterval": 21,
+      "useInfiniteQuery": 9,
+      "prefetchQuery": 4,
+      "TURBOPACK": 125
+    }
+  },
+  "har": {
+    "entries": 1381,
+    "bff_entries": 645,
+    "app_entries": 701,
+    "websocket_entries": 7,
+    "rsc_responses": 313
+  },
+  "crm_header": [
+    "Name",
+    "Phone",
+    "Stage",
+    "tags",
+    "assignee",
+    "username",
+    "email"
+  ],
+  "trace_files": [
+    {
+      "name": "Trace-20261203T141524.json.gz",
+      "bytes": 38285033,
+      "traceEvents_key_present": true,
+      "metadata_key_present": true,
+      "gzip_actual": true,
+      "event_count": 1332782,
+      "selected_event_counts": {
+        "Screenshot": 450,
+        "ResourceSendRequest": 467,
+        "SoftNavigationStart": 57,
+        "SoftNavigationEmitted": 57
+      }
+    },
+    {
+      "name": "Trace-202612033T142935.json",
+      "bytes": 19195142,
+      "traceEvents_key_present": true,
+      "metadata_key_present": true,
+      "gzip_actual": true,
+      "event_count": 580497,
+      "selected_event_counts": {
+        "Screenshot": 450,
+        "ResourceSendRequest": 239,
+        "SoftNavigationStart": 18,
+        "SoftNavigationEmitted": 18
+      }
+    }
+  ]
+}

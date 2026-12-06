@@ -109,7 +109,9 @@ test('contact search keeps the workspace during local loading and retries a fail
   } finally {
     release();
   }
-  await expect(page.locator('#contact-feedback [role=alert]')).toHaveText('Temporary failure');
+  // P9-R1: a passing 503 is explained in the interface language; the raw server sentence is not shown.
+  await expect(page.locator('#contact-feedback [role=alert]')).toContainText('temporarily unavailable');
+  await expect(page.locator('#contact-feedback [role=alert]')).not.toContainText('Temporary failure');
   fail=false;
   await page.locator('#contacts-retry').focus();
   await page.keyboard.press('Enter');

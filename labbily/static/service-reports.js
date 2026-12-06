@@ -4,7 +4,7 @@ const serviceReportFields={
  team:sv('الفريق','Team'),branch:sv('الفرع','Branch'),agent:sv('معرّف الموظف','Staff ID'),
  category:sv('التصنيف','Category'),priority:sv('الأولوية','Priority'),campaign:sv('مصدر الحملة','Campaign source')
 };
-const reportChannels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger']];
+const reportChannels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger'],['webchat',sv('دردشة الموقع','Website chat')]];
 const reportDate=stamp=>new Date(stamp*1000+10800000).toISOString().slice(0,10);
 const reportNumber=new Intl.NumberFormat(LANG,{maximumFractionDigits:2});
 const reportPercent=n=>n==null?'—':reportNumber.format(n)+'%';
@@ -17,7 +17,7 @@ function channelReportChart(channels){
   (entries.length?'<ul class="report-bars">'+entries.map(([key,row])=>{
    const label=names.get(key)||key;
    return `<li><strong>${esc(label)}</strong><div><span>${sv('الطلبات','Tickets')} · ${reportNumber.format(row.tickets)}</span><progress aria-label="${esc(label+' · '+sv('الطلبات','Tickets'))}" value="${row.tickets}" max="${max}"></progress></div><div><span>${sv('المتراكم','Backlog')} · ${reportNumber.format(row.backlog)}</span><progress aria-label="${esc(label+' · '+sv('المتراكم','Backlog'))}" value="${row.backlog}" max="${max}"></progress></div></li>`;
-  }).join('')+'</ul>':empty(sv('لا توجد محادثات ضمن هذه الفلاتر','No conversations match these filters'))));
+  }).join('')+'</ul>':empty(sv('لا توجد محادثات ضمن هذه الفلاتر','No conversations match these filters'),undefined,'search')));
 }
 
 async function messengerReport(section){
@@ -36,27 +36,38 @@ reportsView=async function(main,filters={}){
  const r=await api('/v2/reports?'+new URLSearchParams(filters));
  const minutes=value=>value==null?'—':reportNumber.format(Math.round(value/6)/10);
  const kpis=[
-  [r.tickets,sv('الطلبات','Tickets')],[r.backlog,sv('المتراكم الحالي','Current backlog')],
-  [minutes(r.first_human_median_seconds),sv('وسيط أول رد بشري بالدقائق','Median first human reply, min')],
-  [minutes(r.first_human_p90_seconds),sv('المئين 90 لأول رد بالدقائق','90th percentile first reply, min')],
-  [minutes(r.resolution_median_seconds),sv('وسيط زمن الحل بالدقائق','Median resolution, min')],
-  [reportPercent(r.sla_percent),'SLA'],[reportPercent(r.csat_percent),'CSAT'],
-  [reportPercent(r.delivery_percent),sv('التسليم المؤكد · WhatsApp','Confirmed delivery · WhatsApp')]
+  [r.tickets,sv('الطلبات','Tickets'),'chat','volume'],[r.backlog,sv('المتراكم الحالي','Current backlog'),'queue','volume'],
+  [r.messages.inbound,sv('رسائل واردة','Inbound messages'),'arrow-down','volume'],[r.messages.outbound,sv('رسائل صادرة','Outbound messages'),'arrow-up','volume'],
+  [r.missed,sv('محادثات فائتة','Missed conversations'),'notifications','volume'],
+  [minutes(r.first_human_median_seconds),sv('وسيط أول رد بشري بالدقائق','Median first human reply, min'),'clock','speed'],
+  [minutes(r.first_human_p90_seconds),sv('المئين 90 لأول رد بالدقائق','90th percentile first reply, min'),'clock','speed'],
+  [minutes(r.resolution_median_seconds),sv('وسيط زمن الحل بالدقائق','Median resolution, min'),'check','speed'],
+  [reportPercent(r.sla_percent),'SLA','security','quality'],[reportPercent(r.csat_percent),'CSAT','satisfaction','quality'],
+  [reportPercent(r.delivery_percent),sv('التسليم المؤكد · WhatsApp','Confirmed delivery · WhatsApp'),'send','quality']
  ];
+ // RP-01/RP-04: outcome tables, each with its definition; no figure is estimated.
+ const outcomeNames={answer:sv('إجابة','Answered'),review:sv('للمراجعة','For review'),handover:sv('تحويل لموظف','Handed over'),followup:sv('متابعة','Follow-up'),workflow_started:sv('بدأ سير عمل','Workflow started'),
+  queued:sv('بالانتظار','Queued'),running:sv('قيد التنفيذ','Running'),waiting:sv('بانتظار','Waiting'),succeeded:sv('نجح','Succeeded'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled'),completed:sv('اكتمل','Completed'),stopped:sv('توقف','Stopped'),
+  pending:sv('بانتظار الإرسال','Waiting to send'),sent:sv('أُرسل','Handed to channel'),skipped:sv('مستبعد','Skipped'),replied:sv('ردّ','Replied')};
+ const outcomes=(title,map,definition)=>map==null?'':uiCard('<h2>'+title+'</h2>'+(Object.keys(map).length?table([sv('النتيجة','Outcome'),sv('العدد','Count')],Object.entries(map).map(([k,n])=>'<tr><td>'+esc(outcomeNames[k]||k)+'</td><td>'+reportNumber.format(n)+'</td></tr>')):'<p class="report-none">'+sv('لا توجد بيانات في هذه الفترة','No data in this period')+'</p>')+'<p class="small-text report-definition">'+esc(definition)+'</p>');
+ const active=Object.keys(serviceReportFields).filter(k=>filters[k]).length;
  const links=button('crm-reports',sv('تقارير CRM','CRM reports'),'light')+
   `<a class="button light" href="/app/lifecycle">${sv('دورة حياة العميل','Customer lifecycle')}</a>`+
   (me.role==='admin'?`<a class="button light" href="/app/settings?section=costs&lang=${esc(LANG)}">${sv('التكاليف والاستهلاك','Costs and usage')}</a>`:'');
  main.innerHTML=heading(sv('أداء خدمة العملاء','Customer-service performance'),
   sv('الطلبات المنشأة خلال الفترة المحددة بتوقيت الرياض.','Tickets created in the selected period in Riyadh time.'),'<div class="actions">'+links+'</div>')+
-  `<form id="service-report-filters">${filterBar(sv('فلاتر التقرير','Report filters'),
-    field('from',sv('من','From'),'date',reportDate(r.start))+field('to',sv('إلى','To'),'date',reportDate(r.end))+
+  `<form id="service-report-filters" class="report-filters">${filterBar(sv('فلاتر التقرير','Report filters'),
+    '<div class="report-range">'+field('from',sv('من','From'),'date',reportDate(r.start))+'<span aria-hidden="true">–</span>'+field('to',sv('إلى','To'),'date',reportDate(r.end))+'</div>'+
     select('channel',sv('القناة','Channel'),reportChannels,filters.channel||'')+
-    Object.entries(serviceReportFields).map(([key,label])=>field(key,label,'text',filters[key]||'',false)).join('')+
-    button('apply-report',sv('تطبيق الفلاتر','Apply filters'),'',{type:'submit'})+
-    button('reset-report',sv('إعادة ضبط','Reset'),'light'))}${errorBox}</form>
-  <div class="service-kpis">${kpis.map(([value,label])=>`<div><strong>${typeof value==='number'?reportNumber.format(value):value}</strong><span>${label}</span></div>`).join('')}</div>`+
+    '<details class="report-more"'+(Object.keys(serviceReportFields).some(k=>filters[k])?' open':'')+'><summary>'+icon('filter')+' '+sv('فلاتر إضافية','More filters')+(active?' <span class="flows-count">'+active+'</span>':'')+'</summary><div class="report-more-body">'+
+    Object.entries(serviceReportFields).map(([key,label])=>field(key,label,'text',filters[key]||'',false)).join('')+'</div></details>'+
+    '<div class="report-apply">'+button('apply-report',sv('تطبيق الفلاتر','Apply filters'),'',{type:'submit'})+
+    button('reset-report',sv('إعادة ضبط','Reset'),'light')+'</div>','report-toolbar')}${errorBox}</form>
+  <h2 class="report-section-title">${sv('المؤشرات الرئيسية','Key metrics')}</h2>
+  <div class="service-kpis report-kpis">${kpis.map(([value,label,sym,group])=>`<div data-group="${group}"><span class="report-kpi-icon">${icon(sym)}</span><strong>${typeof value==='number'?reportNumber.format(value):value}</strong><span>${label}</span></div>`).join('')}</div>`+
   channelReportChart(r.channels)+
-  uiCard(`<h2>${sv('تغطية البيانات','Data coverage')}</h2><p>${sv('استجابات الرضا','CSAT responses')} · ${r.csat_responses} / ${r.tickets} · ${sv('طلبات مؤهلة لـ SLA','SLA-eligible tickets')} · ${r.sla_eligible}</p><p>${sv('رسائل WhatsApp بانتظار إيصال','WhatsApp messages awaiting delivery')} · ${r.pending_delivery} / ${r.delivery_eligible}</p><p>${sv('أول رد بشري يُحسب عند قبول المزود للرد. يتبع SLA ساعات العمل ويشمل الطلبات المتأخرة دون رد.','First human response uses provider acceptance. SLA follows working hours and includes overdue unanswered tickets.')}</p><small>${sv('آخر تحديث','Updated')} · ${date(r.updated_at)}</small>`)+
+  '<div class="report-outcomes">'+outcomes(sv('نتائج المساعد الذكي','AI agent outcomes'),r.ai_outcomes,r.definitions.ai_outcomes)+outcomes(sv('تشغيلات سير العمل','Workflow runs'),r.automation_runs,r.definitions.automation_runs)+outcomes(sv('مستلمو الحملات','Campaign recipients'),r.campaign_recipients,r.definitions.campaign_recipients)+'</div>'+
+  uiCard(`<h2>${sv('تغطية البيانات','Data coverage')}</h2><p class="report-coverage">${sv('استجابات الرضا','CSAT responses')} · ${r.csat_responses} / ${r.tickets} · ${sv('طلبات مؤهلة لـ SLA','SLA-eligible tickets')} · ${r.sla_eligible}</p><p>${sv('رسائل WhatsApp بانتظار إيصال','WhatsApp messages awaiting delivery')} · ${r.pending_delivery} / ${r.delivery_eligible}</p><p>${sv('أول رد بشري يُحسب عند قبول المزود للرد. يتبع SLA ساعات العمل ويشمل الطلبات المتأخرة دون رد.','First human response uses provider acceptance. SLA follows working hours and includes overdue unanswered tickets.')}</p><small>${sv('آخر تحديث','Updated')} · ${date(r.updated_at)}</small>`)+
   '<section class="card" id="messenger-report"></section>';
  main.querySelector('#crm-reports').onclick=studioActions(main,async()=>{
   await crmReportsView(main);

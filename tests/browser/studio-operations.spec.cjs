@@ -10,23 +10,28 @@ test('create, reschedule and complete a task across calendar views',async({page}
  await login(page);await page.goto('/app/tasks?lang=en');
  await expect(page.locator('.cal-grid.week .cal-cell')).toHaveCount(168);
  await page.locator('#add-task').click();
- let dialog=page.locator('#dialog');
+ // P9-R5: tasks open in a drawer; the native fields stay the data source behind the V3 pickers.
+ let dialog=page.locator('dialog.v3-drawer[open]');
  await dialog.locator('[name=title]').fill('Calendar follow-up');
  await dialog.locator('[name=due_at]').fill('2027-01-01T00:15');
  await dialog.locator('[name=priority]').selectOption('high');
  await dialog.locator('[type=submit]').click();
+ await expect(dialog).toHaveCount(0);
  await page.locator('[data-mode=month]').click();
  await expect(page.locator('#cal-caption')).toContainText('January 2027');
  await page.locator('.cal-job').filter({hasText:'Calendar follow-up'}).click();
+ dialog=page.locator('dialog.v3-drawer[open]');
  await dialog.locator('[name=due_at]').fill('2027-02-28T23:45');
  await dialog.locator('[name=status]').selectOption('done');
  await dialog.locator('[type=submit]').click();
+ await expect(dialog).toHaveCount(0);
  await expect(page.locator('#cal-caption')).toContainText('February 2027');
  await page.locator('[data-mode=list]').click();
  await expect(page.locator('#cal-body')).toContainText('2027-02-28 23:45');
  await expect(page.locator('#cal-body')).toContainText('Done');
  await page.locator('[data-mode=board]').click();
- await expect(page.locator('.task-board section').last()).toContainText('Calendar follow-up');
+ // P9-R5: the board has Open, Done and Cancelled columns.
+ await expect(page.locator('.task-board section').nth(1)).toContainText('Calendar follow-up');
  await page.reload();await page.locator('[data-mode=list]').click();
  await expect(page.locator('#cal-body')).toContainText('Calendar follow-up');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();

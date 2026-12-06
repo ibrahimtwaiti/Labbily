@@ -1,14 +1,6 @@
 'use strict';
-function channelLogo(key){
- const shapes={
-  whatsapp:'<path fill="none" stroke="currentColor" stroke-width="1.9" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path fill="currentColor" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/>',
-  messenger:'<path fill="currentColor" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path fill="white" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/>',
-  instagram:'<g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/></g><circle fill="currentColor" cx="17.3" cy="6.8" r="1.3"/>',
-  snapchat:'<path fill="white" stroke="currentColor" stroke-width="1.35" d="M6.9 10c-.6-3.8 1.3-7 5.1-7s5.7 3.2 5.1 7c1.2.3 2-.9 2.5-.1.5 1-1.4 1.7-2.2 2.1.4 2.2 2.3 3.9 4.1 4.4-.3 1-1.4 1.2-2.6 1.4l-.5 1.4c-1.3-.3-2.2-.4-3.3.4-1.8 1.5-4.4 1.5-6.2 0-1.1-.8-2-.7-3.3-.4l-.5-1.4c-1.2-.2-2.3-.4-2.6-1.4 1.8-.5 3.7-2.2 4.1-4.4-.8-.4-2.7-1.1-2.2-2.1.5-.8 1.3.4 2.5.1Z"/>',
-  tiktok:'<path fill="currentColor" d="M14 2h3.2c.2 2.5 1.7 4.3 4.4 4.6v3.3a8.5 8.5 0 0 1-4.4-1.6V16a6 6 0 1 1-7-5.9v3.4a2.8 2.8 0 1 0 3.8 2.6Z"/>'
- };
- return '<svg viewBox="0 0 24 24" aria-hidden="true">'+shapes[key]+'</svg>';
-}
+// Marks come from the shared channel registry (ui-components.js); website chat falls back to the chat icon.
+function channelLogo(key){return channelRegistry[key]?channelMark(key):icon('chat')}
 const connectedChannelDetails=channelsView;
 channelsView=async function(main){
  await connectedChannelDetails(main);
@@ -25,9 +17,9 @@ channelsView=async function(main){
  sections.filter(el=>!setupPanels.includes(el)).forEach(el=>ops.append(el));
  const detail=document.createElement('div');detail.className='channel-details';catalog.append(grid,detail);
  for(const panel of setupPanels)if(panel){panel.hidden=true;detail.append(panel)}
- const names={whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',snapchat:'Snapchat',tiktok:'TikTok'};
+ const names={whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',snapchat:'Snapchat',tiktok:'TikTok',webchat:sv('نافذة دردشة الموقع','Website chat widget')};
  const selectors={whatsapp:'#meta-prepare',instagram:'#instagram-connect',messenger:'#facebook-prepare'};
- const order=['whatsapp','messenger','instagram','snapchat','tiktok'];
+ const order=['whatsapp','messenger','instagram','webchat','snapchat','tiktok'];
  const cards=Array.from(grid.querySelectorAll('article')).sort((a,b)=>order.indexOf(a.querySelector('.service-channel').textContent)-order.indexOf(b.querySelector('.service-channel').textContent));
  cards.forEach(card=>grid.append(card));
  for(const card of cards){
@@ -60,20 +52,24 @@ channelsView=async function(main){
   panel.tabIndex=-1;panel.focus({preventScroll:true});headerIntoView(panel);
  }
  function headerIntoView(el){el.scrollIntoView({block:'start'})}
+ // P9-R7: the WhatsApp website button has its own builder (settings); the quick direct link stays here.
  const widget=document.createElement('article');widget.className='catalog-card';
- widget.innerHTML='<span class="channel-mark whatsapp">'+channelLogo('whatsapp')+'</span><h2>'+sv('زر واتساب للموقع','Website WhatsApp button')+'</h2><p>'+sv('أنشئ رابط محادثة برقم العمل ورسالة افتتاحية.','Create a chat link with your business number and an opening message.')+'</p>'+studioButton('wa-link-tool',sv('إنشاء رابط','Create link'));
+ widget.innerHTML='<span class="channel-mark whatsapp">'+channelLogo('whatsapp')+'</span><h2>'+sv('زر واتساب للموقع','Website WhatsApp button')+'</h2><p>'+sv('زر عائم بأكثر من وجهة يجمع رقم الزائر ثم يفتح واتساب، أو رابط مباشر سريع.','A floating button with several destinations that collects the visitor number and opens WhatsApp, or a quick direct link.')+'</p>'
+  +'<div class="actions"><a class="button" id="wa-widget-builder" href="'+(typeof settingsHref==='function'?settingsHref('wa-widget'):'/app/settings?section=wa-widget&lang='+LANG)+'">'+sv('فتح المنشئ','Open builder')+'</a>'+studioButton('wa-link-tool',sv('رابط مباشر','Direct link'))+'</div>';
  grid.append(widget);cards.push(widget);
- widget.querySelector('button').onclick=()=>{
-  dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('رابط واتساب للموقع','Website WhatsApp link')+'</h2>'+studioButton('close-link',sv('إغلاق','Close'))+'</div>'+studioForm('wa-link-form',field('phone',sv('الرقم الدولي','International number'),'tel')+field('message',sv('رسالة افتتاحية','Opening message'),'text','',false),sv('إنشاء رابط','Create link'))+'<output id="wa-link-output" aria-live="polite"></output>';
-  dialog.querySelector('#close-link').onclick=()=>dialog.close();
-  bindForm(dialog.querySelector('form'),d=>{
-   const number=d.phone.replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[ ()-]/g,'').replace(/^(?:[+]|00)/,'');
-   if(!/^[1-9][0-9]{6,14}$/.test(number))throw new Error(sv('أدخل الرقم مع رمز الدولة','Enter the number with its country code'));
-   const url=new URL('https://wa.me/'+number);if(d.message.trim())url.searchParams.set('text',d.message.trim());
-   const output=dialog.querySelector('output');output.innerHTML='<a target="_blank" rel="noopener noreferrer" dir="ltr"></a> '+studioButton('copy-link',sv('نسخ الرابط','Copy link'));
-   const link=output.querySelector('a');link.href=url.href;link.textContent=url.href;
-   output.querySelector('button').onclick=studioActions(output,async()=>{await navigator.clipboard.writeText(url.href);toast(sv('نُسخ الرابط','Link copied'))});
-  });dialog.showModal();
+ widget.querySelector('#wa-link-tool').onclick=()=>{
+  const toNumber=v=>v.replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[\s()-]/g,'').replace(/^(?:[+]|00)/,'');
+  const build=f=>{const number=toNumber(f.elements.phone.value),text=f.elements.message.value.trim();if(!/^[1-9][0-9]{7,14}$/.test(number))return '';return 'https://wa.me/'+number+(text?'?text='+encodeURIComponent(text):'')};
+  const dialog=openDrawer({title:sv('رابط واتساب مباشر','Direct WhatsApp link'),subtitle:sv('يفتح محادثة مع رقمك دون جمع رقم الزائر. للتحليلات وجمع الأرقام استخدم منشئ الزر.','Opens a chat with your number without collecting the visitor number. For analytics and number capture use the button builder.'),
+   body:'<label class="field">'+sv('رقم واتساب مع رمز الدولة','WhatsApp number with country code')+'<input name="phone" type="tel" dir="ltr" inputmode="tel" required maxlength="24" placeholder="+966 50 123 4567"></label>'
+    +'<label class="field full">'+sv('رسالة افتتاحية (اختياري)','Opening message (optional)')+'<textarea name="message" rows="3" dir="auto" maxlength="500"></textarea></label>'
+    +'<div class="wa-link-result"><p class="wa-note" data-link-hint>'+sv('أدخل رقمًا صحيحًا يبدأ برمز الدولة لعرض الرابط.','Enter a valid number starting with the country code to see the link.')+'</p><div class="wa-preview" data-link-preview hidden><div class="wa-bubble" dir="auto" data-link-text></div></div><code dir="ltr" data-link-url hidden></code></div>',
+   footer:'<span class="v3-actions"><button type="button" class="light" data-link-copy disabled>'+sv('نسخ الرابط','Copy link')+'</button><a class="button light" data-link-open target="_blank" rel="noopener noreferrer" hidden>'+sv('تجربة الرابط','Try the link')+'</a></span>'});
+  const f=dialog.querySelector('form'),copy=dialog.querySelector('[data-link-copy]'),openLink=dialog.querySelector('[data-link-open]');
+  const update=()=>{const url=build(f);dialog.querySelector('[data-link-hint]').hidden=!!url;dialog.querySelector('[data-link-url]').hidden=!url;dialog.querySelector('[data-link-url]').textContent=url;
+   const text=f.elements.message.value.trim();dialog.querySelector('[data-link-preview]').hidden=!url||!text;dialog.querySelector('[data-link-text]').textContent=text;copy.disabled=!url;openLink.hidden=!url;if(url)openLink.href=url;dialog.markClean()};
+  f.addEventListener('input',update);
+  copy.onclick=async()=>{try{await navigator.clipboard.writeText(build(f));toast(sv('نُسخ الرابط','Link copied'))}catch{toast(build(f))}};
  };
  const search=catalog.querySelector('input'),none=document.createElement('p');none.textContent=sv('لا توجد تطبيقات تطابق البحث','No matching apps');none.hidden=true;grid.after(none);
  search.oninput=()=>{for(const card of cards)card.hidden=!card.textContent.toLowerCase().includes(search.value.trim().toLowerCase());none.hidden=cards.some(c=>!c.hidden)};

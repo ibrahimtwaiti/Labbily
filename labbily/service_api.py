@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 import asyncio
+from .access_policy import ticket_scope
 from .db import transaction, one, rows, audit, now, uid, postgres
 from .main import user, text, choice, operation, assignee, session_hash, session_identity
 from .security import permit
@@ -24,6 +25,9 @@ def get(db,table,ident,u,lock=False):
     r=one(db,f'SELECT * FROM {table} WHERE id=? AND tenant_id=?'+(' FOR UPDATE' if lock and postgres() else ''),(ident,u['tenant_id']))
     if not r: raise HTTPException(404,'record_not_found')
     if table=='service_tickets' and u['role']=='sales' and r['assignee_id']!=u['id']: raise HTTPException(403,'ticket_not_assigned')
+    if table=='service_tickets':
+        from .access_policy import require_ticket
+        require_ticket(db,u,ident)
     return r
 
 def version(data,current):
@@ -86,6 +90,9 @@ def check_account(ident:str,u=Depends(user)):
         if current['state']=='disconnected' or current['token_ref']!=a['token_ref'] or current['api_version']!=a['api_version'] or credential!=one(db,'SELECT ciphertext,issued_at FROM service_secrets WHERE account_id=?',(ident,)):
             raise HTTPException(409,'meta_connection_changed_retry')
         db.execute('UPDATE service_accounts SET state=?,checked_at=? WHERE id=?',('verified' if valid else 'reauthorize',now(),ident))
+        if not valid and current['state']!='reauthorize':
+            from .access_policy import alert_channel_reauthorization
+            alert_channel_reauthorization(db,ident)
         audit(db,u,'service.account.checked',ident,'verified_asset' if valid else 'failed')
     if not valid: raise HTTPException(409,'asset_verification_failed')
     return {'asset_verified':True,'live_messaging_verified':bool(a['last_inbound_at'] and a['last_outbound_at'])}
@@ -124,24 +131,48 @@ async def receive(channel:str,request:Request):
     except (ValueError,KeyError,TypeError,AttributeError): raise HTTPException(400,'invalid_payload')
     return {'received':True,'events':count}
 
+# IN-02 quick filters. Archived conversations leave every view except 'archived'.
+SCOPES=('all','mine','unread','unassigned','human','snoozed','not_replied','ai','archived')
+
 @router.get('/api/v2/tickets')
-def tickets(q:str='', status:str='', channel:str='', scope:Literal['all','mine','unread','unassigned','human','snoozed']='all',
+def tickets(q:str='', status:str='', channel:str='', scope:Literal[SCOPES]='all',
             team:str=Query('',max_length=120), order:Literal['recent','oldest']='recent',
-            before:str=Query('',max_length=110), limit:int=Query(200,ge=1,le=200), u=Depends(user)):
+            before:str=Query('',max_length=110), limit:int=Query(200,ge=1,le=200),
+            assignee:str=Query('',max_length=120), tag:str=Query('',max_length=80), stage:str=Query('',max_length=64),
+            since:int=Query(0,ge=0,le=4102444800), until:int=Query(0,ge=0,le=4102444800), u=Depends(user)):
     permit(u,'inbox')
     sql='''SELECT t.*,i.name,i.provider_user_id,a.channel,a.label account_label,
         (SELECT COUNT(*) FROM service_messages m WHERE m.ticket_id=t.id AND m.direction='in')-COALESCE((SELECT seen_count FROM inbox_seen WHERE ticket_id=t.id AND user_id=?),0) AS unread_count,
         (SELECT m.body FROM service_messages m WHERE m.ticket_id=t.id AND m.direction!='note' ORDER BY m.occurred_at DESC,m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+        (SELECT m.direction FROM service_messages m WHERE m.ticket_id=t.id AND m.direction!='note' ORDER BY m.occurred_at DESC,m.created_at DESC,m.id DESC LIMIT 1) AS last_direction,
+        EXISTS(SELECT 1 FROM inbox_drafts d WHERE d.ticket_id=t.id AND d.user_id=? AND d.body<>'') AS has_draft,
+        (SELECT COALESCE(p.stage,'new') FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id WHERE c.id=i.customer_id AND c.tenant_id=t.tenant_id) AS contact_stage,
         ag.name AS agent_name FROM service_tickets t
-        JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id LEFT JOIN agent_deployments dep ON dep.account_id=a.id LEFT JOIN ai_agents ag ON ag.id=dep.agent_id AND ag.state='published' WHERE t.tenant_id=?'''; args=[u['id'],u['tenant_id']]
+        JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id LEFT JOIN agent_deployments dep ON dep.account_id=a.id LEFT JOIN ai_agents ag ON ag.id=dep.agent_id AND ag.state='published' WHERE t.tenant_id=?'''; args=[u['id'],u['id'],u['tenant_id']]
     if u['role']=='sales': sql+=' AND t.assignee_id=?'; args.append(u['id'])
+    from .access_policy import ticket_scope
+    scope_sql,scope_args=ticket_scope(u); sql+=scope_sql; args.extend(scope_args)
     if status: sql+=' AND t.status=?'; args.append(status)
     if channel: sql+=' AND a.channel=?'; args.append(channel)
     if scope=='mine': sql+=' AND t.assignee_id=?'; args.append(u['id'])
     if scope=='unassigned': sql+=' AND t.assignee_id IS NULL'
     if scope=='human': sql+=' AND t.automation_paused=1'
     if scope=='snoozed': sql+=' AND t.snoozed_until>?'; args.append(int(time.time()))
+    if scope=='ai': sql+=' AND t.automation_paused=0'
+    sql+=' AND t.archived_at IS NOT NULL' if scope=='archived' else ' AND t.archived_at IS NULL'
     if team: sql+=' AND t.team=?'; args.append(team)
+    # IN-03 advanced filters combine with AND; the same clauses feed the list and its count.
+    if assignee=='none': sql+=' AND t.assignee_id IS NULL'
+    elif assignee: sql+=' AND t.assignee_id=?'; args.append(assignee)
+    if since: sql+=' AND t.updated_at>=?'; args.append(since)
+    if until: sql+=' AND t.updated_at<?'; args.append(until)
+    if tag or stage:
+        sql+=' AND EXISTS(SELECT 1 FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id WHERE c.id=i.customer_id AND c.tenant_id=t.tenant_id'
+        if tag:
+            sql+=" AND (','||LOWER(REPLACE(c.tags,' ',''))||',') LIKE ? ESCAPE '!'"
+            args.append('%,'+tag.strip().lower().replace(' ','').replace('!','!!').replace('%','!%').replace('_','!_')+',%')
+        if stage: sql+=" AND COALESCE(p.stage,'new')=?"; args.append(stage)
+        sql+=')'
     if q:
         pattern='%'+q[:100].lower().replace('!','!!').replace('%','!%').replace('_','!_')+'%'
         sql+=" AND (LOWER(i.name) LIKE ? ESCAPE '!' OR LOWER(i.provider_user_id) LIKE ? ESCAPE '!')"
@@ -154,6 +185,7 @@ def tickets(q:str='', status:str='', channel:str='', scope:Literal['all','mine',
         args.extend([int(stamp),ident])
     sql='SELECT * FROM ('+sql+') AS matching_tickets'
     if scope=='unread': sql+=' WHERE unread_count>0'
+    if scope=='not_replied': sql+=" WHERE last_direction='in'"
     sql+=' ORDER BY updated_at ASC,id ASC' if order=='oldest' else ' ORDER BY updated_at DESC,id DESC'
     sql+=' LIMIT ?'; args.append(limit)
     with transaction() as db: return rows(db,sql,args)
@@ -185,7 +217,7 @@ def ticket(ident:str,u=Depends(user)):
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
         t['attachments']=rows(db,'SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=?',(ident,u['tenant_id']))
         t['consents']=rows(db,'SELECT * FROM service_consents WHERE identity_id=? AND tenant_id=?',(t['identity_id'],u['tenant_id']))
-        t['contact']=one(db,"SELECT c.id,c.name,c.phone,c.tags,COALESCE(s.name,p.stage,'new') stage FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id LEFT JOIN contact_stages s ON s.id=p.stage AND s.tenant_id=c.tenant_id WHERE c.id=? AND c.tenant_id=?",(t['identity'].get('customer_id'),u['tenant_id']))
+        t['contact']=one(db,"SELECT c.id,c.name,c.phone,c.tags,COALESCE(s.name,p.stage,'new') stage,COALESCE(p.stage,'new') stage_id,COALESCE(p.revision,0) revision,COALESCE(p.email,'') email FROM contacts c LEFT JOIN contact_profiles p ON p.contact_id=c.id LEFT JOIN contact_stages s ON s.id=p.stage AND s.tenant_id=c.tenant_id WHERE c.id=? AND c.tenant_id=?",(t['identity'].get('customer_id'),u['tenant_id']))
         t['linked_tasks']=rows(db,'SELECT k.title,k.status,k.due_at FROM agent_runs r JOIN tasks k ON k.id=r.task_id AND k.tenant_id=r.tenant_id WHERE r.ticket_id=? AND r.tenant_id=? ORDER BY k.created_at DESC LIMIT 20',(ident,u['tenant_id']))
         return t
 
@@ -199,6 +231,8 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
             assignee(db,owner,u)
             agent=one(db,"SELECT role FROM users WHERE id=?",(owner,))
             if agent['role'] not in {'admin','supervisor','sales'}: raise HTTPException(422,'assignee_requires_inbox_access')
+            from .access_policy import can_use_account,ticket_account
+            if owner!=t['assignee_id'] and not can_use_account(db,owner,agent['role'],ticket_account(db,ident)): raise HTTPException(422,'assignee_lacks_channel_access')
         if u['role']=='sales' and owner!=t['assignee_id']: raise HTTPException(403,'supervisor_assignment_required')
         config=s.settings(db,u['tenant_id'])
         if owner and owner!=t['assignee_id']:
@@ -221,6 +255,12 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
         closed={'closed','resolved'}
         if (status in closed)!=(t['status'] in closed):
             trigger(db,u['tenant_id'],ident,'closed' if status in closed else 'opened','status-'+str(t['version']+1))
+        if owner and owner!=t['assignee_id'] and owner!=u['id']:
+            from .access_policy import notify
+            notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ident,'assignment','assign:'+ident+':'+str(t['version']+1))
+        from .developer import emit
+        if status!=t['status']:emit(db,u['tenant_id'],'conversation.status_changed',ident,{'conversation_id':ident,'old_status':t['status'],'new_status':status})
+        if owner!=t['assignee_id']:emit(db,u['tenant_id'],'conversation.owner_changed',ident,{'conversation_id':ident,'owner_ref':owner,'epoch':t['version']+1})
         audit(db,u,'service.ticket.updated',ident,status)
     return {'ok':True,'version':t['version']+1}
 
@@ -228,14 +268,15 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
 def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
     permit(u,'inbox'); key=operation(request); direction=choice(data,'direction',{'out','note'}); body=text(data,'body',1,4000)
     if '{{' in body or '}}' in body: raise HTTPException(422,'complete_saved_reply_fields')
-    p={'kind':choice({**data,'kind':data.get('kind','text')},'kind',{'text','template','image','document','video'}),'template':text(data,'template',0,120),'language':text(data,'language',0,20),'attachment_id':text(data,'attachment_id',0,120)}
+    p={'kind':choice({**data,'kind':data.get('kind','text')},'kind',{'text','template','image','document','video','audio'}),'template':text(data,'template',0,120),'language':text(data,'language',0,20),'attachment_id':text(data,'attachment_id',0,120)}
     parameters=data.get('parameters',[])
     if not isinstance(parameters,list) or len(parameters)>30 or any(not isinstance(v,str) or not 1<=len(v)<=1000 for v in parameters):raise HTTPException(422,'invalid_template_parameters')
     p['parameters']=parameters
     p['header_parameters']=data.get('header_parameters',[])
     p['header_attachment_id']=text(data,'header_attachment_id',0,120)
     p['button_parameters']=data.get('button_parameters',{})
-    fingerprint=hashlib.sha256(json.dumps({'ticket':ident,'body':body,'direction':direction,**({'mention':text(data,'mention_id',1,120)} if direction=='note' and data.get('mention_id') else {}),**p},sort_keys=True).encode()).hexdigest()
+    reply_to=text(data,'reply_to_id',0,120) or None
+    fingerprint=hashlib.sha256(json.dumps({'ticket':ident,'body':body,'direction':direction,'reply_to':reply_to,**({'mention':text(data,'mention_id',1,120)} if direction=='note' and data.get('mention_id') else {}),**p},sort_keys=True).encode()).hexdigest()
     with transaction() as db:
         t=get(db,'service_tickets',ident,u,True)
         old=one(db,'SELECT * FROM service_outbox WHERE tenant_id=? AND request_key=?',(u['tenant_id'],key))
@@ -248,9 +289,14 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
             s.policy(db,a,t,p)
             from .saas import consume_message
             consume_message(db,u['tenant_id'])
+        # IN-08: a reply quotes a message of the same conversation only.
+        if reply_to and not one(db,"SELECT id FROM service_messages WHERE id=? AND ticket_id=? AND tenant_id=? AND direction!='note'",(reply_to,ident,u['tenant_id'])):
+            raise HTTPException(422,'reply_target_not_in_conversation')
         mid=uid(); stamp=int(time.time()); state='queued' if direction=='out' else 'internal'
-        db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,body,status,author_id,occurred_at,created_at,kind) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-            (mid,u['tenant_id'],ident,a['id'],direction,body,state,u['id'],stamp,stamp,p['kind']))
+        db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,body,status,author_id,occurred_at,created_at,kind,reply_to_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+            (mid,u['tenant_id'],ident,a['id'],direction,body,state,u['id'],stamp,stamp,p['kind'],reply_to))
+        # IN-05: sending ends this member's draft for the conversation.
+        db.execute('DELETE FROM inbox_drafts WHERE ticket_id=? AND user_id=?',(ident,u['id']))
         db.execute('INSERT INTO service_outbox(id,tenant_id,message_id,request_key,payload_hash,payload,state,created_at) VALUES(?,?,?,?,?,?,?,?)',
             (uid(),u['tenant_id'],mid,key,fingerprint,json.dumps(p),'queued' if direction=='out' else 'internal',stamp))
         db.execute('UPDATE service_tickets SET version=version+1,automation_paused=1,updated_at=? WHERE id=?',(stamp,ident))
@@ -261,9 +307,12 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
             if mentioned:
                 receiver=one(db,"SELECT id,role FROM users WHERE tenant_id=? AND id=? AND active=1 AND role IN ('admin','supervisor','sales')",(u['tenant_id'],mentioned))
                 if not receiver or (receiver['role']=='sales' and t['assignee_id']!=receiver['id']):raise HTTPException(422,'mention_requires_ticket_access')
-                from .workspace_controls import allow_mention
-                if allow_mention(db,receiver['id']):
-                    db.execute('INSERT INTO notifications(id,user_id,title,entity_id,created_at) VALUES(?,?,?,?,?)',(uid(),receiver['id'],'إشارة في ملاحظة داخلية / Internal mention',ident,now()))
+                from .access_policy import notify,require_ticket
+                try:require_ticket(db,{**receiver,'tenant_id':u['tenant_id']},ident)
+                except HTTPException:raise HTTPException(422,'mention_requires_ticket_access') from None
+                pref=one(db,'SELECT mentions FROM inbox_preferences WHERE user_id=?',(receiver['id'],))
+                if not pref or pref['mentions']:
+                    notify(db,receiver['id'],'إشارة في ملاحظة داخلية / Internal mention',ident,'mention','mention:'+mid)
         audit(db,u,'service.message.'+direction,mid)
     return {'id':mid,'status':state}
 
@@ -410,15 +459,37 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
     sql='SELECT t.*,a.channel report_channel FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND t.created_at>=? AND t.created_at<=?'; args=[u['tenant_id'],start,end]
     for value,column in [(channel,'a.channel'),(team,'t.team'),(branch,'t.branch'),(agent,'t.assignee_id'),(category,'t.category'),(priority,'t.priority'),(campaign,'t.campaign')]:
         if value: sql+=' AND '+column+'=?'; args.append(value)
+    # WS-08/WS-07: reports aggregate only the conversations the member may open.
+    scope,scope_args=ticket_scope(u); sql+=scope; args+=scope_args
     with transaction() as db:
         data=rows(db,sql,args); config=s.settings(db,u['tenant_id']); ids={t['id'] for t in data}
         outgoing=[m for m in rows(db,"SELECT m.* FROM service_messages m JOIN service_accounts a ON a.id=m.account_id WHERE m.tenant_id=? AND m.direction='out' AND a.channel='whatsapp' AND m.created_at>=? AND m.created_at<=?",(u['tenant_id'],start,end)) if m['ticket_id'] in ids]
         ratings=[r for r in rows(db,'SELECT * FROM service_ratings WHERE tenant_id=?',(u['tenant_id'],)) if r['ticket_id'] in ids]
-        coverage=one(db,'SELECT min(created_at) start FROM service_tickets WHERE tenant_id=?',(u['tenant_id'],))['start']
+        coverage=one(db,'SELECT min(t.created_at) start FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=?'+scope,(u['tenant_id'],*scope_args))['start']
+        # RP-01/RP-04: volumes and outcomes of the same cohort; workspace-wide automation figures only for roles that manage it.
+        from datetime import datetime, timezone
+        iso=lambda v:datetime.fromtimestamp(v,timezone.utc).isoformat()
+        volume={'inbound':0,'outbound':0,'notes':0};ai={}
+        for chunk in [list(ids)[i:i+500] for i in range(0,len(ids),500)]:
+            marks=','.join('?'*len(chunk))
+            for r in rows(db,f"SELECT direction,COUNT(*) n FROM service_messages WHERE tenant_id=? AND ticket_id IN ({marks}) AND created_at>=? AND created_at<=? GROUP BY direction",(u['tenant_id'],*chunk,start,end)):
+                key={'in':'inbound','out':'outbound','note':'notes'}.get(r['direction'],r['direction']);volume[key]=volume.get(key,0)+r['n']
+            for r in rows(db,f"SELECT result,COUNT(*) n FROM agent_runs WHERE tenant_id=? AND ticket_id IN ({marks}) AND created_at>=? AND created_at<=? GROUP BY result",(u['tenant_id'],*chunk,iso(start),iso(end))):
+                ai[r['result']]=ai.get(r['result'],0)+r['n']
+        manages=u['role']=='admin'
+        automation=campaigns=None
+        if manages:
+            automation={}
+            for table in ('workflow_runs','workspace_flow_runs'):
+                for r in rows(db,f'SELECT state,COUNT(*) n FROM {table} WHERE tenant_id=? AND created_at>=? AND created_at<=? GROUP BY state',(u['tenant_id'],start,end)):
+                    automation[r['state']]=automation.get(r['state'],0)+r['n']
+            campaigns={r['state']:r['n'] for r in rows(db,'SELECT r.state,COUNT(*) n FROM campaign_recipients r JOIN workspace_campaigns c ON c.id=r.campaign_id WHERE r.tenant_id=? AND c.launched_at>=? AND c.launched_at<=? GROUP BY r.state',(u['tenant_id'],start,end))}
     response=[t['first_human_at']-t['created_at'] for t in data if t['first_human_at'] is not None]
+    missed=sum(t['first_human_at'] is None and bool(t['last_customer_at']) and s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60 for t in data)
     resolved=[t['resolved_at']-t['created_at'] for t in data if t['resolved_at'] is not None]
     business=[s.business_seconds(t['created_at'],t['first_human_at'],config) for t in data if t['first_human_at'] is not None]
-    eligible=[t for t in data if t['first_human_at'] is not None or s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60]
+    # A conversation the business opened (campaign) has nothing to answer until the customer writes.
+    eligible=[t for t in data if t['first_human_at'] is not None or (t['last_customer_at'] and s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60)]
     within=sum(s.business_seconds(t['created_at'],t['first_human_at'],config)<=config['sla_minutes']*60 for t in eligible if t['first_human_at'] is not None)
     accepted=[m for m in outgoing if m['provider_id']]
     channels={}
@@ -435,16 +506,23 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
         'csat_responses':len(ratings),'csat_percent':round(sum(r['score']>=4 for r in ratings)/len(ratings)*100,2) if ratings else None,
         'csat_response_percent':round(len(ratings)/len(data)*100,2) if data else None,
         'booking_conversion_percent':None,
+        'messages':volume,'missed':missed,'ai_outcomes':ai,'automation_runs':automation,'campaign_recipients':campaigns,
         'definitions':{'response':'First accepted human reply; automated greetings excluded.', 'resolution':'Final resolution; first resolution retained separately. Reopen same ticket.',
         'cohort':'Tickets created in period; backlog is current state of that cohort, not a historical snapshot.', 'sla':'Current configured Riyadh working hours; unanswered overdue tickets included.',
         'delivery':'Provider-accepted messages in the ticket cohort; unknown reading is not unread.', 'csat':'Manual evidenced 1–5 scores, positive >=4; no automated survey is sent.',
-        'booking':'Unavailable until a verified booking provider is connected.'}}
+        'booking':'Unavailable until a verified booking provider is connected.',
+        'messages':'Messages of the cohort created in the period: inbound from customers, outbound queued by people, agents, workflows and campaigns, internal notes.',
+        'missed':'Cohort conversations with no human reply whose business-hours wait exceeds the configured first-reply threshold. Different from unread.',
+        'ai_outcomes':'Agent runs on cohort conversations by result. A handover is not a failure and an answer is not a resolution.',
+        'automation_runs':'Workflow runs started in the period by terminal or current state (admins only). Success rate = succeeded / terminal runs excluding cancelled.',
+        'campaign_recipients':'Recipients of campaigns launched in the period by state (admins only); delivery comes from channel receipts in the campaign report.'}}
 
 @router.get('/api/v2/export')
 def export(u=Depends(user)):
     permit(u,'export'); output=io.StringIO(); writer=csv.writer(output); writer.writerow(['ticket_id','status','category','priority','created_at','resolved_at'])
     with transaction() as db:
-        for t in rows(db,'SELECT * FROM service_tickets WHERE tenant_id=? ORDER BY created_at',(u['tenant_id'],)):
+        scope,scope_args=ticket_scope(u)
+        for t in rows(db,'SELECT t.* FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=?'+scope+' ORDER BY t.created_at',(u['tenant_id'],*scope_args)):
             writer.writerow([("'"+str(t[k])) if str(t[k]).startswith(('=','+','-','@')) else t[k] for k in ['id','status','category','priority','created_at','resolved_at']])
         audit(db,u,'service.exported',u['tenant_id'])
     return PlainTextResponse('\ufeff'+output.getvalue(),media_type='text/csv',headers={'Content-Disposition':'attachment; filename=labbily-service.csv'})

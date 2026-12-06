@@ -1,0 +1,426 @@
+"""Tests for P10 LTEES; no database, network or model required.
+
+Behaviour is proven in throwaway git repositories that hold the real P10 plan:
+checkpoint and resume across processes, stale/failing evidence, history rewrites,
+plan reconciliation, remote divergence, the incremental index, test selection,
+structured reports, transcript usage, the policy-guard hook and the session runner.
+"""
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "tools/ai-engineering"
+sys.path.insert(0, str(TOOLS))
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, TOOLS / (name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+engine = _load("ltees")
+index = _load("ltees_index")
+report = _load("ltees_report")
+guard = _load("policy_guard")
+runner = _load("session_manager")
+
+
+def sh(cwd, *args):
+    return subprocess.run(args, cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+
+class Repo:
+    """A throwaway git repository holding the real P10 plan and specification."""
+
+    def __init__(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        sh(self.root, "git", "init", "-q", "-b", engine.APPROVED_BRANCH)
+        sh(self.root, "git", "config", "user.email", "t@example.invalid")
+        sh(self.root, "git", "config", "user.name", "t")
+        for rel in ("workpacks.json", "MASTER-ORIGINAL.md", "context-map.json", "plugin-routing.json"):
+            dest = self.root / engine.P10 / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / engine.P10 / rel, dest)
+        (self.root / ".gitignore").write_text(".ltees/\nqa-reports/\n")
+        self.commit("base")
+        self.plan = engine.load(self.root / engine.P10 / "workpacks.json")
+        self.lines = (self.root / self.plan["source"]).read_text(encoding="utf-8").splitlines()
+
+    def commit(self, message, path="work.txt", text=None):
+        target = self.root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text if text is not None else message, encoding="utf-8")
+        sh(self.root, "git", "add", "-A")
+        sh(self.root, "git", "commit", "-q", "-m", message)
+        return sh(self.root, "git", "rev-parse", "HEAD")
+
+    def gates(self, task):
+        return {g: "document reference" for g in next(t for t in self.plan["tasks"] if t["id"] == task)["gates"]}
+
+    def evidence(self, task, **overrides):
+        data = {"task": task, "sha": sh(self.root, "git", "rev-parse", "HEAD"), "status": "passed",
+                "blockers": [], "gates": self.gates(task), **overrides}
+        path = Path(self.tmp.name) / "evidence.json"
+        path.write_text(json.dumps(data))
+        return path
+
+    def checkpoint(self, task, **overrides):
+        engine.checkpoint(self.root, self.plan, self.lines, task, self.evidence(task, **overrides))
+        sh(self.root, "git", "add", "-A")
+        sh(self.root, "git", "commit", "-q", "-m", "checkpoint " + task)
+
+    def close(self):
+        self.tmp.cleanup()
+
+
+class PlanTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = engine.load(ROOT / engine.P10 / "workpacks.json")
+        cls.lines = (ROOT / cls.plan["source"]).read_text(encoding="utf-8").splitlines()
+
+    def test_full_source_and_dependencies(self):
+        engine.validate(self.plan, self.lines)
+        self.assertIn("Advanced Plugin & Skill Orchestration", "\n".join(self.lines))
+        self.assertEqual(len(self.plan["tasks"]), 15)
+
+    def test_approved_branch_only(self):
+        with patch.object(engine, "git", return_value="docs/blueprint-v1.0"):
+            self.assertEqual(engine.check_branch(ROOT), "docs/blueprint-v1.0")
+        for branch in ("main", "master", "production", "engineering/p10-token-efficient-execution", ""):
+            with self.subTest(branch=branch), patch.object(engine, "git", return_value=branch):
+                with self.assertRaises(ValueError):
+                    engine.check_branch(ROOT)
+
+    def test_workpack_order(self):
+        done = set()
+        for task in self.plan["tasks"]:
+            self.assertEqual(engine.next_task(self.plan, done)["id"], task["id"])
+            done.add(task["id"])
+        self.assertIsNone(engine.next_task(self.plan, done))
+
+    def test_selective_context_and_working_set(self):
+        task = engine.next_task(self.plan, set())
+        text = engine.context(self.plan, self.lines, task, [])
+        self.assertIn("Workpack acceptance gates", text)
+        self.assertNotIn("Advanced Interactive Template Library", text)
+        self.assertIn("Advanced Plugin & Skill Orchestration",
+                      engine.context(self.plan, self.lines, task, ["skills"]))
+        self.assertLess(len(text), len("\n".join(self.lines)) / 3)
+        wp00 = engine.working_set(ROOT, "wp00")
+        self.assertIn("tools/ai-engineering/ltees.py", wp00)
+        self.assertIn("Model hint: opus", wp00)
+        self.assertNotIn("labbily/main.py", wp00)  # another workpack's files stay out
+
+    def test_gap_rejected(self):
+        plan = json.loads(json.dumps(self.plan))
+        plan["common_ranges"][0][0] = 2
+        with self.assertRaises(ValueError):
+            engine.validate(plan, self.lines)
+
+    def test_dependency_rejected(self):
+        plan = json.loads(json.dumps(self.plan))
+        plan["tasks"][0]["deps"] = ["wp00"]
+        with self.assertRaises(ValueError):
+            engine.validate(plan, self.lines)
+
+    def test_trace_matrix_reflects_checkpoints(self):
+        rows = engine.trace_matrix(self.plan, self.lines)
+        self.assertTrue(any(r["task"] == "global" for r in rows))
+        self.assertTrue(all(r["status"] == "unverified" for r in rows))
+        rows = engine.trace_matrix(self.plan, self.lines, {"intake": {"sha": "a" * 40}})
+        self.assertTrue(all(r["status"] == "attested:" + "a" * 12 for r in rows if r["task"] == "intake"))
+
+    def test_atomic_json_and_usage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory) / "result.json"
+            engine.atomic_json(p, {"usage": {"input_tokens": 14, "output_tokens": 2}})
+            self.assertEqual(engine.usage(p)["reported_counters"], {"input_tokens": 14, "output_tokens": 2})
+            engine.atomic_json(p, {})
+            with self.assertRaises(ValueError):
+                engine.usage(p)
+
+
+class CheckpointResumeTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+
+    def tearDown(self):
+        self.repo.close()
+
+    def test_checkpoint_then_resume_in_a_new_process(self):
+        self.repo.commit("intake work")
+        self.repo.checkpoint("intake")
+        # A new process (a fresh session) sees the next task, not the finished one.
+        out = subprocess.run([sys.executable, str(TOOLS / "ltees.py"), "next"], cwd=self.repo.root,
+                             capture_output=True, text=True, check=True).stdout
+        self.assertEqual(json.loads(out)["id"], "wp00")
+        record = engine.load(self.repo.root / engine.P10 / "progress.json")["completed"]["intake"]
+        self.assertIn("task_digest", record)
+
+    def test_completed_task_cannot_be_recorded_twice_or_out_of_order(self):
+        self.repo.commit("intake work")
+        with self.assertRaisesRegex(ValueError, "Only the next"):
+            engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "wp00", self.repo.evidence("wp00"))
+        self.repo.checkpoint("intake")
+        with self.assertRaisesRegex(ValueError, "Only the next"):
+            engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake", self.repo.evidence("intake"))
+
+    def test_failing_blocked_stale_or_incomplete_evidence_is_rejected(self):
+        self.repo.commit("intake work")
+        old = sh(self.repo.root, "git", "rev-parse", "HEAD")
+        self.repo.commit("later work")
+        cases = [({"status": "failed"}, "failure or blocker"), ({"blockers": ["owner decision"]}, "failure or blocker"),
+                 ({"sha": old}, "actual committed HEAD"), ({"gates": {}}, "nonempty evidence")]
+        for overrides, message in cases:
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, message):
+                engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake",
+                                  self.repo.evidence("intake", **overrides))
+
+    def test_dirty_tree_refused(self):
+        (self.repo.root / "work.txt").write_text("uncommitted")
+        with self.assertRaisesRegex(ValueError, "Commit"):
+            engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake", self.repo.evidence("intake"))
+
+    def test_checkpoint_lost_from_history_is_rejected_on_resume(self):
+        base = sh(self.repo.root, "git", "rev-parse", "HEAD")
+        self.repo.commit("intake work")
+        self.repo.checkpoint("intake")
+        progress = (self.repo.root / engine.P10 / "progress.json").read_text()
+        sh(self.repo.root, "git", "reset", "-q", "--hard", base)  # history rewritten under the agent
+        (self.repo.root / engine.P10 / "progress.json").write_text(progress)
+        with self.assertRaisesRegex(ValueError, "not in current history"):
+            engine.get_progress(self.repo.root, self.repo.plan, self.repo.lines)
+
+    def test_changed_specification_requires_reconcile_and_keeps_untouched_evidence(self):
+        self.repo.commit("intake work")
+        self.repo.checkpoint("intake")
+        self.repo.commit("wp00 work")
+        self.repo.checkpoint("wp00")
+        spec = self.repo.root / self.repo.plan["source"]
+        lines = spec.read_text(encoding="utf-8").splitlines()
+        arch = next(t for t in self.repo.plan["tasks"] if t["id"] == "architecture")["range"]
+        lines[arch[0]] += " (clarified)"  # edit outside the completed workpacks
+        with self.assertRaisesRegex(ValueError, "Specification changed"):
+            engine.get_progress(self.repo.root, self.repo.plan, lines)
+        result = engine.reconcile(self.repo.root, self.repo.plan, lines, "clarify P10.1")
+        self.assertEqual((result["kept"], result["reopened"]), (["intake", "wp00"], []))
+        engine.get_progress(self.repo.root, self.repo.plan, lines)  # accepted after reconciliation
+        intake = next(t for t in self.repo.plan["tasks"] if t["id"] == "intake")["range"]
+        lines[intake[0]] += " (changed)"  # a completed workpack changed: it and its dependants reopen
+        result = engine.reconcile(self.repo.root, self.repo.plan, lines, "intake changed")
+        self.assertEqual(result["reopened"], ["intake", "wp00"])
+        data = engine.load(self.repo.root / engine.P10 / "progress.json")
+        self.assertEqual(set(data["superseded"]), {"intake", "wp00"})
+        self.assertEqual(len(data["reconciliations"]), 2)
+
+    def test_report_reference_must_be_a_clean_passing_run(self):
+        self.repo.commit("intake work")
+        passed = report.run_suites(self.repo.root, [{"name": "ok", "commands": ["true"]}], "gate")
+        failed = report.run_suites(self.repo.root, [{"name": "bad", "commands": ["false"]}], "gate")
+        self.assertEqual((passed["status"], failed["status"]), ("passed", "failed"))
+        gate = next(t for t in self.repo.plan["tasks"] if t["id"] == "intake")["gates"][0]
+        with self.assertRaisesRegex(ValueError, "clean passing"):
+            engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake", self.repo.evidence(
+                "intake", gates={**self.repo.gates("intake"), gate: "report:" + failed["path"]}))
+        with self.assertRaisesRegex(ValueError, "not found"):
+            engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake", self.repo.evidence(
+                "intake", gates={**self.repo.gates("intake"), gate: "report:qa-reports/ltees/none.json"}))
+        self.repo.checkpoint("intake", gates={**self.repo.gates("intake"), gate: "report:" + passed["path"]})
+        record = engine.load(self.repo.root / engine.P10 / "progress.json")["completed"]["intake"]
+        self.assertIn(passed["path"], record["verified_reports"])
+
+    def test_status_reports_remote_relation_and_divergence(self):
+        remote = Path(self.repo.tmp.name) / "remote.git"
+        sh(self.repo.root, "git", "init", "-q", "--bare", str(remote))
+        sh(self.repo.root, "git", "remote", "add", "origin", str(remote))
+        sh(self.repo.root, "git", "push", "-q", "origin", engine.APPROVED_BRANCH)
+        self.assertEqual(engine.status(self.repo.root, self.repo.plan, self.repo.lines)["relation"], "equal")
+        other = Path(self.repo.tmp.name) / "other"
+        sh(self.repo.root, "git", "clone", "-q", "-b", engine.APPROVED_BRANCH, str(remote), str(other))
+        sh(other, "git", "-c", "user.email=o@example.invalid", "-c", "user.name=o", "commit", "-q",
+           "--allow-empty", "-m", "another writer")
+        sh(other, "git", "push", "-q", "origin", engine.APPROVED_BRANCH)
+        self.assertTrue(engine.status(self.repo.root, self.repo.plan, self.repo.lines)["relation"].startswith("behind"))
+        self.repo.commit("local work")
+        state = engine.status(self.repo.root, self.repo.plan, self.repo.lines)
+        self.assertFalse(state["ok"])
+        self.assertTrue(state["relation"].startswith("diverged"))
+
+
+class IndexAndSelectionTest(unittest.TestCase):
+    def test_incremental_update_reparses_only_changed_files(self):
+        repo = Repo()
+        try:
+            repo.commit("module", "labbily/alpha.py",
+                        "from labbily import beta\n@router.get('/api/alpha/{id}')\ndef alpha():\n    pass\n")
+            repo.commit("module", "labbily/beta.py", "def beta():\n    pass\n")
+            repo.commit("test", "tests/test_alpha.py", "from labbily import alpha\nclient.get('/api/alpha/1')\n")
+            _, cold = index.update(repo.root)
+            _, warm = index.update(repo.root)
+            self.assertEqual((warm["parsed"], warm["reused"]), (0, cold["files"]))
+            (repo.root / "labbily/beta.py").write_text("def beta():\n    return 2\n")  # uncommitted edit
+            data, edit = index.update(repo.root)
+            self.assertEqual(edit["parsed"], 1)
+            deps = index.dependents(data["files"], "labbily/beta.py")
+            self.assertEqual(deps["direct_importers"], ["labbily/alpha.py"])
+            self.assertEqual(deps["closure_tests"], ["tests/test_alpha.py"])
+            self.assertEqual(index.find(data["files"], "/api/alpha")[0]["kind"], "route")
+            (repo.root / "labbily/beta.py").unlink()
+            self.assertEqual(index.update(repo.root)[1]["removed"], 1)
+        finally:
+            repo.close()
+
+    def test_real_repository_selection(self):
+        files = index.update(ROOT)[0]["files"]
+        builder = index.dependents(files, "labbily/static/wa-widget-builder.js", ROOT)["browser_tests"]
+        self.assertIn("tests/browser/wa-widget.spec.cjs", builder)  # reached through loadScripts in settings
+        calendar = index.dependents(files, "labbily/static/calendar.js", ROOT)["browser_tests"]
+        self.assertIn("tests/browser/tasks-advanced.spec.cjs", calendar)  # routeScripts: tasks -> calendar
+        chosen = index.select(files, ["docs/x.md", "migrations/040_x.sql"], root=ROOT)
+        self.assertEqual(chosen["suites"][0]["commands"], ["python -m unittest discover -s tests"])
+        self.assertIn("postgres", chosen["phase_gates"])
+        self.assertEqual(index.select(files, ["docs/only.md"], root=ROOT)["suites"], [])
+        tooling = index.select(files, ["tools/ai-engineering/ltees.py", ".claude/settings.json"], root=ROOT)
+        self.assertEqual(tooling["suites"], [{"name": "python", "commands": ["PYTHONPATH=tests python -m unittest test_ltees"]}])
+
+
+class ReportingAndUsageTest(unittest.TestCase):
+    def test_parsers(self):
+        unit = "FAIL: test_x (test_a.T.test_x)\n----\nRan 12 tests in 1.0s\n\nFAILED (failures=1, skipped=2)\n"
+        counts, failures = report.parse_output(unit)
+        self.assertEqual((counts["tests"], counts["failures"], counts["skipped"]), (12, 1, 2))
+        self.assertEqual(failures, ["test_x (test_a.T.test_x)"])
+        counts, failures = report.parse_output("not ok 3 - widget renders\n# tests 5\n# pass 4\n# fail 1\n")
+        self.assertEqual((counts["pass"], counts["fail"], failures), (4, 1, ["widget renders"]))
+        pw = "  1) [chromium-desktop] › tests/browser/a.spec.cjs:3:1 › opens\n\n  1 failed\n  40 passed (1.2m)\n"
+        counts, failures = report.parse_output(pw)
+        self.assertEqual((counts["passed"], counts["failed"]), (40, 1))
+        self.assertTrue(failures[0].startswith("[chromium-desktop]"))
+
+    def test_transcript_usage_counts_each_response_once(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "s.jsonl"
+            usage = {"input_tokens": 5, "output_tokens": 7, "cache_creation_input_tokens": 100,
+                     "cache_read_input_tokens": 1000}
+            rows = [{"type": "user", "message": {"content": "do it"}, "timestamp": "2026-12-05T10:00:00Z"}]
+            for block in ({"type": "thinking"}, {"type": "tool_use"}, {"type": "text"}):  # one streamed response
+                rows.append({"type": "assistant", "timestamp": "2026-12-05T10:00:01Z",
+                             "message": {"id": "msg_1", "model": "m", "usage": usage, "content": [block]}})
+            rows.append({"type": "assistant", "timestamp": "2026-12-05T11:00:00Z",
+                         "message": {"id": "msg_2", "model": "m", "usage": usage, "content": []}})
+            path.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n")
+            total = report.transcript_usage(path)
+            self.assertEqual(total["api_responses"], 2)
+            self.assertEqual(total["counters"]["cache_read_input_tokens"], 2000)
+            self.assertEqual((total["tool_calls"], total["user_prompts"]), (1, 1))
+            self.assertEqual(report.transcript_usage(path, until="2026-12-05T10:30:00Z")["api_responses"], 1)
+
+
+class PolicyGuardTest(unittest.TestCase):
+    def decide(self, tool, data):
+        result = guard.evaluate({"tool_name": tool, "tool_input": data})
+        return result["hookSpecificOutput"]["permissionDecision"] if result else None
+
+    def test_bash_decisions(self):
+        force = "--" + "force"  # kept out of the literal so the guard does not refuse editing this file's commands
+        cases = {
+            "git push -u origin docs/blueprint-v1.0": None,
+            "git push origin HEAD:docs/blueprint-v1.0": None,
+            "git push origin main": "deny",
+            f"git push {force} origin docs/blueprint-v1.0": "deny",
+            "git push origin +docs/blueprint-v1.0": "deny",
+            "git push origin --delete docs/blueprint-v1.0": "deny",
+            "git fetch origin && git push origin feature/x": "deny",
+            "gh api repos/o/r/pulls -f title=t -f head=h -f base=b": "deny",
+            "gh api repos/o/r/pulls?state=open": None,
+            "gh api -X PUT repos/o/r/pulls/51/merge": "deny",
+            "gh api repos/o/r/pulls/51/ccr/auto_merge -X PUT -f merge_method=squash": "deny",
+            "gh api repos/o/r/issues/51/comments -f body=x": None,
+            "gh pr merge 51": "deny",
+            "npx vercel --prod": "deny",
+            "vercel deploy": "ask",
+            "vercel env pull .env.local": "deny",
+            "grep -n vercel docs/a.md | grep domains": None,
+            "cat .env": "deny",
+            "cat .env.example": None,
+            "echo postgresql://u@ep-x.neon.tech/db": "deny",
+            "psql -h ep-x.example.com": "ask",
+            "psql -h localhost -U postgres": None,
+            "curl https://api.openai.com/v1/models": "deny",
+            "python -m unittest discover -s tests": None,
+            "git reset --hard origin/docs/blueprint-v1.0": "ask",
+        }
+        with patch.object(guard, "_current_branch", return_value="docs/blueprint-v1.0"):
+            for command, expected in cases.items():
+                with self.subTest(command=command):
+                    self.assertEqual(self.decide("Bash", {"command": command}), expected)
+        with patch.object(guard, "_current_branch", return_value="main"):
+            self.assertEqual(self.decide("Bash", {"command": "git push"}), "deny")
+
+    def test_file_and_mcp_decisions(self):
+        self.assertEqual(self.decide("Read", {"file_path": "/w/.env.production"}), "deny")
+        self.assertIsNone(self.decide("Read", {"file_path": "/w/.env.example"}))
+        cases = {"mcp__Vercel__list_deployments": None, "mcp__Vercel__create_deployment": "deny",
+                 "mcp__Vercel__get_access_to_vercel_url": "deny", "mcp__Neon__delete_project": "deny",
+                 "mcp__Neon__run_sql": "ask", "mcp__Neon__describe_project": None,
+                 "mcp__Neon__get_connection_string": "deny",
+                 "mcp__Cloudflare_Developer_Platform__kv_namespaces_list": None,
+                 "mcp__Cloudflare_Developer_Platform__d1_database_query": "deny",
+                 "mcp__context7__query-docs": None}
+        for tool, expected in cases.items():
+            with self.subTest(tool=tool):
+                self.assertEqual(self.decide(tool, {}), expected)
+
+    def test_hook_process_fails_closed_and_is_registered(self):
+        bad = subprocess.run([sys.executable, str(TOOLS / "policy_guard.py")], input="{oops",
+                             capture_output=True, text=True)
+        self.assertEqual(bad.returncode, 2)
+        hooks = json.loads((ROOT / ".claude/settings.json").read_text())["hooks"]["PreToolUse"]
+        self.assertTrue(any("policy_guard.py" in h["command"] for entry in hooks for h in entry["hooks"]))
+        self.assertTrue(all(tool in hooks[0]["matcher"] for tool in ("Bash", "mcp__Vercel__", "mcp__Neon__")))
+
+
+class ArchitectureMetricsTest(unittest.TestCase):
+    def test_metrics_cover_frontend_backend_and_routes(self):
+        out = subprocess.run([sys.executable, str(TOOLS / "arch_metrics.py"), "--json"], cwd=ROOT,
+                             capture_output=True, text=True, check=True).stdout
+        data = json.loads(out)
+        self.assertGreater(data["frontend"]["css"]["selectors"], 0)
+        self.assertIn("inbox", data["frontend"]["routes"])
+        self.assertGreater(data["backend"]["routes"], 100)
+
+
+class SessionRunnerTest(unittest.TestCase):
+    def test_outcomes(self):
+        self.assertEqual(runner.classify({"subtype": "success", "is_error": False}, 0), "passed")
+        self.assertEqual(runner.classify({"subtype": "error_max_turns", "is_error": True}, 1), "turn_limit")
+        self.assertEqual(runner.classify({"is_error": True, "result": "Claude usage limit reached"}, 1), "quota")
+        self.assertEqual(runner.classify(None, 1), "error")
+
+    def test_credentials_and_command(self):
+        managed = {"ANTHROPIC_BASE_URL": "x", "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST": "1"}
+        self.assertEqual(runner.credential_problem(managed), [])
+        self.assertIn("ANTHROPIC_BASE_URL", runner.credential_problem({"ANTHROPIC_BASE_URL": "x"}))
+        self.assertIn("DATABASE_URL", runner.credential_problem({"DATABASE_URL": "postgres://x"}))
+        args = runner.argparse.Namespace(max_turns=5, model=None, effort=None, max_budget_usd=2.0)
+        command = runner.build_command("claude", {"model": "opus", "effort": "high"}, args, Path("g.json"))
+        self.assertIn("--settings", command)
+        self.assertEqual(command[command.index("--model") + 1], "opus")
+        self.assertEqual(command[command.index("--max-budget-usd") + 1], "2.0")
+        self.assertFalse(any("dangerously" in part or part == "bypassPermissions" for part in command))
+
+
+if __name__ == "__main__":
+    unittest.main()

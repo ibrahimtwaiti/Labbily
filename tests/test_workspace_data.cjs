@@ -26,17 +26,25 @@ test('joins equivalent query keys, returns isolated values, and preserves indepe
   assert.equal(calls, 1);
 });
 
-test('identity and tag invalidation reject pending late values even if transport ignores cancellation', async () => {
-  for (const invalidate of [c => c.setScope('B'), c => c.clear(['contacts'])]) {
+test('identity and tag invalidation never deliver pending late values even if transport ignores cancellation', async () => {
+  for (const [invalidate, scoped] of [[c => c.setScope('B'), true], [c => c.clear(['contacts']), false]]) {
     const cache = new WorkspaceQueryCache();
     cache.setScope('A');
     const old = deferred();
-    const flight = cache.read('/contacts', contacts, () => old.promise);
+    let calls = 0;
+    const flight = cache.read('/contacts', contacts, () => ++calls === 1 ? old.promise : 'new');
     await Promise.resolve();
     invalidate(cache);
     old.resolve('old');
-    await assert.rejects(flight, {name:'AbortError'});
-    assert.equal(await cache.read('/contacts', contacts, () => 'new'), 'new');
+    if (scoped) {
+      // Another tenant or member: the reader fails and nothing from the old scope is reused.
+      await assert.rejects(flight, {name:'AbortError'});
+      assert.equal(await cache.read('/contacts', contacts, () => 'new'), 'new');
+    } else {
+      // A write in the same scope: the waiting reader reads again after it instead of failing.
+      assert.equal(await flight, 'new');
+      assert.equal(calls, 2);
+    }
     assert.equal(cache.entries.size, 1);
   }
 });

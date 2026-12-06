@@ -19,9 +19,9 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await dialog.locator('[type=file]').setInputFiles({name:'campaign.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
  await expect(dialog.locator('.campaign-picture img')).toBeVisible();await dialog.locator('[type=submit]').click();
  await expect(page.locator('.campaign-thumb')).toBeVisible();await page.reload();
- await page.locator('tr').filter({hasText:'Image campaign'}).locator('button').click();
+ await page.locator('tr').filter({hasText:'Image campaign'}).locator('[data-campaign]').click();
  await expect(dialog.locator('.campaign-picture img')).toBeVisible();await dialog.locator('#remove-picture').click();await dialog.locator('[name=body]').fill('Text version');await dialog.locator('[type=submit]').click();await expect(page.locator('.campaign-thumb')).toHaveCount(0);
- await expect(page.locator('#campaign-list tr').filter({hasText:'Image campaign'}).locator('button')).toBeVisible();
+ await expect(page.locator('#campaign-list tr').filter({hasText:'Image campaign'}).locator('[data-campaign]')).toBeVisible();
  await page.goto('/app/workflows?lang=en');await page.locator('#flow-templates').click();await page.locator('[data-template="3"]').click();
  for(const id of ['zoom-in','zoom-out','zoom-reset','flow-undo','flow-redo']){
   const control=page.locator('#'+id);await expect(control).toHaveAttribute('aria-label');await expect(control.locator('svg.ui-icon use')).toHaveAttribute('href',/sprite\.svg#/);

@@ -16,7 +16,25 @@ from .service_api import router, get
 from .runtime_configuration import value as configured_value
 
 MAX_BYTES=2*1024*1024
-MIME={'image/png':b'\x89PNG\r\n\x1a\n','image/jpeg':b'\xff\xd8\xff','application/pdf':b'%PDF-'}
+MIME={'image/png':b'\x89PNG\r\n\x1a\n','image/jpeg':b'\xff\xd8\xff','application/pdf':b'%PDF-',
+      # Voice notes recorded in the inbox (Ogg/Opus, MP4/AAC, MPEG, WebM/Opus), checked by container signature.
+      'audio/ogg':b'OggS','audio/webm':b'\x1a\x45\xdf\xa3','audio/mp4':None,'audio/mpeg':None}
+
+MP4_AUDIO_BRANDS={b'M4A ',b'M4B ',b'mp41',b'mp42',b'isom',b'iso2',b'iso5',b'iso6',b'dash'}
+
+def mpeg_frame(raw):
+    # An MPEG audio frame header: 11 sync bits, then version, layer, bitrate and sample rate fields that must not hold
+    # their reserved values. This rejects look-alikes such as a UTF-16 byte-order mark (FF FE) or a JPEG (FF D8).
+    if len(raw)<4 or raw[0]!=0xff or raw[1]&0xe0!=0xe0:return False
+    version,layer=(raw[1]>>3)&3,(raw[1]>>1)&3
+    bitrate,rate=raw[2]>>4,(raw[2]>>2)&3
+    return version!=1 and layer!=0 and bitrate not in (0,15) and rate!=3
+
+def signature_ok(raw,mime):
+    # ISO-BMFF is shared by images (HEIC) and video, so audio/mp4 also needs an audio or generic MP4 major brand.
+    if mime=='audio/mp4': return raw[4:8]==b'ftyp' and raw[8:12] in MP4_AUDIO_BRANDS
+    if mime=='audio/mpeg': return raw.startswith(b'ID3') or mpeg_frame(raw)
+    return raw.startswith(MIME[mime])
 
 def client():
     import boto3
@@ -29,7 +47,7 @@ def client():
 
 def validate(raw,mime):
     if not raw or len(raw)>MAX_BYTES: raise HTTPException(413,'attachment_size_limit_2mb')
-    if mime not in MIME or not raw.startswith(MIME[mime]): raise HTTPException(422,'unsupported_or_mismatched_attachment_type')
+    if mime not in MIME or not signature_ok(raw,mime): raise HTTPException(422,'unsupported_or_mismatched_attachment_type')
 
 def scan(raw,mime):
     validate(raw,mime);url=configured_value('LABBILY_MEDIA_SCANNER_URL');secret=configured_value('LABBILY_MEDIA_SCANNER_TOKEN')

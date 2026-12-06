@@ -26,17 +26,20 @@ for(const lang of ['ar','en']){
   const toggle=page.locator('#sidebar-toggle');
   await toggle.click();
   await expect(composer).toHaveValue(draft);
-  await toggle.click();
+  // Below 1200px the open rail floats over the toggle: phones close it with Escape, tablets with the rail's own close button.
+  if(testInfo.project.name.includes('mobile')){await page.keyboard.press('Escape');await expect(toggle).toHaveAttribute('aria-expanded','false')}
+  else if(testInfo.project.name.includes('tablet')){await page.locator('.ws-rail-close').click();await expect(toggle).toHaveAttribute('aria-expanded','false');await expect(toggle).toBeFocused()}
+  else await toggle.click();
   await expect(composer).toHaveValue(draft);
   await page.locator('.service-thread-head').scrollIntoViewIfNeeded();
   await testInfo.attach('labbily-inbox-'+lang,{body:await page.screenshot(),contentType:'image/png'});
-  const note='Internal QA '+Date.now();await page.locator('#service-composer [name=body]').fill(note);await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('.service-messages')).toContainText(note);
+  const note='Internal QA '+Date.now();await page.locator('#service-composer [data-mode=note]').click();await expect(page.locator('#service-composer')).toHaveClass(/mode-note/);await page.locator('#service-composer [name=body]').fill(note);await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('.service-messages')).toContainText(note);
   await expect(page.locator('.service-messages .note').last()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-  await page.locator('#service-composer [name=direction]').selectOption('out');await page.locator('#service-composer [name=body]').fill('Must not send');await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('#service-composer .error')).toBeVisible();
-  await page.goto('/app/channels?lang='+lang);await expect(page.locator('.service-accounts .card')).toHaveCount(5);await expect(page.locator('#main')).toContainText('QA WhatsApp');
+  await page.locator('#service-composer [data-mode=out]').click();await page.locator('#service-composer [name=body]').fill('Must not send');await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('#service-composer .error')).toBeVisible();
+  await page.goto('/app/channels?lang='+lang);await expect(page.locator('.service-accounts .card')).toHaveCount(6);await expect(page.locator('#main')).toContainText('QA WhatsApp');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-  await page.goto('/app/reports?lang='+lang);await expect(page.locator('.service-kpis')).toBeVisible();await expect(page.locator('#main')).toContainText('CSAT');
+  await page.goto('/app/reports?lang='+lang);await expect(page.locator('.service-kpis')).toBeVisible();await expect(page.locator('#main')).toContainText('CSAT');await expect(page.locator('.report-outcomes')).toContainText(lang==='en'?'AI agent outcomes':'نتائج المساعد الذكي');await expect(page.locator('.service-kpis')).toContainText(lang==='en'?'Missed conversations':'محادثات فائتة');
   await page.locator('#service-report-filters [name=channel]').selectOption('whatsapp');await page.locator('#service-report-filters button[type=submit]').click();await expect(page.locator('#service-report-filters [name=channel]')).toHaveValue('whatsapp');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   expect(errors).toEqual([]);
@@ -87,8 +90,10 @@ test('the native ticket stream reconciles a missed note after reconnect without 
   return messages.isConnected && firstVisible.isConnected && draft.isConnected &&
    Math.abs(firstVisible.getBoundingClientRect().top-top)<=2 && window.forcedSource!==serviceStream.source;
  })).toBe(true);
+ await page.locator('#service-composer [data-mode=note]').click();
  await draft.fill('A note sent after receiving the new version');
- await page.locator('#service-composer button[type=submit]').click();
+ // Enter sends (P8e-R); Shift+Enter would add a line.
+ await draft.press('Enter');
  await expect(messages.getByText('A note sent after receiving the new version',{exact:true})).toHaveCount(1);
  await expect(draft).toHaveValue('');
 });
