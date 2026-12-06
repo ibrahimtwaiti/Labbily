@@ -60,6 +60,8 @@ test('channels screen loads without layout shift', async ({page}) => {
   await expect(page.locator('.app-main:not([aria-busy])')).toBeVisible();
   const before = await page.evaluate(() => window.__cls);
   const link = page.locator('#workspace-nav a[href="/app/channels"]');
+  // Same order as navigation.spec openRoute: phones open the rail first, then the "More" group.
+  if (!(await link.isVisible()) && await page.locator('#sidebar-toggle').getAttribute('aria-expanded') !== 'true') await page.locator('#sidebar-toggle').click();
   if (!(await link.isVisible()) && await page.locator('.ws-nav-more:not([open]) > summary').count()) await page.locator('.ws-nav-more > summary').click();
   await link.click();
   expect((await settled()) - before).toBeLessThan(0.05);
