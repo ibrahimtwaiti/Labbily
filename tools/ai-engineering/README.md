@@ -18,15 +18,30 @@ python tools/ai-engineering/ltees.py context --files     # shared policy + activ
 | `index` / `find TERM` / `deps PATH` | incremental index in `.ltees/index.json` (ignored): files keyed by git blob id, Python/JS symbols with line numbers, FastAPI routes, API calls, `/app/` routes, `routeScripts` and `loadScripts` chunk maps, SQL tables, CSS variables, Markdown headings. Only changed files are re-parsed; a parser change invalidates the cache. `deps` gives direct and transitive importers and linked unit, route and browser tests |
 | `select [--base SHA] [--closure]` | concrete commands for the changed files (working tree by default). Direct importers for iteration, `--closure` for the transitive set; schema changes and unclassified files select full suites; static chunks map to specs through routes, with a full-suite fallback. Phase gates still run everything |
 | `test [--base SHA] [--closure] [--all] [--label L]` | runs the selection (or full Python + Node with `--all`), keeps full logs in `qa-reports/ltees/` and prints a few summary lines with counts and failing test names. Writes a JSON report bound to HEAD and the dirty flag |
-| `usage --transcript auto [--since T] [--until T]` / `usage RESULT.json` | token counters from the Claude Code transcript (one count per API response, subagents included) or a `claude -p --output-format json` result. Unknown counters are reported as unknown |
+| `candidate --base SHA [--add NAME::COMMAND]` | freezes a clean committed revision and its gate-level (`--closure`) selection in `.ltees/candidate.json`; `--add` appends suites the file selection cannot infer (other engines, `npm run qa:a11y`) |
+| `test --candidate --label TASK-gate` | runs the frozen selection; refuses when HEAD or the tree differ from the candidate. The report records the tree state before and after; any change during the run marks it `invalidated` |
+| `report PATH` | failing suites only: failing test names, short excerpts (traceback, Playwright error, the first lines when no counts parsed) and the log path. Passing logs are never printed |
+| `usage --transcript auto [--since T] [--until T]` / `usage RESULT.json` | token counters from the Claude Code transcript (one count per API response, subagents included) or a `claude -p --output-format json` result. A counter no response reported stays absent (unknown is not zero) |
+| `usage --by-workpack` | the same counters for each checkpoint window across every session transcript of the project, with sessions, tool calls, repeated `Read` calls of one file, ltees test runs and reruns (same label). `Bash` reads are not counted as reads |
 | `checkpoint TASK EVIDENCE.json` | records the next workpack only: clean tree, evidence for HEAD, `status: passed`, no blockers, every gate referenced. `report:<path>` references are verified (clean passing run on this history) and summarised in `progress.json` |
 | `reconcile --reason TEXT` | adopts an edited plan or specification: keeps checkpoints whose workpack text and gates are unchanged, reopens the rest and their dependants, keeps the old evidence under `superseded` |
 | `matrix` | line-level traceability; rows of attested workpacks carry the checkpoint SHA |
 | `inventory` | project skills, agents and config presence (not proof of runtime availability) |
 
+## Lifecycle (what each state means)
+| State (`status` → `lifecycle`) | Meaning | Allowed |
+|---|---|---|
+| implementation committed | commits since the last checkpoint, no valid gate report | targeted `ltees test`; push (a recovery point, **not** acceptance) |
+| verification running | a `test` run holds `.ltees/running.json` (cleared when it ends; a dead PID is ignored) | no edits to files in its scope; wait for the one completion notice, no polling |
+| verification pending | a gate report exists but a later commit re-selects one of its suites | fix forward, refreeze the candidate, rerun |
+| quality gate passed | a clean passing `TASK-gate` report whose evidence later commits did not invalidate (docs, ADRs and STATE do not) | checkpoint |
+| accepted | the checkpoint is in `progress.json` | next workpack |
+
+Pushing early is safe because acceptance is only the checkpoint: the environment's Stop hook asks for unpushed commits to be pushed at the end of a turn, and those pushes are recovery points. Reports keep their value across unrelated commits: `evidence_status` re-runs selection on the files changed since the report and expires it only when one of its suites would be selected again; a checkpoint refuses a stale report.
+
 ## Checkpoint protocol
-1. Implement, run `ltees.py test`, review the diff, update STATE.md, commit.
-2. On the clean committed tree run the gate suites, for example `ltees.py test --all --label <task>-gate`.
+1. Implement, run `ltees.py test` (targeted), review the diff, commit.
+2. Freeze and gate: `ltees.py candidate --base <last checkpoint sha> [--add ...]`, then `ltees.py test --candidate --label <task>-gate` in one background command. Do not edit files while it runs.
 3. Write the evidence JSON outside the checkout (scratch directory). Use the exact gate strings from `next`; point test gates at `report:qa-reports/ltees/<file>.json`, and others at CI run ids, ADRs or documents. No credentials, customer data, private preview links or raw logs.
 4. `ltees.py checkpoint TASK evidence.json`, then commit `progress.json` separately (avoids a self-referencing SHA) and push after `status`.
 

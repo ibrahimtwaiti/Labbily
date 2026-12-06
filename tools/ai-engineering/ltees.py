@@ -211,7 +211,12 @@ def checkpoint(root, plan, lines, task_id, evidence):
     verified = {}
     for gate, ref in gates.items():
         for token in re.findall(r"report:(\S+\.json)", ref):
-            verified[token] = ltees_report.verify_report(root, token, report["sha"])
+            info = ltees_report.verify_report(root, token, report["sha"])
+            validity = evidence_status(root, info["sha"], info["suites"], report["sha"])
+            if not validity["valid"]:
+                raise ValueError(f"Report {token} is stale: later changes re-select its suites "
+                                 f"({', '.join(validity['invalidating'][:5])})")
+            verified[token] = info
     record = {"sha": report["sha"], "gates": gates,
               "evidence": hashlib.sha256(evidence.read_bytes()).hexdigest(),
               "task_digest": task_digest(task, lines),
@@ -293,10 +298,14 @@ def status(root, plan, lines, fetch=True):
         completed, task = {}, None
     last = max(completed.values(), key=lambda r: r.get("recorded", ""), default=None)
     since = int(git(root, "rev-list", "--count", last["sha"] + "..HEAD")) if last else None
-    return {"branch": branch, "head": head, "remote": remote, "relation": relation,
-            "uncommitted_files": len(dirty), "completed": sorted(completed),
-            "commits_since_last_checkpoint": since, "next": task["id"] if task else None,
-            "problems": problems, "ok": not problems}
+    result = {"branch": branch, "head": head, "remote": remote, "relation": relation,
+              "uncommitted_files": len(dirty), "completed": sorted(completed),
+              "commits_since_last_checkpoint": since, "next": task["id"] if task else None,
+              "problems": problems, "ok": not problems}
+    if task:
+        # Pushed is not accepted: only a checkpoint accepts a workpack (README "Lifecycle").
+        result["lifecycle"] = lifecycle(root, task["id"], last["sha"] if last else None)
+    return result
 
 
 def inventory(root):
@@ -321,6 +330,88 @@ def affected(root, base=None, closure=False):
     files = changed_files(root, base)
     index, _ = ltees_index.update(root)
     return {"changed_files": files, **ltees_index.select(index["files"], files, closure, root)}
+
+
+def evidence_status(root, report_sha, suites, head=None):
+    """Is evidence produced at report_sha still valid at head?
+
+    Valid when nothing changed since, or when the files changed since select none of the
+    report's suites (for example a docs or ADR commit after the gate). A change that would
+    select one of them invalidates the evidence: the suite has to run again.
+    """
+    head = head or git(root, "rev-parse", "HEAD")
+    if report_sha == head:
+        return {"valid": True, "changed_since": [], "invalidating": []}
+    changed = git(root, "diff", "--name-only", report_sha + "..." + head).splitlines()
+    index, _ = ltees_index.update(root)
+    invalidating = []
+    for path in changed:
+        picked = {s["name"] for s in ltees_index.select(index["files"], [path], root=root)["suites"]}
+        if picked & set(suites):
+            invalidating.append(path)
+    return {"valid": not invalidating, "changed_since": changed, "invalidating": invalidating}
+
+
+CANDIDATE = Path(".ltees") / "candidate.json"
+
+
+def make_candidate(root, base, closure=True, extra=()):
+    """Freeze a clean, committed revision and its gate-level selection for comprehensive runs.
+
+    `extra` adds gate suites the file selection cannot infer (other engines, the a11y matrix),
+    each as "name::command"; they run on the same frozen revision and land in the same report.
+    """
+    if git(root, "status", "--porcelain"):
+        raise ValueError("A candidate must be a clean committed tree: commit first")
+    head = git(root, "rev-parse", "HEAD")
+    selection = affected(root, base, closure)
+    for item in extra:
+        name, sep, command = item.partition("::")
+        if not sep or not name.strip() or not command.strip():
+            raise ValueError("extra suites are given as name::command")
+        selection["suites"].append({"name": name.strip(), "commands": [command.strip()]})
+    candidate = {"sha": head, "base": base, "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                 "suites": selection["suites"], "phase_gates": selection.get("phase_gates", []),
+                 "changed_files": selection["changed_files"]}
+    atomic_json(root / CANDIDATE, candidate)
+    return candidate
+
+
+def lifecycle(root, task_id, last_sha):
+    """Where the active workpack stands: committed, verifying, gate passed (accepted = checkpoint)."""
+    head = git(root, "rev-parse", "HEAD")
+    since = int(git(root, "rev-list", "--count", last_sha + "..HEAD")) if last_sha else None
+    state = {"task": task_id, "implementation_commits": since}
+    running = root / ".ltees" / "running.json"
+    if running.is_file():
+        info = load(running)
+        try:
+            os.kill(info["pid"], 0)
+            state.update(state="verification running", running=info)
+            return state
+        except (OSError, KeyError):
+            running.unlink(missing_ok=True)  # a crashed run leaves no false "running" state
+    reports = sorted((root / ltees_report.REPORT_DIR).glob(f"*-{task_id}-gate.json"))
+    for path in reversed(reports):
+        report = load(path)
+        if report.get("status") != "passed" or report.get("dirty"):
+            continue
+        suites = sorted({r["suite"] for r in report.get("results", [])})
+        if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", report["sha"], head],
+                          capture_output=True).returncode:
+            continue
+        validity = evidence_status(root, report["sha"], suites, head)
+        if validity["valid"]:
+            state.update(state="quality gate passed", report=str(path.relative_to(root)),
+                         report_sha=report["sha"][:12])
+            return state
+        state.update(state="verification pending", stale_report=str(path.relative_to(root)),
+                     invalidated_by=validity["invalidating"][:10])
+        return state
+    state["state"] = "implementation committed" if since else "not started"
+    if since:
+        state["next_step"] = f"ltees candidate --base {last_sha[:12]} && ltees test --candidate --label {task_id}-gate"
+    return state
 
 
 def usage(path):
@@ -351,6 +442,14 @@ def main():
         if name == "test":
             a.add_argument("--all", action="store_true", help="full Python and Node suites")
             a.add_argument("--label", default="ltees")
+            a.add_argument("--candidate", action="store_true",
+                           help="run the frozen candidate's gate selection (clean tree, HEAD = candidate)")
+    cd = sub.add_parser("candidate")
+    cd.add_argument("--base", required=True, help="last accepted commit (usually the previous checkpoint)")
+    cd.add_argument("--add", action="append", default=[], metavar="NAME::COMMAND",
+                    help="extra gate suite on the same revision (e.g. a11y::npm run qa:a11y)")
+    rp = sub.add_parser("report")
+    rp.add_argument("path", help="a qa-reports/ltees/*.json report")
     f = sub.add_parser("find")
     f.add_argument("term")
     d = sub.add_parser("deps")
@@ -360,6 +459,7 @@ def main():
     u.add_argument("--transcript", help="'auto' or a Claude Code transcript .jsonl")
     u.add_argument("--since")
     u.add_argument("--until")
+    u.add_argument("--by-workpack", action="store_true", help="usage per checkpoint window, all sessions")
     st = sub.add_parser("status")
     st.add_argument("--no-fetch", action="store_true")
     r = sub.add_parser("reconcile")
@@ -392,19 +492,44 @@ def main():
         emit(ltees_index.dependents(ltees_index.update(root)[0]["files"], args.path, root))
     elif args.command in ("affected", "select"):
         emit(affected(root, args.base, args.closure))
+    elif args.command == "candidate":
+        candidate = make_candidate(root, args.base, extra=args.add)
+        emit({k: candidate[k] for k in ("sha", "base", "phase_gates")} |
+             {"suites": [s["name"] for s in candidate["suites"]]})
+    elif args.command == "report":
+        emit(ltees_report.failure_view(args.path, root))
     elif args.command == "test":
-        suites = ([{"name": "python", "commands": ["python -m unittest discover -s tests"]},
-                   {"name": "node", "commands": ["node --test tests/test_*.cjs"]}]
-                  if args.all else affected(root, args.base, args.closure)["suites"])
+        candidate = base = None
+        if args.candidate:
+            path = root / CANDIDATE
+            if not path.is_file():
+                parser.error("no candidate: run 'ltees candidate --base <sha>' first")
+            frozen = load(path)
+            if git(root, "rev-parse", "HEAD") != frozen["sha"] or git(root, "status", "--porcelain"):
+                parser.error("HEAD or the working tree differs from the candidate: commit, then refreeze")
+            suites, candidate, base = frozen["suites"], frozen["sha"], frozen["base"]
+        else:
+            suites = ([{"name": "python", "commands": ["python -m unittest discover -s tests"]},
+                       {"name": "node", "commands": ["node --test tests/test_*.cjs"]}]
+                      if args.all else affected(root, args.base, args.closure)["suites"])
+            base = args.base
         if not suites:
             print("No suites selected for the current changes.")
             return
-        report = ltees_report.run_suites(root, suites, args.label)
+        report = ltees_report.run_suites(root, suites, args.label, candidate=candidate, base=base)
         print("\n".join(ltees_report.summary_lines(report)))
         if report["status"] != "passed":
             sys.exit(1)
     elif args.command == "usage":
-        if args.transcript:
+        if args.by_workpack:
+            _, data = get_progress(root, plan, lines)
+            marks = sorted((r.get("recorded"), t) for t, r in data["completed"].items() if r.get("recorded"))
+            windows, start = [], None
+            for stamp, task_id in marks + [(None, "active")]:
+                windows.append({"workpack": task_id, **ltees_report.window_usage(root, start, stamp)})
+                start = stamp
+            emit(windows)
+        elif args.transcript:
             path = ltees_report.latest_transcript(root) if args.transcript == "auto" else Path(args.transcript)
             emit(ltees_report.transcript_usage(path, args.since, args.until))
         elif args.result:

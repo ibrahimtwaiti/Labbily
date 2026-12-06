@@ -8,6 +8,7 @@ structured reports, transcript usage, the policy-guard hook and the session runn
 import importlib.util
 import json
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
@@ -257,6 +258,101 @@ class CheckpointResumeTest(unittest.TestCase):
         state = engine.status(self.repo.root, self.repo.plan, self.repo.lines)
         self.assertFalse(state["ok"])
         self.assertTrue(state["relation"].startswith("diverged"))
+
+
+class CandidateLifecycleTest(unittest.TestCase):
+    """Stable candidates, evidence that survives unrelated commits, and the workpack lifecycle."""
+
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+
+    def test_change_during_a_run_invalidates_the_report(self):
+        self.repo.commit("work")
+        moved = report.run_suites(self.repo.root, [{"name": "python", "commands": ["echo late >> work.txt"]}], "gate")
+        self.assertEqual(moved["status"], "invalidated")
+        self.assertNotEqual(moved["tree"]["before"], moved["tree"]["after"])
+        sh(self.repo.root, "git", "checkout", "--", "work.txt")
+        steady = report.run_suites(self.repo.root, [{"name": "python", "commands": ["true"]}], "gate")
+        self.assertEqual(steady["status"], "passed")
+
+    def test_evidence_survives_unrelated_commits_and_expires_on_code(self):
+        start = self.repo.commit("code", "labbily/a.py", "x = 1\n")
+        run = report.run_suites(self.repo.root, [{"name": "python", "commands": ["true"]}], "intake-gate")
+        self.repo.commit("adr", "docs/adr.md", "# decision\n")
+        self.assertTrue(engine.evidence_status(self.repo.root, start, ["python"])["valid"])
+        gate = next(t for t in self.repo.plan["tasks"] if t["id"] == "intake")["gates"][0]
+        self.repo.commit("more code", "labbily/a.py", "x = 2\n")
+        status = engine.evidence_status(self.repo.root, start, ["python"])
+        self.assertEqual((status["valid"], status["invalidating"]), (False, ["labbily/a.py"]))
+        with self.assertRaisesRegex(ValueError, "stale"):
+            engine.checkpoint(self.repo.root, self.repo.plan, self.repo.lines, "intake", self.repo.evidence(
+                "intake", gates={**self.repo.gates("intake"), gate: "report:" + run["path"]}))
+
+    def test_candidate_and_lifecycle_states(self):
+        base = sh(self.repo.root, "git", "rev-parse", "HEAD")
+        self.assertEqual(engine.lifecycle(self.repo.root, "intake", base)["state"], "not started")
+        self.repo.commit("code", "labbily/a.py", "x = 1\n")
+        state = engine.lifecycle(self.repo.root, "intake", base)
+        self.assertEqual((state["state"], state["implementation_commits"]), ("implementation committed", 1))
+        (self.repo.root / "labbily/a.py").write_text("x = 3\n")
+        with self.assertRaisesRegex(ValueError, "clean committed"):
+            engine.make_candidate(self.repo.root, base)
+        sh(self.repo.root, "git", "checkout", "--", "labbily/a.py")
+        candidate = engine.make_candidate(self.repo.root, base)
+        self.assertEqual(candidate["sha"], sh(self.repo.root, "git", "rev-parse", "HEAD"))
+        self.assertIn("labbily/a.py", candidate["changed_files"])
+        extra = engine.make_candidate(self.repo.root, base, extra=["a11y::npm run qa:a11y"])
+        self.assertEqual(extra["suites"][-1], {"name": "a11y", "commands": ["npm run qa:a11y"]})
+        with self.assertRaisesRegex(ValueError, "name::command"):
+            engine.make_candidate(self.repo.root, base, extra=["no separator"])
+        running = self.repo.root / ".ltees" / "running.json"
+        running.write_text(json.dumps({"label": "intake-gate", "pid": os.getpid()}))
+        self.assertEqual(engine.lifecycle(self.repo.root, "intake", base)["state"], "verification running")
+        running.write_text(json.dumps({"label": "intake-gate", "pid": 2 ** 22 + 12345}))  # a dead run
+        self.assertNotEqual(engine.lifecycle(self.repo.root, "intake", base)["state"], "verification running")
+        self.assertFalse(running.exists())
+        report.run_suites(self.repo.root, [{"name": "python", "commands": ["true"]}], "intake-gate",
+                          candidate=candidate["sha"], base=base)
+        self.assertEqual(engine.lifecycle(self.repo.root, "intake", base)["state"], "quality gate passed")
+        self.repo.commit("docs", "docs/notes.md", "notes\n")
+        self.assertEqual(engine.lifecycle(self.repo.root, "intake", base)["state"], "quality gate passed")
+        self.repo.commit("code again", "labbily/a.py", "x = 4\n")
+        state = engine.lifecycle(self.repo.root, "intake", base)
+        self.assertEqual((state["state"], state["invalidated_by"]), ("verification pending", ["labbily/a.py"]))
+
+    def test_failure_view_carries_excerpts_not_logs(self):
+        self.repo.commit("work")
+        script = self.repo.root / "fail.sh"
+        script.write_text("echo 'noise line'\necho 'Error: Project(s) \"a.spec.cjs\" not found'\nexit 1\n")
+        failed = report.run_suites(self.repo.root, [{"name": "browser", "commands": ["sh fail.sh"]}], "gate")
+        view = report.failure_view(failed["path"], self.repo.root)
+        self.assertEqual(view["failed"][0]["head"][1], 'Error: Project(s) "a.spec.cjs" not found')
+        pw = ("  1) [chromium-desktop] › tests/browser/a.spec.cjs:3:1 › opens\n\n    TypeError: x is null\n"
+              "      > 78 |   expect(a)\n\n  1 failed\n  4 passed (2s)\n")
+        self.assertIn("TypeError: x is null", report.excerpts(pw)[0])
+        self.assertNotIn("4 passed", report.excerpts(pw)[0])
+
+    def test_window_usage_across_sessions(self):
+        folder = Path(self.repo.tmp.name) / "transcripts"
+        folder.mkdir()
+        def entry(stamp, mid, reads=(), out=10):
+            content = [{"type": "tool_use", "name": "Read", "input": {"file_path": f}} for f in reads]
+            return json.dumps({"type": "assistant", "timestamp": stamp, "message": {
+                "id": mid, "model": "m", "usage": {"input_tokens": 1, "output_tokens": out}, "content": content}})
+        (folder / "a.jsonl").write_text("\n".join([entry("2026-12-06T01:00:00Z", "m1", ["/x"]),
+                                                   entry("2026-12-06T01:01:00Z", "m2", ["/x", "/y"])]))
+        (folder / "b.jsonl").write_text(entry("2026-12-06T03:00:00Z", "m3"))
+        reports = self.repo.root / "qa-reports/ltees"
+        reports.mkdir(parents=True)
+        for stamp in ("20261206T010500.000001Z", "20261206T011000.000001Z"):
+            (reports / f"{stamp}-design-gate.json").write_text("{}")
+        with patch.object(report, "transcript_dir", return_value=folder):
+            window = report.window_usage(self.repo.root, "2026-12-06T00:00:00Z", "2026-12-06T02:00:00Z")
+        self.assertEqual((window["sessions"], window["api_responses"]), (1, 2))
+        self.assertEqual(window["counters"], {"input_tokens": 2, "output_tokens": 20})
+        self.assertNotIn("cache_read_input_tokens", window["counters"])  # unreported stays absent
+        self.assertEqual((window["repeated_file_reads"], window["test_runs"], window["test_reruns"]), (1, 2, 1))
 
 
 class IndexAndSelectionTest(unittest.TestCase):
