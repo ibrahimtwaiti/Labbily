@@ -392,6 +392,16 @@ class PolicyGuardTest(unittest.TestCase):
         self.assertTrue(all(tool in hooks[0]["matcher"] for tool in ("Bash", "mcp__Vercel__", "mcp__Neon__")))
 
 
+class ArchitectureMetricsTest(unittest.TestCase):
+    def test_metrics_cover_frontend_backend_and_routes(self):
+        out = subprocess.run([sys.executable, str(TOOLS / "arch_metrics.py"), "--json"], cwd=ROOT,
+                             capture_output=True, text=True, check=True).stdout
+        data = json.loads(out)
+        self.assertGreater(data["frontend"]["css"]["selectors"], 0)
+        self.assertIn("inbox", data["frontend"]["routes"])
+        self.assertGreater(data["backend"]["routes"], 100)
+
+
 class SessionRunnerTest(unittest.TestCase):
     def test_outcomes(self):
         self.assertEqual(runner.classify({"subtype": "success", "is_error": False}, 0), "passed")

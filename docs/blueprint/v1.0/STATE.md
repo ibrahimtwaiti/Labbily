@@ -329,9 +329,10 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - Resume: `ltees.py status` then `ltees.py context --files`. Checkpoints are the source of truth for which workpacks passed.
 - P10.0 intake `2a42f0f` + checkpoint `35a3038`: live refs, handover discrepancy (no `DEVELOPMENT-HANDOVER.md` at intake; STATE.md is the handover; the orientation file was added later by PR #59), runtime plugin inventory — `P10/INTAKE.md`.
 - WP-00 (LTEES): incremental index, test selection and structured reports, transcript usage tracker, `status`/`reconcile`, report-verified checkpoints, policy-guard `PreToolUse` hook (live in the client and in `claude -p` children), session runner with explicit tool allow-list and hook. 25 LTEES tests. Measurements and pilot: AI-TOOLCHAIN.md "P10 — LTEES". Baseline before P10 code: Python 380 OK (28 skipped) in 107 s, Node 13/13.
+- P10.1 architecture audit: `P10/ARCHITECTURE-AUDIT.md` (Lighthouse `p10-baseline` on 13 screens; `arch_metrics.py` static baseline) and ADR-002 (evolve the frontend in place: ES modules + esbuild, safe `html` templating, one component system — no framework rewrite), ADR-003 (workspace stylesheet set without the marketing sheets, `@layer`, one token source), ADR-004 (keep the FastAPI monolith; typed request models; measure connection cost before changing it; evaluate RLS). Findings to fix later: Channels CLS 0.297 (navigation), CSS 305 KB/screen vs 144 KB pre-P8 (design), legacy `modal()` 55 uses (components).
 
 ## Next
-- P10: continue from `ltees.py status` (next after WP-00: P10.1 architecture).
+- P10: continue from `ltees.py status` (next after P10.1: P10.10 infrastructure evaluation).
 - P9-R is done. Owner acceptance of the refreshed preview, then owner decisions only: merge of PR #51, staging/production deployment and production migrations 022–033 (D3). Nothing has been merged, deployed or migrated.
 - Optional follow-ups (not blocking):
   - fold the P8 CSS layers into the base sheets;
