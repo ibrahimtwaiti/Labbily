@@ -220,6 +220,64 @@
         "workspace_field_height_px": "46 -> 36",
         "legacy_dialog_callers_migrated": "all openFormDialog/modal() callers (one shared implementation)"
       }
+    },
+    "navigation": {
+      "sha": "c933699fcd68928c333a8864ad599dcb257c1473",
+      "gates": {
+        "rapid navigation and abort tests": "report:qa-reports/ltees/20261206T051235.138500Z-navigation-gate.json navigation.spec, route-lifecycle.spec, smooth-scroll.spec, route-placeholder.spec on Chromium/Firefox/WebKit",
+        "route latency and CLS": "report:qa-reports/ltees/20261206T051235.138500Z-navigation-gate.json route-placeholder.spec Channels CLS < 0.05 (old code 0.273); qa-reports/lighthouse/p10-nav-before.json vs p10-nav-after.json (Channels CLS 0.276 -> 0, perf 83 -> 97); qa-reports/design/route-latency-before.json vs -after.json"
+      },
+      "evidence": "8a2543671e9d78f9c40bb57fca099c4dd905bc0978f819160d1b104566b72ad4",
+      "task_digest": "09bf0fc199333eede14eefc82099c4317d890d89398f8143a755508782b92c63",
+      "recorded": "2026-12-06T05:36:40+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T051235.138500Z-navigation-gate.json": {
+          "sha": "8cc5735dc788c9fe4ef9ea236cbec4b591f5dda5",
+          "label": "navigation-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 152
+            },
+            {
+              "skipped": 3,
+              "passed": 25
+            },
+            {
+              "skipped": 2,
+              "passed": 26
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "channels_cls": "0.276 -> 0",
+        "channels_lighthouse_performance": "83 -> 97",
+        "placeholder_title_px": "65 -> 22",
+        "route_latency_warm_ms": "unchanged within 20 ms (API-bound)",
+        "a11y_checks": "168/168"
+      }
     }
   }
 }
