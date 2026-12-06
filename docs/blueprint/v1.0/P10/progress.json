@@ -78,6 +78,28 @@
           ]
         }
       }
+    },
+    "infra-evaluation": {
+      "sha": "6bdd2339d2f14ba7c482010e04f4082d5f5d33b6",
+      "gates": {
+        "cost and alternatives comparison": "docs/blueprint/v1.0/P10/INFRA-EVALUATION.md (measured connections per screen, connection cost floor, idle trigger cost, alternatives table); profiler tooling tests report:qa-reports/ltees/20261206T000832.342375Z-infra-eval-gate.json",
+        "isolation and migration ADR": "docs/blueprint/v1.0/adr/ADR-005-infrastructure-evolution.md (isolation, migration, rollback by flag)",
+        "no actual paid or production changes": "Vercel get_project/list_projects and Neon list_projects reads only; no SQL, deploy or setting change; policy guard active (denies MCP writes)"
+      },
+      "evidence": "fc4e1884d567f8c3cf81e6ec02da36529d9feed4660b22439836eac99e87b680",
+      "task_digest": "39a48bbb79b5aeeeb11bd5e8d9f85b8707a70773bbf5cdd6e9d19d863a58e445",
+      "recorded": "2026-12-06T00:08:48+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T000832.342375Z-infra-eval-gate.json": {
+          "sha": "6bdd2339d2f14ba7c482010e04f4082d5f5d33b6",
+          "label": "infra-eval-gate",
+          "counts": [
+            {
+              "tests": 26
+            }
+          ]
+        }
+      }
     }
   }
 }
