@@ -74,9 +74,11 @@ test('selecting a card changes its look, not its size, and states are marked', a
   const before = await row.boundingBox();
   await row.click();
   await expect(page.locator('.service-ticket.active')).toHaveCount(1);
-  const after = await page.locator('.service-ticket.active').boundingBox();
-  expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
+  // Opening marks the ticket read, so the list re-renders the selected row once more; measure the
+  // row that settles rather than a node the refresh may be replacing (null box under load).
+  const sameSize = async () => { const box = await page.locator('.service-ticket.active').boundingBox();
+    return !!box && Math.abs(box.width - before.width) <= 1 && Math.abs(box.height - before.height) <= 1; };
+  await expect.poll(sameSize).toBe(true);
   // Unread, unassigned, needs-a-person, snoozed and AI/assigned states come from ticket data.
   await expect(page.locator('.service-ticket[data-state~=unread]').first()).toBeVisible();
   await expect(page.locator('.service-ticket[data-state~=assigned]').first()).toBeVisible();
