@@ -278,6 +278,71 @@
         "route_latency_warm_ms": "unchanged within 20 ms (API-bound)",
         "a11y_checks": "168/168"
       }
+    },
+    "inbox": {
+      "sha": "1915a7ab8885d2a42f8e163b596534d119fe192f",
+      "gates": {
+        "composer and conversation metrics": "report:qa-reports/ltees/20261208T205301.485725Z-inbox-gate.json inbox-conversation-space.spec + inbox-composer.spec on Chromium/Firefox/WebKit (old code fails: empty height, WebKit mobile send off screen); tools/ai-engineering/inbox_metrics.cjs: composer 141->73px, messages share 72->77% (1440) and 65-67->73% (390)",
+        "inbox regression and accessibility": "report:qa-reports/ltees/20261208T205301.485725Z-inbox-gate.json Python 419 (incl. test_message_order: concurrency, processes, clock skew, identical clocks, delayed webhooks, pagination, mixed legacy/new ids; old code fails 3/3), Chromium 162, Firefox 31, WebKit 25 (incl. one-separator-per-day live update), axe 168/168; limits in P10/MESSAGE-ORDERING.md"
+      },
+      "evidence": "d5b6d0eb11f147e679890bc6008d2eb7f482071a458f39abf4e3b55ee7e0cd01",
+      "task_digest": "dc1ffe900595f44f85718197c25effc6ec041550dc0a23009d8946be91644145",
+      "recorded": "2026-12-08T21:21:37+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261208T205301.485725Z-inbox-gate.json": {
+          "sha": "1915a7ab8885d2a42f8e163b596534d119fe192f",
+          "label": "inbox-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {
+              "tests": 419,
+              "skipped": 28
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 162
+            },
+            {
+              "skipped": 1,
+              "passed": 31
+            },
+            {
+              "skipped": 7,
+              "passed": 25
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "composer_one_line_desktop_px": "141 -> 73",
+        "thread_header_px": "64 -> 56",
+        "messages_share_of_viewport": "72% -> 77% at 1440px; 65-67% -> 73% at 390px",
+        "send_button_390px": "20px (shrunk) -> 40px touch target",
+        "a11y_checks": "168/168",
+        "migrations_added": "0 (database sequence per conversation recorded for P10.10)"
+      }
     }
   }
 }
