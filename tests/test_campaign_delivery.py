@@ -181,8 +181,9 @@ class CampaignDelivery(unittest.TestCase):
         self.assertTrue(cd.process_campaigns())
         with transaction() as db:
             out = rows(db, "SELECT m.body,o.payload FROM service_messages m JOIN service_outbox o ON o.message_id=m.id WHERE m.direction='out'")
-        self.assertEqual(out[0]['body'], 'Hello Amal, code SPRING.')
-        self.assertEqual(json.loads(out[0]['payload'])['parameters'], {'code': 'SPRING', 'first_name': 'Amal'})
+        sent = {m['body']: json.loads(m['payload'])['parameters'] for m in out}   # one send per recipient, in no particular order
+        self.assertEqual(sent['Hello Amal, code SPRING.'], {'code': 'SPRING', 'first_name': 'Amal'})
+        self.assertTrue(all(p['code'] == 'SPRING' and b == 'Hello %s, code SPRING.' % p['first_name'] for b, p in sent.items()))
 
 def one_campaign(ident):
     with transaction() as db:
