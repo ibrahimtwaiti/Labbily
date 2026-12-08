@@ -20,7 +20,7 @@ import time
 
 from fastapi import HTTPException
 
-from .db import REQUEST_ID, audit, one, postgres, rows, transaction, uid
+from .db import REQUEST_ID, audit, one, postgres, rows, transaction, uid, message_id
 from . import service
 
 MAX_NODES = 60
@@ -529,7 +529,7 @@ def _send(db, run, step, cfg, ctx):
         if service.settings(db, t['tenant_id'])['sending_paused']:
             raise Permanent('sending_paused')
         consume_message(db, t['tenant_id'])
-        clock, mid = int(time.time()), uid()
+        clock, mid = int(time.time()), message_id()
         db.execute('''INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,kind,body,status,occurred_at,created_at)
                       VALUES(?,?,?,?,'out','text',?,'queued',?,?)''', (mid, t['tenant_id'], t['id'], account['id'], text, clock, clock))
         db.execute('''INSERT INTO service_outbox(id,tenant_id,message_id,request_key,payload_hash,payload,state,created_at)
@@ -600,7 +600,7 @@ def execute(db, run, step, node, ctx):
             else:
                 identity = one(db, 'SELECT account_id FROM service_identities WHERE id=?', (t['identity_id'],))
                 db.execute("""INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,kind,body,status,occurred_at,created_at)
-                              VALUES(?,?,?,?,'note','text',?,'internal',?,?)""", (uid(), t['tenant_id'], t['id'], identity['account_id'], render(cfg['text'], ctx), clock, clock))
+                              VALUES(?,?,?,?,'note','text',?,'internal',?,?)""", (message_id(), t['tenant_id'], t['id'], identity['account_id'], render(cfg['text'], ctx), clock, clock))
             return {'ok': True}
         result = _effect(db, run, step, act)
         if kind in ('assign_conversation', 'human_handoff', 'close_conversation'):

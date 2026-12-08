@@ -13,7 +13,7 @@ from pydantic import Field
 from . import service
 from .agent_api import Input
 from .customer_workspace import Filters, _directory_query
-from .db import audit, one, postgres, rows, transaction, uid
+from .db import audit, one, postgres, rows, transaction, uid, message_id
 from .main import user
 from .security import permit
 from .service_api import get, router
@@ -159,7 +159,7 @@ def _send(db, r, c, clock):
     key = 'campaign:%s:%d:%d' % (r['id'], r['step'], r['attempt'])
     if one(db, 'SELECT id FROM service_outbox WHERE tenant_id=? AND request_key=?', (tid, key)):
         return None, ''
-    mid = uid()
+    mid = message_id()
     db.execute("""INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,body,status,author_id,occurred_at,created_at,kind)
                   VALUES(?,?,?,?,'out',?,'queued',?,?,?,'template')""", (mid, tid, ticket['id'], a['id'], _preview(components, values), c['launched_by'], clock, clock))
     db.execute('INSERT INTO service_outbox(id,tenant_id,message_id,request_key,payload_hash,payload,state,created_at) VALUES(?,?,?,?,?,?,?,?)',

@@ -5,7 +5,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 from .agent_engine import HUMAN, normalized
-from .db import now, one, rows, postgres, transaction, uid
+from .db import now, one, rows, postgres, transaction, uid, message_id
 from . import service, agent_engine, graph_runtime
 
 
@@ -200,7 +200,7 @@ def perform(db,run,t,step,clock,event):
         if value is None:raise HTTPException(409,'variable_unavailable')
         payload={'kind':'text','flow_run_id':run['id'],'flow_question':kind=='question'}
         service.policy(db,account,t,payload);consume_message(db,t['tenant_id'])
-        mid=uid();key=run['id']+'-'+str(pos)
+        mid=message_id();key=run['id']+'-'+str(pos)
         db.execute("""INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,kind,body,status,occurred_at,created_at)
                       VALUES(?,?,?,?,'out','text',?,'queued',?,?)""",(mid,t['tenant_id'],t['id'],account['id'],value,clock,clock))
         db.execute("""INSERT INTO service_outbox(id,tenant_id,message_id,request_key,payload_hash,payload,state,created_at)

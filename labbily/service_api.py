@@ -13,7 +13,7 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 import asyncio
 from .access_policy import ticket_scope
-from .db import transaction, one, rows, audit, now, uid, postgres
+from .db import transaction, one, rows, audit, now, uid, postgres, message_id
 from .main import user, text, choice, operation, assignee, session_hash, session_identity
 from .security import permit
 from . import service as s
@@ -305,7 +305,7 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
         # IN-08: a reply quotes a message of the same conversation only.
         if reply_to and not one(db,"SELECT id FROM service_messages WHERE id=? AND ticket_id=? AND tenant_id=? AND direction!='note'",(reply_to,ident,u['tenant_id'])):
             raise HTTPException(422,'reply_target_not_in_conversation')
-        mid=uid(); stamp=int(time.time()); state='queued' if direction=='out' else 'internal'
+        mid=message_id(); stamp=int(time.time()); state='queued' if direction=='out' else 'internal'
         db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,body,status,author_id,occurred_at,created_at,kind,reply_to_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
             (mid,u['tenant_id'],ident,a['id'],direction,body,state,u['id'],stamp,stamp,p['kind'],reply_to))
         # IN-05: sending ends this member's draft for the conversation.

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
-from .db import transaction, one, rows, uid, now, postgres
+from .db import transaction, one, rows, uid, now, postgres, message_id as new_message_id
 
 CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger', 'webchat'}
 STATES = {'new', 'in_progress', 'waiting_customer', 'waiting_internal', 'resolved', 'closed'}
@@ -193,7 +193,7 @@ def process_event():
                                  WHERE i.id=? AND p.blocked=1""",(ident,)) is not None
                 if ticket and ticket.get('archived_at') and not blocked:
                     db.execute('UPDATE service_tickets SET archived_at=NULL WHERE id=?',(ticket_id,))
-                message_id=uid()
+                message_id=new_message_id()
                 db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,provider_id,direction,kind,body,status,occurred_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                            (message_id,tid,ticket_id,aid,e['id'],'in',e['kind'],str(e['body'])[:4000],'received',stamp,clock))
                 if e.get('media'):

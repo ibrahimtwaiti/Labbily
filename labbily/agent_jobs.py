@@ -16,7 +16,7 @@ from fastapi import Depends, HTTPException
 from pydantic import Field
 from . import agent_engine as e
 from .agent_api import Input, manager
-from .db import audit, one, rows, now, postgres, transaction, uid
+from .db import audit, one, rows, now, postgres, transaction, uid, message_id
 from .main import user
 from .service_api import get, router
 from .service_oauth import cipher, unseal
@@ -240,7 +240,7 @@ def process_job():
         if answer:
             answer=e.render_variables(db,t,a,answer)
             if answer is None:reason='variable_unavailable'
-        mid=uid();result='internal' if d['mode']=='internal' else 'suggestion';direction='note';status='internal'
+        mid=message_id();result='internal' if d['mode']=='internal' else 'suggestion';direction='note';status='internal'
         if answer and not excerpt and d['mode'] in ('auto','hybrid'):
             from .service import policy as channel_policy
             from .saas import consume_message

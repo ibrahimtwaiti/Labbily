@@ -5,7 +5,7 @@ import time
 import unicodedata
 from datetime import datetime, timezone
 from fastapi import HTTPException
-from .db import one, rows, uid, now, postgres
+from .db import one, rows, uid, now, postgres, message_id as new_message_id
 
 DEFAULT_LIMITS = {'max_agents':3, 'monthly_runs':500, 'live_enabled':0, 'external_enabled':0}
 MODES = {'suggest', 'internal', 'auto', 'hybrid'}
@@ -158,7 +158,7 @@ def handle_inbound(db,account,ticket_id,message_id,body,stamp,expected_agent=Non
         return
     # Never transform a fuzzy retrieval match or an uncertain system result into an automatic send.
     run_id=uid()
-    mid=uid()
+    mid=new_message_id()
     task_id=None
     clock=int(time.time())
     output=render_variables(db,t,account,decision['answer'])

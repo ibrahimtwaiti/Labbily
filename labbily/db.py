@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
-from time import monotonic
+from time import monotonic, time_ns
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -429,3 +429,18 @@ def one(db, sql, args=()):
 
 def rows(db, sql, args=()):
     return [dict(r) for r in db.execute(sql, args).fetchall()]
+
+_message_clock = 0
+_message_lock = Lock()
+
+def message_id():
+    """A message id that sorts in creation order: 16 hex digits of nanoseconds, then 16 random ones.
+
+    Messages are ordered by (created_at, id) and created_at has one-second resolution, so a random id put
+    same-second messages in random order. Same shape as uid() (32 hex), so every id check still holds.
+    """
+    global _message_clock
+    with _message_lock:
+        _message_clock = max(time_ns(), _message_clock + 1)
+        stamp = _message_clock
+    return f'{stamp:016x}' + uuid4().hex[:16]

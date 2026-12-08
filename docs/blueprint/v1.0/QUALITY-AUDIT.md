@@ -19,9 +19,10 @@ Status: every class below is fixed on `docs/blueprint-v1.0` (audit at `e6210a4`;
 | 10 | Tablet layout (P8e) not reflected in tests; one browser job over its 18-min budget | test + CI | inbox-crm :12 (ff 9), service V2 :3 (ff 8) | `27052d4` | per-project jobs |
 | 11 | R4 test-design faults (contrast token pair, calendar) | test | contacts-contrast, workspace-design, collection-feedback, meta (all engines, 1–6) | `0a1e014`, `133ba65` (attributed from commit notes, not re-verified) | same specs |
 | 12 | Escape inside the WhatsApp widget panel also closed the page dialog around it (the builder drawer, or a customer's own modal) | **product** | found by the new entrance-animation spec B (old code fails 2/2 on Chromium) | wa-widget.js consumes Escape while the panel is open | `entrance-animation.spec.cjs` |
+| 13 | Messages written in the same second came back in random order: the thread sorts by `(created_at, id)`, `created_at` has one-second resolution and message ids were random `uuid4` | **product** | inbox-conversation-space :82 (cr 1, gate `cc12c66`); P10.4 jump-to-latest probe | `labbily.db.message_id()` (nanosecond prefix, same 32-hex shape) at all nine message inserts; no migration, older same-second pairs keep their stored order | `tests/test_message_order.py` (old code 3/3 fail, fix 10/10), the browser test 10/10 |
 | — | Unexplained: focused-workspace :97 ar timed out once in 30 local WebKit runs | observation | — | not classified | RELEASE-READINESS |
 
-Product defects: 3, 4, 5, 6, 7, 12 (six). Test or CI infrastructure: 1, 2, 8, 9, 10, 11. Scheduled production workflows
+Product defects: 3, 4, 5, 6, 7, 12, 13 (seven). Test or CI infrastructure: 1, 2, 8, 9, 10, 11. Scheduled production workflows
 on `main` (health, queue health, retention, backup) also failed in this window; they are recorded separately in
 `OPERATIONS-OBSERVATIONS.md` for an operational audit (owner action).
 
