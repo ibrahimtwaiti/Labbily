@@ -9,8 +9,8 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await page.locator('[data-f=industry]').selectOption('property');await expect(page.locator('.tpl-card')).toHaveCount(3);
  await page.locator('[data-key="starter:viewing_confirmation"]').click();await page.locator('.tpl-actions [data-act=use]').click();
  const draftEditor=page.locator('dialog.v3-drawer[open]');await draftEditor.locator('[data-d=name]').fill('qa_viewing');await draftEditor.locator('[type=submit]').click();await expect(draftEditor).toBeHidden();
- // The save closes the drawer first, then rebuilds the library on the same source with its other filters cleared.
- await expect(page.locator('.tpl-card')).toHaveCount(31);
+ // The save closes the drawer first, then reloads the library with the person's source and filters as they are.
+ await expect(page.locator('[data-f=industry]')).toHaveValue('property');await expect(page.locator('.tpl-card')).toHaveCount(3);
  const templates=page.locator('#settings-navigation a[href*="section=templates"]');
  if(!await templates.isVisible()) await page.locator('#settings-toggle').click();
  await templates.click();await expect(page.locator('#settings-panel')).toContainText('qa_viewing');

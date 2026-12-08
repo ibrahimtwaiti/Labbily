@@ -54,7 +54,7 @@ test('shared settings and campaign filters retain their scope',async({page})=>{
  await page.locator('#search-teams').fill('Finance');
  await expect(page.getByText('No matching teams')).toBeVisible();
  await page.goto('/app/settings?section=templates&lang=en');
- await expect(page.locator('#account-template-list')).toContainText('Last sync');
+ await expect(page.locator('#template-sync-status')).toContainText('Last sync');
  await page.goto('/app/campaigns?lang=en');
  const modal=page.getByRole('dialog');
  await page.locator('#new-campaign').click();

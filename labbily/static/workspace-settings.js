@@ -190,11 +190,13 @@ async function workspaceSettings(main){
  const noAccount='<p>'+sv('اربط حساب واتساب للأعمال من دليل التطبيقات لقراءة بياناته.','Connect a WhatsApp business account to read its data.')+'</p><a class="button light" href="/app/channels?app=whatsapp">'+sv('ربط واتساب','Connect WhatsApp')+'</a>';
  if(key==='templates'){
   // P10.8: the sync form, then the shared library (synced, drafts and starters) from template-library.js.
-  const readiness=await api('/v2/meta/readiness');
+  const [readiness,synced]=await Promise.all([api('/v2/meta/readiness'),api('/v2/templates')]);
   const connections=readiness.connections||[];
-  panel.innerHTML='<div class="setting-block">'+(accounts.length?studioForm('sync-templates',accountSelect+field('business_account_id',sv('معرّف حساب واتساب للأعمال (WABA)','WhatsApp business account ID')),sv('مزامنة من Meta','Sync from Meta')):noAccount)+'</div><div id="template-workspace"></div>';
+  panel.innerHTML='<div class="setting-block">'+(accounts.length?studioForm('sync-templates',accountSelect+field('business_account_id',sv('معرّف حساب واتساب للأعمال (WABA)','WhatsApp business account ID')),sv('مزامنة من Meta','Sync from Meta'))+'<p class="small-text" id="template-sync-status" aria-live="polite"></p>':noAccount)+'</div><div id="template-workspace"></div>';
   const form=panel.querySelector('form');if(form){
-   const fill=()=>{form.elements.business_account_id.value=connections.find(c=>c.account_id===form.elements.account.value)?.business_account_id||''};
+   // The last time Meta's list was read for the chosen account; the library shows the templates themselves.
+   const lastSync=()=>{const at=Math.max(0,...synced.filter(t=>t.account_id===form.elements.account.value).map(t=>t.checked_at||0));panel.querySelector('#template-sync-status').textContent=sv('آخر مزامنة: ','Last sync: ')+(at?epoch(at):sv('لم تتم بعد','not yet'))};
+   const fill=()=>{form.elements.business_account_id.value=connections.find(c=>c.account_id===form.elements.account.value)?.business_account_id||'';lastSync()};
    form.elements.account.onchange=fill;fill();
    bindForm(form,async d=>{const r=await send('/v2/accounts/'+d.account+'/templates/sync','POST',{business_account_id:d.business_account_id});toast(sv('تمت مزامنة القوالب','Templates synchronized')+' · '+r.count);if(panel.isConnected) await renderDashboard('settings')});
   }

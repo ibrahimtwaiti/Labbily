@@ -119,6 +119,9 @@ for(const lang of ['ar','en']){
     await expect(phone).toContainText('Track order');
     await cards.filter({hasText:'visit_reminder'}).locator('.tpl-card-main').focus();
     await expect(phone).toContainText('Your visit is on');
+    // A chosen synced template says when Meta's list was last read.
+    await cards.filter({hasText:'order_update'}).locator('.tpl-card-main').click();
+    await expect(page.locator('.tpl-lib-stage .tpl-hint')).toContainText(lang==='ar'?'آخر مزامنة':'Last sync');
 
     await page.locator('[data-kind=starter]').click();
     await page.locator('[data-f=industry]').selectOption('property');
@@ -135,9 +138,16 @@ for(const lang of ['ar','en']){
     await editor.locator('[data-b="0.url"]').fill('https://example.com/map');
     await expect(editor.locator('.tpl-problems li')).toHaveCount(0);
     await expect(editor.locator('.tpl-phone')).toContainText('Directions');
+    // Saving reloads the library. Hold that reload so the person switches to Drafts first: the late render keeps their choice.
+    let release;const held=new Promise(r=>release=r);
+    await page.route('**/api/v2/workspace/template-drafts',async route=>{if(route.request().method()==='GET'){await held;await route.continue()}else await route.continue()});
     await editor.locator('[type=submit]').click();
     await expect(editor).toBeHidden();
     await page.locator('[data-kind=draft]').click();
+    const reloaded=page.waitForResponse(r=>r.url().endsWith('/api/v2/workspace/template-drafts')&&r.request().method()==='GET');
+    release();await reloaded;
+    await expect(page.locator('[data-kind=draft]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('[data-kind=draft]')).toBeFocused();
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText('qa_viewing_'+lang);
     expect(await noOverflow(page)).toBe(true);

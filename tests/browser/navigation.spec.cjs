@@ -139,13 +139,13 @@ test('settings siblings keep their layout through history and a failed lazy chil
   await page.locator('.settings-tile[href*="section=library"]').press('Enter');
   await expect(page.locator('#settings-panel #retry')).toBeVisible();
   await page.locator('#retry').press('Enter');
-  await expect(page.locator('#template-search')).toBeVisible();
+  await expect(page.locator('#settings-panel .tpl-search')).toBeVisible();
   await expect(libraryScript).toHaveCount(1);
   await expect(page.locator('#settings-navigation [aria-current=page]')).toHaveAttribute('href',/section=library/);
   await page.goBack();
   await expect(page.locator('.settings-tile').first()).toBeVisible();
   await page.goForward();
-  await expect(page.locator('#template-search')).toBeVisible();
+  await expect(page.locator('#settings-panel .tpl-search')).toBeVisible();
   expect(await shell.evaluate(node=>node===document.querySelector('.settings-shell'))).toBe(true);
   expect(await navigation.evaluate(node=>node===document.querySelector('#settings-navigation'))).toBe(true);
   expect(documents).toBe(0);

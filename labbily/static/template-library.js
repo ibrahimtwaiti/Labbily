@@ -46,7 +46,7 @@ const industryCatalog=[
 const libraryKinds=[['all',sv('الكل','All')],['synced',sv('من Meta','From Meta')],['draft',sv('المسودات','Drafts')],['starter',sv('نماذج جاهزة','Starters')]];
 const libraryVariableCounts=[['',sv('أي عدد من القيم','Any number of values')],['0',sv('دون قيم','No values')],['1-2',sv('قيمة أو قيمتان','1–2 values')],['3+',sv('3 قيم أو أكثر','3 or more values')]];
 
-async function templateWorkspace(panel,{kind='all',accounts=[]}={}){
+async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
  await loadChunk('template-engine');
  const [synced,drafts,stars,readiness]=await Promise.all([api('/v2/templates'),api('/v2/workspace/template-drafts'),api('/v2/template-favorites').catch(()=>[]),api('/v2/meta/readiness').catch(()=>({}))]);
  if(!panel.isConnected) return;
@@ -58,14 +58,18 @@ async function templateWorkspace(panel,{kind='all',accounts=[]}={}){
   ...industryCatalog.flatMap(([industry,label,list])=>list.map(([name,title,body,marketing])=>({key:'starter:'+name,source:'starter',industry,industryLabel:label,
    model:normalizeTemplate({id:name,name,title,body,category:marketing?'MARKETING':'UTILITY',language:'ar',status:'STARTER',industry}),raw:{name,title,body,category:marketing?'MARKETING':'UTILITY',language:'ar'}})))
  ];
- const s={kind,query:'',status:'',category:'',language:'',account:'',vars:'',industry:'',starred:false,chosen:null,peek:null};
- const opts=(name,label,list)=>'<label class="tpl-filter"><span class="visually-hidden">'+label+'</span><select data-f="'+name+'" aria-label="'+label+'">'+list.map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join('')+'</select></label>';
+ // A reload (after a save) keeps the filters as they are when its data arrives, not as they were when it started.
+ // Industry narrows starters and account narrows synced templates; neither hides the other kinds.
+ const s={kind,query:'',status:'',category:'',language:'',account:'',vars:'',industry:'',starred:false,...(keep?{kind:keep.kind,query:keep.query,status:keep.status,category:keep.category,language:keep.language,account:keep.account,vars:keep.vars,industry:keep.industry,starred:keep.starred}:{}),chosen:null,peek:null};
+ const focused=panel.contains(document.activeElement)?document.activeElement:null;
+ const refocus=focused?.dataset?.kind?'[data-kind="'+focused.dataset.kind+'"]':focused?.dataset?.f?'[data-f="'+focused.dataset.f+'"]':focused?.hasAttribute?.('data-starred')?'[data-starred]':null;
+ const opts=(name,label,list)=>'<label class="tpl-filter"><span class="visually-hidden">'+label+'</span><select data-f="'+name+'" aria-label="'+label+'">'+list.map(([v,l])=>'<option value="'+esc(v)+'"'+(s[name]===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
  const statuses=[...new Set(items.map(i=>i.model.status))];
  const languages=[...new Set(items.map(i=>i.model.language).filter(Boolean))].sort();
  panel.innerHTML='<div class="tpl-workspace"><div class="tpl-toolbar">'
-  +'<input type="search" class="tpl-search" data-f="query" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'">'
+  +'<input type="search" class="tpl-search" data-f="query" value="'+esc(s.query)+'" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'">'
   +'<div class="tpl-kinds" role="group" aria-label="'+sv('المصدر','Source')+'">'+libraryKinds.map(([k,l])=>'<button type="button" class="tpl-chip" data-kind="'+k+'" aria-pressed="'+(s.kind===k)+'">'+esc(l)+' <small>'+(k==='all'?items.length:items.filter(i=>i.source===k).length)+'</small></button>').join('')
-  +'<button type="button" class="tpl-chip" data-starred aria-pressed="false">'+icon('star')+sv('المميزة بنجمة','Starred')+'</button></div>'
+  +'<button type="button" class="tpl-chip" data-starred aria-pressed="'+s.starred+'">'+icon('star')+sv('المميزة بنجمة','Starred')+'</button></div>'
   +'<div class="tpl-filter-row">'+opts('status',sv('الحالة','Status'),[['',sv('كل الحالات','All statuses')],...statuses.map(x=>[x,templateStatusNames[x]||x])])
   +opts('category',sv('الفئة','Category'),[['',sv('كل الفئات','All categories')],['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('تسويقي','Marketing')],['AUTHENTICATION',sv('تحقق','Authentication')]])
   +(languages.length>1?opts('language',sv('اللغة','Language'),[['',sv('كل اللغات','All languages')],...languages.map(l=>[l,l])]):'')
@@ -78,8 +82,8 @@ async function templateWorkspace(panel,{kind='all',accounts=[]}={}){
  const root=panel.querySelector('.tpl-workspace'), cards=root.querySelector('.tpl-cards'), phone=root.querySelector('.tpl-phone'), actions=root.querySelector('.tpl-actions'), count=root.querySelector('.tpl-count');
  const varsMatch=n=>!s.vars||(s.vars==='0'?n===0:s.vars==='1-2'?n>=1&&n<=2:n>=3);
  const visible=()=>{const q=s.query.trim().toLowerCase();return items.filter(i=>(s.kind==='all'||i.source===s.kind)&&(!s.starred||starred.has(i.key))&&(!s.status||i.model.status===s.status)
-  &&(!s.category||i.model.category===s.category)&&(!s.language||i.model.language===s.language)&&(!s.account||i.account===s.account)&&varsMatch(i.model.variables.length)
-  &&(!s.industry||i.industry===s.industry)&&(!q||[i.model.name,i.model.title,i.model.body,i.model.header?.text||'',i.model.footer].join(' ').toLowerCase().includes(q)))};
+  &&(!s.category||i.model.category===s.category)&&(!s.language||i.model.language===s.language)&&(!s.account||i.source!=='synced'||i.account===s.account)&&varsMatch(i.model.variables.length)
+  &&(!s.industry||i.source!=='starter'||i.industry===s.industry)&&(!q||[i.model.name,i.model.title,i.model.body,i.model.header?.text||'',i.model.footer].join(' ').toLowerCase().includes(q)))};
  const glyphs=m=>[...new Set(m.buttons.map(b=>b.type))].map(t=>icon(t==='URL'?'link-out':t==='PHONE_NUMBER'?'phone':'undo')).join('');
  const paintCards=()=>{
   const list=visible();
@@ -105,9 +109,9 @@ async function templateWorkspace(panel,{kind='all',accounts=[]}={}){
   actions.innerHTML=!c?'':(c.source==='starter'?'<button type="button" data-act="use">'+sv('استخدمه كمسودة','Use as a draft')+'</button>'
    :c.source==='draft'?'<button type="button" data-act="edit">'+sv('تعديل المسودة','Edit draft')+'</button>'+(connections.length?'<button type="button" class="outline" data-act="review">'+sv('إرسال لمراجعة Meta','Submit for Meta review')+'</button>':'<p class="tpl-hint">'+sv('اربط واتساب للأعمال لإرسال المسودة للمراجعة.','Connect WhatsApp Business to submit the draft for review.')+'</p>')
    :'<button type="button" class="outline" data-act="copy">'+sv('نسخه إلى مسودة','Copy into a draft')+'</button>')
-   +'<p class="tpl-hint">'+(c.source==='synced'?sv('القوالب المتزامنة تُعدّل في Meta. النسخة مسودة جديدة باسم مختلف.','Synced templates are edited in Meta. A copy is a new draft with a different name.'):sv('القيم في المعاينة أمثلة، لا بيانات عملاء.','Values in the preview are examples, not customer data.'))+'</p>';
+   +'<p class="tpl-hint">'+(c.source==='synced'?sv('القوالب المتزامنة تُعدّل في Meta. النسخة مسودة جديدة باسم مختلف.','Synced templates are edited in Meta. A copy is a new draft with a different name.')+' '+sv('آخر مزامنة: ','Last sync: ')+epoch(c.raw.checked_at):sv('القيم في المعاينة أمثلة، لا بيانات عملاء.','Values in the preview are examples, not customer data.'))+'</p>';
  };
- const reload=()=>templateWorkspace(panel,{kind:s.kind,accounts});
+ const reload=()=>templateWorkspace(panel,{kind:s.kind,accounts,keep:s});
  root.querySelector('.tpl-toolbar').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;s[f]=e.target.value;paintCards()});
  root.querySelector('.tpl-toolbar').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;s[f]=e.target.value;paintCards()});
  root.querySelector('.tpl-kinds').addEventListener('click',e=>{
@@ -140,6 +144,7 @@ async function templateWorkspace(panel,{kind='all',accounts=[]}={}){
   if(act==='review') openReview(c,connections);
  });
  paintCards();paintStage();
+ if(refocus) root.querySelector(refocus)?.focus();
 }
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
