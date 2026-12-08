@@ -16,11 +16,12 @@ function reconcileThreadMessages(container,ticket) {
  const template=document.createElement('template');
  let cursor=container.firstElementChild;
  // Messages are grouped by day with a separator row; separators reconcile like messages, keyed by date.
- const items=[];let lastDay='';
+ // A late webhook can repeat an earlier day further down (the thread is in arrival order): each repeat is its own row.
+ const items=[],daySeen=new Map();let lastDay='';
  let previousMessage=null;
  for(const message of ticket.messages){
   const day=orgDay(message.occurred_at);
-  if(day!==lastDay){items.push({key:'day:'+day,markup:`<p class="day-sep"><span>${esc(dayLabel(message.occurred_at))}</span></p>`});lastDay=day;previousMessage=null}
+  if(day!==lastDay){const n=daySeen.get(day)||0;daySeen.set(day,n+1);items.push({key:'day:'+day+(n?':'+n:''),markup:`<p class="day-sep"><span>${esc(dayLabel(message.occurred_at))}</span></p>`});lastDay=day;previousMessage=null}
   const incoming=message.direction==='in'&&!message.agent_result;
   const author=message.direction!=='in'&&!message.agent_result?inboxPeople.find(p=>p.id===message.author_id)?.name:'';
   // Consecutive messages from the same side and author within five minutes read as one group.

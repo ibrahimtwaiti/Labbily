@@ -179,3 +179,28 @@ test(`replies show delivery ticks with their names and media as a chip (${lang})
   await photo.click();
   await asked;
 });
+
+// A webhook that arrives late can put an earlier day after a later one (the thread is in arrival order). Each
+// separator still needs its own row: with the date as the only key, every live re-render added another separator.
+test('a late message from an earlier day keeps one separator per day change across live updates',async({page,baseURL})=>{
+  const day=864e2, now=Math.floor(Date.now()/1000);
+  await page.route(/\/api\/v2\/tickets\/[^/?]+$/,async route=>{
+    const response=await route.fetch();const ticket=await response.json();
+    const first=ticket.messages[0];
+    const at=(id,occurred,body)=>({...first,id,body,direction:'in',occurred_at:occurred,created_at:now-60,agent_result:null,reply_to_id:null,kind:'text'});
+    ticket.messages.unshift(at('d2',now-2*day,'Two days ago'),at('d1',now-day,'Yesterday'),at('d2-late',now-2*day+30,'Two days ago, delivered late'));
+    await route.fulfill({response,json:ticket});
+  });
+  await openConversation(page,baseURL,'en');
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  await expect(page.locator('#stream-status')).toHaveAttribute('data-online','true');
+  const thread=page.locator('.service-messages');
+  for(const body of ['Live update one','Live update two','Live update three']){
+    await note(page,ticket.id,body);
+    await expect(thread.locator('.message',{hasText:body})).toHaveCount(1);
+  }
+  const rows=await thread.evaluate(el=>[...el.children].map(c=>({key:c.dataset.message,sep:c.classList.contains('day-sep')})));
+  expect(new Set(rows.map(r=>r.key)).size).toBe(rows.length);
+  // two days ago | yesterday | two days ago (late) | today
+  expect(rows.filter(r=>r.sep).length).toBe(4);
+});
