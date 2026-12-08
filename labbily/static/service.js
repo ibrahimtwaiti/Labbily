@@ -528,8 +528,15 @@ inboxView=async function(main){
  savedList.onclick=event=>{
   const pick=event.target.closest('[data-saved-reply]');if(!pick)return;
   const r=replies.find(x=>x.id===pick.dataset.savedReply);
-  if(r){form.elements.body.value=r.body;form.elements.body.dispatchEvent(new Event('input'))}
   savedMenu.open=false;form.elements.body.focus();
+  if(!r)return;
+  // P10.8: a saved reply is internal text the agent edits before sending; {{customer_name}} and the other shared
+  // fields fill from this conversation (template-engine.js), anything else stays for the agent to complete.
+  loadChunk('template-engine').then(()=>{
+   if(!form.isConnected)return;
+   form.elements.body.value=r.body.replace(/\{\{([a-z_]+)\}\}/g,(m,key)=>{const field=contactFields.find(([k])=>k===key);return field?.[2](t)||m});
+   form.elements.body.dispatchEvent(new Event('input'));form.elements.body.focus();
+  }).catch(e=>toast(serviceError(e)));
  };
  savedMenu.addEventListener('keydown',event=>{if(event.key==='Escape'&&savedMenu.open){event.stopPropagation();savedMenu.open=false;form.elements.body.focus()}});
  form.elements.body.addEventListener('input',()=>{
@@ -584,7 +591,10 @@ inboxView=async function(main){
    e.message=serviceError(e);throw e;
   }
  });
- document.querySelector('#template-reply').onclick=async()=>{const templates=(await api('/v2/templates')).filter(x=>x.account_id===t.account.id&&x.status==='APPROVED');if(!form.isConnected)return;const expected=current.version;if(!templates.length){toast(sv('لا توجد قوالب معتمدة متزامنة لهذا الحساب.','No synced approved templates for this account.'));return}modal(sv('إرسال قالب معتمد','Send approved template'),select('template_id',sv('القالب','Template'),templates.map(x=>[x.id,x.name+' · '+x.language]))+area('parameters',sv('معاملات النص بالترتيب، كل قيمة في سطر','Text parameters in order, one value per line'),'',false)+area('header_parameters',sv('معاملات العنوان النصي، كل قيمة في سطر','Header text parameters, one per line'),'',false)+select('header_attachment_id',sv('مرفق عنوان القالب','Template header attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type])])+area('button_parameters',sv('معاملات الأزرار: رقم الزر=القيمة، كل زر بسطر','Button parameters: index=value, one per line'),'',false),async d=>{const p=templates.find(x=>x.id===d.template_id);await send('/v2/tickets/'+id+'/messages','POST',{body:p.name,direction:'out',kind:'template',template:p.name,language:p.language,parameters:d.parameters?d.parameters.split('\n'):[],header_parameters:d.header_parameters?d.header_parameters.split('\n'):[],header_attachment_id:d.header_attachment_id,button_parameters:Object.fromEntries((d.button_parameters||'').split('\n').filter(Boolean).map(v=>{const i=v.indexOf('=');if(i<1)throw Error(sv('صيغة الزر غير صحيحة','Invalid button format'));return [v.slice(0,i).trim(),v.slice(i+1)]})),version:expected},{'Idempotency-Key':crypto.randomUUID()})})};
+ document.querySelector('#template-reply').onclick=async()=>{
+  try{await loadChunk('template-sender');if(form.isConnected) await openTemplateSender({ticket:t,version:()=>current.version,onSent:refreshThread})}
+  catch(e){toast(serviceError(e))}
+ };
  document.querySelector('#attachment-upload').onclick=async()=>{const f=document.querySelector('#attachment-file').files[0];if(!f)return;if(f.size>2*1024*1024){toast(sv('الحد الأقصى 2 MB','Maximum 2 MB'));return}try{const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(f)});if(!form.isConnected)return;await send('/v2/tickets/'+id+'/attachments','POST',{mime_type:f.type,base64:encoded});if(form.isConnected) await open(id)}catch(e){toast(serviceError(e))}};
  mountEmoji(form);
  // Voice notes: record in the browser, upload through the scanned attachment path, then send as WhatsApp audio.

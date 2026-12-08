@@ -95,6 +95,26 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
                     db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,customer_id,created_at) VALUES(?,?,?,?,?,?,?)',(identity,tid,'ui-whatsapp','96650000099'+str(n),name,contact,now()))
                     db.execute("INSERT INTO service_consents(id,tenant_id,identity_id,purpose,source,captured_at) VALUES(?,?,?,'template_messages','test',?)",(uid(),tid,identity,int(time.time())))
         return {'ok':True}
+    @app.post('/api/__test__/template-fixture')
+    def test_template_fixture(u=Depends(user)):
+        """P10.8: approved templates in both parameter formats with a header, footer and every button type, and template
+        consent for the seeded conversation. Sends stay queued: this process runs no outbox worker."""
+        from labbily.db import uid,rows
+        import os
+        os.environ['LABBILY_CHANNEL_UI-WHATSAPP_TOKEN']='synthetic-test-token'
+        tid=u['tenant_id']
+        rich=[{'type':'HEADER','format':'TEXT','text':'Order {{order_id}}'},{'type':'BODY','text':'Hi {{customer_name}}, your order {{order_id}} ships on {{ship_day}}.'},
+              {'type':'FOOTER','text':'Reply STOP to opt out'},{'type':'BUTTONS','buttons':[{'type':'QUICK_REPLY','text':'Thanks'},
+              {'type':'URL','text':'Track order','url':'https://example.com/track/{{1}}'},{'type':'PHONE_NUMBER','text':'Call us','phone_number':'+966500000001'}]}]
+        with transaction() as db:
+            if not one(db,"SELECT id FROM service_templates WHERE account_id='ui-whatsapp' AND name='order_update'"):
+                for name,category,parts in (('order_update','UTILITY',rich),('visit_reminder','UTILITY',[{'type':'BODY','text':'Your visit is on {{1}} at {{2}}.'}]),
+                                            ('spring_sale','MARKETING',[{'type':'BODY','text':'The spring sale starts today.'}])):
+                    db.execute("INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at,category) VALUES(?,?,'ui-whatsapp',?,'en','APPROVED',?,?,?)",
+                               (uid(),tid,name,json.dumps(parts),int(time.time()),category))
+                for identity in rows(db,"SELECT id FROM service_identities WHERE tenant_id=? AND account_id='ui-whatsapp'",(tid,)):
+                    db.execute("INSERT INTO service_consents(id,tenant_id,identity_id,purpose,source,captured_at) VALUES(?,?,?,'template_messages','test',?)",(uid(),tid,identity['id'],int(time.time())))
+        return {'ok':True}
     @app.post('/api/__test__/inbox-fixture')
     def test_inbox_fixture(u=Depends(user)):
         """P9-R2: dense synthetic conversations on every supported channel, long and mixed-language text, all card states."""

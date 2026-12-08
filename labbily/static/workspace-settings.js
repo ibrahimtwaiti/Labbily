@@ -28,28 +28,6 @@ const settingsGroups=[
 const visibleSettingsGroups=()=>settingsGroups.filter(g=>!g[3]||me.role===g[3]);
 function settingsHref(key){const url=new URL('/app/settings',location.origin);url.searchParams.set('section',key);url.searchParams.set('lang',LANG);return url.pathname+url.search}
 const settingLink=(key,label)=>'<a href="'+settingsHref(key)+'">'+esc(label)+'</a>';
-function messagePreview(body){return '<div class="wa-preview"><div class="wa-bubble" dir="auto">'+esc(body).replace(/\{\{\d+\}\}/g,v=>'<mark>'+v+'</mark>')+'</div></div>'}
-function templateEditor(t,existing=false){
- modal(existing?sv('تعديل المسودة','Edit draft'):sv('استخدام النموذج','Use template'),
- (existing?'<p class="full"><bdi>'+esc(t.name)+'</bdi> · '+esc(t.language)+'</p>':field('name',sv('اسم القالب بالحروف اللاتينية','Template identifier'),'text',t.name)+select('language',sv('لغة القالب','Template language'),[['ar','العربية'],['en','English']],t.language))+
- select('category',sv('فئة الرسالة','Category'),[['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('تسويقي','Marketing')]],t.category)+area('body',sv('نص الرسالة','Message body'),t.body),
- d=>send('/v2/workspace/template-drafts'+(existing?'/'+t.id:''),existing?'PUT':'POST',{...d,name:d.name||t.name,language:d.language||t.language}));
- dialog.querySelector('textarea').maxLength=1024;
-}
-function templateLibrary(panel){
- let group='',query='';
- panel.innerHTML='<div class="library-layout"><nav class="industry-list"></nav><section><input class="search" type="search" id="template-search" aria-label="'+sv('بحث في القوالب','Search templates')+'" placeholder="'+sv('ابحث باسم النموذج أو نص الرسالة…','Search names and messages…')+'"><div class="library-cards"></div></section></div>';
- const nav=panel.querySelector('nav'),grid=panel.querySelector('.library-cards');
- const all=industryCatalog.flatMap(([id,label,items])=>items.map(([name,title,body,marketing])=>({id,label,name,title,body,category:marketing?'MARKETING':'UTILITY',language:'ar'})));
- function draw(){
-  nav.innerHTML=[['',sv('كل الأنشطة','All industries'),all],...industryCatalog].map(([id,label,items])=>'<button class="light" data-industry="'+id+'" aria-pressed="'+(group===id)+'">'+label+' <small>'+items.length+'</small></button>').join('');
-  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{group=b.dataset.industry;draw()});
-  const filtered=all.filter(t=>(!group||t.id===group)&&(t.title+' '+t.name+' '+t.body).toLowerCase().includes(query));
-  grid.innerHTML=filtered.map(t=>'<article class="template-card"><small>'+t.label+' · '+(t.category==='UTILITY'?sv('خدمي','Utility'):sv('تسويقي','Marketing'))+' · AR</small><h3>'+t.title+'</h3><bdi>'+t.name+'</bdi>'+messagePreview(t.body)+'<button data-model="'+t.name+'">'+sv('استخدم النموذج','Use template')+'</button></article>').join('')||empty(sv('لا توجد قوالب مطابقة','No matching templates'),undefined,'search');
-  grid.querySelectorAll('[data-model]').forEach(b=>b.onclick=()=>templateEditor(all.find(t=>t.name===b.dataset.model)));
- }
- panel.querySelector('input').oninput=e=>{query=e.target.value.trim().toLowerCase();draw()};draw();
-}
 async function workspaceSettings(main){
  const key=new URLSearchParams(location.search).get('section')||'home';
  const match=visibleSettingsGroups().flatMap(g=>g[2]).find(i=>i[0]===key);
@@ -88,7 +66,8 @@ async function workspaceSettings(main){
  }
  if(key==='library'){
   await loadChunk('template-library');
-  if(panel.isConnected) templateLibrary(panel);
+  const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp');
+  if(panel.isConnected) await templateWorkspace(panel,{kind:'starter',accounts});
   return;
  }
  if(key==='members'){await teamView(panel);return}
@@ -210,31 +189,18 @@ async function workspaceSettings(main){
  const accountSelect=select('account',sv('رقم واتساب','WhatsApp number'),accounts.map(a=>[a.id,a.label+' · '+a.provider_id]));
  const noAccount='<p>'+sv('اربط حساب واتساب للأعمال من دليل التطبيقات لقراءة بياناته.','Connect a WhatsApp business account to read its data.')+'</p><a class="button light" href="/app/channels?app=whatsapp">'+sv('ربط واتساب','Connect WhatsApp')+'</a>';
  if(key==='templates'){
-  const [templates,drafts,readiness]=await Promise.all([api('/v2/templates'),api('/v2/workspace/template-drafts'),api('/v2/meta/readiness')]);
+  // P10.8: the sync form, then the shared library (synced, drafts and starters) from template-library.js.
+  const readiness=await api('/v2/meta/readiness');
   const connections=readiness.connections||[];
-
-  const names=new Map(accounts.map(a=>[a.id,a.label]));
-  const accountTemplates='<section id="account-template-list"><h2>'+sv('قوالب الحساب','Account templates')+'</h2>'+
-   filterBar(sv('فلاتر القوالب','Template filters'),searchField('search-templates',sv('بحث في القوالب','Search templates'))+
-   select('template-account',sv('الحساب','Account'),[['',sv('كل الحسابات','All accounts')],...names]))+
-   table([sv('الاسم','Name'),sv('الحساب','Account'),sv('اللغة','Language'),sv('الحالة لدى Meta','Meta status'),sv('آخر مزامنة','Last sync')],
-   templates.map(t=>`<tr data-account="${esc(t.account_id)}"><td>${esc(t.name)}</td><td>${esc(names.get(t.account_id)||'—')}</td><td>${esc(t.language)}</td><td>${uiBadge(t.status)}</td><td>${epoch(t.checked_at)}</td></tr>`))+'</section>';
-  panel.innerHTML='<div class="setting-block">'+(accounts.length?studioForm('sync-templates',accountSelect+field('business_account_id',sv('معرّف حساب واتساب للأعمال (WABA)','WhatsApp business account ID')),sv('مزامنة من Meta','Sync from Meta')):noAccount)+'</div>'+
-   accountTemplates+'<h2>'+sv('مسودات المؤسسة','Workspace drafts')+'</h2>'+
-   settingLink('library',sv('اختيار نموذج من المكتبة','Choose from the library'))+
-   table([sv('الاسم','Name'),sv('النص','Body'),''],drafts.map(d=>`<tr><td>${esc(d.name)}</td><td>${esc(d.body)}</td><td><button class="light" data-draft="${esc(d.id)}">${sv('تعديل','Edit')}</button> ${connections.length?`<button class="light" data-review="${esc(d.id)}">${sv('إرسال للمراجعة','Submit for review')}</button>`:''}</td></tr>`));
-  const synced=panel.querySelector('#account-template-list');
-  wireTableFilters(synced,'search-templates',sv('لا توجد قوالب متزامنة مطابقة','No matching synchronized templates'),[[synced.querySelector('[name=template-account]'),'account']]);
+  panel.innerHTML='<div class="setting-block">'+(accounts.length?studioForm('sync-templates',accountSelect+field('business_account_id',sv('معرّف حساب واتساب للأعمال (WABA)','WhatsApp business account ID')),sv('مزامنة من Meta','Sync from Meta')):noAccount)+'</div><div id="template-workspace"></div>';
   const form=panel.querySelector('form');if(form){
    const fill=()=>{form.elements.business_account_id.value=connections.find(c=>c.account_id===form.elements.account.value)?.business_account_id||''};
    form.elements.account.onchange=fill;fill();
+   bindForm(form,async d=>{const r=await send('/v2/accounts/'+d.account+'/templates/sync','POST',{business_account_id:d.business_account_id});toast(sv('تمت مزامنة القوالب','Templates synchronized')+' · '+r.count);if(panel.isConnected) await renderDashboard('settings')});
   }
-  panel.querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>{
-   const draft=drafts.find(d=>d.id===b.dataset.review),params=[...new Set(draft.body.match(/\{\{\d+\}\}/g)||[])].sort((a,b)=>Number(a.slice(2,-2))-Number(b.slice(2,-2)));
-   modal(sv('إرسال القالب إلى Meta للمراجعة','Submit template to Meta for review'),select('account_id',sv('الحساب','Account'),connections.map(c=>[c.account_id,c.label]))+messagePreview(draft.body)+params.map((v,i)=>field('sample'+i,sv('مثال للمتغير','Example for')+' '+v)).join(''),async d=>{const out=await send('/v2/workspace/template-drafts/'+draft.id+'/submit','POST',{account_id:d.account_id,examples:params.map((_,i)=>d['sample'+i])});toast(esc(out.status))});
-  });
-  if(form)bindForm(form,async d=>{const r=await send('/v2/accounts/'+d.account+'/templates/sync','POST',{business_account_id:d.business_account_id});toast(sv('تمت مزامنة القوالب','Templates synchronized')+' · '+r.count);if(panel.isConnected) await renderDashboard('settings')});
-  panel.querySelectorAll('[data-draft]').forEach(b=>b.onclick=()=>templateEditor(drafts.find(d=>d.id===b.dataset.draft),true));return;
+  await loadChunk('template-library');
+  const host=panel.querySelector('#template-workspace');if(host) await templateWorkspace(host,{kind:'all',accounts});
+  return;
  }
  if(key==='costs'){
   panel.innerHTML=costLinks()+'<div class="setting-block"><p>'+sv('التكلفة التقريبية لحساب واتساب للأعمال كما ترد من Meta بعملة الحساب.','Estimated cost for the business account, reported by Meta in its account currency.')+'</p>'+(accounts.length?studioForm('read-costs',accountSelect+select('days',sv('الفترة','Period'),[['7',sv('آخر 7 أيام','Last 7 days')],['30',sv('آخر 30 يومًا','Last 30 days')]]),sv('جلب الاستهلاك','Load usage')):noAccount)+'</div><div id="cost-results" aria-live="polite"></div>';
