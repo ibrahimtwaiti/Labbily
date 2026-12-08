@@ -343,6 +343,84 @@
         "a11y_checks": "168/168",
         "migrations_added": "0 (database sequence per conversation recorded for P10.10)"
       }
+    },
+    "calendar": {
+      "sha": "671e59a3cd9ce1e0e9e61f90e449010ea1cb8d49",
+      "gates": {
+        "date/time timezone and keyboard tests": "report:qa-reports/ltees/20261208T215138.238568Z-calendar-gate.json Python 425 (test_org_timezone: org zone drives /api/me, business hours, reports, quiet hours, recurring tasks; unknown zone 422), Node 7/7 (incl. test_org_time), Chromium 163, Firefox 28, WebKit 28 (components-v3 keyboard date/time picker in ar/en with a no-sideways-overflow assertion that fails on the old CSS with a 999775px scroll; org-timezone.spec with the browser in New York and the organization in Tokyo), axe 168/168"
+      },
+      "evidence": "84446c53aa7f06925f48c3471ad8b34d107495aefc3363ddc776d9e7f4711e64",
+      "task_digest": "90267f3946ed4dfa993dc7a01aa4e6b1de5bdbb120f48e9b0efc3c01fb851999",
+      "recorded": "2026-12-08T22:19:00+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261208T215138.238568Z-calendar-gate.json": {
+          "sha": "671e59a3cd9ce1e0e9e61f90e449010ea1cb8d49",
+          "label": "calendar-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 425,
+              "skipped": 28
+            },
+            {
+              "tests": 7,
+              "pass": 7,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 163
+            },
+            {
+              "passed": 28
+            },
+            {
+              "passed": 28
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "date_time_popover_px": "470x388 -> 414x322",
+        "date_popover_px": "300x383 -> 266x293",
+        "time_popover_px": "280x388 -> 230x290",
+        "phone_date_time_sheet_height_px": "580 -> 437",
+        "day_cell_px": "33-38 -> 32 (40 on coarse pointers)",
+        "time_option_px": "34 -> 28 (36 on coarse pointers)",
+        "en_820_time_picker_inside_viewport": "false -> true",
+        "a11y_checks": "168/168",
+        "migrations_added": "0 (tenants.timezone already existed)"
+      }
     }
   }
 }
