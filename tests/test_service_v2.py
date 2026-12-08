@@ -177,7 +177,7 @@ class ServiceV2(unittest.TestCase):
         aid,t,*_=self.incoming(stamp=int(time.time())-90000)
         payload={'kind':'template','template':'hello','language':'ar'}
         self.assertEqual(self.enqueue(t,**payload).status_code,409)
-        with transaction() as db:db.execute('INSERT INTO service_templates VALUES(?,?,?,?,?,?,?,?)',('tpl','a',aid,'hello','ar','APPROVED','[]',int(time.time())))
+        with transaction() as db:db.execute('INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,?,?,?,?,?,?,?)',('tpl','a',aid,'hello','ar','APPROVED','[]',int(time.time())))
         self.assertEqual(self.enqueue(t,**payload).status_code,409)
         self.assertEqual(self.client.post('/api/v2/identities/'+t['identity_id']+'/consents',json={'purpose':'template_messages','source':'Customer explicit signed request'}).status_code,200)
         self.assertEqual(self.enqueue(t,**payload).status_code,201)
@@ -326,7 +326,7 @@ class ServiceV2(unittest.TestCase):
     def test_template_parameter_count_and_provider_payload(self):
         aid,t,*_=self.incoming(stamp=int(time.time())-90000)
         with transaction() as db:
-            db.execute('INSERT INTO service_templates VALUES(?,?,?,?,?,?,?,?)',('param-template','a',aid,'hello_name','ar','APPROVED',json.dumps([{'type':'BODY','text':'Hello {{1}}'}]),int(time.time())))
+            db.execute('INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,?,?,?,?,?,?,?)',('param-template','a',aid,'hello_name','ar','APPROVED',json.dumps([{'type':'BODY','text':'Hello {{1}}'}]),int(time.time())))
             db.execute('INSERT INTO service_consents VALUES(?,?,?,?,?,?,NULL)',('consent-template','a',t['identity_id'],'template_messages','test evidence',int(time.time())))
         self.assertEqual(self.enqueue(t,kind='template',template='hello_name',language='ar').status_code,422)
         r=self.enqueue(t,kind='template',template='hello_name',language='ar',parameters=['Customer']);self.assertEqual(r.status_code,201,r.text)

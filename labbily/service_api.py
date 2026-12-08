@@ -281,13 +281,22 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
 def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
     permit(u,'inbox'); key=operation(request); direction=choice(data,'direction',{'out','note'}); body=text(data,'body',1,4000)
     if '{{' in body or '}}' in body: raise HTTPException(422,'complete_saved_reply_fields')
-    p={'kind':choice({**data,'kind':data.get('kind','text')},'kind',{'text','template','image','document','video','audio'}),'template':text(data,'template',0,120),'language':text(data,'language',0,20),'attachment_id':text(data,'attachment_id',0,120)}
-    parameters=data.get('parameters',[])
-    if not isinstance(parameters,list) or len(parameters)>30 or any(not isinstance(v,str) or not 1<=len(v)<=1000 for v in parameters):raise HTTPException(422,'invalid_template_parameters')
-    p['parameters']=parameters
-    p['header_parameters']=data.get('header_parameters',[])
+    p={'kind':choice({**data,'kind':data.get('kind','text')},'kind',{'text','template','image','document','video','audio','interactive'}),'template':text(data,'template',0,120),'language':text(data,'language',0,20),'attachment_id':text(data,'attachment_id',0,120)}
+    # Positional values are a list; named values (Meta parameter_format "named") are an object keyed by name.
+    def template_values(value):
+        items=value if isinstance(value,list) else list(value.values()) if isinstance(value,dict) else None
+        if items is None or len(items)>30 or any(not isinstance(v,str) or not 1<=len(v)<=1000 for v in items):raise HTTPException(422,'invalid_template_parameters')
+        if isinstance(value,dict) and any(not isinstance(k,str) or not re.fullmatch(r'[a-z_]{1,64}',k) for k in value):raise HTTPException(422,'invalid_template_parameters')
+        return value
+    p['parameters']=template_values(data.get('parameters',[]))
+    p['header_parameters']=template_values(data.get('header_parameters',[]))
     p['header_attachment_id']=text(data,'header_attachment_id',0,120)
     p['button_parameters']=data.get('button_parameters',{})
+    if p['kind']=='interactive':
+        # P10.8: an interactive session message; the server validates it and assigns the reply ids.
+        if direction!='out':raise HTTPException(422,'interactive_requires_reply')
+        from .service_templates import interactive_message
+        p['interactive']=interactive_message(data.get('interactive')); body=p['interactive']['body']
     reply_to=text(data,'reply_to_id',0,120) or None
     fingerprint=hashlib.sha256(json.dumps({'ticket':ident,'body':body,'direction':direction,'reply_to':reply_to,**({'mention':text(data,'mention_id',1,120)} if direction=='note' and data.get('mention_id') else {}),**p},sort_keys=True).encode()).hexdigest()
     with transaction() as db:
@@ -418,9 +427,10 @@ def sync_templates(ident:str,data:dict,u=Depends(user)):
     with transaction() as db:
         db.execute("UPDATE service_templates SET status='STALE' WHERE account_id=?",(ident,))
         for t in result.get('data',[]):
-            db.execute('''INSERT INTO service_templates VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(account_id,name,language)
-                DO UPDATE SET status=excluded.status,components=excluded.components,checked_at=excluded.checked_at''',
-                (uid(),u['tenant_id'],ident,t['name'],t['language'],t['status'],json.dumps(t.get('components',[])),int(time.time())))
+            category=t.get('category') if t.get('category') in {'UTILITY','MARKETING','AUTHENTICATION'} else ''
+            db.execute('''INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at,category) VALUES(?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(account_id,name,language) DO UPDATE SET status=excluded.status,components=excluded.components,checked_at=excluded.checked_at,category=excluded.category''',
+                (uid(),u['tenant_id'],ident,t['name'],t['language'],t['status'],json.dumps(t.get('components',[])),int(time.time()),category))
         audit(db,u,'service.templates.synced',ident)
     return {'count':len(result.get('data',[])),'partial':bool(result.get('paging',{}).get('next'))}
 

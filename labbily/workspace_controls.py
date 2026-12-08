@@ -1,12 +1,13 @@
 """Organization settings and WhatsApp management for authenticated tenants."""
 import json
+import re
 import time
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from typing import Literal
 from urllib.parse import urlencode
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Path
 from pydantic import Field
 from .agent_api import Input, Tiny
 from .db import audit, now, one, rows, tenant_zone, transaction, uid, valid_zone
@@ -219,6 +220,14 @@ class TemplateDraft(Input):
     language: Literal['ar','en']
     category: Literal['UTILITY','MARKETING']
     body: str=Field(min_length=1,max_length=1024)
+    # P10.8: optional header text, footer and buttons, validated into Meta components by service_templates.
+    header: str=Field(default='',max_length=60)
+    footer: str=Field(default='',max_length=60)
+    buttons: list[dict]=Field(default_factory=list,max_length=10)
+
+def draft_parts(data):
+    from .service_templates import draft_components
+    return json.dumps(draft_components(data.header,data.footer,data.buttons))
 
 
 @router.get('/api/v2/workspace/template-drafts')
@@ -233,7 +242,7 @@ def create_draft(data:TemplateDraft,u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
         ident=uid()
-        count=db.execute('INSERT INTO wa_template_drafts VALUES(?,?,?,?,?,?,?) ON CONFLICT(tenant_id,name,language) DO NOTHING',(ident,u['tenant_id'],data.name,data.language,data.category,data.body,now())).rowcount
+        count=db.execute('INSERT INTO wa_template_drafts(id,tenant_id,name,language,category,body,created_at,components) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(tenant_id,name,language) DO NOTHING',(ident,u['tenant_id'],data.name,data.language,data.category,data.body,now(),draft_parts(data))).rowcount
         if not count:raise HTTPException(409,'template_name_exists')
         audit(db,u,'whatsapp.template.drafted',ident)
     return {'id':ident}
@@ -245,7 +254,7 @@ def update_draft(ident:str,data:TemplateDraft,u=Depends(user)):
     with transaction() as db:
         old=get(db,'wa_template_drafts',ident,u,True)
         if (old['name'],old['language'])!=(data.name,data.language):raise HTTPException(422,'template_identity_fixed')
-        db.execute('UPDATE wa_template_drafts SET category=?,body=? WHERE id=?',(data.category,data.body,ident))
+        db.execute('UPDATE wa_template_drafts SET category=?,body=?,components=? WHERE id=?',(data.category,data.body,draft_parts(data),ident))
         audit(db,u,'whatsapp.template.edited',ident)
     return {'id':ident}
 
@@ -296,22 +305,69 @@ def save_hours(data:WorkingHours,u=Depends(user)):
 
 class SubmitTemplate(Input):
     account_id:Tiny
-    examples:list[str]=Field(default_factory=list,max_length=32)
+    examples:list[str]|dict[str,str]=Field(default_factory=list,max_length=32)
+    header_example:str=Field(default='',max_length=60)
+    url_example:str=Field(default='',max_length=200)
 
 
 @router.post('/api/v2/workspace/template-drafts/{ident}/submit')
 def submit_template(ident:str,data:SubmitTemplate,u=Depends(user)):
     from .meta_onboarding import connection,graph
-    from .service_templates import text_parameters
+    from .service_templates import text_parameters,parameter_format
     permit(u,'settings')
     with transaction() as db:
         draft=get(db,'wa_template_drafts',ident,u)
     a,m,token=connection(data.account_id,u)
     parameters=text_parameters(draft['body'],data.examples)
+    form=parameter_format(draft['body'])
     body={'type':'BODY','text':draft['body']}
-    if parameters:body['example']={'body_text':[[p['text'] for p in parameters]]}
+    if parameters:body['example']={'body_text_named_params':[{'param_name':p['parameter_name'],'example':p['text']} for p in parameters]} if form=='named' else {'body_text':[[p['text'] for p in parameters]]}
+    # Header, footer and buttons were validated when saved; Meta asks for an example of each variable they carry.
+    extra=json.loads(draft.get('components') or '[]')
+    for part in extra:
+        if part['type']=='HEADER' and '{{' in part['text']:
+            if not data.header_example.strip():raise HTTPException(422,'template_header_example_required')
+            name=re.search(r'\{\{([a-z_]+)\}\}',part['text'])
+            part['example']={'header_text_named_params':[{'param_name':name.group(1),'example':data.header_example.strip()}]} if name else {'header_text':[data.header_example.strip()]}
+            if (bool(name) != (form=='named')) and form:raise HTTPException(422,'template_parameters_mismatch')
+        if part['type']=='BUTTONS':
+            for b in part['buttons']:
+                if b['type']=='URL' and '{{1}}' in b['url']:
+                    if not data.url_example.strip():raise HTTPException(422,'template_url_example_required')
+                    b['example']=[b['url'].replace('{{1}}',data.url_example.strip())]
+    order={'HEADER':0,'BODY':1,'FOOTER':2,'BUTTONS':3}
     result=graph(u['tenant_id'],a['api_version'],'template_submit',m['business_account_id']+'/message_templates',token=token,method='POST',
-                 payload={'name':draft['name'],'language':draft['language'],'category':draft['category'],'components':[body]})
+                 payload={'name':draft['name'],'language':draft['language'],'category':draft['category'],'parameter_format':'named' if form=='named' or any('header_text_named_params' in c.get('example',{}) for c in extra) else 'positional',
+                          'components':sorted([body,*extra],key=lambda c:order[c['type']])})
     if not result.get('id'):raise HTTPException(502,'provider_template_status_unknown_sync')
     with transaction() as db:audit(db,u,'whatsapp.template.submitted',ident)
     return {'id':str(result['id']),'status':result.get('status') or 'PENDING'}
+
+
+# P10.8: each member's starred templates. Keys name a library item (synced template, draft, starter or saved reply);
+# they are personal and tenant-scoped, and never reveal anything about another member's choices.
+FAVORITE_KEY=r'^(tpl|draft|starter|reply):[A-Za-z0-9_-]{1,120}$'
+
+def favorite_member(u):
+    if not u.get('tenant_id'):raise HTTPException(403,'workspace_required')
+
+@router.get('/api/v2/template-favorites')
+def template_favorites(u=Depends(user)):
+    favorite_member(u)
+    with transaction() as db:
+        return [r['template_key'] for r in rows(db,'SELECT template_key FROM template_favorites WHERE tenant_id=? AND user_id=? ORDER BY created_at',(u['tenant_id'],u['id']))]
+
+@router.put('/api/v2/template-favorites/{key}')
+def add_template_favorite(key:str=Path(pattern=FAVORITE_KEY),u=Depends(user)):
+    favorite_member(u)
+    with transaction() as db:
+        if (rows(db,'SELECT COUNT(*) AS n FROM template_favorites WHERE tenant_id=? AND user_id=?',(u['tenant_id'],u['id']))[0]['n'])>=200:raise HTTPException(409,'favorite_limit_reached')
+        db.execute('INSERT INTO template_favorites(tenant_id,user_id,template_key,created_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING',(u['tenant_id'],u['id'],key,int(time.time())))
+    return {'ok':True}
+
+@router.delete('/api/v2/template-favorites/{key}')
+def remove_template_favorite(key:str=Path(pattern=FAVORITE_KEY),u=Depends(user)):
+    favorite_member(u)
+    with transaction() as db:
+        db.execute('DELETE FROM template_favorites WHERE tenant_id=? AND user_id=? AND template_key=?',(u['tenant_id'],u['id'],key))
+    return {'ok':True}

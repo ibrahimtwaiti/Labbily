@@ -26,7 +26,7 @@ def settings(db, tid):
 
 def capabilities(channel):
     return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger','webchat'},
-            'types': ['text','template','image','document','audio'] if channel=='whatsapp' else ['text'] if channel in {'instagram','messenger','webchat'} else [],
+            'types': ['text','template','image','document','audio','interactive'] if channel=='whatsapp' else ['text'] if channel in {'instagram','messenger','webchat'} else [],
             'reply_window_hours': 24 if channel in {'whatsapp','instagram','messenger'} else 48 if channel=='tiktok' else None,
             'delivery_events': channel in {'whatsapp','messenger'}, 'media_download': channel in {'whatsapp','instagram'},
             'reason': 'requires_business_messaging_approval_and_provider_contract' if channel=='tiktok' else
@@ -77,6 +77,10 @@ def normalize(channel, payload):
                 names={str(c.get('wa_id','')):str((c.get('profile') or {}).get('name') or '').strip()[:200] for c in value.get('contacts', []) if isinstance(c, dict)}
                 for msg in value.get('messages', []):
                     mid=str(msg['id']); stamp=int(msg['timestamp']); kind=msg.get('type','unsupported')
+                    # P10.8: a tap on a reply button, list row or template quick reply arrives as the text it showed.
+                    chosen=(msg.get('interactive') or {}).get(str((msg.get('interactive') or {}).get('type')),{}) if kind=='interactive' else msg.get('button') if kind=='button' else None
+                    if isinstance(chosen,dict) and isinstance(chosen.get('title') or chosen.get('text'),str):
+                        msg={**msg,'text':{'body':str(chosen.get('title') or chosen.get('text'))[:4000]}}; kind='text'
                     yield asset, 'message:'+mid, {'type':'message','id':mid,'user':str(msg['from']),
                         'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None), 'name':names.get(str(msg['from'])) or None}
                 for status in value.get('statuses', []):
@@ -252,7 +256,7 @@ def policy(db,a,ticket,payload):
     if ticket['status'] in {'closed','resolved'}: raise HTTPException(409,'reopen_ticket_before_reply')
     kind=payload.get('kind','text')
     if kind not in capabilities(a['channel'])['types']: raise HTTPException(422,'unsupported_message_type')
-    if kind=='text':
+    if kind in {'text','interactive'}:
         # The website visitor reads replies whenever they return; there is no provider messaging window.
         if a['channel']!='webchat' and int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
     elif kind=='template':
@@ -304,6 +308,9 @@ def send_outbox():
         if a['channel']=='whatsapp':
             body={'messaging_product':'whatsapp','to':identity['provider_user_id'],'type':p['kind']}
             if p['kind']=='text': body['text']={'body':m['body']}
+            elif p['kind']=='interactive':
+                from .service_templates import interactive_body
+                body['interactive']=interactive_body(p['interactive'])
             elif p['kind']=='template':
                 body['template']={'name':p['template'],'language':{'code':p['language']}}
                 from .service_templates import components
