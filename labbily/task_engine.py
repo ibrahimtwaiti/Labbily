@@ -12,7 +12,7 @@ from html import escape
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
-from .db import one, rows, uid, now
+from .db import one, rows, uid, now, tenant_zone
 from .access_policy import notify
 
 KINDS = ('todo', 'call', 'meeting', 'follow_up', 'email', 'visit')
@@ -188,16 +188,6 @@ def occurrences(rule, start_utc, until_utc, zone):
             if len(found) >= limit:
                 return found
     return found
-
-
-def tenant_zone(db, tenant_id):
-    row = one(db, 'SELECT timezone FROM tenants WHERE id=?', (tenant_id,))
-    zone = (row or {}).get('timezone') or 'Asia/Riyadh'
-    try:
-        ZoneInfo(zone)
-    except Exception:
-        zone = 'Asia/Riyadh'
-    return zone
 
 
 def _insert_task(db, tenant_id, template, due, series_id=None):

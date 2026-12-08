@@ -263,7 +263,7 @@ function contactNotes(region,path){
       const notes=await api(path+'/notes');
       if(!region.isConnected) return;
       const top=notes.filter(n=>!n.parent_id);
-      const item=n=>'<li><p dir="auto">'+esc(n.body)+'</p><small><bdi>'+esc(n.author||'—')+'</bdi> · '+esc(new Date(n.created_at).toLocaleString(LANG==='en'?'en':'ar'))+
+      const item=n=>'<li><p dir="auto">'+esc(n.body)+'</p><small><bdi>'+esc(n.author||'—')+'</bdi> · '+esc(new Date(n.created_at).toLocaleString(LANG==='en'?'en':'ar',{timeZone:orgZone()}))+
         (n.author_id===me.id||['admin','supervisor'].includes(me.role)?' · <button type="button" class="link-button" data-note-delete="'+esc(n.id)+'">'+sv('حذف','Delete')+'</button>':'')+
         (!n.parent_id?' · <button type="button" class="link-button" data-note-reply="'+esc(n.id)+'">'+sv('رد','Reply')+'</button>':'')+'</small>'+
         (!n.parent_id?'<ul>'+notes.filter(r=>r.parent_id===n.id).map(item).join('')+'</ul>':'')+'</li>';
@@ -307,7 +307,7 @@ function contactTasks(region,contactId){
       region.querySelector('[data-task-add]').onclick=async()=>{
         const title=region.querySelector('[data-task-title]').value.trim(), due=region.querySelector('[data-task-due]').value;
         if(!title||!due){toast(sv('أدخل عنوان المهمة وموعدها.','Enter a task title and due time.'));return}
-        try{await send('/tasks','POST',{title,due_at:new Date(due).toISOString(),contact_id:contactId});await load()}catch(error){toast(error.message)}
+        try{await send('/tasks','POST',{title,due_at:new Date(wallInstant(due)).toISOString(),contact_id:contactId});await load()}catch(error){toast(error.message)}
       };
     }catch(error){
       if(region.isConnected) region.innerHTML=errorState(error);

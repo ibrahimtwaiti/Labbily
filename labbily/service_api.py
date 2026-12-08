@@ -380,7 +380,7 @@ def put_settings(data:dict,u=Depends(user)):
         for aid in agents: assignee(db,aid,u)
         db.execute('INSERT INTO service_settings VALUES(?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET settings=excluded.settings,updated_at=excluded.updated_at',(u['tenant_id'],json.dumps(config),now()))
         audit(db,u,'service.settings.updated',u['tenant_id'])
-    return config
+        return s.settings(db,u['tenant_id'])
 
 @router.get('/api/v2/replies')
 def replies(u=Depends(user)):
@@ -510,7 +510,7 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
         group=channels.setdefault(ticket['report_channel'],{'tickets':0,'backlog':0})
         group['tickets']+=1
         group['backlog']+=int(ticket['status'] not in {'closed','resolved'})
-    return {'timezone':'Asia/Riyadh','start':start,'end':end,'updated_at':now(),'coverage_start':coverage,'tickets':len(data),'channels':channels,
+    return {'timezone':config['timezone'],'start':start,'end':end,'updated_at':now(),'coverage_start':coverage,'tickets':len(data),'channels':channels,
         'backlog':sum(t['status'] not in {'closed','resolved'} for t in data),'first_human_median_seconds':s.percentile(response,.5),'first_human_p90_seconds':s.percentile(response,.9),
         'business_response_median_seconds':s.percentile(business,.5),'resolution_median_seconds':s.percentile(resolved,.5),
         'sla_eligible':len(eligible),'sla_percent':round(within/len(eligible)*100,2) if eligible else None,

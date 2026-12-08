@@ -3,7 +3,7 @@
 // node types, ports and typed fields; the server validates again on save and publish.
 const graphRunStates={queued:sv('بالانتظار','Queued'),running:sv('قيد التنفيذ','Running'),waiting:sv('ينتظر','Waiting'),succeeded:sv('اكتمل','Succeeded'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled'),
  ready:sv('جاهز','Ready'),retrying:sv('إعادة محاولة','Retrying'),dead:sv('متوقف نهائيًا','Dead letter')};
-const graphTime=v=>v?new Date(v*1000).toLocaleString(LANG==='en'?'en-GB':'ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short'}):'—';
+const graphTime=v=>v?new Date(v*1000).toLocaleString(LANG==='en'?'en-GB':'ar-SA-u-nu-latn',{dateStyle:'medium',timeStyle:'short',timeZone:orgZone()}):'—';
 const graphCategories={trigger:sv('المحفزات','Triggers'),logic:sv('المنطق','Logic'),conversation:sv('المحادثة','Conversation'),crm:sv('العملاء','CRM'),timing:sv('التوقيت','Timing'),flow:sv('مسارات فرعية','Sub-workflows'),ai:sv('الذكاء الاصطناعي','AI')};
 const graphNodeNames={
  new_conversation:sv('محادثة جديدة','New conversation'),incoming_message:sv('رسالة واردة','Incoming message'),new_customer:sv('جهة اتصال جديدة','New contact'),

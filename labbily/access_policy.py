@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
-from .db import one, postgres, rows, uid, now
+from .db import one, postgres, rows, uid, now, tenant_zone
 
 UNRESTRICTED = {'admin', 'provider'}
 INBOX_ROLES = ('admin', 'supervisor', 'sales')
@@ -115,11 +115,11 @@ def team_for(db, tenant_id, name):
 
 
 # ---- WS-11 notifications ------------------------------------------------
-def _quiet(pref, clock):
+def _quiet(pref, clock, zone='Asia/Riyadh'):
     start, end = pref['quiet_start'], pref['quiet_end']
     if start is None or end is None:
         return False
-    hour = datetime.fromtimestamp(clock, ZoneInfo('Asia/Riyadh')).hour
+    hour = datetime.fromtimestamp(clock, ZoneInfo(zone)).hour
     return (start <= hour < end) if start < end else (hour >= start or hour < end)
 
 
@@ -131,7 +131,12 @@ def notify(db, user_id, title, entity_id, kind='general', dedupe_key=None):
     """
     clock = int(time.time())
     pref = one(db, 'SELECT * FROM inbox_preferences WHERE user_id=?', (user_id,))
-    silent = bool(pref and (pref.get('muted_until', 0) > clock or _quiet(pref, clock)))
+    zone = 'Asia/Riyadh'
+    if pref and pref['quiet_start'] is not None:   # quiet hours are wall-clock hours in the member's organization
+        member = one(db, 'SELECT tenant_id FROM users WHERE id=?', (user_id,))
+        if member and member['tenant_id']:
+            zone = tenant_zone(db, member['tenant_id'])
+    silent = bool(pref and (pref.get('muted_until', 0) > clock or _quiet(pref, clock, zone)))
     result = db.execute('INSERT INTO notifications(id,user_id,title,entity_id,read,created_at,kind,dedupe_key,silent) VALUES(?,?,?,?,0,?,?,?,?)'
                         ' ON CONFLICT(user_id,dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING',
                         (uid(), user_id, title, entity_id, now(), kind, dedupe_key, int(silent)))

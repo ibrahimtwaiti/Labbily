@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from fastapi import Depends, HTTPException
 from pydantic import Field
 from .agent_api import Input, Tiny
-from .db import audit, now, one, rows, transaction, uid
+from .db import audit, now, one, rows, tenant_zone, transaction, uid, valid_zone
 from .main import user
 from .security import permit
 from .service_api import get, router
@@ -89,6 +89,8 @@ def team_options(u=Depends(user)):
 
 class Organization(Input):
     name:Tiny
+    # P10.7: optional, an IANA zone; dates, business hours, reports and recurring tasks follow it.
+    timezone:str|None=Field(default=None,max_length=64)
 
 
 @router.get('/api/v2/workspace/organization')
@@ -102,9 +104,12 @@ def organization(u=Depends(user)):
 def rename_organization(data:Organization,u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
+        if data.timezone is not None:
+            if not valid_zone(data.timezone):raise HTTPException(422,'invalid_timezone')
+            db.execute('UPDATE tenants SET timezone=? WHERE id=?',(data.timezone,u['tenant_id']))
         db.execute('UPDATE tenants SET name=? WHERE id=?',(data.name,u['tenant_id']))
         audit(db,u,'workspace.organization.updated',u['tenant_id'])
-    return {'name':data.name}
+        return one(db,'SELECT name,timezone FROM tenants WHERE id=?',(u['tenant_id'],))
 
 
 class CustomField(Input):
@@ -171,7 +176,8 @@ def allow_mention(db,ident):
     if not pref['mentions']:return False
     start,end=pref['quiet_start'],pref['quiet_end']
     if start is None or end is None:return True
-    hour=datetime.now(ZoneInfo('Asia/Riyadh')).hour
+    member=one(db,'SELECT tenant_id FROM users WHERE id=?',(ident,))
+    hour=datetime.now(ZoneInfo(tenant_zone(db,member['tenant_id']) if member else 'Asia/Riyadh')).hour
     quiet=(start<=hour<end) if start<end else (hour>=start or hour<end)
     return not quiet
 

@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
 from .static_assets import ApplicationAssets
-from .db import REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres
+from .db import REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres, tenant_zone
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
 from .catalog_en import SERVICES_EN, CONSENT_EN
@@ -337,8 +337,7 @@ def me(u=Depends(user)):
     # P9-R4: date and time pickers show "today" and wall-clock times in the organization's timezone.
     if u['tenant_id']:
         with transaction() as db:
-            row=one(db,'SELECT timezone FROM tenants WHERE id=?',(u['tenant_id'],))
-        body['timezone']=(row or {}).get('timezone') or 'Asia/Riyadh'
+            body['timezone']=tenant_zone(db,u['tenant_id'])
     return body
 
 @app.post('/api/auth/logout')

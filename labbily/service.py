@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
-from .db import transaction, one, rows, uid, now, postgres, message_id as new_message_id
+from .db import transaction, one, rows, uid, now, postgres, tenant_zone, message_id as new_message_id
 
 CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger', 'webchat'}
 STATES = {'new', 'in_progress', 'waiting_customer', 'waiting_internal', 'resolved', 'closed'}
@@ -21,7 +21,8 @@ DEFAULT_SETTINGS = {'timezone': 'Asia/Riyadh', 'workdays': [0,1,2,3,6], 'start_h
 
 def settings(db, tid):
     r = one(db, 'SELECT settings FROM service_settings WHERE tenant_id=?', (tid,))
-    return {**DEFAULT_SETTINGS, **(json.loads(r['settings']) if r else {})}
+    # Business hours, SLA and automation windows use the organization's timezone; stored settings never choose one.
+    return {**DEFAULT_SETTINGS, **(json.loads(r['settings']) if r else {}), 'timezone': tenant_zone(db, tid)}
 
 def capabilities(channel):
     return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger','webchat'},
@@ -403,7 +404,7 @@ def drain(max_events=20, max_seconds=18):
 
 def business_seconds(start,end,config):
     if end<=start: return 0
-    zone=ZoneInfo('Asia/Riyadh'); first=datetime.fromtimestamp(start,zone); last=datetime.fromtimestamp(end,zone)
+    zone=ZoneInfo(config['timezone']); first=datetime.fromtimestamp(start,zone); last=datetime.fromtimestamp(end,zone)
     day=first.date(); total=0
     while day<=last.date():
         if day.weekday() in config['workdays'] and day.isoformat() not in config['holidays']:

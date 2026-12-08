@@ -400,7 +400,6 @@ window.LABBILY_EN={
   "سجّل Phone Number ID من حساب Meta المخول.": "Register the Phone Number ID from your authorized Meta account.",
   "تسجيل قناة": "Register channel",
   "لا تضع رموز الوصول أو App Secret في هذا النموذج. تحفظ الأسرار في بيئة الخادم فقط.": "Do not enter access tokens or App Secret in this form. Secrets belong only in the server environment.",
-  "آخر 200 عملية ضمن نطاق صلاحيتك. الأوقات بتوقيت الرياض.": "Latest 200 operations within your permissions. Times shown in Riyadh time.",
   "العملية": "Action",
   "المستخدم": "User",
   "المعرف": "ID",

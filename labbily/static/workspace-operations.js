@@ -67,9 +67,9 @@ async function campaignDirectory(main){
     area('body',sv('نص الرسالة المقترح','Planned message'),c?.body||'',false)+
     '<fieldset class="full campaign-picture"><legend>'+sv('صورة الحملة','Campaign image')+'</legend><input type="file" accept="image/jpeg,image/png,image/webp" aria-label="'+sv('اختيار صورة','Choose image')+'"><img alt="'+sv('معاينة الصورة','Image preview')+'" '+(current?'src="'+current+'"':'hidden')+'><button type="button" class="light small" id="remove-picture" '+(current?'':'hidden')+'>'+sv('إزالة الصورة','Remove image')+'</button><small>JPG · PNG · WebP</small></fieldset>'+
 
-    field('planned_at',sv('الموعد المخطط بتوقيت الرياض','Planned time in Riyadh'),'datetime-local',c?.planned_at?riyadhWall(c.planned_at):'',false)+
+    field('planned_at',sv('الموعد المخطط','Planned time'),'datetime-local',c?.planned_at?orgWall(c.planned_at):'',false)+
     select('state',sv('حالة الخطة','Plan status'),states,c?.state||'draft')+'<p class="full">'+sv('يُحفظ الموعد في خطة الحملة. الإطلاق الفعلي عبر زر «إطلاق» بقوالب واتساب المعتمدة.','The date is saved to the campaign plan. Sending starts from Launch, with approved WhatsApp templates.')+'</p>',
-    async d=>send('/v2/campaigns'+(c?'/'+c.id:''),c?'PUT':'POST',{...d,image:picture,name:c?.name||d.name,channel:c?.channel||d.channel,planned_at:d.planned_at?new Date(d.planned_at+'+03:00').toISOString():'',revision:c?.revision||0}));
+    async d=>send('/v2/campaigns'+(c?'/'+c.id:''),c?'PUT':'POST',{...d,image:picture,name:c?.name||d.name,channel:c?.channel||d.channel,planned_at:d.planned_at?new Date(wallInstant(d.planned_at)).toISOString():'',revision:c?.revision||0}));
   const file=dialog.querySelector('[type=file]'), preview=dialog.querySelector('.campaign-picture img'), remove=dialog.querySelector('#remove-picture');
   let generation=0;
   remove.onclick=()=>{generation++;picture='';preview.hidden=true;preview.removeAttribute('src');file.value='';remove.hidden=true;dialog.querySelector('[type=submit]').disabled=false};
@@ -105,7 +105,7 @@ async function campaignDirectory(main){
    `<div data-metric="${key}"><span>${label}</span><strong>${totals[key]||0}</strong><i data-share="${Math.round((totals[key]||0)/peak*100)}"></i></div>`).join(''):
    '<p class="campaign-funnel-empty">'+sv('لا توجد رسائل منسوبة إلى الخطط المعروضة','No messages attributed to the listed plans')+'</p>';
   main.querySelectorAll('#campaign-metrics [data-share]').forEach(bar=>bar.style.inlineSize=bar.dataset.share+'%');
-  list.innerHTML=!items.length?'':table([sv('الحملة','Campaign'),sv('القناة','Channel'),sv('الشريحة','Segment'),sv('الموعد المخطط','Planned time'),sv('حالة الخطة','Plan status'),sv('الإرسال','Delivery'),''],items.map(c=>'<tr><td>'+(c.has_image?'<img class="campaign-thumb" loading="lazy" alt="" src="/api/v2/campaigns/'+esc(c.id)+'/image">':'')+esc(c.name)+'</td><td><span class="channel-pill" data-channel="'+esc(c.channel)+'">'+channelBadge(c.channel,{decorative:true})+esc((channels.find(x=>x[0]===c.channel)||[0,c.channel])[1])+'</span></td><td>'+esc(c.segment||sv('كل العملاء','All contacts'))+'</td><td>'+esc(c.planned_at?riyadhWall(c.planned_at).replace('T',' '):'—')+'</td><td><span class="flow-pill" data-active="'+(c.state==='planned'?1:0)+'">'+names.get(c.state)+'</span></td><td>'+campaignRunNames()[c.run_state||'draft']+'</td><td>'+
+  list.innerHTML=!items.length?'':table([sv('الحملة','Campaign'),sv('القناة','Channel'),sv('الشريحة','Segment'),sv('الموعد المخطط','Planned time'),sv('حالة الخطة','Plan status'),sv('الإرسال','Delivery'),''],items.map(c=>'<tr><td>'+(c.has_image?'<img class="campaign-thumb" loading="lazy" alt="" src="/api/v2/campaigns/'+esc(c.id)+'/image">':'')+esc(c.name)+'</td><td><span class="channel-pill" data-channel="'+esc(c.channel)+'">'+channelBadge(c.channel,{decorative:true})+esc((channels.find(x=>x[0]===c.channel)||[0,c.channel])[1])+'</span></td><td>'+esc(c.segment||sv('كل العملاء','All contacts'))+'</td><td>'+esc(c.planned_at?orgWall(c.planned_at).replace('T',' '):'—')+'</td><td><span class="flow-pill" data-active="'+(c.state==='planned'?1:0)+'">'+names.get(c.state)+'</span></td><td>'+campaignRunNames()[c.run_state||'draft']+'</td><td>'+
    ((c.run_state||'draft')==='draft'?'<button class="light" data-campaign="'+esc(c.id)+'">'+sv('تعديل','Edit')+'</button>'+(c.channel==='whatsapp'?' <button class="light" data-launch="'+esc(c.id)+'">'+sv('إطلاق','Launch')+'</button>':''):'<button class="light" data-report="'+esc(c.id)+'">'+sv('التقرير','Report')+'</button>')+'</td></tr>'));
   if(!items.length)list.insertAdjacentHTML('beforeend',empty(data.items.length?sv('لا توجد نتائج','No matching campaigns'):sv('لا توجد حملات بعد','No campaigns yet'),undefined,data.items.length?'search':'campaigns'));
   list.querySelectorAll('[data-campaign]').forEach(b=>b.onclick=()=>edit(items.find(c=>c.id===b.dataset.campaign)));
@@ -129,14 +129,14 @@ async function campaignLaunch(c){
   select('account_id',sv('رقم واتساب','WhatsApp number'),accounts.map(a=>[a.id,a.label||a.id]))+'<div class="full" id="campaign-steps"></div>'+
   field('delay_hours',sv('التذكير بعد (ساعات)','Send the reminder after (hours)'),'number','24',false)+
   select('stop_on_reply',sv('إيقاف التذكير عند رد العميل','Stop the reminder when the customer replies'),[['1',sv('نعم','Yes')],['0',sv('لا','No')]],'1')+
-  field('launch_at',sv('موعد الإرسال بتوقيت الرياض (اتركه فارغًا للإرسال الآن)','Send time in Riyadh (leave empty to send now)'),'datetime-local','',false)+
+  field('launch_at',sv('موعد الإرسال (اتركه فارغًا للإرسال الآن)','Send time (leave empty to send now)'),'datetime-local','',false)+
   '<p class="full">'+sv('تُثبَّت قائمة المستلمين عند التأكيد. يُستبعد من لا يملك موافقة أو حظرته أو لم يراسل هذا الرقم، ويُعاد التحقق قبل كل رسالة. لا تُعرض تكلفة تقديرية لأن أسعار Meta تُحتسب لدى Meta.','Recipients are fixed when you confirm. Contacts without consent, blocked contacts and contacts who never messaged this number are skipped, and every message is checked again before it is sent. No cost estimate is shown: Meta prices are charged by Meta.')+'</p>'+
   '<p class="full"><small>'+sv('المتغيرات المتاحة: {{contact.name}} و {{contact.phone}}','Available variables: {{contact.name}} and {{contact.phone}}')+'</small></p>',
   async(d,f)=>{
    const step=n=>{const v=d['template'+n];if(!v)return null;const [template,language]=v.split('|');return {template,language,parameters:[...f.querySelectorAll('[data-params="'+n+'"] input')].map(i=>i.value),delay_seconds:n?Math.round(Number(d.delay_hours||0)*3600):0}};
    const steps=[step(0),step(1)].filter(Boolean);
    if(!await askConfirm(sv('إطلاق الحملة لجهات الاتصال المؤهلة في الشريحة؟ لا يمكن تعديلها بعد الإطلاق.','Launch to the eligible contacts of the segment? The campaign cannot be edited afterwards.')))return;
-   const r=await send('/v2/campaigns/'+c.id+'/launch','POST',{revision:c.revision,account_id:d.account_id,steps,stop_on_reply:d.stop_on_reply==='1',launch_at:d.launch_at?Math.floor(new Date(d.launch_at+'+03:00').getTime()/1000):0}).catch(e=>{throw Error(serviceError(e))});
+   const r=await send('/v2/campaigns/'+c.id+'/launch','POST',{revision:c.revision,account_id:d.account_id,steps,stop_on_reply:d.stop_on_reply==='1',launch_at:d.launch_at?Math.floor(wallInstant(d.launch_at)/1000):0}).catch(e=>{throw Error(serviceError(e))});
    dialog.close();toast(sv('أُطلقت الحملة إلى ','Launched to ')+r.eligible+sv(' مستلم',' recipients'));await renderDashboard(currentView);
   });
  const box=dialog.querySelector('#campaign-steps');

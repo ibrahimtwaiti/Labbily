@@ -477,13 +477,13 @@ inboxView=async function(main){
    field('category',sv('التصنيف','Category'),'text',t.category)+field('team',sv('الفريق','Team'),'text',t.team)+
    field('branch',sv('الفرع','Branch'),'text',t.branch,false)+select('language',sv('اللغة','Language'),['ar','en'],t.language)+
    field('resolution_code',sv('رمز الحل عند الإغلاق','Resolution code when closing'),'text',t.resolution_code,false)+
-   field('followup',sv('موعد المتابعة بتوقيت الرياض','Follow-up in Riyadh time'),'datetime-local',
-    t.followup_at?new Date(t.followup_at*1000+10800000).toISOString().slice(0,16):'',false)+
+   field('followup',sv('موعد المتابعة','Follow-up'),'datetime-local',
+    t.followup_at?orgWall(t.followup_at*1000):'',false)+
    field('next_action',sv('الإجراء التالي','Next action'),'text',t.next_action||'',false)+
    field('campaign',sv('مصدر الحملة','Campaign source'),'text',t.campaign||'',false)+
    area('summary',sv('ملخص التصعيد والمتابعة','Escalation and follow-up summary'),t.summary,false),
    d=>send('/v2/tickets/'+id,'PATCH',{...d,assignee_id:d.assignee_id??t.assignee_id,
-    followup_at:d.followup?Math.floor(new Date(d.followup+':00+03:00').getTime()/1000):null,version:t.version}));
+    followup_at:d.followup?Math.floor(wallInstant(d.followup)/1000):null,version:t.version}));
  };
  const form=document.querySelector('#service-composer');mountCopilot(form,t);const mention=document.createElement('div');mention.innerHTML=peopleSelect('mention_id',sv('إشارة داخلية إلى','Mention in team note'),team.filter(v=>v.active&&['admin','supervisor','sales'].includes(v.role)&&(v.role!=='sales'||v.id===t.assignee_id)).map(teamPerson),'',{placeholder:sv('اختر زميلًا (اختياري)','Choose a teammate (optional)')});mention.className='composer-mention';form.elements.body.closest('label').before(mention);
  // P10.4: the message box grows with its text up to the CSS maximum. CSS field-sizing does it where supported; elsewhere

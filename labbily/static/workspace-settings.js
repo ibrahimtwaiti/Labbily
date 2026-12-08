@@ -5,7 +5,7 @@ const settingsGroups=[
   ['members',sv('الأعضاء','Members'),sv('الحسابات والأدوار وحالة الوصول','Accounts, roles and access')],
   ['teams',sv('الفرق','Teams'),sv('توزيع أعضاء المؤسسة على فرق العمل','Organize colleagues into teams')],
   ['access',sv('الوصول إلى القنوات','Channel access'),sv('القنوات التي يراها كل عضو أو فريق','Which members and teams can use each channel')],
-  ['hours',sv('ساعات العمل','Business hours'),sv('أيام الدوام ومواعيد الاستجابة بتوقيت الرياض','Working days and hours in Riyadh')]]],
+  ['hours',sv('ساعات العمل','Business hours'),sv('أيام الدوام ومواعيد الاستجابة بتوقيت المؤسسة','Working days and hours in the organization’s timezone')]]],
  [sv('جهات الاتصال','Contacts'),'contacts',[
   ['stages',sv('مراحل جهات الاتصال','Contact stages'),sv('مراحل المسار المعروضة في لوحة العملاء','Stages used by the contact board')],
   ['fields',sv('حقول العملاء المخصصة','Custom contact fields'),sv('الخصائص التي تظهر في ملف العميل','Properties shown on each contact profile')],
@@ -95,8 +95,14 @@ async function workspaceSettings(main){
  const save=sv('حفظ التغييرات','Save changes');
  function action(id,fn){panel.querySelector('#'+id).onclick=studioActions(panel,fn)}
  if(key==='organization'){
-  const org=await api('/v2/workspace/organization');panel.innerHTML=studioForm('org-form',field('name',sv('اسم المؤسسة','Organization name'),'text',org.name)+'<p><bdi>'+esc(org.timezone)+'</bdi></p>',save);
-  bindForm(panel.querySelector('form'),async d=>{await send('/v2/workspace/organization','PUT',d);toast(sv('تم حفظ اسم المؤسسة','Organization name saved'))});return;
+  const org=await api('/v2/workspace/organization');
+  // P10.7: the organization's timezone decides dates, business hours, reports and when recurring tasks fall due.
+  const zones=[...new Set([org.timezone,...(Intl.supportedValuesOf?.('timeZone')||[])])];
+  const offset=zone=>{try{return new Intl.DateTimeFormat('en',{timeZone:zone,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch{return ''}};
+  panel.innerHTML=studioForm('org-form',field('name',sv('اسم المؤسسة','Organization name'),'text',org.name)
+   +select('timezone',sv('المنطقة الزمنية','Timezone'),zones.map(z=>[z,z.replaceAll('_',' ')+' ('+offset(z)+')']),org.timezone)
+   +'<p class="full small-text">'+sv('تُعرض التواريخ ومواعيد المهام وساعات العمل والتقارير بهذه المنطقة لكل أعضاء المؤسسة.','Dates, task times, business hours and reports use this timezone for everyone in the organization.')+'</p>',save);
+  bindForm(panel.querySelector('form'),async d=>{const r=await send('/v2/workspace/organization','PUT',d);if(typeof me!=='undefined'&&me)me.timezone=r.timezone;toast(sv('حُفظت إعدادات المؤسسة','Organization settings saved'))});return;
  }
  if(key==='stages'){
   // CRM-03: default stages are fixed; custom stages can be renamed, reordered and deleted after moving their contacts.
@@ -243,7 +249,7 @@ async function workspaceSettings(main){
 async function notificationSettings(panel){
  const c=await api('/v2/workspace/notifications'),hours=[['',sv('بدون كتم مجدول','No quiet period')],...Array.from({length:24},(_,h)=>[String(h),String(h).padStart(2,'0')+':00'])];
  panel.innerHTML=studioForm('notification-prefs',select('mentions',sv('إشعارات الإشارة إليّ في الملاحظات الداخلية','Notify me about mentions in internal notes'),[['yes',sv('مفعلة','On')],['no',sv('مكتومة','Muted')]],c.mentions?'yes':'no')+
- select('quiet_start',sv('بداية ساعات الهدوء · الرياض','Quiet hours start · Riyadh'),hours,String(c.quiet_start??''))+select('quiet_end',sv('نهاية ساعات الهدوء · الرياض','Quiet hours end · Riyadh'),hours,String(c.quiet_end??''))
+ select('quiet_start',sv('بداية ساعات الهدوء','Quiet hours start')+' · '+zoneName(),hours,String(c.quiet_start??''))+select('quiet_end',sv('نهاية ساعات الهدوء','Quiet hours end')+' · '+zoneName(),hours,String(c.quiet_end??''))
  +select('mute',sv('كتم التنبيهات مؤقتًا (يبقى العدّاد محدّثًا)','Mute alerts for a while (counts stay updated)'),[['keep',c.muted_until*1000>Date.now()?sv('مكتومة حتى ','Muted until ')+date(c.muted_until*1000):sv('غير مكتومة','Not muted')],['0',sv('إلغاء الكتم','Unmute')],['3600',sv('ساعة','1 hour')],['28800',sv('8 ساعات','8 hours')],['86400',sv('يوم','1 day')],['604800',sv('أسبوع','1 week')]],'keep'),sv('حفظ التفضيلات','Save preferences'));
  bindForm(panel.querySelector('form'),async d=>{await send('/v2/workspace/notifications','PUT',{mentions:d.mentions==='yes',quiet_start:d.quiet_start===''?null:Number(d.quiet_start),quiet_end:d.quiet_end===''?null:Number(d.quiet_end),muted_until:d.mute==='keep'?(c.muted_until*1000>Date.now()?c.muted_until:0):d.mute==='0'?0:Math.floor(Date.now()/1000)+Number(d.mute)});toast(sv('حُفظ تفضيلك','Preference saved'))});
 }

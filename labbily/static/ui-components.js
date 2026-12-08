@@ -228,6 +228,30 @@ function wireTableFilters(root,searchId,label,facets=[]){
 const disclosure = (label, body, variant='') =>
   `<details class="${esc(variant)}"><summary>${esc(label)}</summary>${body}</details>`;
 
+// P10.7 organization time. Stored values are instants; people read and type wall-clock times in the organization's
+// timezone (from /api/me), whatever the browser's. Conversions follow Python zoneinfo with fold=0, as the task engine
+// does: a time skipped by a daylight-saving change uses the offset from before the change, and a repeated time takes
+// its first occurrence.
+const orgZone=()=>(typeof me!=='undefined'&&me?.timezone)||'Asia/Riyadh';
+const zoneParts=(ms,zone)=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'})
+ .formatToParts(new Date(ms)).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+const zoneOffset=(ms,zone)=>{const p=zoneParts(ms,zone);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second)-Math.floor(ms/1000)*1000};
+// An instant (ms or ISO) as 'YYYY-MM-DDTHH:MM' on the organization's clock.
+function zoneWall(instant,zone=orgZone()){const p=zoneParts(new Date(instant).getTime(),zone);return `${p.year}-${p.month}-${p.day}T${String(+p.hour%24).padStart(2,'0')}:${p.minute}`}
+// A wall-clock 'YYYY-MM-DD[THH:MM]' on the organization's clock as an instant in ms.
+function wallInstant(wall,zone=orgZone()){
+ const text=wall.length===10?wall+'T00:00':wall.slice(0,16), guess=Date.parse(text+':00Z');
+ const before=zoneOffset(guess-864e5,zone), after=zoneOffset(guess+864e5,zone);
+ const valid=[guess-before,guess-after].filter(t=>zoneWall(t,zone)===text);
+ return valid.length?Math.min(...valid):guess-before;
+}
+const orgDay=seconds=>zoneWall((seconds||0)*1000).slice(0,10);
+// The organization's timezone as people say it ("Arabian Standard Time" / "التوقيت العربي الرسمي").
+function zoneName(zone=orgZone()){
+ try{return new Intl.DateTimeFormat(document.documentElement.lang==='ar'?'ar':'en',{timeZone:zone,timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value||zone}
+ catch{return zone}
+}
+
 function messageBubble({direction,sender,body,source,metadata}) {
   const author=sender ? `<strong class="message-sender">${sender}</strong>` : '';
   const sourceLabel=source ? `<small>${esc(source)}</small>` : '';

@@ -6,7 +6,7 @@ const supportStatus = () => ({
 });
 const supportKinds = () => ({problem: sv('مشكلة','Problem'), improvement: sv('تحسين','Improvement'), feature: sv('ميزة جديدة','Feature request')});
 const supportTone = {resolved: 'done', closed: 'closed'};
-const supportDate = seconds => new Date(seconds * 1000).toLocaleString(LANG === 'en' ? 'en' : 'ar', {dateStyle: 'medium', timeStyle: 'short'});
+const supportDate = seconds => new Date(seconds * 1000).toLocaleString(LANG === 'en' ? 'en' : 'ar', {dateStyle: 'medium', timeStyle: 'short', timeZone: orgZone()});
 
 function readImage(file) {
   return new Promise((resolve, reject) => {

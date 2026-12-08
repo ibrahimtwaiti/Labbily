@@ -496,7 +496,7 @@ function inboxTicketActions(main,t,latest){
  if(t.automation_paused&&me.role!=='sales')change(sv('إعادة المحادثة إلى الأتمتة','Release to automation'),'automation','resume');
  if(me.role!=='sales')change(t.archived_at?sv('إلغاء الأرشفة','Unarchive'):sv('أرشفة المحادثة','Archive conversation'),'history',t.archived_at?'unarchive':'archive');
  if(t.snoozed_until>Date.now()/1000)change(sv('إنهاء التأجيل','Clear snooze'),'clock','wake');
- else add(sv('تأجيل المحادثة','Snooze conversation'),'clock',()=>modal(sv('تأجيل المحادثة','Snooze conversation'),field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(new Date(d.until).getTime()/1000)})));
+ else add(sv('تأجيل المحادثة','Snooze conversation'),'clock',()=>modal(sv('تأجيل المحادثة','Snooze conversation'),field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(wallInstant(d.until)/1000)})));
 }
 async function renderRules(root,cfg,save){
  const rules=cfg.rules||[];

@@ -1,6 +1,7 @@
 """SQLite local storage; PostgreSQL storage for serverless deployments."""
 from contextvars import ContextVar
 import os
+from functools import lru_cache
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -444,3 +445,21 @@ def message_id():
         _message_clock = max(time_ns(), _message_clock + 1)
         stamp = _message_clock
     return f'{stamp:016x}' + uuid4().hex[:16]
+
+
+@lru_cache(maxsize=1)
+def _zones():
+    from zoneinfo import available_timezones
+    return frozenset(available_timezones())
+
+
+def valid_zone(zone):
+    """An IANA zone name the server's tz database knows (the list is read once per process)."""
+    return isinstance(zone, str) and zone in _zones()
+
+
+def tenant_zone(db, tenant_id):
+    """P10.7: the organization's IANA timezone, the one source for wall-clock time on the server and in the browser."""
+    row = one(db, 'SELECT timezone FROM tenants WHERE id=?', (tenant_id,))
+    zone = (row or {}).get('timezone')
+    return zone if valid_zone(zone) else 'Asia/Riyadh'

@@ -1,6 +1,6 @@
 'use strict';
 // P9-R5: tasks with details, rich text, recurrence, reminders and day/week/month/list/board views.
-// Times are entered and shown in Riyadh wall time, as the rest of the task screen.
+// Times are entered and shown on the organization's clock (orgWall / wallInstant), as the task engine schedules them.
 const calendarDay=86400000;
 const calendarDate=key=>new Date(key+'T00:00:00Z');
 const dayKey=d=>d.toISOString().slice(0,10);
@@ -13,7 +13,7 @@ const taskReminderChoices=()=>[[0,sv('عند الموعد','At the due time')],[
  [15,sv('قبل 15 دقيقة','15 minutes before')],[30,sv('قبل 30 دقيقة','30 minutes before')],[60,sv('قبل ساعة','1 hour before')],[120,sv('قبل ساعتين','2 hours before')],
  [1440,sv('قبل يوم','1 day before')],[2880,sv('قبل يومين','2 days before')],[10080,sv('قبل أسبوع','1 week before')]];
 const taskWeekdays=()=>[[5,sv('السبت','Sat')],[6,sv('الأحد','Sun')],[0,sv('الاثنين','Mon')],[1,sv('الثلاثاء','Tue')],[2,sv('الأربعاء','Wed')],[3,sv('الخميس','Thu')],[4,sv('الجمعة','Fri')]];
-const toRiyadhIso=wall=>new Date(wall+'+03:00').toISOString();
+const toOrgIso=wall=>new Date(wallInstant(wall)).toISOString();
 
 // Rich text: a small editor on contenteditable. The server keeps an allowlist; the editor only offers what it keeps.
 function richEditor(name,label,value,members){
@@ -120,7 +120,7 @@ function readRecurrence(form,dueWall){
 
 async function tasksView(main){
  const manager=['admin','supervisor'].includes(me.role);
- const s=calendarPrefs.get(me.id)||{view:'week',anchor:riyadhWall(Date.now()).slice(0,10),q:'',priority:'',status:'',kind:'',owner:manager?'':'mine'};
+ const s=calendarPrefs.get(me.id)||{view:'week',anchor:orgWall(Date.now()).slice(0,10),q:'',priority:'',status:'',kind:'',owner:manager?'':'mine'};
  calendarPrefs.set(me.id,s);
  const [rows,team]=await Promise.all([api('/tasks?scope='+(manager?'team':'mine')),api('/team').catch(()=>[])]);
  const owners=team.filter(u=>u.active&&['admin','supervisor','sales'].includes(u.role)).map(u=>[u.id,u.name]);
@@ -129,10 +129,10 @@ async function tasksView(main){
  const states=[['open',sv('مفتوحة','Open')],['done',sv('مكتملة','Done')],['cancelled',sv('ملغاة','Cancelled')]];
  const kinds=taskKinds(),kindName=k=>(kinds.find(([id])=>id===k)||kinds[0])[1],kindIcon=k=>(kinds.find(([id])=>id===k)||kinds[0])[2];
  const views=[['day',sv('يوم','Day')],['week',sv('أسبوع','Week')],['month',sv('شهر','Month')],['list',sv('قائمة','List')],['board',sv('لوحة','Board')]];
- const all=sv('الكل','All'),today=riyadhWall(Date.now()).slice(0,10),locale=LANG==='en'?'en-GB':'ar-SA-u-ca-gregory-nu-latn';
+ const all=sv('الكل','All'),today=orgWall(Date.now()).slice(0,10),locale=LANG==='en'?'en-GB':'ar-SA-u-ca-gregory-nu-latn';
  const fmt=(key,options)=>calendarDate(key).toLocaleDateString(locale,{...options,timeZone:'UTC'});
  const opt=(list,value)=>list.map(([k,l,ic])=>'<option value="'+esc(k)+'"'+(ic?' data-icon="'+esc(ic)+'"':'')+(String(k)===String(value)?' selected':'')+'>'+esc(l)+'</option>').join('');
- main.innerHTML=heading(sv('المهام','Tasks'),sv('المواعيد بتوقيت الرياض','Schedule in Riyadh time'),button('add-task',icon('plus')+' '+esc(sv('إضافة مهمة','Add task'))))+
+ main.innerHTML=heading(sv('المهام','Tasks'),sv('المواعيد بتوقيت المؤسسة: ','Times in the organization\'s timezone: ')+zoneName(),button('add-task',icon('plus')+' '+esc(sv('إضافة مهمة','Add task'))))+
  '<div class="studio-tools"><input type="search" id="task-search" class="search" aria-label="'+sv('بحث في المهام','Search tasks')+'" placeholder="'+sv('ابحث في المهام…','Search tasks…')+'" value="'+esc(s.q)+'">'+
  (manager?select('owner',sv('المسؤول','Assignee'),[['',sv('كل الفريق','Entire team')],...owners],s.owner):'')+
  select('kind',sv('النوع','Type'),[['',all],...kinds.map(([k,l])=>[k,l])],s.kind)+
@@ -144,7 +144,7 @@ async function tasksView(main){
  async function edit(summary,wall){
   const task=summary?await api('/tasks/'+summary.id):null;
   const series=!!task?.series_id;
-  const due=task?riyadhWall(task.due_at):wall;
+  const due=task?orgWall(task.due_at):wall;
   const scope=series?'<fieldset class="task-scope full"><legend>'+esc(sv('تطبيق التعديل على','Apply changes to'))+'</legend>'+
    [['this',sv('هذه المهمة فقط','This task only')],['following',sv('هذه وما يليها','This and following')],['series',sv('كل المهام المفتوحة في السلسلة','All open tasks in the series')]]
    .map(([k,l],i)=>'<label class="chip-check"><input type="radio" name="scope" value="'+k+'"'+(i?'':' checked')+'><span>'+esc(l)+'</span></label>').join('')+'</fieldset>':'';
@@ -154,7 +154,7 @@ async function tasksView(main){
     '<label class="field">'+esc(sv('نوع المهمة','Task type'))+'<select name="kind">'+opt(kinds,task?.kind||'todo')+'</select></label>'+
     richEditor('body',sv('الوصف','Description'),task?.body||'',members)+'</div></section>'+
    '<section class="task-section" aria-labelledby="task-s2"><h3 id="task-s2">'+esc(sv('الموعد','Scheduling'))+'</h3><div class="form-grid">'+
-    field('due_at',sv('الموعد بتوقيت الرياض','Due in Riyadh'),'datetime-local',due)+
+    field('due_at',sv('الموعد','Due'),'datetime-local',due)+
     '<label class="field">'+esc(sv('المدة','Duration'))+'<select name="duration_minutes">'+opt([[0,sv('بدون مدة','No duration')],[15,sv('15 دقيقة','15 min')],[30,sv('30 دقيقة','30 min')],[45,sv('45 دقيقة','45 min')],[60,sv('ساعة','1 hour')],[90,sv('ساعة ونصف','1.5 hours')],[120,sv('ساعتان','2 hours')],[240,sv('4 ساعات','4 hours')],[480,sv('يوم عمل','Working day')]],task?.duration_minutes||0)+'</select></label>'+
     '<label class="field full">'+esc(sv('التذكيرات','Reminders'))+'<select name="reminders" multiple data-placeholder="'+esc(sv('بدون تذكير','No reminder'))+'">'+taskReminderChoices().map(([m,l])=>'<option value="'+m+'"'+(task?.reminders?.includes(m)?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'+
     recurrenceFields(task?.recurrence)+'</div></section>'+
@@ -172,7 +172,7 @@ async function tasksView(main){
    onSubmit:async(_,form)=>{
     const value=n=>form.querySelector('[name='+n+']')?.value;
     const wallDue=value('due_at');
-    const payload={title:value('title'),kind:value('kind'),body:value('body'),due_at:toRiyadhIso(wallDue),duration_minutes:Number(value('duration_minutes'))||0,
+    const payload={title:value('title'),kind:value('kind'),body:value('body'),due_at:toOrgIso(wallDue),duration_minutes:Number(value('duration_minutes'))||0,
      reminders:[...form.querySelector('[name=reminders]').selectedOptions].map(o=>Number(o.value)),priority:value('priority')};
     if(manager)payload.owner_id=value('owner_id');
     if(task)payload.status=value('status');
@@ -197,8 +197,8 @@ async function tasksView(main){
   });
  }
  main.querySelector('#add-task').onclick=()=>edit(null,s.anchor+'T09:00');
- const jobs=rows.map(t=>({...t,wall:riyadhWall(t.due_at)})).sort((a,b)=>a.wall.localeCompare(b.wall));
- const overdue=t=>t.status==='open'&&t.wall<riyadhWall(Date.now());
+ const jobs=rows.map(t=>({...t,wall:orgWall(t.due_at)})).sort((a,b)=>a.wall.localeCompare(b.wall));
+ const overdue=t=>t.status==='open'&&t.wall<orgWall(Date.now());
  const card=t=>'<button type="button" class="light cal-job" data-priority="'+esc(t.priority)+'" data-kind="'+esc(t.kind||'todo')+'" data-status="'+esc(t.status)+'"'+(overdue(t)?' data-overdue':'')+' data-task="'+esc(t.id)+'">'+
   '<span class="cal-job-line">'+icon(kindIcon(t.kind))+'<time dir="ltr">'+t.wall.slice(11)+'</time>'+(t.series_id?'<span class="cal-job-repeat" title="'+esc(sv('متكررة','Repeats'))+'" aria-label="'+esc(sv('متكررة','Repeats'))+'">↻</span>':'')+'</span> <strong>'+esc(t.title)+'</strong><small>'+esc(t.owner_name)+(overdue(t)?' · '+esc(sv('متأخرة','Overdue')):'')+'</small></button>';
  const createSlot=(wall,label)=>'<button type="button" class="slot-add" data-slot="'+wall+'" aria-label="'+esc(sv('إضافة مهمة','Add task')+' '+wall)+'">'+label+'</button>';

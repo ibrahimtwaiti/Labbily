@@ -5,7 +5,7 @@ const serviceReportFields={
  category:sv('التصنيف','Category'),priority:sv('الأولوية','Priority'),campaign:sv('مصدر الحملة','Campaign source')
 };
 const reportChannels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger'],['webchat',sv('دردشة الموقع','Website chat')]];
-const reportDate=stamp=>new Date(stamp*1000+10800000).toISOString().slice(0,10);
+const reportDate=stamp=>orgWall(stamp*1000).slice(0,10);
 const reportNumber=new Intl.NumberFormat(LANG,{maximumFractionDigits:2});
 const reportPercent=n=>n==null?'—':reportNumber.format(n)+'%';
 
@@ -55,7 +55,7 @@ reportsView=async function(main,filters={}){
   `<a class="button light" href="/app/lifecycle">${sv('دورة حياة العميل','Customer lifecycle')}</a>`+
   (me.role==='admin'?`<a class="button light" href="/app/settings?section=costs&lang=${esc(LANG)}">${sv('التكاليف والاستهلاك','Costs and usage')}</a>`:'');
  main.innerHTML=heading(sv('أداء خدمة العملاء','Customer-service performance'),
-  sv('الطلبات المنشأة خلال الفترة المحددة بتوقيت الرياض.','Tickets created in the selected period in Riyadh time.'),'<div class="actions">'+links+'</div>')+
+  sv('الطلبات المنشأة خلال الفترة المحددة، بتوقيت المؤسسة: ','Tickets created in the selected period, in the organization\'s timezone: ')+esc(zoneName())+'.','<div class="actions">'+links+'</div>')+
   `<form id="service-report-filters" class="report-filters">${filterBar(sv('فلاتر التقرير','Report filters'),
     '<div class="report-range">'+field('from',sv('من','From'),'date',reportDate(r.start))+'<span aria-hidden="true">–</span>'+field('to',sv('إلى','To'),'date',reportDate(r.end))+'</div>'+
     select('channel',sv('القناة','Channel'),reportChannels,filters.channel||'')+
@@ -76,7 +76,8 @@ reportsView=async function(main,filters={}){
  });
  main.querySelector('#reset-report').onclick=studioActions(main,()=>reportsView(main));
  bindForm(main.querySelector('#service-report-filters'),async ({from,to,...rest})=>{
-  const start=Date.parse(from+'T00:00:00+03:00')/1000,end=Date.parse(to+'T23:59:59+03:00')/1000;
+  // Whole days on the organization's clock; a daylight-saving day is 23 or 25 hours long.
+  const start=wallInstant(from)/1000,end=wallInstant(new Date(Date.parse(to+'T00:00Z')+864e5).toISOString().slice(0,10))/1000-1;
   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start||end-start>366*86400)
    throw Error(sv('اختر نطاقًا زمنيًا يصل إلى 366 يومًا','Choose a date range up to 366 days'));
   await reportsView(main,{...Object.fromEntries(Object.entries(rest).map(([key,value])=>[key,value.trim()])),start,end});
