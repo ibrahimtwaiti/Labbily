@@ -54,6 +54,9 @@ REGISTRY = {
                                           ('timeout_seconds', 'int', True, {'min': 1, 'max': MAX_WAIT})]),
     'stop_execution': ('logic', (), [('reason', 'text', False, {'max': 120})]),
     'send_message': ('conversation', ('out',), [('text', 'template', True, {'max': 4000})]),
+    # P10.8: an approved WhatsApp template ("name|language"); values by variable name or position, each a text that
+    # may use {{contact.*}} paths. The only send that reaches a customer outside the 24-hour window.
+    'send_whatsapp_template': ('conversation', ('out',), [('template', 'whatsapp_template', True, {}), ('values', 'fields', False, {})]),
     'wait_for_reply': ('conversation', ('reply', 'timeout'), [('timeout_seconds', 'int', True, {'min': 60, 'max': MAX_WAIT})]),
     'assign_conversation': ('conversation', ('out',), [('assignee', 'assignee', True, {})]),
     'close_conversation': ('conversation', ('out',), [('resolution', 'text', False, {'max': 40})]),
@@ -77,7 +80,7 @@ def registry():
             for kind, (cat, ports_, fields) in REGISTRY.items()]
 
 
-CONVERSATION_NODES = {'send_message', 'wait_for_reply', 'assign_conversation', 'close_conversation', 'human_handoff', 'create_note'}
+CONVERSATION_NODES = {'send_message', 'send_whatsapp_template', 'wait_for_reply', 'assign_conversation', 'close_conversation', 'human_handoff', 'create_note'}
 CONTACT_NODES = {'add_tag', 'remove_tag', 'update_customer_status'}
 
 
@@ -339,6 +342,15 @@ def validate_node(node, db, tenant):
                     raise bad('agent_required')
                 if db is not None and not one(db, "SELECT id FROM ai_agents WHERE id=? AND tenant_id=? AND state='published' AND published IS NOT NULL", (value, tenant)):
                     raise bad('published_agent_required')
+            elif field_kind == 'whatsapp_template':
+                if not isinstance(value, str) or not re.fullmatch(r'[a-z0-9_]{1,512}\|[A-Za-z_]{2,20}', value):
+                    raise bad('template_invalid')
+                name, language = value.split('|')
+                if db is not None and not one(db, "SELECT id FROM service_templates WHERE tenant_id=? AND name=? AND language=? AND status='APPROVED'", (tenant, name, language)):
+                    raise bad('template_not_approved')
+                for path in TEMPLATE.findall(' '.join(str(v) for v in (cfg.get('values') or {}).values())):
+                    if not FIELD.match(path) or '__' in path:
+                        raise bad('values_variable_invalid')
             elif field_kind == 'fields':
                 if not isinstance(value, dict) or len(value) > 20 or any(not re.fullmatch(r'[a-z0-9_]{1,40}', k) or not isinstance(v, str) or len(v) > 500 for k, v in value.items()):
                     raise bad('return_fields_invalid')
@@ -510,18 +522,43 @@ def _claim_reply(db, run, t):
         raise
 
 
-def _send(db, run, step, cfg, ctx):
+def _template_payload(db, account, t, cfg, ctx):
+    """An approved template for this conversation's account, with the node's values rendered for this run."""
+    from .service_templates import components
+    name, language = cfg['template'].split('|')
+    row = one(db, "SELECT components FROM service_templates WHERE tenant_id=? AND account_id=? AND name=? AND language=? AND status='APPROVED'",
+              (t['tenant_id'], account['id'], name, language))
+    if not row:
+        raise Permanent('approved_recent_template_required')
+    parts = json.loads(row['components'])
+    values = {k: render(v, ctx) for k, v in (cfg.get('values') or {}).items()}
+    parameters = [values[k] for k in sorted(values, key=int)] if values and all(k.isdigit() for k in values) else values or []
+    payload = {'kind': 'template', 'template': name, 'language': language, 'parameters': parameters, 'header_parameters': [],
+               'header_attachment_id': '', 'button_parameters': {}}
+    try:
+        components(db, parts, payload, t)
+    except HTTPException as error:
+        raise Permanent(str(error.detail)) from None
+    body = next((c.get('text', '') for c in parts if c.get('type') == 'BODY'), '')
+    for key, value in (values.items() if isinstance(parameters, dict) else enumerate(parameters, 1)):
+        body = body.replace('{{%s}}' % key, value)
+    return payload, body[:4000] or name
+
+
+def _send(db, run, step, cfg, ctx, template=False):
     t = _ticket(db, run)
     if t['status'] in ('closed', 'resolved'):
         raise Permanent('ticket_closed')
     _claim_reply(db, run, t)
-    text = render(cfg['text'], ctx)
     identity = one(db, 'SELECT account_id FROM service_identities WHERE id=? AND tenant_id=?', (t['identity_id'], t['tenant_id']))
     account = one(db, 'SELECT * FROM service_accounts WHERE id=? AND tenant_id=?', (identity['account_id'], t['tenant_id']))
+    text = None if template else render(cfg['text'], ctx)
 
     def send(intent):
         from .saas import consume_message
-        payload = {'kind': 'text', 'graph_run_id': run['id']}
+        # Built only when the effect runs: a replay of a recorded send returns the recorded result unchanged.
+        payload, body = _template_payload(db, account, t, cfg, ctx) if template else ({'kind': 'text'}, text)
+        payload['graph_run_id'] = run['id']
         try:
             service.policy(db, account, t, payload)
         except HTTPException as error:
@@ -531,7 +568,7 @@ def _send(db, run, step, cfg, ctx):
         consume_message(db, t['tenant_id'])
         clock, mid = int(time.time()), message_id()
         db.execute('''INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,kind,body,status,occurred_at,created_at)
-                      VALUES(?,?,?,?,'out','text',?,'queued',?,?)''', (mid, t['tenant_id'], t['id'], account['id'], text, clock, clock))
+                      VALUES(?,?,?,?,'out',?,?,'queued',?,?)''', (mid, t['tenant_id'], t['id'], account['id'], payload['kind'], body, clock, clock))
         db.execute('''INSERT INTO service_outbox(id,tenant_id,message_id,request_key,payload_hash,payload,state,created_at)
                       VALUES(?,?,?,?,?,?,'queued',?)''', (uid(), t['tenant_id'], mid, intent, intent, json.dumps(payload), clock))
         return {'message_id': mid}
@@ -582,6 +619,8 @@ def execute(db, run, step, node, ctx):
         return 'wait', ('reply', run['ticket_id'], clock + cfg['timeout_seconds'])
     if kind == 'send_message':
         return 'out', _send(db, run, step, cfg, ctx)
+    if kind == 'send_whatsapp_template':
+        return 'out', _send(db, run, step, cfg, ctx, template=True)
     if kind in ('assign_conversation', 'close_conversation', 'human_handoff', 'create_note'):
         t = _ticket(db, run)
 
@@ -877,6 +916,8 @@ def dry_run(graph, fixture):
                 port, output = ('reply', {'text': replies[ident]}) if ident in replies else ('timeout', {})
             elif kind in ('send_message', 'create_note'):
                 port, output = 'out', {'text': render(cfg['text'], ctx), 'performed': False}
+            elif kind == 'send_whatsapp_template':
+                port, output = 'out', {'template': cfg['template'], 'values': {k: render(v, ctx) for k, v in (cfg.get('values') or {}).items()}, 'performed': False}
             elif kind == 'return_result':
                 result = {k: render(v, ctx) for k, v in cfg.get('fields', {}).items()}
                 port, output = None, result

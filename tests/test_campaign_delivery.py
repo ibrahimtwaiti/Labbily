@@ -168,6 +168,22 @@ class CampaignDelivery(unittest.TestCase):
         self.assertEqual((rep['run_state'], rep['states'], rep['delivery']), ('cancelled', {'cancelled': 2, 'skipped': 4}, {}))
 
 
+    def test_launch_refuses_values_the_template_would_refuse_and_sends_named_values(self):
+        # P10.8: every recipient's send would fail, so the launch fails instead (nothing is snapshotted).
+        ident = self.prepare()
+        self.assertEqual(self.launch(ident, steps=[{'template': 'offer', 'language': 'en', 'parameters': []}]).json()['detail'], 'template_parameters_mismatch')
+        self.assertEqual(self.launch(ident, steps=[{'template': 'offer', 'language': 'en', 'parameters': {'name': '{{contact.name}}'}}]).json()['detail'], 'invalid_template_parameters')
+        self.assertEqual(one_campaign(ident)['run_state'], 'draft')
+        with transaction() as db:
+            db.execute("UPDATE service_templates SET components=? WHERE name='offer'",
+                       (json.dumps([{'type': 'BODY', 'text': 'Hello {{first_name}}, code {{code}}.'}]),))
+        self.assertEqual(self.launch(ident, steps=[{'template': 'offer', 'language': 'en', 'parameters': {'code': 'SPRING', 'first_name': '{{contact.name}}'}}]).status_code, 200)
+        self.assertTrue(cd.process_campaigns())
+        with transaction() as db:
+            out = rows(db, "SELECT m.body,o.payload FROM service_messages m JOIN service_outbox o ON o.message_id=m.id WHERE m.direction='out'")
+        self.assertEqual(out[0]['body'], 'Hello Amal, code SPRING.')
+        self.assertEqual(json.loads(out[0]['payload'])['parameters'], {'code': 'SPRING', 'first_name': 'Amal'})
+
 def one_campaign(ident):
     with transaction() as db:
         return one(db, 'SELECT * FROM workspace_campaigns WHERE id=?', (ident,))

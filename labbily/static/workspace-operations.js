@@ -120,6 +120,7 @@ const campaignRunNames=()=>({draft:aw('draft'),scheduled:sv('مجدولة','Sche
 const campaignRecipientNames=()=>({pending:sv('بانتظار الإرسال','Waiting to send'),sent:sv('أُرسلت','Handed to channel'),skipped:sv('مستبعد','Skipped'),failed:sv('فشل','Failed'),cancelled:sv('أُلغي','Cancelled'),replied:sv('ردّ فتوقفت السلسلة','Replied, sequence stopped')});
 const campaignReasons=()=>({no_marketing_consent:sv('لا توجد موافقة تسويقية','No marketing consent'),contact_blocked:sv('جهة اتصال محظورة','Contact blocked'),no_channel_identity:sv('لم يراسل هذه القناة من قبل','Not reachable on this channel'),template_consent_required:sv('لا توجد موافقة على رسائل القوالب','No template-message consent'),contact_deleted:sv('حُذفت جهة الاتصال','Contact deleted'),customer_replied:sv('ردّ العميل','Customer replied'),campaign_cancelled:sv('أُلغيت الحملة','Campaign cancelled'),sending_paused:sv('الإرسال متوقف في الإعدادات','Sending is paused in settings'),monthly_message_quota_exceeded:sv('تم بلوغ حد الرسائل الشهري','Monthly message limit reached'),approved_recent_template_required:sv('القالب لم يعد معتمدًا','Template no longer approved'),channel_credentials_missing:sv('بيانات اتصال القناة غير مكتملة','Channel credentials are missing'),channel_requires_connection_check:sv('القناة تحتاج إلى فحص الاتصال','The channel needs a connection check'),token_expired_reauthorize:sv('انتهت صلاحية ربط القناة','Channel authorization expired')});
 async function campaignLaunch(c){
+ await loadChunk('template-engine');
  const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp'&&a.state==='verified');
  if(!accounts.length){toast(sv('اربط رقم واتساب موثّقًا أولًا.','Connect a verified WhatsApp number first.'));return}
  if(!c.segment_id){toast(sv('اختر شريحة للحملة قبل الإطلاق.','Choose a segment for this campaign before launching.'));return}
@@ -133,7 +134,10 @@ async function campaignLaunch(c){
   '<p class="full">'+sv('تُثبَّت قائمة المستلمين عند التأكيد. يُستبعد من لا يملك موافقة أو حظرته أو لم يراسل هذا الرقم، ويُعاد التحقق قبل كل رسالة. لا تُعرض تكلفة تقديرية لأن أسعار Meta تُحتسب لدى Meta.','Recipients are fixed when you confirm. Contacts without consent, blocked contacts and contacts who never messaged this number are skipped, and every message is checked again before it is sent. No cost estimate is shown: Meta prices are charged by Meta.')+'</p>'+
   '<p class="full"><small>'+sv('المتغيرات المتاحة: {{contact.name}} و {{contact.phone}}','Available variables: {{contact.name}} and {{contact.phone}}')+'</small></p>',
   async(d,f)=>{
-   const step=n=>{const v=d['template'+n];if(!v)return null;const [template,language]=v.split('|');return {template,language,parameters:[...f.querySelectorAll('[data-params="'+n+'"] input')].map(i=>i.value),delay_seconds:n?Math.round(Number(d.delay_hours||0)*3600):0}};
+   // P10.8: values go out positionally or by name, as the template is written (template-engine.js).
+   const step=n=>{const v=d['template'+n];if(!v)return null;const [template,language]=v.split('|');const inputs=[...f.querySelectorAll('[data-params="'+n+'"] [data-var]')];
+    const named=inputs.some(i=>!/^\d+$/.test(i.dataset.index));
+    return {template,language,parameters:named?Object.fromEntries(inputs.map(i=>[i.dataset.index,i.value])):inputs.map(i=>i.value),delay_seconds:n?Math.round(Number(d.delay_hours||0)*3600):0}};
    const steps=[step(0),step(1)].filter(Boolean);
    if(!await askConfirm(sv('إطلاق الحملة لجهات الاتصال المؤهلة في الشريحة؟ لا يمكن تعديلها بعد الإطلاق.','Launch to the eligible contacts of the segment? The campaign cannot be edited afterwards.')))return;
    const r=await send('/v2/campaigns/'+c.id+'/launch','POST',{revision:c.revision,account_id:d.account_id,steps,stop_on_reply:d.stop_on_reply==='1',launch_at:d.launch_at?Math.floor(wallInstant(d.launch_at)/1000):0}).catch(e=>{throw Error(serviceError(e))});
@@ -141,7 +145,16 @@ async function campaignLaunch(c){
   });
  const box=dialog.querySelector('#campaign-steps');
  const params=n=>{const t=templates.find(x=>x.name+'|'+x.language===dialog.querySelector('[name=template'+n+']')?.value),holder=dialog.querySelector('[data-params="'+n+'"]');
-  holder.innerHTML=t?'<p class="small-text" dir="auto">'+esc(t.body)+'</p>'+Array.from({length:t.parameters},(_,i)=>'<label class="field">{{'+(i+1)+'}}<input required dir="auto" maxlength="1000" value="'+(i===0?'{{contact.name}}':'')+'"></label>').join(''):''};
+  if(!t){holder.innerHTML='';return}
+  // The shared preview and variable rules; {{contact.*}} values are filled per recipient by the server.
+  const m=normalizeTemplate(t),body=m.variables.filter(v=>v.section==='body'),other=m.variables.filter(v=>v.section!=='body');
+  const initial=(v,i)=>v.index==='customer_phone'?'{{contact.phone}}':v.index==='customer_name'||i===0?'{{contact.name}}':'';
+  const sample={'{{contact.name}}':sv('سارة','Sarah'),'{{contact.phone}}':'+966500000000'};
+  holder.innerHTML='<div class="campaign-template"><div class="campaign-values">'+body.map((v,i)=>'<label class="field">'+variableLabel(v)+'<input required dir="auto" maxlength="1000" data-var="'+esc(v.key)+'" data-index="'+esc(v.index)+'" value="'+initial(v,i)+'"></label>').join('')
+   +(other.length?'<p class="callout">'+sv('يحتاج هذا القالب قيمًا للعنوان أو الرابط لكل رسالة، ولا تملؤها الحملات. اختر قالبًا آخر.','This template needs header or link values for each message, which campaigns cannot fill. Choose another template.')+'</p>':'')
+   +'</div><div class="tpl-phone" aria-label="'+sv('معاينة بقيم مثال','Preview with example values')+'"></div></div>';
+  const paint=()=>{const values={};holder.querySelectorAll('[data-var]').forEach(i=>values[i.dataset.var]=i.value.replace(/\{\{contact\.(name|phone)\}\}/g,x=>sample[x]));holder.querySelector('.tpl-phone').innerHTML=templatePreview(m,values)};
+  holder.oninput=paint;paint()};
  const load=async()=>{
   templates=await api('/v2/campaign-templates?account_id='+encodeURIComponent(dialog.querySelector('[name=account_id]').value));
   box.innerHTML=templates.length?stepFields(0,templates)+stepFields(1,templates):'<p class="callout">'+sv('لا توجد قوالب معتمدة لهذا الرقم. زامن القوالب من إعدادات القناة.','This number has no approved templates. Sync templates from the channel settings.')+'</p>';

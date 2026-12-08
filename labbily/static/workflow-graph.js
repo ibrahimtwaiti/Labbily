@@ -9,7 +9,7 @@ const graphNodeNames={
  new_conversation:sv('محادثة جديدة','New conversation'),incoming_message:sv('رسالة واردة','Incoming message'),new_customer:sv('جهة اتصال جديدة','New contact'),
  conversation_status_changed:sv('إغلاق محادثة','Conversation closed'),manual_trigger:sv('تشغيل يدوي','Manual start'),sub_workflow_trigger:sv('بداية مسار فرعي','Sub-workflow start'),
  if_else:sv('شرط','Condition'),switch:sv('توجيه حسب الحالة','Switch'),filter:sv('تصفية','Filter'),parallel_branch:sv('تفرع متوازٍ','Parallel branches'),join:sv('دمج الفروع','Join'),
- stop_execution:sv('إنهاء','End'),send_message:sv('إرسال رسالة','Send message'),wait_for_reply:sv('انتظار رد العميل','Wait for reply'),assign_conversation:sv('إسناد إلى موظف','Assign to a teammate'),
+ stop_execution:sv('إنهاء','End'),send_message:sv('إرسال رسالة','Send message'),send_whatsapp_template:sv('إرسال قالب واتساب','Send WhatsApp template'),wait_for_reply:sv('انتظار رد العميل','Wait for reply'),assign_conversation:sv('إسناد إلى موظف','Assign to a teammate'),
  close_conversation:sv('إغلاق المحادثة','Close conversation'),human_handoff:sv('تحويل لموظف','Hand over to a person'),create_note:sv('ملاحظة داخلية','Internal note'),
  add_tag:sv('إضافة وسم','Add tag'),remove_tag:sv('إزالة وسم','Remove tag'),update_customer_status:sv('تغيير المرحلة','Change stage'),delay:sv('انتظار','Wait'),
  execute_sub_workflow:sv('تشغيل مسار فرعي','Run sub-workflow'),return_result:sv('إرجاع نتيجة','Return result'),run_ai_agent:sv('تشغيل وكيل ذكاء اصطناعي','Run AI agent')};
@@ -37,6 +37,7 @@ const graphProblemTexts={
  return_fields_invalid:['أسماء الحقول المرجعة غير صالحة.','The returned field names are not valid.'],wait_seconds_invalid:['مدة الانتظار غير صالحة.','The wait time is not valid.'],
  error_policy_invalid:['اختر ما يحدث عند الفشل.','Choose what happens on failure.'],condition_value_required:['أكمل قيمة الشرط.','Complete the condition value.'],
  graph_size_invalid:['المسار أكبر من الحد المسموح.','The workflow is larger than allowed.'],graph_too_large:['المسار أكبر من الحد المسموح.','The workflow is larger than allowed.'],
+ template_not_approved:['القالب غير معتمد في هذه المؤسسة. زامن القوالب واختر قالبًا معتمدًا.','The template is not approved in this workspace. Sync templates and choose an approved one.'],template_invalid:['اختر قالبًا معتمدًا.','Choose an approved template.'],values_variable_invalid:['قيمة متغير تستخدم حقلًا غير متاح.','A variable value uses a field that is not available.'],
  graph_node_type_unsupported:['نوع خطوة غير مدعوم.','This step type is not supported.'],graph_node_id_invalid:['معرّف خطوة غير صالح.','A step id is not valid.']};
 // A server code such as "text_required:send1" becomes a sentence and the steps it is about.
 function graphProblem(code){
@@ -47,7 +48,7 @@ function graphProblem(code){
  return {nodes,text:text?sv(...text):sv('راجع هذه الخطوة.','Review this step.')};
 }
 const graphPortNames={out:sv('التالي','Next'),true:sv('نعم','Yes'),false:sv('لا','No'),reply:sv('رد','Reply'),timeout:sv('انتهت المهلة','Timed out'),default:sv('غير ذلك','Otherwise'),error:sv('خطأ','Error'),answer:sv('إجابة','Answer'),review:sv('تحتاج مراجعة','Needs review'),handover:sv('تحويل لموظف','Hand over')};
-const graphFieldNames={condition:sv('الشرط','Condition'),cases:sv('الحالات','Cases'),mode:sv('طريقة الدمج','Join mode'),timeout_seconds:sv('المهلة بالثواني','Timeout in seconds'),reason:sv('السبب','Reason'),
+const graphFieldNames={template:sv('القالب المعتمد','Approved template'),values:sv('قيم المتغيرات','Variable values'),condition:sv('الشرط','Condition'),cases:sv('الحالات','Cases'),mode:sv('طريقة الدمج','Join mode'),timeout_seconds:sv('المهلة بالثواني','Timeout in seconds'),reason:sv('السبب','Reason'),
  text:sv('النص','Text'),assignee:sv('المسؤول','Assignee'),resolution:sv('سبب الإغلاق','Resolution'),tag:sv('الوسم','Tag'),stage:sv('المرحلة','Stage'),seconds:sv('المدة بالثواني','Duration in seconds'),
  workflow_id:sv('المسار الفرعي','Sub-workflow'),fields:sv('الحقول المرجعة','Returned fields'),agent_id:sv('الوكيل المنشور','Published agent'),question:sv('السؤال المرسل للوكيل','Question for the agent')};
 const graphOps=[['eq',sv('يساوي','equals')],['ne',sv('لا يساوي','not equal')],['contains',sv('يحتوي','contains')],['starts_with',sv('يبدأ بـ','starts with')],['ends_with',sv('ينتهي بـ','ends with')],
@@ -158,7 +159,7 @@ function readCondition(fs){
 }
 
 async function graphWorkflowView(main,ident){
- const [loaded,reg,team,teams,crm,flows,tags,agentList]=await Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags'),api('/v2/agents').catch(()=>({agents:[]}))]);
+ const [loaded,reg,team,teams,crm,flows,tags,agentList,waTemplates]=await Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags'),api('/v2/agents').catch(()=>({agents:[]})),api('/v2/templates').catch(()=>[])]);
  const registry=Object.fromEntries(reg.nodes.map(n=>[n.type,n]));
  const recoveryKey='labbily.graph.'+ident;
  let graph=loaded.graph,revision=loaded.revision,name=loaded.name,selected=new Set,selectedEdge=null,clip=null,zoom=1,pan={x:0,y:0},dirty=false,saving=null,timer=null;
@@ -190,6 +191,11 @@ async function graphWorkflowView(main,ident){
  const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
  const assignees=[['',sv('اختر','Choose')],...team.filter(m=>m.active&&['admin','supervisor','sales'].includes(m.role)).map(m=>['user:'+m.id,m.name]),...(teams.teams||teams||[]).filter(t=>t&&t.id).map(t=>['team:'+t.id,sv('فريق ','Team ')+t.name])];
  const agentChoices=[['',sv('اختر','Choose')],...(agentList.agents||[]).filter(a=>a.published).map(a=>[a.id,a.name])];
+ // P10.8: approved templates by "name|language" (one entry even when several numbers share a template), with the
+ // variables of its body so the values list matches it.
+ const approved=new Map(waTemplates.filter(t=>t.status==='APPROVED').map(t=>{const body=(JSON.parse(t.components||'[]').find(c=>c.type==='BODY')||{}).text||'';
+  return [t.name+'|'+t.language,{body,vars:[...new Set([...body.matchAll(/\{\{([a-z_]+|\d+)\}\}/g)].map(m=>m[1]))]}]}));
+ const templateChoices=[['',sv('اختر','Choose')],...[...approved.keys()].map(k=>[k,k.replace('|',' · ')])];
  const subflows=[['',sv('اختر','Choose')],...flows.filter(f=>f.id!==ident&&f.format==='graph').map(f=>[f.id,f.name])];
 
  function snapshot(){return JSON.stringify(graph)}
@@ -353,7 +359,10 @@ async function graphWorkflowView(main,ident){
    if(opts)return '<label class="field">'+label+'<select data-f="'+f.name+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
    if(f.kind==='condition')return '<div class="graph-condition" data-cond="'+f.name+'"><h3>'+label+'</h3>'+graphCondition(v)+'</div>';
    if(f.kind==='cases')return '<div data-cases><h3>'+label+'</h3>'+(v||[]).map((c,i)=>'<div class="graph-case" data-case="'+i+'"><label class="field">'+sv('اسم المخرج','Output name')+'<input dir="ltr" data-port value="'+esc(c.port||'')+'" pattern="[a-z0-9_]{1,20}"></label>'+graphCondition(c.condition)+'<button type="button" class="light" data-remove-case="'+i+'">'+sv('حذف الحالة','Remove case')+'</button></div>').join('')+'<button type="button" class="light" data-add-case>'+sv('إضافة حالة','Add case')+'</button></div>';
-   if(f.kind==='fields')return '<div data-fields><h3>'+label+'</h3>'+Object.entries(v||{}).map(([k,x])=>'<div class="graph-clause"><input dir="ltr" aria-label="'+sv('الاسم','Name')+'" data-fk value="'+esc(k)+'"><input dir="auto" aria-label="'+sv('القيمة','Value')+'" data-fv value="'+esc(x)+'"></div>').join('')+'<button type="button" class="light" data-add-field>'+sv('إضافة حقل','Add field')+'</button></div>';
+   if(f.kind==='whatsapp_template')return '<label class="field full">'+label+'<select data-f="'+f.name+'">'+templateChoices.map(([k,l])=>'<option value="'+esc(k)+'"'+(k===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'
+    +(approved.get(v)?'<p class="graph-template-body" dir="auto">'+esc(approved.get(v).body)+'</p>':'')
+    +(templateChoices.length>1?'':'<p class="callout">'+sv('لا توجد قوالب معتمدة. زامنها من الإعدادات ← قوالب واتساب.','No approved templates. Sync them in Settings → WhatsApp templates.')+'</p>');
+   if(f.kind==='fields')return '<div data-fields="'+f.name+'"><h3>'+label+'</h3>'+Object.entries(v||{}).map(([k,x])=>'<div class="graph-clause"><input dir="ltr" aria-label="'+sv('الاسم','Name')+'" data-fk value="'+esc(k)+'"><input dir="auto" aria-label="'+sv('القيمة','Value')+'" data-fv value="'+esc(x)+'"></div>').join('')+'<button type="button" class="light" data-add-field>'+sv('إضافة حقل','Add field')+'</button></div>';
    return '';
   };
   const cat=spec.category||'logic';
@@ -379,11 +388,15 @@ async function graphWorkflowView(main,ident){
    form.querySelectorAll('[data-f]').forEach(el=>{const f=spec.fields.find(x=>x.name===el.dataset.f);let val=el.value;if(f.kind==='int')val=val===''?'':Number(val);if(val!=='')next[f.name]=val});
    form.querySelectorAll('[data-cond]').forEach(el=>{next[el.dataset.cond]=readCondition(el.querySelector('fieldset.graph-cond'))});
    const cases=form.querySelector('[data-cases]');if(cases)next.cases=[...cases.querySelectorAll('.graph-case')].map(c=>({port:c.querySelector('[data-port]').value.trim(),condition:readCondition(c.querySelector('fieldset.graph-cond'))}));
-   const fl=form.querySelector('[data-fields]');if(fl){next.fields={};fl.querySelectorAll('.graph-clause').forEach(r=>{const k=r.querySelector('[data-fk]').value.trim();if(k)next.fields[k]=r.querySelector('[data-fv]').value})}
+   const fl=form.querySelector('[data-fields]');if(fl){const name=fl.dataset.fields||'fields';next[name]={};fl.querySelectorAll('.graph-clause').forEach(r=>{const k=r.querySelector('[data-fk]').value.trim();if(k)next[name][k]=r.querySelector('[data-fv]').value})}
    const policy=form.querySelector('[name=error_policy]');if(policy&&policy.value==='continue')next.error_policy='continue';
    n.config=next;
   });
-  form.onchange=e=>{if(e.target.matches('[data-link]')){if(e.target.value)connect(n.id,e.target.dataset.link,e.target.value);return}commit()};
+  form.onchange=e=>{if(e.target.matches('[data-link]')){if(e.target.value)connect(n.id,e.target.dataset.link,e.target.value);return}
+   // Choosing a template lists exactly its variables; values already typed for the same names are kept.
+   if(n.type==='send_whatsapp_template'&&e.target.dataset.f==='template'){const old=n.config.values||{},vars=approved.get(e.target.value)?.vars||[];
+    change(()=>{n.config={...n.config,template:e.target.value};if(vars.length)n.config.values=Object.fromEntries(vars.map((k,i)=>[k,old[k]??(i===0?'{{contact.first_name}}':'')]));else delete n.config.values});return}
+   commit()};
   form.onclick=e=>{
    const t=e.target.closest('button');if(!t)return;
    if(t.dataset.var!==undefined){const ta=form.querySelector('[data-f="'+t.dataset.for+'"]'),at=ta.selectionStart??ta.value.length;ta.value=ta.value.slice(0,at)+'{{'+t.dataset.var+'}}'+ta.value.slice(ta.selectionEnd??at);commit();return}

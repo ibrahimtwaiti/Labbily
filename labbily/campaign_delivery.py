@@ -17,6 +17,7 @@ from .db import audit, one, postgres, rows, transaction, uid, message_id
 from .main import user
 from .security import permit
 from .service_api import get, router
+from .service_templates import components as build
 
 BATCH = 25
 MAX_STEPS = 5
@@ -31,7 +32,9 @@ VARIABLES = {'{{contact.name}}': 'name', '{{contact.phone}}': 'phone'}
 class Step(Input):
     template: str = Field(min_length=1, max_length=120)
     language: str = Field(min_length=2, max_length=20)
-    parameters: list[str] = Field(default_factory=list, max_length=10)
+    # Positional values in order, or named values by name (Meta parameter_format "named"). A value is literal text
+    # or one of VARIABLES, read from the recipient's contact at send time.
+    parameters: list[str] | dict[str, str] = Field(default_factory=list, max_length=10)
     delay_seconds: int = Field(default=0, ge=0, le=MAX_GAP)
 
 
@@ -59,6 +62,13 @@ def _eligibility(db, tid, contact_id, identity_id):
     return ''
 
 
+def _values(parameters, contact):
+    resolve = lambda v: contact[VARIABLES[v]] or '-' if v in VARIABLES else v
+    if isinstance(parameters, dict):
+        return {k: resolve(v) for k, v in parameters.items()}
+    return [resolve(v) for v in parameters]
+
+
 def _template(db, account_id, step):
     t = one(db, "SELECT components FROM service_templates WHERE account_id=? AND name=? AND language=? AND status='APPROVED'",
             (account_id, step['template'], step['language']))
@@ -69,8 +79,8 @@ def _template(db, account_id, step):
 
 def _preview(components, values):
     body = next((c.get('text', '') for c in components if c.get('type') == 'BODY'), '')
-    for i, v in enumerate(values, 1):
-        body = body.replace('{{%d}}' % i, v)
+    for key, v in (values.items() if isinstance(values, dict) else enumerate(values, 1)):
+        body = body.replace('{{%s}}' % key, v)
     return body[:4000] or '-'
 
 
@@ -98,7 +108,10 @@ def launch(ident: str, data: Launch, u=Depends(user)):
         if a['channel'] != c['channel'] or a['state'] != 'verified':
             raise HTTPException(409, 'channel_requires_connection_check')
         for s in steps:
-            _template(db, a['id'], s)
+            # P10.8: refuse at launch what every recipient's send would refuse (wrong or missing values, a header or
+            # link that needs per-message values campaigns cannot supply) instead of failing each recipient.
+            sample = _values(s['parameters'], {'name': '-', 'phone': '-'})
+            build(db, _template(db, a['id'], s), {'parameters': sample, 'header_parameters': [], 'button_parameters': {}}, {'tenant_id': tid, 'id': ''})
         if not c['segment_id']:
             raise HTTPException(422, 'campaign_segment_required')
         segment = get(db, 'contact_segments', c['segment_id'], u)
@@ -143,7 +156,7 @@ def _send(db, r, c, clock):
     step = steps[r['step']]
     a = one(db, 'SELECT * FROM service_accounts WHERE id=? AND tenant_id=?', (c['account_id'], tid))
     contact = one(db, 'SELECT name,phone FROM contacts WHERE id=?', (r['contact_id'],))
-    values = [contact[VARIABLES[v]] or '-' if v in VARIABLES else v for v in step['parameters']]
+    values = _values(step['parameters'], contact)
     payload = {'kind': 'template', 'template': step['template'], 'language': step['language'], 'attachment_id': '', 'parameters': values,
                'header_parameters': [], 'header_attachment_id': '', 'button_parameters': {}, 'campaign_id': c['id']}
     try:
@@ -279,7 +292,8 @@ def templates(account_id: str, u=Depends(user)):
         a = get(db, 'service_accounts', account_id, u)
         found = rows(db, "SELECT name,language,components FROM service_templates WHERE account_id=? AND tenant_id=? AND status='APPROVED' ORDER BY name,language", (a['id'], u['tenant_id']))
     for t in found:
-        body = next((x.get('text', '') for x in json.loads(t.pop('components')) if x.get('type') == 'BODY'), '')
+        t['components'] = json.loads(t['components'])
+        body = next((x.get('text', '') for x in t['components'] if x.get('type') == 'BODY'), '')
         t['body'] = body
-        t['parameters'] = len(set(re.findall(r'\{\{(\d+)\}\}', body)))
+        t['parameters'] = len(set(re.findall(r'\{\{([a-z_]+|\d+)\}\}', body)))
     return found

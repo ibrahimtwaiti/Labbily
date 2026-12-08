@@ -286,6 +286,36 @@ class GraphRuntime(unittest.TestCase):
         with transaction() as db:
             self.assertNotIn('Only A', one(db, 'SELECT tags FROM contacts WHERE id=?', (contact,))['tags'])
 
+    def test_whatsapp_template_node_reaches_a_closed_window_with_named_values(self):
+        """P10.8: the automation sends an approved template by name, filling its values from the contact."""
+        self.login()
+        ticket, _ = self.conversation(last=int(time.time()) - 3 * 86400)      # the 24-hour window closed days ago
+        with transaction() as db:
+            db.execute("INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,'a','wa1','visit_reminder','en','APPROVED',?,?)",
+                       (uid(), json.dumps([{'type': 'BODY', 'text': 'Hi {{first_name}}, see you on {{day}}.'}]), int(time.time())))
+        bad = self.client.post('/api/v2/workflows/graph', json={'name': 'Bad', 'graph': graph([node('t', 'manual_trigger'), node('s', 'send_whatsapp_template', template='missing|en')], [('t', 'out', 's')])})
+        published = self.client.post('/api/v2/workflows/%s/graph/publish' % bad.json()['id'], json={'revision': 1})
+        self.assertEqual(published.status_code, 422)
+        self.assertIn('template_not_approved', published.text)
+        flow = self.publish(graph([node('t', 'manual_trigger'), node('s', 'send_whatsapp_template', template='visit_reminder|en',
+                                                                        values={'first_name': '{{contact.first_name}}', 'day': 'Sunday'})], [('t', 'out', 's')]))
+        run = lambda key: self.client.post('/api/v2/workflows/%s/graph/run?ticket_id=%s' % (flow, ticket), json={}, headers={'Idempotency-Key': key})
+        run('manual-run-000000009')
+        self.drain()
+        self.assertEqual((self.run_of(flow)['state'], self.run_of(flow)['error']), ('failed', 'template_consent_required'))   # same policy as people
+        with transaction() as db:
+            identity = one(db, 'SELECT identity_id FROM service_tickets WHERE id=?', (ticket,))['identity_id']
+            db.execute("INSERT INTO service_consents(id,tenant_id,identity_id,purpose,source,captured_at) VALUES(?,'a',?,'template_messages','test',?)", (uid(), identity, int(time.time())))
+        run('manual-run-000000010')
+        self.drain()
+        with transaction() as db:   # both runs can start in the same second, so compare the set rather than "the latest"
+            outcomes = sorted((r['state'], r['error'] or '') for r in rows(db, 'SELECT state,error FROM workflow_runs WHERE flow_id=?', (flow,)))
+        self.assertEqual(outcomes, [('failed', 'template_consent_required'), ('succeeded', '')])
+        with transaction() as db:
+            sent = one(db, "SELECT m.kind,m.body,o.payload FROM service_messages m JOIN service_outbox o ON o.message_id=m.id WHERE m.ticket_id=?", (ticket,))
+        self.assertEqual((sent['kind'], sent['body']), ('template', 'Hi Sara, see you on Sunday.'))
+        self.assertEqual(json.loads(sent['payload'])['parameters'], {'first_name': 'Sara', 'day': 'Sunday'})
+
     def test_builder_registry_templates_versions_export_and_dry_run(self):
         """T01/T02/T17 (no AI client), AU-07 rollback, AU-08 import/export, AU-09 dry run."""
         self.login()
