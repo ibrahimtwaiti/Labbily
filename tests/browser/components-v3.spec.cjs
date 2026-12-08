@@ -79,6 +79,13 @@ for (const lang of ['ar', 'en']) {
     const dialog = page.locator('.v3-pop[role=dialog]');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.v3-month')).toHaveText(lang === 'ar' ? /ديسمبر 2026/ : /December 2026/);
+    // The whole calendar and the time columns fit the popover: nothing scrolls sideways or sits outside it.
+    const fit = await dialog.evaluate(pop => {
+      const box = pop.getBoundingClientRect(), inside = el => { const r = el.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1; };
+      const body = pop.querySelector('.v3-dt-body');
+      return {scroll: body.scrollWidth - body.clientWidth, grid: inside(pop.querySelector('.v3-grid')), time: inside(pop.querySelector('.v3-time'))};
+    });
+    expect(fit).toEqual({scroll: 0, grid: true, time: true});
     // Gregorian, Latin digits, week starting Saturday in Arabic and Monday in English.
     await expect(dialog.locator('thead th').first()).toHaveAttribute('abbr', lang === 'ar' ? 'السبت' : 'Monday');
     await expect(dialog.locator('.v3-day.selected')).toHaveText('10');

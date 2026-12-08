@@ -418,46 +418,60 @@ html[data-theme] body .v3-search input {flex:1;min-width:0;border:0;outline:0;ba
 .v3-option[aria-selected=true] .v3-check::after {content:"";inline-size:8px;block-size:4px;border:2px solid var(--on-action);border-block-start:0;border-inline-end:0;rotate:-45deg;translate:0 -1px}
 .v3-empty {margin:0;padding:16px;color:var(--secondary);text-align:center}
 
-/* Date & time */
-.v3-dt {min-inline-size:280px}
-.v3-dt-body {display:flex;gap:0;overflow:auto;min-block-size:0}
-.v3-cal {padding:12px;flex:1;min-inline-size:272px}
-.v3-cal header {display:flex;align-items:center;justify-content:space-between;margin-block-end:8px}
-.v3-month {font-size:var(--fs-lg)}
+/* Date & time (P10.7): compact. Days and time options size from two variables, larger on touch screens. */
+.v3-dt {--dt-day:32px;--dt-opt:28px;--dt-nav:28px;min-inline-size:0}
+@media (pointer:coarse) {.v3-dt {--dt-day:40px;--dt-opt:36px;--dt-nav:36px}}
+.v3-dt-body {display:flex;overflow:auto;min-block-size:0}
+.v3-cal {flex:1 0 auto;min-inline-size:calc(var(--dt-day) * 7 + 20px);padding:8px 10px 10px}
+.v3-cal header {display:flex;align-items:center;gap:4px;min-block-size:var(--dt-nav);margin-block-end:4px}
+.v3-month {flex:1;padding-inline-start:4px;font-size:var(--fs-md);font-weight:650}
+.v3-cal-tools {display:flex;align-items:center;gap:2px}
 html[data-theme] body :is(.v3-nav,.v3-day,.v3-today,.v3-btn,.v3-item) {font:inherit;transform:none;box-shadow:none;margin:0;cursor:pointer}
-html[data-theme] body .v3-nav {display:grid;place-items:center;inline-size:32px;block-size:32px;min-block-size:0;padding:0;border-radius:8px;background:none;border:1px solid transparent;color:var(--text)}
+html[data-theme] body .v3-nav {display:grid;place-items:center;inline-size:var(--dt-nav);block-size:var(--dt-nav);min-block-size:0;padding:0;border-radius:8px;background:none;border:1px solid transparent;color:var(--text)}
 html[data-theme] body .v3-nav:hover {background:var(--panel-alt);border-color:var(--stroke)}
 .v3-nav .ui-icon {inline-size:16px;block-size:16px}
 [dir=rtl] .v3-nav[data-step="-1"] .ui-icon {transform:scaleX(-1)}
 [dir=ltr] .v3-nav[data-step="1"] .ui-icon {transform:scaleX(-1)}
 [dir=ltr] .v3-nav[data-step="-1"] .ui-icon {transform:none}
-.v3-grid {inline-size:100%;border-collapse:collapse;table-layout:fixed}
-html[data-theme] body .v3-grid :is(th,td) {padding:1px;text-align:center;border:0;background:none}
-html[data-theme] body .v3-grid th {font-size:var(--fs-xs);font-weight:600;color:var(--secondary);block-size:28px}
-html[data-theme] body .v3-day {inline-size:100%;aspect-ratio:1;max-block-size:38px;min-block-size:0;padding:0;border-radius:50%;border:1px solid transparent;background:none;color:var(--text);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.v3-grid {inline-size:calc(var(--dt-day) * 7);margin-inline:auto;border-collapse:collapse;table-layout:fixed}
+html[data-theme] body .v3-grid :is(th,td) {padding:0;text-align:center;border:0;background:none}
+html[data-theme] body .v3-grid th {block-size:24px;font-size:var(--fs-2xs);font-weight:600;color:var(--secondary)}
+html[data-theme] body .v3-day {display:grid;place-items:center;inline-size:var(--dt-day);block-size:var(--dt-day);min-block-size:0;margin-inline:auto;padding:0;border-radius:50%;border:1px solid transparent;background:none;color:var(--text);font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
 html[data-theme] body .v3-day:hover:not(:disabled) {background:var(--panel-alt);border-color:var(--stroke)}
 html[data-theme] body .v3-day.today {border-color:var(--action);font-weight:700}
 html[data-theme] body .v3-day.selected {background:var(--action);border-color:var(--action);color:var(--on-action);font-weight:700}
 html[data-theme] body .v3-day:disabled {opacity:.35;text-decoration:line-through;cursor:not-allowed}
-html[data-theme] body .v3-today {margin-block-start:6px;padding:4px 8px;min-block-size:0;border:0;background:none;color:var(--accent-text,var(--action));font-weight:600;border-radius:6px}
+html[data-theme] body .v3-today {min-block-size:var(--dt-nav);padding:0 10px;border:1px solid var(--edge-soft);border-radius:999px;background:none;color:var(--accent-text,var(--action));font-size:var(--fs-xs);font-weight:650}
 html[data-theme] body .v3-today:hover {background:var(--panel-alt)}
-.v3-time {display:flex;gap:4px;padding:12px;border-inline-start:1px solid var(--stroke);max-block-size:330px}
-.v3-dt.time-only .v3-time {border:0;inline-size:100%;justify-content:center}
-.v3-col {position:relative;overflow-y:auto;inline-size:56px;padding:2px;border-radius:8px;scrollbar-width:thin;outline-offset:-2px;overscroll-behavior:contain}
-.v3-col [role=option] {display:grid;place-items:center;block-size:34px;border-radius:8px;cursor:pointer;font-variant-numeric:tabular-nums}
+/* The time columns are as tall as a six-week month, snap to an option and keep the choice in view. */
+.v3-time {display:flex;gap:2px;max-block-size:calc(var(--dt-day) * 6 + var(--dt-nav) + 46px);padding:8px;border-inline-start:1px solid var(--stroke)}
+.v3-dt.time-only .v3-time {border:0;inline-size:100%;justify-content:center;max-block-size:calc(var(--dt-opt) * 7 + 16px)}
+.v3-col {position:relative;overflow-y:auto;inline-size:calc(var(--dt-opt) + 16px);padding:2px;border-radius:8px;scrollbar-width:none;scroll-snap-type:y proximity;outline-offset:-2px;overscroll-behavior:contain}
+.v3-col [role=option] {display:grid;place-items:center;block-size:var(--dt-opt);border-radius:7px;cursor:pointer;font-size:var(--fs-sm);font-variant-numeric:tabular-nums;scroll-snap-align:center}
 .v3-col [role=option]:hover {background:var(--panel-alt)}
 .v3-col [role=option].selected {background:var(--action);color:var(--on-action);font-weight:700}
-.v3-period {inline-size:52px}
-.v3-dt footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;border-block-start:1px solid var(--stroke);background:var(--panel-alt)}
+/* Morning/afternoon is a two-way switch, not a scrolling list. */
+.v3-col.v3-period {align-self:flex-start;display:grid;gap:2px;overflow:visible;margin-inline-start:4px;padding:3px;background:var(--panel-alt);scroll-snap-type:none}
+.v3-col.v3-period [role=option] {padding-inline:6px;font-size:var(--fs-xs);font-weight:650;color:var(--secondary)}
+.v3-col.v3-period [role=option].selected {background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgb(13 21 48 / .14)}
+.v3-dt footer {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border-block-start:1px solid var(--stroke);background:var(--panel-alt)}
+.v3-foot-info {display:flex;flex-direction:column;min-inline-size:0;overflow-wrap:anywhere}
 .v3-summary {font-size:var(--fs-sm);font-weight:600;color:var(--text)}
-.v3-actions {display:flex;gap:8px;margin-inline-start:auto}
-html[data-theme] body .v3-btn {min-block-size:34px;padding:6px 14px;border-radius:var(--radius-control);border:1px solid var(--edge);background:var(--panel);color:var(--text);font-size:var(--fs-sm);font-weight:600}
+.v3-zone {font-size:var(--fs-2xs);color:var(--secondary)}
+.v3-actions {display:flex;gap:6px}
+.v3-dt.time-only footer {grid-template-areas:'zone zone' 'sum act';row-gap:2px}
+.v3-dt.time-only .v3-foot-info {display:contents}
+.v3-dt.time-only .v3-summary {grid-area:sum}
+.v3-dt.time-only .v3-zone {grid-area:zone}
+.v3-dt.time-only .v3-actions {grid-area:act}
+.v3-dt.time-only .v3-summary {white-space:nowrap}
+html[data-theme] body .v3-btn {min-block-size:var(--control-small);padding:0 12px;border-radius:var(--radius-control);border:1px solid var(--edge);background:var(--panel);color:var(--text);font-size:var(--fs-sm);font-weight:600}
 html[data-theme] body .v3-btn:hover:not(:disabled) {border-color:var(--secondary)}
 html[data-theme] body .v3-btn.primary {background:var(--action);border-color:var(--action);color:var(--on-action)}
 html[data-theme] body .v3-btn.primary:hover:not(:disabled) {background:var(--action-hover)}
 html[data-theme] body .v3-btn:disabled {opacity:.5;cursor:not-allowed}
 .v3-sheet.v3-dt .v3-dt-body {flex-direction:column}
-.v3-sheet .v3-time {border-inline-start:0;border-block-start:1px solid var(--stroke);justify-content:center;max-block-size:180px}
+.v3-sheet .v3-time {border-inline-start:0;border-block-start:1px solid var(--stroke);justify-content:center;max-block-size:calc(var(--dt-opt) * 4 + 20px)}
 .v3-sr {position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
 
 /* Menu / context menu */

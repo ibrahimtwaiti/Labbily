@@ -15,19 +15,19 @@ const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- Popover: top layer when available (above modal dialogs), placed beside its anchor, flips when needed.
 const popovers = new Set();
-function openPopover(pop, anchor, {onClose, minWidth = 0} = {}) {
+function openPopover(pop, anchor, {onClose, minWidth = 0, fit = false} = {}) {
   const host = anchor.closest('dialog') || document.body;
   pop.classList.add('v3-pop');
   if ('popover' in HTMLElement.prototype) pop.setAttribute('popover', 'manual');
   host.append(pop);
   if (pop.showPopover) pop.showPopover();
   pop.dataset.open = '';
-  const state = {pop, anchor, onClose, minWidth};
+  const state = {pop, anchor, onClose, minWidth, fit};
   popovers.add(state);
   place(state);
   return () => closePopover(state);
 }
-function place({pop, anchor, minWidth}) {
+function place({pop, anchor, minWidth, fit}) {
   const r = anchor.getBoundingClientRect(), vw = innerWidth, vh = innerHeight, gap = 6;
   if (vw < 600 && pop.dataset.sheet !== 'off') {           // phones: a bottom sheet
     pop.classList.add('v3-sheet');
@@ -35,7 +35,8 @@ function place({pop, anchor, minWidth}) {
     return;
   }
   pop.classList.remove('v3-sheet');
-  const width = Math.min(Math.max(r.width, minWidth), vw - 16);
+  if (fit) pop.style.width = 'max-content';               // content-sized popovers (date picker) never scroll sideways
+  const width = Math.min(Math.max(r.width, minWidth, fit ? Math.ceil(pop.getBoundingClientRect().width) : 0), vw - 16);
   pop.style.width = width + 'px';
   pop.style.maxHeight = '';
   const height = pop.offsetHeight, below = vh - r.bottom - gap, above = r.top - gap;
@@ -265,8 +266,7 @@ function openListbox(select, trigger, sync) {
 // ---------- Date, date-time and time pickers (Gregorian; 12-hour with ص/م or AM/PM; organization timezone for "today").
 const pad = n => String(n).padStart(2, '0');
 function orgToday() {
-  const zone = (typeof me !== 'undefined' && me?.timezone) || 'Asia/Riyadh';
-  try { return new Intl.DateTimeFormat('en-CA', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()); }
+  try { return zoneWall(Date.now()).slice(0, 10); }
   catch { return new Date().toISOString().slice(0, 10); }
 }
 const parseDate = v => /^\d{4}-\d{2}-\d{2}/.test(v || '') ? {y: +v.slice(0, 4), m: +v.slice(5, 7) - 1, d: +v.slice(8, 10)} : null;
@@ -335,7 +335,8 @@ function openDatePicker(input, trigger, sync) {
   const value = input.value;
   const start = parseDate(type === 'time' ? '' : value) || parseDate(today);
   let sel = parseDate(type === 'time' ? today : value) || (hasDate ? null : parseDate(today));
-  const t0 = parseTime(type === 'time' ? value : value.slice(11)) || (() => { const now = new Date(); return {h: now.getHours(), min: Math.floor(now.getMinutes() / 5) * 5}; })();
+  // With no value yet, the time starts at the organization's current time (to the previous 5 minutes), not the browser's.
+  const t0 = parseTime(type === 'time' ? value : value.slice(11)) || (() => { const now = zoneWall(Date.now()); return {h: +now.slice(11, 13), min: Math.floor(+now.slice(14, 16) / 5) * 5}; })();
   let hour12 = ((t0.h + 11) % 12) + 1, minute = t0.min, pm = t0.h >= 12;
   let view = {y: start.y, m: start.m}, focusDay = sel ? {...sel} : {...start};
   const min = input.min ? input.min.slice(0, 10) : '', max = input.max ? input.max.slice(0, 10) : '';
@@ -348,14 +349,14 @@ function openDatePicker(input, trigger, sync) {
   const ampm = [T('ص', 'AM'), T('م', 'PM')];
   pop.innerHTML = `<h2 class="v3-sr" id="${titleId}">${esc(type === 'time' ? T('اختيار الوقت', 'Choose a time') : hasTime ? T('اختيار التاريخ والوقت', 'Choose date and time') : T('اختيار التاريخ', 'Choose a date'))}</h2>
     <div class="v3-dt-body">
-      ${hasDate ? `<section class="v3-cal"><header><button type="button" class="v3-nav" data-step="-1" aria-label="${esc(T('الشهر السابق', 'Previous month'))}">${icon('arrow')}</button><b class="v3-month" aria-live="polite"></b><button type="button" class="v3-nav" data-step="1" aria-label="${esc(T('الشهر التالي', 'Next month'))}">${icon('arrow')}</button></header><table role="grid" class="v3-grid"><thead></thead><tbody></tbody></table><button type="button" class="v3-today">${esc(T('اليوم', 'Today'))}</button></section>` : ''}
+      ${hasDate ? `<section class="v3-cal"><header><b class="v3-month" aria-live="polite"></b><span class="v3-cal-tools"><button type="button" class="v3-today">${esc(T('اليوم', 'Today'))}</button><button type="button" class="v3-nav" data-step="-1" aria-label="${esc(T('الشهر السابق', 'Previous month'))}">${icon('arrow')}</button><button type="button" class="v3-nav" data-step="1" aria-label="${esc(T('الشهر التالي', 'Next month'))}">${icon('arrow')}</button></span></header><table role="grid" class="v3-grid"><thead></thead><tbody></tbody></table></section>` : ''}
       ${hasTime ? `<section class="v3-time" aria-label="${esc(T('الوقت', 'Time'))}">
         <div class="v3-col" role="listbox" tabindex="0" data-col="h" aria-label="${esc(T('الساعة', 'Hour'))}">${Array.from({length: 12}, (_, i) => `<div role="option" data-v="${i + 1}">${i + 1}</div>`).join('')}</div>
         <div class="v3-col" role="listbox" tabindex="0" data-col="m" aria-label="${esc(T('الدقيقة', 'Minute'))}">${Array.from({length: 60}, (_, i) => `<div role="option" data-v="${i}">${pad(i)}</div>`).join('')}</div>
         <div class="v3-col v3-period" role="listbox" tabindex="0" data-col="p" aria-label="${esc(T('الفترة', 'Period'))}">${ampm.map((p, i) => `<div role="option" data-v="${i}">${p}</div>`).join('')}</div>
       </section>` : ''}
     </div>
-    <footer><output class="v3-summary" aria-live="polite"></output><span class="v3-actions"><button type="button" class="v3-btn" data-act="cancel">${esc(T('إلغاء', 'Cancel'))}</button><button type="button" class="v3-btn primary" data-act="apply">${esc(T('تطبيق', 'Apply'))}</button></span></footer>`;
+    <footer><span class="v3-foot-info"><output class="v3-summary" aria-live="polite"></output>${hasTime ? `<small class="v3-zone">${esc(zoneName())}</small>` : ''}</span><span class="v3-actions"><button type="button" class="v3-btn" data-act="cancel">${esc(T('إلغاء', 'Cancel'))}</button><button type="button" class="v3-btn primary" data-act="apply">${esc(T('تطبيق', 'Apply'))}</button></span></footer>`;
   const weekStart = isAr() ? 6 : 1;   // Saturday (Arabic, Gulf) or Monday (English)
   const result = () => {
     const h24 = (hour12 % 12) + (pm ? 12 : 0);
@@ -402,8 +403,9 @@ function openDatePicker(input, trigger, sync) {
     out.textContent = v ? formatValue(type, v) : T('لم يُحدد تاريخ', 'No date chosen');
     pop.querySelector('[data-act=apply]').disabled = !v;
   };
-  const scrollSelected = () => pop.querySelectorAll('.v3-col [aria-selected=true]').forEach(o => {
-    const col = o.parentElement; col.scrollTop = o.offsetTop - col.clientHeight / 2 + o.offsetHeight / 2;
+  const scrollSelected = (smooth = false) => pop.querySelectorAll('.v3-col:not(.v3-period) [aria-selected=true]').forEach(o => {
+    const col = o.parentElement;
+    col.scrollTo({top: o.offsetTop - col.clientHeight / 2 + o.offsetHeight / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'});
   });
   const refresh = () => { renderCal(); renderTime(); summary(); };
   refresh();
@@ -414,7 +416,7 @@ function openDatePicker(input, trigger, sync) {
     if (day && !day.disabled) { sel = {y: view.y, m: view.m, d: Number(day.dataset.day)}; focusDay = {...sel}; refresh(); pop.querySelector('.v3-day.selected')?.focus(); return; }
     if (event.target.closest('.v3-today')) { sel = parseDate(today); view = {y: sel.y, m: sel.m}; focusDay = {...sel}; refresh(); return; }
     const opt = event.target.closest('.v3-col [role=option]');
-    if (opt) { const v = Number(opt.dataset.v), col = opt.parentElement.dataset.col; if (col === 'h') hour12 = v; else if (col === 'm') minute = v; else pm = v === 1; refresh(); return; }
+    if (opt) { const v = Number(opt.dataset.v), col = opt.parentElement.dataset.col; if (col === 'h') hour12 = v; else if (col === 'm') minute = v; else pm = v === 1; refresh(); scrollSelected(true); return; }
     const act = event.target.closest('[data-act]')?.dataset.act;
     if (act === 'cancel') close();
     if (act === 'apply') apply();
@@ -448,7 +450,7 @@ function openDatePicker(input, trigger, sync) {
     } else if (event.key === 'Enter' && !event.target.closest('button')) { event.preventDefault(); apply(); }
   });
   trigger.setAttribute('aria-expanded', 'true');
-  const dismiss = openPopover(pop, trigger, {minWidth: hasDate && hasTime ? 470 : hasDate ? 300 : 230, onClose: () => trigger.setAttribute('aria-expanded', 'false')});
+  const dismiss = openPopover(pop, trigger, {minWidth: hasDate && hasTime ? 404 : hasDate ? 264 : 232, fit: true, onClose: () => trigger.setAttribute('aria-expanded', 'false')});
   function close() { dismiss(); trigger.focus(); }
   function apply() {
     const v = result();
