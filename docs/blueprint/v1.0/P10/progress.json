@@ -557,6 +557,63 @@
         "migrations_added": "0",
         "a11y_checks": "168/168"
       }
+    },
+    "infrastructure": {
+      "sha": "c89d95e916e42df0adaece5daa5082ca3daf236c",
+      "gates": {
+        "isolated migration and rollback evidence": "report:qa-reports/ltees/20261209T091023.013094Z-infrastructure-gate.json Disposable local PostgreSQL 16 only (no staging or production access). ADR-005 decisions 1-2 implemented: per-thread connection reuse with LABBILY_DB_REUSE=0 rollback (no schema or data change). PostgreSQL suite 28/28 with reuse off on its own fresh database and 36/36 with reuse on (incl. test_pg_connection_reuse: separate transactions, rollback, nested commit independence, server-terminated connection replaced before the first statement, idle replacement, flag off, thread bound, two organizations on one connection); Python 454, Node 22/22, Chromium 170",
+        "load, cost and resource comparison": "report:qa-reports/ltees/20261209T091023.013094Z-infrastructure-gate.json pg_reuse_bench.py in the gate: new connections per inbox screen 20 -> 0, median 11.9 -> 3.4 ms, p95 15.6 -> 4.9 ms per request; 8 parallel callers 131 -> 253 requests/s with the same peak of 9 server backends; three earlier runs on the same machine agree (INFRA-EVALUATION.md, implementation result). No new service, subscription or paid resource"
+      },
+      "evidence": "7adacd73a9e52c92c3ab59c7ed18a37c2d12f7c98a49a77e8e6eeb6648481e54",
+      "task_digest": "ce4592f584401767c193c7a8346747d4533ae69f0abc944ce40ef5d0de7119ed",
+      "recorded": "2026-12-09T09:24:07+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T091023.013094Z-infrastructure-gate.json": {
+          "sha": "c89d95e916e42df0adaece5daa5082ca3daf236c",
+          "label": "infrastructure-gate",
+          "suites": [
+            "bench",
+            "browser",
+            "node",
+            "postgres",
+            "postgres-flag-off",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 454,
+              "skipped": 36
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 170
+            },
+            {
+              "tests": 36
+            },
+            {
+              "tests": 28
+            },
+            {}
+          ]
+        }
+      },
+      "metrics": {
+        "connections_per_screen": "20 -> 0",
+        "median_request_ms": "11.9 -> 3.4",
+        "throughput_8_clients_rps": "131 -> 253",
+        "peak_server_backends": "9 -> 9",
+        "migrations_added": "0",
+        "cost_change": "none"
+      }
     }
   }
 }
