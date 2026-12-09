@@ -55,7 +55,7 @@ for (const lang of ['ar','en']) {
     const links = await inspectMenu(page);
     await links.filter({has: page.locator('svg[data-icon=settings]')}).click();
     const tiles = page.locator('.settings-tile');
-    await expect(tiles).toHaveCount(21);   // P10-R R3 lists the audit log, plan and channels pages in their groups
+    await expect(tiles).toHaveCount(23);   // P10-R R3 audit log, plan and channels; R4 lead forms and Meta catalogue
     await expect(tiles.filter({has:page.locator('[data-icon="ai-assistant"]')})).toHaveAttribute('href',/section=ai-costs/);
     const symbols = await tiles.evaluateAll(nodes => nodes.map(n => n.querySelector('.tile-icon svg')?.dataset.icon));
     expect(symbols.every(Boolean)).toBeTruthy();

@@ -57,6 +57,7 @@ This skill decides *how* to debug, test and claim completion.
 | Smooth scroll under pointer | WebKit click lands on a moved element / toBeVisible after click | fixture `smoothScroll:false` (PR #55) |
 | Cancelled fetch on document navigation | WebKit `pageerror` "access control checks" | fixture `goto` waits for `aria-busy` (PR #56) |
 | Failed preload reuse | WebKit route chunk never loads, no retry | `async=false` loading, no preload hints (`route-loader.js`) |
+| Reload of a `pushState` entry | WebKit `Page crashed` on the next navigation after `page.reload()` | load the URL with `page.goto(page.url())` (QUALITY-AUDIT) |
 | Debounced re-render under a scan/click | axe colour-contrast on a re-mounted node; `AbortError` | skip unchanged renders (PR #57) |
 | Unconsumed Escape in an embedded surface | Escape in the widget panel also closes the page dialog around it | `preventDefault` + `stopPropagation` while open (`wa-widget.js`) |
 | Hover refresh under a resting pointer | a preview/hover state flips back after a click repainted the list | act on `pointerover` only when the pointer moved (`onPointedAt`, `template-engine.js`) |

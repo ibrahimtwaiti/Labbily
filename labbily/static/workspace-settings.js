@@ -10,7 +10,8 @@ const settingsGroups=[
  [sv('جهات الاتصال','Contacts'),'contacts',[
   ['stages',sv('مراحل جهات الاتصال','Contact stages'),sv('مراحل المسار المعروضة في لوحة العملاء','Stages used by the contact board')],
   ['fields',sv('حقول العملاء المخصصة','Custom contact fields'),sv('الخصائص التي تظهر في ملف العميل','Properties shown on each contact profile')],
-  ['tags',sv('الوسوم','Tags'),sv('قائمة الوسوم الموحدة وألوانها','Shared tag list and colors')]]],
+  ['tags',sv('الوسوم','Tags'),sv('قائمة الوسوم الموحدة وألوانها','Shared tag list and colors')],
+  ['lead-forms',sv('نماذج العملاء المحتملين','Lead forms'),sv('استقبل العملاء من نماذج موقعك وZapier وMake دون تكرار','Receive leads from your site forms, Zapier and Make without duplicates')]]],
  [sv('صندوق الوارد','Inbox'),'messages',[
   ['replies',sv('الردود السريعة','Quick replies'),sv('رسائل محفوظة متاحة لموظفي المحادثات','Saved messages for the conversation composer')],
   ['notifications',sv('إعدادات الإشعارات','Notifications'),sv('تنبيهات الإشارة إليك في ملاحظات الفريق','Mentions in internal notes')]]],
@@ -26,7 +27,8 @@ const settingsGroups=[
   ['channels',sv('القنوات والتطبيقات','Channels and apps'),sv('ربط واتساب وإنستغرام وماسنجر وأدوات الموقع','Connect WhatsApp, Instagram, Messenger and site tools'),'channels'],
   ['api-keys',sv('مفاتيح API','API keys'),sv('مفاتيح محدودة الصلاحيات لربط أنظمتك','Scoped keys for your own systems')],
   ['webhooks',sv('Webhooks','Webhooks'),sv('إرسال الأحداث الموقعة إلى عنوان HTTPS','Signed events delivered to your HTTPS endpoint')],
-  ['webchat',sv('دردشة الموقع','Website chat'),sv('نافذة محادثة لموقعك تصل رسائلها إلى صندوق الوارد','A chat window for your website that feeds the inbox')]],'admin']
+  ['webchat',sv('دردشة الموقع','Website chat'),sv('نافذة محادثة لموقعك تصل رسائلها إلى صندوق الوارد','A chat window for your website that feeds the inbox')],
+  ['metadata',sv('كتالوج Meta والإعلانات','Meta catalogue and ads'),sv('كتالوجات المنتجات وإعلانات العملاء المحتملين وتقارير الإعلانات من Meta','Product catalogues, lead ads and ad reports from Meta'),'metadata']],'admin']
 ];
 // An item with a fourth value is a page outside settings: it is listed only when the person's menu has that page,
 // so the overview never offers what the role cannot open.
@@ -66,6 +68,7 @@ async function workspaceSettings(main){
   return;
  }
  if(key==='members'){await teamView(panel);return}
+ if(key==='lead-forms'){await loadChunk('lead-forms');if(panel.isConnected)await leadFormsSettings(panel);return}
  const save=sv('حفظ التغييرات','Save changes');
  function action(id,fn){panel.querySelector('#'+id).onclick=studioActions(panel,fn)}
  if(key==='organization'){

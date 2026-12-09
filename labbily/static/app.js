@@ -451,10 +451,12 @@ function navigationGroups(menu, view) {
     [sv('النمو والأتمتة','Growth & automation'), ['campaigns','workflows','agents']],
     [sv('التحليلات','Insights'), ['reports']],
     [sv('المساحة','Workspace'), ['channels','settings']],
-    ['more', ['setup','projects','lifecycle','metadata','billing','privacy','audit']],
+    ['more', ['setup','projects','lifecycle','billing','privacy','audit']],
     ['foot', ['support']]
   ];
-  const available = new Map(menu.filter(item=>item[0]!=='team').map(item => [item[0], item[1]]));
+  // Pages reached from Settings only (P10-R R4): routable for the role, not repeated in the rail.
+  const settingsOnly = me.role === 'provider' ? [] : ['metadata'];
+  const available = new Map(menu.filter(item=>item[0]!=='team'&&!settingsOnly.includes(item[0])).map(item => [item[0], item[1]]));
   const link = key => {
     const title = esc(available.get(key)), current = key === view;
     available.delete(key);

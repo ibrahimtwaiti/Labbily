@@ -668,3 +668,76 @@ html[data-theme=dark] :is(.tpl-phone,.tpl-card-preview) {background:color-mix(in
 .campaign-template {display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:14px;align-items:start}
 .campaign-values {display:grid;gap:10px}
 @media (max-width:640px) {.campaign-template {grid-template-columns:minmax(0,1fr)}}
+
+/* P10-R R4 Lead Forms: list and five-step wizard (lead-forms.js). */
+.lf-page{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1080px;min-width:0}
+.lf-lede{margin:0;color:var(--secondary);max-width:72ch}
+.lf-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.lf-search{flex:1 1 240px;max-width:420px;margin:0}
+.lf-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lf-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px 24px;align-items:center;padding:14px 16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
+.lf-item[hidden]{display:none}
+.lf-item-main{min-width:0}
+.lf-item-title{display:block;color:var(--text);font-weight:650;text-decoration:none;overflow-wrap:anywhere}
+.lf-item-title:hover{text-decoration:underline}
+.lf-item-meta{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:6px}
+.lf-item-stats{display:flex;gap:24px;margin:0}
+.lf-item-stats dt,.lf-preview dt{color:var(--secondary);font-size:var(--fs-2xs)}
+.lf-item-stats dd,.lf-preview dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.lf-back a{color:var(--accent-text);font-weight:600;text-decoration:none}
+.lf-back a:hover{text-decoration:underline}
+.lf-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.lf-head h2{margin:0;font-size:var(--fs-lg);overflow-wrap:anywhere}
+.lf-stepper{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.lf-stepper :is(a,span:first-child){display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 6px 6px;border-block-start:3px solid var(--stroke);color:var(--secondary);font-size:var(--fs-sm);font-weight:600;text-decoration:none}
+.lf-stepper a:hover{color:var(--text);border-block-start-color:var(--edge)}
+.lf-stepper b{display:inline-grid;place-items:center;flex:none;inline-size:24px;block-size:24px;border:1px solid var(--edge);border-radius:50%;font-size:var(--fs-2xs)}
+.lf-stepper [data-state=done] :is(a,span:first-child){border-block-start-color:var(--action);color:var(--text)}
+.lf-stepper [data-state=done] b{border-color:transparent;background:var(--soft);color:var(--accent-text)}
+.lf-stepper [aria-current=step] span:first-child{border-block-start-color:var(--action);color:var(--text)}
+.lf-stepper [aria-current=step] b{border-color:transparent;background:var(--action);color:var(--on-action)}
+.lf-flag{margin-inline-start:auto;padding:0 6px;border-radius:999px;background:var(--warning-surface);color:var(--warning-text);font-size:var(--fs-2xs)}
+.lf-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
+.lf-form>.error,.lf-form .full{grid-column:1/-1}
+.lf-form .error:empty{display:none}
+.lf-step-title{margin:0;font-size:var(--fs-md)}
+.lf-form small{display:block;margin-block-start:4px;color:var(--secondary);font-weight:400}
+.lf-choice{display:grid;gap:8px;margin:0;padding:0;border:0}
+.lf-choice legend{margin-block-end:6px;font-weight:600}
+.lf-choice label,.lf-check{display:flex;gap:8px;align-items:center;font-weight:400}
+.lf-choice input,.lf-check input{inline-size:18px;block-size:18px;min-height:0;margin:0}
+.lf-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.lf-url{display:grid;gap:8px}
+.lf-url .field{margin:0}
+.lf-sample{display:grid;gap:10px;padding:12px 14px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel-alt)}
+.lf-sample header{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lf-table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.lf-table :is(th,td){padding:8px;border-block-end:1px solid var(--stroke);text-align:start;vertical-align:middle;overflow-wrap:anywhere}
+.lf-table thead th{color:var(--secondary);font-size:var(--fs-2xs);font-weight:600}
+.lf-table select,.lf-table input:not([type=checkbox]){inline-size:100%;min-width:0}
+.lf-table input[type=checkbox]{inline-size:18px;block-size:18px;min-height:0}
+.lf-add{flex:1 1 220px;max-width:320px;margin:0}
+.lf-how{border-block-start:1px solid var(--stroke);padding-block-start:8px}
+.lf-how summary{cursor:pointer;padding:8px 0;font-weight:600}
+.lf-steps-text{margin:0 0 12px;padding-inline-start:20px;display:grid;gap:6px}
+.lf-code{display:grid;gap:8px}
+.lf-code textarea{inline-size:100%;min-height:0;font:var(--fs-sm)/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel-alt);resize:vertical}
+.lf-code button{justify-self:start}
+.lf-problems{list-style:none;margin:0;padding:0;display:grid;gap:6px;grid-column:1/-1}
+.lf-problems li{padding:8px 12px;border-inline-start:3px solid var(--warning-text);border-radius:6px;background:var(--warning-surface);color:var(--text)}
+.lf-review h3{margin:0 0 8px;font-size:var(--fs-sm)}
+.lf-preview{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px 16px;margin:0}
+.lf-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block-start:14px;border-block-start:1px solid var(--stroke)}
+.lf-danger{display:flex;justify-content:flex-end}
+.lf-none{margin:0;color:var(--secondary)}
+@media (max-width:760px){
+  .lf-item{grid-template-columns:minmax(0,1fr)}
+  .lf-form{grid-template-columns:minmax(0,1fr);padding:12px}
+  .lf-stepper li:not([aria-current]) .lf-label{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .lf-stepper :is(a,span:first-child){justify-content:center}
+  .lf-stepper [aria-current] span:first-child{justify-content:flex-start}
+  .lf-stepper{display:flex}
+  .lf-stepper li{flex:none;min-width:44px}
+  .lf-stepper li[aria-current]{flex:1 1 auto;min-width:0}
+  .lf-flag{display:none}
+}

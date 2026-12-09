@@ -36,7 +36,7 @@ test('the overview is grouped and searchable, and a section has a breadcrumb and
   const crumbs=page.getByRole('navigation',{name:'Breadcrumb'});
   await expect(crumbs).toContainText('Contacts');
   const tabs=page.getByRole('navigation',{name:'Sections in this group'});
-  await expect(tabs.getByRole('link')).toHaveText(['Contact stages','Custom contact fields','Tags']);
+  await expect(tabs.getByRole('link')).toHaveText(['Contact stages','Custom contact fields','Tags','Lead forms']);
   await expect(tabs.locator('[aria-current=page]')).toHaveText('Contact stages');
   await tabs.getByRole('link',{name:'Tags'}).click();
   await expect(page).toHaveURL(/section=tags/);

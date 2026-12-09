@@ -53,6 +53,8 @@ const settingIcons = Object.freeze({
   audit: 'history',
   billing: 'credit-card',
   channels: 'integrations',
+  'lead-forms': 'customers',
+  metadata: 'pulse',
 });
 // Text arrow for flow notation ("No match → Finish"): it follows the reading direction.
 const flowArrow=()=>document.documentElement.dir==='rtl'?'←':'→';

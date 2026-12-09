@@ -8,7 +8,7 @@ for (const role of Object.keys(menus)) {
 }
 for (const role of Object.keys(menus)) menus[role].push(['support',role==='provider'?sv('مكتب الدعم','Support desk'):sv('الدعم والمساعدة','Help and support')]);
 menus.provider.push(['privacyops',sv('البريد وطلبات الحذف','Email and deletion jobs')]);
-menus.admin.push(['metadata',sv('الكتالوج والعملاء المحتملون والإعلانات','Catalogs, leads and ad reports')]);
+menus.admin.push(['metadata',sv('كتالوج Meta والإعلانات','Meta catalogue and ads')]);
 menus.provider.push(['metadata',sv('بيانات Meta للشركات','Workspace Meta data')]);
 for (const role of ['admin','supervisor']) {
   menus[role].splice(2,0,['agents',sv('وكلاء الذكاء الاصطناعي','AI agents')]);

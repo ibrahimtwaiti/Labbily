@@ -634,3 +634,31 @@ class PostgreSQLRefinement(unittest.TestCase):
         self.assertEqual(c.get('/api/v2/wa-widgets').json()['widgets'][-1]['stats']['phone'], 2)
         with transaction() as db:
             self.assertEqual(one(db, 'SELECT COUNT(*) n FROM contacts WHERE tenant_id=? AND phone=?', (self.a, number))['n'], 1)
+
+    def test_lead_form_concurrent_deliveries_make_one_contact_and_one_workflow_event(self):
+        c = self.client()
+        site = 'https://forms-'+uid()[:8]+'.example.com'
+        made = c.post('/api/v2/lead-forms', json={'name':'PG '+uid()[:8]})
+        self.assertEqual(made.status_code, 201, made.text)
+        ident = made.json()['id']
+        form = c.get('/api/v2/lead-forms/'+ident).json()
+        config = {'settings':{'origins':[site]},'fields':[{'key':'phone','target':'phone','required':True},{'key':'name','target':'name'}]}
+        self.assertEqual(c.put('/api/v2/lead-forms/'+ident, json={'name':form['name'],'step':5,'config':config,'revision':form['revision']}).status_code, 200)
+        key = form['url'].rsplit('/', 1)[1]
+        public, headers = TestClient(app), {'Origin':site}
+        self.assertEqual(public.post('/api/public/lead-forms/'+key, json={'phone':'+966500000001','name':'S'}, headers=headers).status_code, 202)
+        revision = c.get('/api/v2/lead-forms/'+ident).json()['revision']
+        self.assertEqual(c.post('/api/v2/lead-forms/'+ident+'/activate', json={'revision':revision}).status_code, 200)
+        number = '+9665' + str(int(uid().replace('-','')[:8], 16) % 10**8).zfill(8)
+        bodies = [{'phone':number,'name':'Lead %d' % (i % 3)} for i in range(9)]
+        with ThreadPoolExecutor(6) as pool:
+            codes = sorted(pool.map(lambda b: public.post('/api/public/lead-forms/'+key, json=b, headers=headers).status_code, bodies))
+        self.assertEqual(set(codes), {200, 201})
+        self.assertEqual(codes.count(201), 3)     # three distinct payloads; repeats of each are duplicates
+        with transaction() as db:
+            contact = one(db, 'SELECT id FROM contacts WHERE tenant_id=? AND phone=?', (self.a, number))
+            self.assertEqual(one(db, 'SELECT COUNT(*) n FROM contacts WHERE tenant_id=? AND phone=?', (self.a, number))['n'], 1)
+            self.assertEqual(one(db, "SELECT COUNT(*) n FROM outbox_events WHERE event_type='contact.created' AND resource_id=?", (contact['id'],))['n'], 1)
+            outcomes = [r['outcome'] for r in rows(db, 'SELECT outcome FROM lead_form_submissions WHERE form_id=?', (ident,))]
+        self.assertEqual(sorted(outcomes).count('created'), 1)
+        self.assertEqual(len(outcomes), 3)
