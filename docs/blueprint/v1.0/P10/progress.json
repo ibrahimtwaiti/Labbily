@@ -693,6 +693,43 @@
         "defects_fixed": "1",
         "gated_code_sha": "2fec078 (HEAD adds docs only)"
       }
+    },
+    "staging": {
+      "sha": "d83073874706585be1059331396f23e3ada1e07c",
+      "gates": {
+        "owner/standing authorization verified": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json Owner approved P10.14 and the scoped guard rule on 2026-12-09. The rule (d3a9a8d) asks only for project labbily, branch docs/blueprint-v1.0 and the SHA in P10/staging-authorization.json with green CI. A live check returned ask for the exact request and deny for target=production and for another SHA. The owner confirmed the exact request. LTEES 37/37, including 35 guard cases",
+        "protected isolated staging and exact SHA": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json Deployment dpl_FXfALe3mZ1oAwtwwPUa6RZD13nFc is READY, githubCommitSha 788c670e15a8fd9245884492ec2d4bce483249e0, ref docs/blueprint-v1.0, target preview, branch alias only, SSO protection on for previews. Database labbily_p9_preview (wasla-v2-staging) is at v33: 034 applied once before the deploy and not repeated, 128 tables equal to local migrate(), synthetic data only. pg_stat_activity shows the DML-only labbily_p9_runtime, which cannot truncate, create schemas or elevate. Health is 200 with a DB round trip and security headers; signed out, /api/me and favourites return 401; the inbox shell returns 200; asset hashes equal the candidate; no runtime errors. The signed-in journeys behind SSO are left to the owner (COMPLETION-REPORT section 21). The inbox spec passed 11/11 locally on the gated code",
+        "PR #51 remains open": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json GitHub API: #51 is open and not merged, base main, head docs/blueprint-v1.0; main is at 4a2bf5f, unchanged",
+        "no production changes": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json No production deployment, alias, domain, environment variable, project setting or database change. The production deployment dpl_5Bfg... (main 4a2bf5f) still holds the production domains. The disabled production DB endpoint was recorded as an observation only"
+      },
+      "evidence": "2d4691af52ba774f8f6624ef94f098287810b7ff9b4cebe2dceb225aba66ee28",
+      "task_digest": "08a91563346e0cac0f3926d63282730def37f5d0c8fe8195e37daf56ea888104",
+      "recorded": "2026-12-09T19:03:51+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T190101.908855Z-staging-gate.json": {
+          "sha": "d3a9a8d5726573e173af4d3c2b7c81144d0247c5",
+          "label": "staging-gate",
+          "suites": [
+            "browser",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 37
+            },
+            {
+              "passed": 11
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "deployment": "dpl_FXfALe3mZ1oAwtwwPUa6RZD13nFc",
+        "deployed_sha": "788c670",
+        "staging_schema": "33",
+        "ltees_tests": "37",
+        "inbox_spec": "11/11"
+      }
     }
   }
 }
