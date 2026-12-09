@@ -35,11 +35,11 @@ STANDARD = ('name', 'phone', 'email', 'stage', 'tags')
 HONEYPOT = '_gotcha'
 
 
-class Strict(BaseModel):
+class LeadFormBase(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
 
 
-class Settings(Strict):
+class LeadFormSettings(LeadFormBase):
     existing: Literal['fill_empty', 'skip', 'overwrite'] = 'fill_empty'
     origins: list[str] = Field(default_factory=list, max_length=10)
     source: str = Field(default='', max_length=60)
@@ -47,13 +47,13 @@ class Settings(Strict):
     signed_only: bool = False
 
 
-class FieldMap(Strict):
+class LeadFormFieldMap(LeadFormBase):
     key: str = Field(min_length=1, max_length=64)
     target: str = Field(default='ignore', max_length=80)
     required: bool = False
 
 
-class AnswerMap(Strict):
+class LeadFormAnswerMap(LeadFormBase):
     key: str = Field(min_length=1, max_length=64)
     values: dict[str, str] = Field(default_factory=dict, max_length=60)
     unknown: Literal['default', 'keep', 'reject'] = 'default'
@@ -67,25 +67,25 @@ class AnswerMap(Strict):
         return {k.strip(): x.strip() for k, x in v.items()}
 
 
-class Config(Strict):
-    settings: Settings = Field(default_factory=Settings)
-    fields: list[FieldMap] = Field(default_factory=list, max_length=MAX_FIELDS)
+class LeadFormConfig(LeadFormBase):
+    settings: LeadFormSettings = Field(default_factory=LeadFormSettings)
+    fields: list[LeadFormFieldMap] = Field(default_factory=list, max_length=MAX_FIELDS)
     unmapped: Literal['ignore', 'reject'] = 'ignore'
-    answers: list[AnswerMap] = Field(default_factory=list, max_length=MAX_FIELDS)
+    answers: list[LeadFormAnswerMap] = Field(default_factory=list, max_length=MAX_FIELDS)
 
 
-class Create(Strict):
+class LeadFormCreate(LeadFormBase):
     name: str = Field(min_length=1, max_length=80)
 
 
-class Save(Strict):
+class LeadFormSave(LeadFormBase):
     name: str = Field(min_length=1, max_length=80)
     step: int = Field(ge=1, le=5)
-    config: Config
+    config: LeadFormConfig
     revision: int = Field(ge=1)
 
 
-class Revision(Strict):
+class LeadFormRevision(LeadFormBase):
     revision: int = Field(ge=1)
 
 
@@ -211,7 +211,7 @@ def _row(r, request):
 
 
 def _config(r):
-    return Config.model_validate(json.loads(r['config'] or '{}'))
+    return LeadFormConfig.model_validate(json.loads(r['config'] or '{}'))
 
 
 @router.get('/api/v2/lead-forms')
@@ -223,14 +223,14 @@ def forms(request: Request, u=Depends(user)):
 
 
 @router.post('/api/v2/lead-forms', status_code=201)
-def create_form(data: Create, u=Depends(user)):
+def create_form(data: LeadFormCreate, u=Depends(user)):
     permit(u, 'settings')
     ident, stamp = uid(), int(time.time())
     with transaction() as db:
         if (one(db, 'SELECT COUNT(*) n FROM lead_forms WHERE tenant_id=?', (u['tenant_id'],)) or {}).get('n', 0) >= MAX_FORMS:
             raise HTTPException(422, 'lead_form_limit_reached')
         if not db.execute('INSERT INTO lead_forms(id,tenant_id,name,config,ingest_key,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(tenant_id,name) DO NOTHING',
-                          (ident, u['tenant_id'], data.name, Config().model_dump_json(), 'lbf_' + secrets.token_urlsafe(24), u['id'], stamp, stamp)).rowcount:
+                          (ident, u['tenant_id'], data.name, LeadFormConfig().model_dump_json(), 'lbf_' + secrets.token_urlsafe(24), u['id'], stamp, stamp)).rowcount:
             raise HTTPException(409, 'lead_form_name_exists')
         audit(db, u, 'lead_form.created', ident)
     return {'id': ident, 'revision': 1}
@@ -253,7 +253,7 @@ def form(ident: str, request: Request, u=Depends(user)):
 
 
 @router.put('/api/v2/lead-forms/{ident}')
-def save_form(ident: str, data: Save, u=Depends(user)):
+def save_form(ident: str, data: LeadFormSave, u=Depends(user)):
     permit(u, 'settings')
     with transaction() as db:
         r = get(db, 'lead_forms', ident, u, True)
@@ -269,7 +269,7 @@ def save_form(ident: str, data: Save, u=Depends(user)):
 
 
 @router.post('/api/v2/lead-forms/{ident}/activate')
-def activate(ident: str, data: Revision, u=Depends(user)):
+def activate(ident: str, data: LeadFormRevision, u=Depends(user)):
     permit(u, 'settings')
     with transaction() as db:
         r = get(db, 'lead_forms', ident, u, True)
@@ -289,7 +289,7 @@ def activate(ident: str, data: Revision, u=Depends(user)):
 
 
 @router.post('/api/v2/lead-forms/{ident}/pause')
-def pause(ident: str, data: Revision, u=Depends(user)):
+def pause(ident: str, data: LeadFormRevision, u=Depends(user)):
     permit(u, 'settings')
     with transaction() as db:
         r = get(db, 'lead_forms', ident, u, True)
@@ -458,7 +458,7 @@ def preflight(key: str, request: Request):
     origin = request.headers.get('origin', '')
     with transaction() as db:
         f = one(db, "SELECT f.config,f.status FROM lead_forms f JOIN tenants t ON t.id=f.tenant_id WHERE f.ingest_key=? AND t.status!='suspended'", (key,))
-    if not f or f['status'] == 'paused' or origin not in Config.model_validate(json.loads(f['config'])).settings.origins:
+    if not f or f['status'] == 'paused' or origin not in LeadFormConfig.model_validate(json.loads(f['config'])).settings.origins:
         return Response(status_code=404)
     return _cors(Response(status_code=204), origin)
 
@@ -484,7 +484,7 @@ def _ingest(key, request, origin, body, payload):
         draft = _config(f)
         server = _server_auth(request, body, f['secret_ciphertext'])
         if not server:
-            live = draft if f['status'] == 'draft' else Config.model_validate(json.loads(one(db, 'SELECT config FROM lead_form_versions WHERE form_id=? AND version=?', (f['id'], f['version']))['config']))
+            live = draft if f['status'] == 'draft' else LeadFormConfig.model_validate(json.loads(one(db, 'SELECT config FROM lead_form_versions WHERE form_id=? AND version=?', (f['id'], f['version']))['config']))
             if live.settings.signed_only or not origin:
                 raise HTTPException(401, 'credential_required')
             if origin not in live.settings.origins:
@@ -500,7 +500,7 @@ def _ingest(key, request, origin, body, payload):
             db.execute('UPDATE lead_forms SET sample=?,sample_at=?,updated_at=? WHERE id=? AND tenant_id=?',
                        (json.dumps(payload, ensure_ascii=False), stamp, stamp, f['id'], f['tenant_id']))
             return 202, 'sample_received'
-        config = Config.model_validate(json.loads(one(db, 'SELECT config FROM lead_form_versions WHERE form_id=? AND version=?', (f['id'], f['version']))['config']))
+        config = LeadFormConfig.model_validate(json.loads(one(db, 'SELECT config FROM lead_form_versions WHERE form_id=? AND version=?', (f['id'], f['version']))['config']))
         dedup = _dedup(request, f['id'], payload)
         claimed = db.execute('INSERT INTO lead_form_submissions(id,tenant_id,form_id,version,dedup_key,outcome,via,created_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(form_id,dedup_key) DO NOTHING',
                              (sub := uid(), f['tenant_id'], f['id'], f['version'], dedup, 'unchanged', 'server' if server else 'browser', stamp)).rowcount

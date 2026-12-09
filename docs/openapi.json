@@ -23299,6 +23299,820 @@
         ],
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
       }
+    },
+    "/api/v2/lead-forms": {
+      "get": {
+        "summary": "Forms",
+        "operationId": "forms_api_v2_lead_forms_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create Form",
+        "operationId": "create_form_api_v2_lead_forms_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadFormCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/lead-forms/{ident}": {
+      "get": {
+        "summary": "Form",
+        "operationId": "form_api_v2_lead_forms__ident__get",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      },
+      "put": {
+        "summary": "Save Form",
+        "operationId": "save_form_api_v2_lead_forms__ident__put",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadFormSave"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      },
+      "delete": {
+        "summary": "Delete Form",
+        "operationId": "delete_form_api_v2_lead_forms__ident__delete",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/lead-forms/{ident}/activate": {
+      "post": {
+        "summary": "Activate",
+        "operationId": "activate_api_v2_lead_forms__ident__activate_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadFormRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/lead-forms/{ident}/pause": {
+      "post": {
+        "summary": "Pause",
+        "operationId": "pause_api_v2_lead_forms__ident__pause_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadFormRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/lead-forms/{ident}/rotate": {
+      "post": {
+        "summary": "Rotate",
+        "description": "A new URL: the old one stops accepting deliveries at once. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "rotate_api_v2_lead_forms__ident__rotate_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v2/lead-forms/{ident}/secret": {
+      "post": {
+        "summary": "New Secret",
+        "description": "The server credential, shown once. Issuing a new one revokes the previous credential. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "new_secret_api_v2_lead_forms__ident__secret_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Revoke Secret",
+        "operationId": "revoke_secret_api_v2_lead_forms__ident__secret_delete",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/lead-forms/{ident}/sample": {
+      "delete": {
+        "summary": "Clear Sample",
+        "description": "Wait for a new sample (retest). Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "clear_sample_api_v2_lead_forms__ident__sample_delete",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/public/lead-forms/{key}": {
+      "options": {
+        "summary": "Preflight",
+        "operationId": "preflight_api_public_lead_forms__key__options",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Ingest",
+        "operationId": "ingest_api_public_lead_forms__key__post",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
     }
   },
   "components": {
@@ -24474,6 +25288,214 @@
           "consent"
         ],
         "title": "Lead"
+      },
+      "LeadFormAnswerMap": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 60,
+            "title": "Values"
+          },
+          "unknown": {
+            "type": "string",
+            "enum": [
+              "default",
+              "keep",
+              "reject"
+            ],
+            "title": "Unknown",
+            "default": "default"
+          },
+          "default": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Default",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "LeadFormAnswerMap"
+      },
+      "LeadFormConfig": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/LeadFormSettings"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/LeadFormFieldMap"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Fields"
+          },
+          "unmapped": {
+            "type": "string",
+            "enum": [
+              "ignore",
+              "reject"
+            ],
+            "title": "Unmapped",
+            "default": "ignore"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/LeadFormAnswerMap"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Answers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LeadFormConfig"
+      },
+      "LeadFormCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "LeadFormCreate"
+      },
+      "LeadFormFieldMap": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Target",
+            "default": "ignore"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "LeadFormFieldMap"
+      },
+      "LeadFormRevision": {
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "title": "LeadFormRevision"
+      },
+      "LeadFormSave": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "step": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Step"
+          },
+          "config": {
+            "$ref": "#/components/schemas/LeadFormConfig"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "step",
+          "config",
+          "revision"
+        ],
+        "title": "LeadFormSave"
+      },
+      "LeadFormSettings": {
+        "properties": {
+          "existing": {
+            "type": "string",
+            "enum": [
+              "fill_empty",
+              "skip",
+              "overwrite"
+            ],
+            "title": "Existing",
+            "default": "fill_empty"
+          },
+          "origins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Origins"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Source",
+            "default": ""
+          },
+          "tags": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Tags",
+            "default": ""
+          },
+          "signed_only": {
+            "type": "boolean",
+            "title": "Signed Only",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LeadFormSettings"
       },
       "Limits": {
         "properties": {
