@@ -11,12 +11,15 @@ async function signIn(page,lang){
 }
 const launcher=page=>page.locator('.wa-stage [data-labbily-wa-widget]').locator('.launch');
 
-test('P9-R7: build a WhatsApp button with a live preview, then a visitor leaves a number and is sent to WhatsApp',async({page,baseURL,context})=>{
+test('P9-R7/P10-R R6: build a WhatsApp button on its own page with a live preview, then a visitor leaves a number and is sent to WhatsApp',async({page,baseURL,context})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await signIn(page,'ar');
  await page.locator('#new-wa-widget').click();
- const drawer=page.locator('dialog.v3-drawer');
+ // The builder is a page in Settings, not a drawer: its URL can be reloaded and shared.
+ await expect(page).toHaveURL(/section=wa-widget.*widget=new/);
+ const drawer=page.locator('#wa-builder');
  await expect(drawer).toBeVisible();
+ await expect(page.locator('.wa-jump button')).toHaveCount(5);
  // The preview is the real embed code in preview mode, rendered inside the builder.
  await expect(launcher(page)).toBeVisible();
  await drawer.locator('[name=label]').fill('Shop');
@@ -34,7 +37,7 @@ test('P9-R7: build a WhatsApp button with a live preview, then a visitor leaves 
  // Scan the panel at rest, not while its entrance animation is still fading it in.
  await shadow.evaluate(h=>Promise.all(h.shadowRoot.getAnimations().map(a=>a.finished)));
  // WCAG 2.2 AA on the builder and the widget it previews (axe reaches into open shadow roots).
- const axe=await new AxeBuilder({page}).include('dialog.v3-drawer').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+ const axe=await new AxeBuilder({page}).include('.wa-page').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
  expect(axe.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(', '))).toEqual([]);
  await expect(shadow.locator('.choice')).toHaveCount(2);
  await shadow.locator('.choice').nth(1).click();
@@ -49,6 +52,7 @@ test('P9-R7: build a WhatsApp button with a live preview, then a visitor leaves 
  await expect(page.locator('.wa-stage.mobile')).toBeVisible();
  await drawer.locator('button[type=submit]').click();
  await expect(drawer).toBeHidden();
+ await expect(page).toHaveURL(url=>!url.searchParams.has('widget'));
  const snippet=await page.locator('[data-snippet]').inputValue();
  expect(snippet).toContain('data-labbily-wa-widget="lbwa_');
  const key=/data-labbily-wa-widget="([^"]+)"/.exec(snippet)[1];

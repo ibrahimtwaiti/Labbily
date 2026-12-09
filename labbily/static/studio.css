@@ -179,3 +179,13 @@ html[data-theme] body .danger-outline{color:var(--danger-text,var(--danger));bor
 .wa-leads{display:grid;gap:8px;padding:0;list-style:none}.wa-leads li{padding:8px 10px;border:1px solid var(--edge);border-radius:10px;font-size:var(--fs-sm);overflow-wrap:anywhere}
 @media (max-width:900px){.wa-builder{grid-template-columns:1fr}.wa-builder-preview{position:static}.wa-stage{block-size:480px}}
 .invite-link-box{display:grid;gap:8px;margin-block:12px}
+/* P10-R R6: the WhatsApp button builder is a settings page: a section jump list, the grouped form, a sticky preview and a sticky save bar. */
+.wa-page{display:grid;gap:16px;min-inline-size:0}
+.wa-page-head{display:grid;gap:8px;justify-items:start}
+.wa-page-head h2{margin:0;font-size:var(--fs-xl);overflow-wrap:anywhere}
+.wa-back{color:var(--accent-text);font-weight:600;text-decoration:none}.wa-back:hover{text-decoration:underline}
+.wa-jump{display:flex;flex-wrap:wrap;gap:6px}
+#wa-builder{display:grid;gap:16px;min-inline-size:0}
+#wa-builder .task-section{scroll-margin-block-start:16px}
+.wa-page .wa-builder-preview{inset-block-start:16px}
+.wa-page-foot{position:sticky;inset-block-end:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;padding:12px 0;border-block-start:1px solid var(--edge);background:var(--panel)}

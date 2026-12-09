@@ -67,6 +67,36 @@ class WhatsAppWidget(unittest.TestCase):
         long_page = self.public('POST', key, 'leads', json=lead | {'page': SITE + '/p?x=' + 'a' * 5000})
         self.assertEqual(long_page.status_code, 201, long_page.text)        # a long URL is cut, never refused
 
+    def test_phone_field_off_optional_or_required_and_saved_widgets_keep_asking(self):
+        # P10-R R6. A widget saved before the setting existed has no behaviour.phone and still requires the number.
+        legacy = self.widget()
+        with transaction() as db:
+            import json as j
+            stored = j.loads(one(db, 'SELECT config FROM wa_widgets WHERE id=?', (legacy['id'],))['config'])
+            stored['behaviour'].pop('phone', None)
+            db.execute('UPDATE wa_widgets SET config=? WHERE id=?', (j.dumps(stored), legacy['id']))
+        bare = {'button': 'sales', 'language': 'en', 'page': SITE + '/p'}
+        self.assertEqual(self.public('POST', legacy['public_key'], 'leads', json=bare).json(), {'detail': 'phone_required'})
+        for policy, status in (('off', 201), ('optional', 201), ('required', 422)):
+            r = self.client.post('/api/v2/wa-widgets', json={'label': 'Shop ' + policy, 'origins': [SITE], 'config': config(behaviour={'phone': policy})})
+            self.assertEqual(r.status_code, 201, r.text)
+            key = r.json()['public_key']
+            self.assertEqual(self.public('GET', key, 'config').json()['behaviour']['phone'], policy)
+            sent = self.public('POST', key, 'leads', json=bare)
+            self.assertEqual(sent.status_code, status, sent.text)
+            if status == 201:
+                self.assertTrue(sent.json()['url'].startswith('https://wa.me/966500000001?text='))
+        with_number = bare | {'phone': '+44 7700 900123', 'consent': True}
+        keys = {w['label']: w['public_key'] for w in self.client.get('/api/v2/wa-widgets').json()['widgets']}
+        self.assertEqual(self.public('POST', keys['Shop off'], 'leads', json=with_number).json(), {'detail': 'phone_not_collected'})
+        self.assertEqual(self.public('POST', keys['Shop optional'], 'leads', json=bare | {'phone': '+44 7700 900123'}).status_code, 422)   # a number needs consent
+        self.assertEqual(self.public('POST', keys['Shop optional'], 'leads', json=with_number).status_code, 201)
+        self.assertEqual(self.client.post('/api/v2/wa-widgets', json={'label': 'Bad', 'origins': [SITE], 'config': config(behaviour={'phone': 'sometimes'})}).status_code, 422)
+        with transaction() as db:
+            # Only the optional widget's visitor who gave a number became a contact; the bare redirects stored nothing.
+            self.assertEqual([r['phone'] for r in rows(db, "SELECT phone FROM contacts WHERE tenant_id='a' AND tags='whatsapp-widget'")], ['+447700900123'])
+            self.assertEqual(len(rows(db, 'SELECT id FROM wa_widget_leads')), 1)
+
     def test_page_link_is_same_site_and_stripped(self):
         self.assertEqual(wa_widget.safe_page('https://other.example/x?a=1', SITE), '')
         self.assertEqual(wa_widget.safe_page('javascript:alert(1)', SITE), '')

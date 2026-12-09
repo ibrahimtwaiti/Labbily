@@ -1,5 +1,6 @@
 'use strict';
 // P9-R7: WhatsApp website widget builder (Settings → WhatsApp manager → Website WhatsApp button).
+// P10-R R6: the builder is its own page (…&section=wa-widget&widget=<id|new>) with grouped settings and a sticky preview.
 // The live preview renders through LabbilyWaWidget.render() from wa-widget.js, the same code the customer's site runs.
 
 const waIcons=[['whatsapp',sv('واتساب','WhatsApp')],['sales',sv('المبيعات','Sales')],['support',sv('الدعم','Support')],['chat',sv('محادثة','Chat')]];
@@ -7,9 +8,10 @@ const waStatNames={impression:sv('ظهور','Impressions'),open:sv('فتح ال�
 const waDefaultConfig=()=>({
  buttons:[{id:'sales',label:{ar:'المبيعات',en:'Sales'},number:'',account_id:'',icon:'whatsapp',message:{ar:'مرحبًا، أود الاستفسار عن {{page_link}}',en:'Hello, I have a question about {{page_link}}'}}],
  appearance:{color:'#25d366',position:'end',size:'md',shape:'circle',offset_x:20,offset_y:20,theme:'light'},
- behaviour:{language:'auto',languages:['ar','en'],auto_open_seconds:0,show_on_mobile:true},
+ behaviour:{language:'auto',languages:['ar','en'],auto_open_seconds:0,show_on_mobile:true,phone:'required'},
  texts:{ar:{},en:{}}
 });
+const waHref=id=>'/app/settings?section=wa-widget&lang='+encodeURIComponent(LANG)+(id?'&widget='+encodeURIComponent(id):'');
 const waSnippet=w=>'<script src="'+location.origin+'/static/wa-widget.js" data-labbily-wa-widget="'+w.public_key+'" async></script>';
 const waOpt=(value,label,current)=>'<option value="'+esc(value)+'"'+(String(value)===String(current)?' selected':'')+'>'+esc(label)+'</option>';
 const waGet=(obj,path)=>path.split('.').reduce((o,k)=>o?.[k],obj);
@@ -17,19 +19,24 @@ function waSet(obj,path,value){const keys=path.split('.'),last=keys.pop();let o=
 
 async function waWidgetSettings(panel){
  const data=await api('/v2/wa-widgets');
+ const target=new URLSearchParams(location.search).get('widget');
+ if(target){
+  const widget=data.widgets.find(w=>w.id===target);
+  if(widget||target==='new')return waWidgetBuilder(panel,widget||null,data.channels);
+  panel.innerHTML=alertBox({tone:'warning',title:sv('هذا الزر غير موجود','This button does not exist'),body:sv('ربما حُذف. ارجع إلى القائمة.','It may have been deleted. Go back to the list.')})+'<p><a href="'+waHref()+'">'+sv('كل أزرار واتساب','All WhatsApp buttons')+'</a></p>';
+  return;
+ }
  const total=(w,k)=>w.stats?.[k]||0;
  panel.innerHTML=alertBox({tone:'info',title:sv('زر واتساب للموقع','Website WhatsApp button'),body:sv('زر عائم يفتح واتساب بعد أن يترك الزائر رقمه بموافقته. يُضاف الرقم إلى جهات الاتصال دون تكرار. التحويل إلى واتساب لا يعني أن الرسالة أُرسلت. هذا مستقل عن «دردشة الموقع».','A floating button that opens WhatsApp after the visitor leaves their number with consent. The number is added to contacts without duplicates. Being sent to WhatsApp does not mean a message was sent. This is separate from website chat.')})
-  +'<div class="actions">'+studioButton('new-wa-widget',sv('إنشاء زر واتساب','Create WhatsApp button'),false)+'</div>'
+  +'<div class="actions"><a class="button" id="new-wa-widget" href="'+waHref('new')+'">'+icon('plus')+' '+sv('إنشاء زر واتساب','Create WhatsApp button')+'</a></div>'
   +(data.widgets.length?'<div class="wa-widget-list">'+data.widgets.map(w=>uiCard(
     '<header class="wa-widget-head"><div><h2>'+esc(w.label)+'</h2><p dir="ltr">'+w.origins.map(esc).join(', ')+'</p></div><span class="wa-status '+(w.active?'ok':'muted')+'">'+(w.active?sv('مفعّل','Active'):sv('متوقف','Paused'))+'</span></header>'
     +'<dl class="wa-widget-stats">'+['impression','open','phone','redirect','contact'].map(k=>'<div><dt>'+esc(waStatNames[k])+'</dt><dd>'+total(w,k).toLocaleString('en-US')+'</dd></div>').join('')+'</dl>'
     +'<p class="wa-note">'+sv('آخر 30 يومًا · ','Last 30 days · ')+w.config.buttons.length+' '+sv('زر','button(s)')+'</p>'
     +'<label class="field full"><span>'+sv('رمز التثبيت','Install snippet')+'</span><textarea readonly dir="ltr" rows="2" data-snippet="'+esc(w.id)+'">'+esc(waSnippet(w))+'</textarea></label>'
-    +'<div class="actions"><button type="button" data-wa-edit="'+esc(w.id)+'">'+sv('تعديل','Edit')+'</button><button type="button" class="light" data-wa-copy="'+esc(w.id)+'">'+sv('نسخ الرمز','Copy snippet')+'</button><button type="button" class="light" data-wa-stats="'+esc(w.id)+'">'+sv('التحليلات','Analytics')+'</button><button type="button" class="light danger-outline" data-wa-delete="'+esc(w.id)+'">'+sv('حذف','Delete')+'</button></div>')).join('')+'</div>'
+    +'<div class="actions"><a class="button" data-wa-edit="'+esc(w.id)+'" href="'+waHref(w.id)+'">'+sv('تعديل','Edit')+'</a><button type="button" class="light" data-wa-copy="'+esc(w.id)+'">'+sv('نسخ الرمز','Copy snippet')+'</button><button type="button" class="light" data-wa-stats="'+esc(w.id)+'">'+sv('التحليلات','Analytics')+'</button><button type="button" class="light danger-outline" data-wa-delete="'+esc(w.id)+'">'+sv('حذف','Delete')+'</button></div>')).join('')+'</div>'
    :empty(sv('لا يوجد زر واتساب بعد','No WhatsApp button yet'),sv('أنشئ زرًا، اختر وجهته ومظهره، ثم انسخ رمز التثبيت إلى موقعك.','Create a button, choose its destination and look, then copy the install snippet to your site.')));
  const refresh=()=>waWidgetSettings(panel);
- panel.querySelector('#new-wa-widget').onclick=()=>waWidgetBuilder(null,data.channels,refresh);
- panel.querySelectorAll('[data-wa-edit]').forEach(b=>b.onclick=()=>waWidgetBuilder(data.widgets.find(w=>w.id===b.dataset.waEdit),data.channels,refresh));
  panel.querySelectorAll('[data-wa-stats]').forEach(b=>b.onclick=()=>waWidgetStats(data.widgets.find(w=>w.id===b.dataset.waStats)));
  panel.querySelectorAll('[data-wa-copy]').forEach(b=>b.onclick=async()=>{const t=panel.querySelector('[data-snippet="'+b.dataset.waCopy+'"]');try{await navigator.clipboard.writeText(t.value);toast(sv('نُسخ الرمز','Snippet copied'))}catch{t.select()}});
  panel.querySelectorAll('[data-wa-delete]').forEach(b=>b.onclick=async()=>{
@@ -51,19 +58,20 @@ function waButtonCard(b,i,count,channels){
   +msg('ar')+msg('en')+'</fieldset>';
 }
 
-function waWidgetBuilder(widget,channels,done){
+function waWidgetBuilder(panel,widget,channels){
  const state=widget?structuredClone(widget.config):waDefaultConfig();
  state.texts||={};state.texts.ar||={};state.texts.en||={};
  const ap=state.appearance,bh=state.behaviour;
+ bh.phone||='required';                  // saved before R6: the number was always required
  const textField=(l,k,label,max,area)=>'<label class="field'+(area?' full':'')+'">'+label+(area?'<textarea rows="2"':'<input')+' maxlength="'+max+'" dir="'+(l==='ar'?'rtl':'ltr')+'" data-path="texts.'+l+'.'+k+'" placeholder="'+esc(waTextDefault(l,k))+'"'+(area?'>'+esc(state.texts[l][k]||'')+'</textarea>':' value="'+esc(state.texts[l][k]||'')+'">')+'</label>';
  const texts=l=>'<fieldset class="wa-texts" data-texts="'+l+'"><legend>'+(l==='ar'?'العربية':'English')+'</legend><div class="wa-lang-pair">'+textField(l,'title',sv('العنوان','Title'),60)+textField(l,'subtitle',sv('الوصف','Subtitle'),140)+textField(l,'cta',sv('نص الزر العائم','Floating button text'),40)+textField(l,'submit',sv('زر المتابعة','Continue button'),40)+'</div>'+textField(l,'phone_label',sv('عنوان حقل الهاتف','Phone field label'),60)+textField(l,'consent',sv('نص الموافقة','Consent text'),300,true)+'</fieldset>';
  const body='<div class="wa-builder"><div class="wa-builder-form">'
-  +'<section class="task-section"><h3>'+sv('الأساسيات','Basics')+'</h3>'
+  +'<section class="task-section" id="wa-basics" aria-labelledby="wa-basics-title"><h3 id="wa-basics-title">'+sv('الأساسيات','Basics')+'</h3>'
    +'<label class="field">'+sv('اسم الزر داخليًا','Internal name')+'<input name="label" required maxlength="80" value="'+esc(widget?.label||'')+'" placeholder="'+esc(sv('موقع المتجر','Store website'))+'"></label>'
    +'<label class="field full">'+sv('النطاقات المسموح بها (سطر لكل نطاق https)','Allowed sites (one https origin per line)')+'<textarea name="origins" dir="ltr" required rows="2" maxlength="1000" placeholder="https://www.example.com">'+esc((widget?.origins||[]).join('\n'))+'</textarea></label>'
    +'<label class="chip-check"><input type="checkbox" name="active"'+(widget?.active===false?'':' checked')+'><span>'+sv('مفعّل على الموقع','Active on the site')+'</span></label></section>'
-  +'<section class="task-section"><h3>'+sv('الأزرار والوجهات','Buttons and destinations')+'</h3><p class="wa-note">'+sv('حتى 5 أزرار. مع زر واحد ينتقل الزائر مباشرة إلى إدخال رقمه.','Up to 5 buttons. With one button the visitor goes straight to entering their number.')+'</p><div data-buttons></div><button type="button" class="light" data-add-button>'+icon('plus')+' '+sv('إضافة زر','Add button')+'</button></section>'
-  +'<section class="task-section"><h3>'+sv('المظهر','Appearance')+'</h3><div class="wa-lang-pair">'
+  +'<section class="task-section" id="wa-buttons" aria-labelledby="wa-buttons-title"><h3 id="wa-buttons-title">'+sv('الأزرار والوجهات','Buttons and destinations')+'</h3><p class="wa-note">'+sv('حتى 5 أزرار. مع زر واحد ينتقل الزائر مباشرة إلى إدخال رقمه.','Up to 5 buttons. With one button the visitor goes straight to entering their number.')+'</p><div data-buttons></div><button type="button" class="light" data-add-button>'+icon('plus')+' '+sv('إضافة زر','Add button')+'</button></section>'
+  +'<section class="task-section" id="wa-appearance" aria-labelledby="wa-appearance-title"><h3 id="wa-appearance-title">'+sv('المظهر','Appearance')+'</h3><div class="wa-lang-pair">'
    +'<label class="field">'+sv('اللون','Colour')+'<input type="color" data-path="appearance.color" value="'+esc(ap.color)+'"></label>'
    +'<label class="field">'+sv('الموضع','Position')+'<select data-path="appearance.position">'+waOpt('end',sv('نهاية الصفحة','End side'),ap.position)+waOpt('start',sv('بداية الصفحة','Start side'),ap.position)+'</select></label>'
    +'<label class="field">'+sv('الحجم','Size')+'<select data-path="appearance.size">'+waOpt('sm',sv('صغير','Small'),ap.size)+waOpt('md',sv('متوسط','Medium'),ap.size)+waOpt('lg',sv('كبير','Large'),ap.size)+'</select></label>'
@@ -71,23 +79,37 @@ function waWidgetBuilder(widget,channels,done){
    +'<label class="field">'+sv('سمة النافذة','Window theme')+'<select data-path="appearance.theme">'+waOpt('light',sv('فاتحة','Light'),ap.theme)+waOpt('dark',sv('داكنة','Dark'),ap.theme)+'</select></label>'
    +'<label class="field">'+sv('المسافة الجانبية (px)','Side offset (px)')+'<input type="number" min="0" max="120" step="1" data-path="appearance.offset_x" data-num value="'+ap.offset_x+'"></label>'
    +'<label class="field">'+sv('المسافة السفلية (px)','Bottom offset (px)')+'<input type="number" min="0" max="200" step="1" data-path="appearance.offset_y" data-num value="'+ap.offset_y+'"></label></div></section>'
-  +'<section class="task-section"><h3>'+sv('السلوك واللغات','Behaviour and languages')+'</h3><div class="wa-lang-pair">'
+  +'<section class="task-section" id="wa-behaviour" aria-labelledby="wa-behaviour-title"><h3 id="wa-behaviour-title">'+sv('السلوك واللغات','Behaviour and languages')+'</h3><div class="wa-lang-pair">'
    +'<label class="field">'+sv('لغة النافذة','Window language')+'<select data-path="behaviour.language">'+waOpt('auto',sv('حسب لغة الموقع','Match the website'),bh.language)+waOpt('ar','العربية',bh.language)+waOpt('en','English',bh.language)+'</select></label>'
-   +'<label class="field">'+sv('فتح تلقائي بعد (ثوانٍ، 0 = لا)','Auto-open after (seconds, 0 = off)')+'<input type="number" min="0" max="120" step="1" data-path="behaviour.auto_open_seconds" data-num value="'+bh.auto_open_seconds+'"></label></div>'
+   +'<label class="field">'+sv('فتح تلقائي بعد (ثوانٍ، 0 = لا)','Auto-open after (seconds, 0 = off)')+'<input type="number" min="0" max="120" step="1" data-path="behaviour.auto_open_seconds" data-num value="'+bh.auto_open_seconds+'"></label>'
+   +'<label class="field">'+sv('حقل رقم الزائر','Visitor number field')+'<select data-path="behaviour.phone">'+waOpt('required',sv('إلزامي','Required'),bh.phone)+waOpt('optional',sv('اختياري','Optional'),bh.phone)+waOpt('off',sv('بدون رقم','Off'),bh.phone)+'</select></label></div>'
    +'<div class="wa-row"><label class="chip-check"><input type="checkbox" data-lang-enabled="ar"'+(bh.languages.includes('ar')?' checked':'')+'><span>العربية</span></label><label class="chip-check"><input type="checkbox" data-lang-enabled="en"'+(bh.languages.includes('en')?' checked':'')+'><span>English</span></label><label class="chip-check"><input type="checkbox" data-path="behaviour.show_on_mobile" data-bool'+(bh.show_on_mobile?' checked':'')+'><span>'+sv('إظهاره على الجوال','Show on mobile')+'</span></label></div>'
-   +'<p class="wa-note">'+sv('الرقم إلزامي مع الموافقة، ولا يُعد موافقة تسويقية ولا رقمًا موثقًا.','The phone number and consent are required. It is not marketing consent and the number is not verified.')+'</p></section>'
-  +'<section class="task-section"><h3>'+sv('النصوص','Texts')+'</h3><p class="wa-note">'+sv('اترك الحقل فارغًا لاستخدام النص الافتراضي الظاهر.','Leave a field empty to use the default shown.')+'</p>'+texts('ar')+texts('en')+'</section>'
+   +'<p class="wa-note">'+sv('يُطلب الرقم مع الموافقة عند جعله إلزاميًا أو اختياريًا، ويُضاف إلى جهات الاتصال. ليس موافقة تسويقية ولا رقمًا موثقًا. «بدون رقم» ينقل الزائر إلى واتساب مباشرة ولا يحفظ شيئًا. الفتح التلقائي يحدث مرة واحدة في الزيارة.','A number, when required or optional, is asked together with consent and added to contacts. It is not marketing consent and the number is not verified. Off sends the visitor straight to WhatsApp and stores nothing. Auto-open happens once per visit.')+'</p></section>'
+  +'<section class="task-section" id="wa-texts" aria-labelledby="wa-texts-title"><h3 id="wa-texts-title">'+sv('النصوص','Texts')+'</h3><p class="wa-note">'+sv('اترك الحقل فارغًا لاستخدام النص الافتراضي الظاهر.','Leave a field empty to use the default shown.')+'</p>'+texts('ar')+texts('en')+'</section>'
   +'</div><aside class="wa-builder-preview" aria-label="'+esc(sv('معاينة مباشرة','Live preview'))+'"><div class="wa-preview-bar"><div class="wa-seg" role="group" aria-label="'+esc(sv('لغة المعاينة','Preview language'))+'"><button type="button" class="light" data-preview-lang="ar" aria-pressed="true">العربية</button><button type="button" class="light" data-preview-lang="en" aria-pressed="false">English</button></div>'
   +'<div class="wa-seg" role="group" aria-label="'+esc(sv('الجهاز','Device'))+'"><button type="button" class="light" data-device="desktop" aria-pressed="true">'+sv('حاسوب','Desktop')+'</button><button type="button" class="light" data-device="mobile" aria-pressed="false">'+sv('جوال','Mobile')+'</button></div>'
   +'<button type="button" class="light" data-preview-open>'+sv('افتح النافذة','Open window')+'</button></div><div class="wa-stage" data-stage><div class="wa-stage-page" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><p class="wa-note">'+sv('المعاينة تستخدم كود الموقع نفسه ولا ترسل أي بيانات.','The preview runs the same code as your site and sends nothing.')+'</p></aside></div>';
- const dialog=openDrawer({title:widget?widget.label:sv('زر واتساب جديد','New WhatsApp button'),subtitle:sv('منشئ زر واتساب للموقع','Website WhatsApp button builder'),size:'full',body,submitLabel:widget?sv('حفظ','Save'):sv('إنشاء','Create'),
-  onSubmit:async(d,form)=>{
-   readAll(form);
-   const payload={label:d.label.trim(),origins:d.origins.split(/\s+/).filter(Boolean),active:form.elements.active.checked,revision:widget?.revision||0,config:clean()};
-   try{const r=await send('/v2/wa-widgets'+(widget?'/'+widget.id:''),widget?'PUT':'POST',payload);toast(widget?sv('حُفظ الزر','Button saved'):sv('أُنشئ الزر. انسخ رمز التثبيت إلى موقعك.','Button created. Copy the install snippet to your site.'));done(r)}
-   catch(e){throw new Error(serviceError(e))}
-  }});
- const form=dialog.querySelector('form'),list=form.querySelector('[data-buttons]'),stage=form.querySelector('[data-stage]');
+ const groups=[['basics',sv('الأساسيات','Basics')],['buttons',sv('الأزرار','Buttons')],['appearance',sv('المظهر','Appearance')],['behaviour',sv('السلوك','Behaviour')],['texts',sv('النصوص','Texts')]];
+ panel.innerHTML='<div class="wa-page"><header class="wa-page-head"><a class="wa-back" href="'+waHref()+'">'+sv('كل أزرار واتساب','All WhatsApp buttons')+'</a>'
+  +'<h2>'+esc(widget?widget.label:sv('زر واتساب جديد','New WhatsApp button'))+'</h2>'
+  +'<nav class="wa-jump" aria-label="'+esc(sv('أقسام المنشئ','Builder sections'))+'">'+groups.map(([k,l])=>'<button type="button" class="light small" data-jump="wa-'+k+'">'+esc(l)+'</button>').join('')+'</nav></header>'
+  +'<form id="wa-builder" novalidate><p class="error" role="alert" hidden></p>'+body
+  +'<footer class="wa-page-foot"><a class="button light" href="'+waHref()+'">'+sv('إلغاء','Cancel')+'</a><button type="submit">'+(widget?sv('حفظ','Save'):sv('إنشاء','Create'))+'</button></footer></form></div>';
+ const form=panel.querySelector('#wa-builder'),list=form.querySelector('[data-buttons]'),stage=form.querySelector('[data-stage]'),failure=form.querySelector('.error');
+ panel.querySelector('.wa-jump').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b)return;const target=form.querySelector('#'+b.dataset.jump);target.scrollIntoView({block:'start'});target.querySelector('input,select,textarea,button')?.focus({preventScroll:true})});
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();readAll(form);
+  const label=form.elements.label.value.trim(),origins=form.elements.origins.value.split(/\s+/).filter(Boolean);
+  const fail=(text,field)=>{failure.textContent=text;failure.hidden=false;field?.focus()};
+  if(!label)return fail(sv('اكتب اسمًا داخليًا للزر.','Enter an internal name for the button.'),form.elements.label);
+  if(!origins.length)return fail(sv('أضف موقعًا واحدًا على الأقل يبدأ بـ https.','Add at least one site that starts with https.'),form.elements.origins);
+  const submit=form.querySelector('[type=submit]');submit.disabled=true;failure.hidden=true;
+  try{
+   await send('/v2/wa-widgets'+(widget?'/'+widget.id:''),widget?'PUT':'POST',{label,origins,active:form.elements.active.checked,revision:widget?.revision||0,config:clean()});
+   toast(widget?sv('حُفظ الزر','Button saved'):sv('أُنشئ الزر. انسخ رمز التثبيت إلى موقعك.','Button created. Copy the install snippet to your site.'));
+   preview?.destroy();history.pushState(null,'',waHref());await renderDashboard(currentView);
+  }catch(err){submit.disabled=false;fail(serviceError(err))}
+ });
  let previewLang=bh.languages[0]||'ar',preview=null,previewKey='',timer=0,wasOpen=false;
  function drawButtons(){list.innerHTML=state.buttons.map((b,i)=>waButtonCard(b,i,state.buttons.length,channels)).join('');enhanceWithin(list);form.querySelector('[data-add-button]').hidden=state.buttons.length>=5}
  function clean(){
@@ -127,7 +149,6 @@ function waWidgetBuilder(widget,channels,done){
   if(t.matches('[data-preview-open]')){preview?.open();return}
  });
  drawButtons();setPreviewLang(previewLang);
- return dialog;
 }
 function waTextDefault(l,k){
  const d={ar:{title:'تواصل معنا عبر واتساب',subtitle:'نرد عادةً خلال دقائق.',cta:'واتساب',phone_label:'رقم هاتفك مع رمز الدولة',consent:'أوافق على أن يتواصل معي الفريق عبر واتساب بخصوص طلبي.',submit:'المتابعة إلى واتساب'},

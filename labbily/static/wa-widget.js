@@ -9,11 +9,11 @@
     ar: {title: 'تواصل معنا عبر واتساب', subtitle: 'نرد عادةً خلال دقائق.', cta: 'واتساب', phone_label: 'رقم هاتفك مع رمز الدولة',
       consent: 'أوافق على أن يتواصل معي الفريق عبر واتساب بخصوص طلبي.', submit: 'المتابعة إلى واتساب', choose: 'اختر من تريد التحدث معه',
       back: 'رجوع', close: 'إغلاق', open: 'افتح نافذة واتساب', phoneError: 'أدخل رقمًا صحيحًا يبدأ برمز الدولة، مثل ‎+966 50 123 4567',
-      consentError: 'وافق على التواصل للمتابعة.', fail: 'تعذر الإكمال. حاول مرة أخرى.', previewNote: 'معاينة: لن يُفتح واتساب ولن يُحفظ الرقم.', placeholder: '+966 50 123 4567'},
+      consentError: 'وافق على التواصل للمتابعة.', fail: 'تعذر الإكمال. حاول مرة أخرى.', previewNote: 'معاينة: لن يُفتح واتساب ولن يُحفظ الرقم.', placeholder: '+966 50 123 4567', optional: 'اختياري'},
     en: {title: 'Chat with us on WhatsApp', subtitle: 'We usually reply within minutes.', cta: 'WhatsApp', phone_label: 'Your phone number with country code',
       consent: 'I agree that the team may contact me on WhatsApp about my request.', submit: 'Continue to WhatsApp', choose: 'Choose who to talk to',
       back: 'Back', close: 'Close', open: 'Open WhatsApp window', phoneError: 'Enter a valid number starting with the country code, e.g. +44 7700 900123',
-      consentError: 'Agree to be contacted to continue.', fail: 'Could not continue. Please try again.', previewNote: 'Preview: WhatsApp will not open and the number is not saved.', placeholder: '+44 7700 900123'}
+      consentError: 'Agree to be contacted to continue.', fail: 'Could not continue. Please try again.', previewNote: 'Preview: WhatsApp will not open and the number is not saved.', placeholder: '+44 7700 900123', optional: 'optional'}
   };
   const SIZES = {sm: 48, md: 56, lg: 64};
   const ICONS = {
@@ -108,7 +108,8 @@
   }
 
   /** Renders the widget into `container` (default: document.body). Returns {open, close, destroy}.
-      options: {lang, preview, onEvent(name), onLead({button, phone, consent, language}) -> Promise<url>} */
+      options: {lang, preview, onEvent(name), onLead({button, phone, consent, language}) -> Promise<url>}
+      phone is '' when the widget's phone field is off, or optional and left empty. */
   function render(cfg, options = {}) {
     const lang = options.lang || pickLang(cfg.behaviour);
     const t = textFor(cfg, lang);
@@ -140,27 +141,36 @@
         `<button type="button" class="choice" data-choose="${esc(b.id)}"><span class="mark">${svg(b.icon)}</span><span>${esc(labelFor(b, lang))}</span></button>`).join('');
       body.querySelector('.choice')?.focus();
     };
+    // P10-R R6: the builder decides whether the window asks for the number: required (default, also for widgets saved
+    // before the setting existed), optional, or off (the visitor goes straight to WhatsApp and nothing is stored).
+    const phoneMode = ['optional', 'off'].includes(cfg.behaviour?.phone) ? cfg.behaviour.phone : 'required';
     const showPhone = button => {
       chosen = button;
+      const required = phoneMode === 'required' ? ' required' : '';
       body.innerHTML = (options.preview ? `<p class="note">${esc(t.previewNote)}</p>` : '')
         + (buttons.length > 1 ? `<button type="button" class="link" data-back>${svg('back')}${esc(t.back)}</button>` : '')
-        + `<form novalidate class="stack">
-           <label>${esc(t.phone_label)}<input type="tel" name="phone" inputmode="tel" autocomplete="tel" required placeholder="${esc(t.placeholder)}" aria-describedby="wa-err"></label>
-           <label class="consent"><input type="checkbox" name="consent" required><span>${esc(t.consent)}</span></label>
-           <p class="error" id="wa-err" role="alert"></p>
+        + `<form novalidate class="stack">`
+        + (phoneMode === 'off' ? '' :
+           `<label>${esc(t.phone_label)}${phoneMode === 'optional' ? ` <small>(${esc(t.optional)})</small>` : ''}<input type="tel" name="phone" inputmode="tel" autocomplete="tel"${required} placeholder="${esc(t.placeholder)}" aria-describedby="wa-err"></label>
+           <label class="consent"><input type="checkbox" name="consent"${required}><span>${esc(t.consent)}</span></label>`)
+        + `<p class="error" id="wa-err" role="alert"></p>
            <button type="submit" class="primary">${esc(t.submit)}</button></form>`;
       const form = body.querySelector('form');
-      form.querySelector('input').focus();
+      form.querySelector('input, .primary').focus();
       form.addEventListener('submit', event => submit(event, form));
     };
     const submit = async (event, form) => {
       event.preventDefault();
       const error = form.querySelector('.error');
       const input = form.elements.phone;
-      const number = normalizePhone(input.value);
-      input.setAttribute('aria-invalid', String(!number));
-      if (!number) { error.textContent = t.phoneError; input.focus(); return; }
-      if (!form.elements.consent.checked) { error.textContent = t.consentError; form.elements.consent.focus(); return; }
+      const typed = input ? input.value.trim() : '';
+      const number = typed ? normalizePhone(typed) : '';
+      if (input) {
+        const bad = (phoneMode === 'required' || typed) && !number;
+        input.setAttribute('aria-invalid', String(bad));
+        if (bad) { error.textContent = t.phoneError; input.focus(); return; }
+        if (number && !form.elements.consent.checked) { error.textContent = t.consentError; form.elements.consent.focus(); return; }
+      }
       error.textContent = '';
       if (options.preview || !options.onLead) return;
       const submitButton = form.querySelector('[type=submit]');
@@ -168,7 +178,7 @@
       // Open the tab inside the click so pop-up blockers allow it, then point it at wa.me once the server answers.
       const tab = window.open('', '_blank');
       try {
-        const url = await options.onLead({button: chosen.id, phone: number, consent: true, language: lang, page: (location.origin + location.pathname + location.search).slice(0, 2000)});
+        const url = await options.onLead({button: chosen.id, phone: number || '', consent: !!number, language: lang, page: (location.origin + location.pathname + location.search).slice(0, 2000)});
         if (!/^https:\/\/wa\.me\/\d+/.test(url)) throw new Error('bad url');
         if (tab) { tab.opener = null; tab.location.href = url; } else location.href = url;
         close();

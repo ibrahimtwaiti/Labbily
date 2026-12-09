@@ -78,6 +78,8 @@ class Behaviour(Strict):
     languages: list[Literal['ar', 'en']] = Field(default_factory=lambda: ['ar', 'en'], min_length=1, max_length=2)
     auto_open_seconds: int = Field(default=0, ge=0, le=120)
     show_on_mobile: bool = True
+    # P10-R R6: whether the window asks for the visitor's number. Saved widgets without the key keep asking (required).
+    phone: Literal['required', 'optional', 'off'] = 'required'
 
 
 class Config(Strict):
@@ -101,8 +103,8 @@ class Event(Strict):
 
 class Lead(Strict):
     button: str = Field(pattern=r'^[a-z0-9_-]{1,24}$')
-    phone: str = Field(min_length=6, max_length=24)
-    consent: bool
+    phone: str = Field(default='', max_length=24)   # empty only where the widget makes the number optional or off
+    consent: bool = False
     page: str = Field(default='', max_length=8000)   # longer pages are cut below, never refused
     language: Literal['ar', 'en'] = 'ar'
 
@@ -305,12 +307,14 @@ def public_event(key: str, data: Event, request: Request):
 
 @router.post('/api/public/wa-widget/{key}/leads', status_code=201)
 def public_lead(key: str, data: Lead, request: Request):
-    if not data.consent:
-        raise HTTPException(422, 'consent_required')
-    try:
-        number = e164(data.phone)
-    except HTTPException:
-        raise HTTPException(422, 'phone_invalid') from None
+    number = ''
+    if data.phone.strip():
+        if not data.consent:
+            raise HTTPException(422, 'consent_required')
+        try:
+            number = e164(data.phone)
+        except HTTPException:
+            raise HTTPException(422, 'phone_invalid') from None
     with transaction() as db:
         w, origin = _public(request, key, db)
         limit(db, 'wa-widget-lead:' + w['id'] + ':' + _client(request), 6, 600)
@@ -319,18 +323,27 @@ def public_lead(key: str, data: Lead, request: Request):
         button = next((b for b in config['buttons'] if b['id'] == data.button), None)
         if not button:
             raise HTTPException(404, 'widget_button_unknown')
+        policy = config.get('behaviour', {}).get('phone', 'required')
+        if policy == 'required' and not number:
+            raise HTTPException(422, 'phone_required')
+        if policy == 'off' and number:
+            raise HTTPException(422, 'phone_not_collected')     # the window never asked, so nothing is stored
+        page = safe_page(data.page[:2000], origin)
+        message = button.get('message', {}).get(data.language) or next(iter(button.get('message', {}).values()), '')
+        if not number:
+            # No number: the visitor is only sent to WhatsApp. No contact and no lead row.
+            _count(db, w, 'redirect')
+            return _reply({'url': wa_link(button['number'], message, page)}, origin, 201)
         # CRM: one contact per normalized number in the workspace. Not verified, and not marketing consent.
         contact_id = uid()
         created = db.execute("INSERT INTO contacts(id,tenant_id,name,phone,tags,marketing_consent,consent_source,created_at) VALUES(?,?,?,?,?,0,'',?) ON CONFLICT(tenant_id,phone) DO NOTHING",
                              (contact_id, w['tenant_id'], number, number, 'whatsapp-widget', now())).rowcount == 1
         if not created:
             contact_id = one(db, 'SELECT id FROM contacts WHERE tenant_id=? AND phone=?', (w['tenant_id'], number))['id']
-        page = safe_page(data.page[:2000], origin)
         stamp = int(time.time())
         db.execute('INSERT INTO wa_widget_leads(id,tenant_id,widget_id,contact_id,button_id,page_path,language,created_contact,consented_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
                    (uid(), w['tenant_id'], w['id'], contact_id, button['id'], _path(page), data.language, int(created), stamp, stamp))
         _count(db, w, 'phone')
         if created: _count(db, w, 'contact')
         _count(db, w, 'redirect')
-    message = button.get('message', {}).get(data.language) or next(iter(button.get('message', {}).values()), '')
     return _reply({'url': wa_link(button['number'], message, page)}, origin, 201)
