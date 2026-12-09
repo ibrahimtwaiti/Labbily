@@ -4,10 +4,10 @@ import os
 from functools import lru_cache
 import re
 import sqlite3
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import Lock
+from threading import Lock, local
 from time import monotonic, time_ns
 from uuid import uuid4
 
@@ -120,18 +120,85 @@ class PgAdapter:
     def execute(self, sql, args=()):
         return self.connection.execute(_pg_sql(sql), args)
 
+# ADR-005: each thread keeps one PostgreSQL connection between transactions (a handshake costs ~10 ms on the
+# hosted pooler, a reused connection ~0.2 ms). Every transaction() is still its own BEGIN … COMMIT, and a
+# transaction opened while the thread is already inside one gets a separate connection, so commits stay
+# independent. The application keeps no session state (no SET, LISTEN, temporary tables or session locks), so a
+# connection carries nothing from one request to the next. LABBILY_DB_REUSE=0 restores connect-per-transaction.
+IDLE_SECONDS = 60
+_held = local()
+DB_STATS = ContextVar('labbily_db_stats', default=None)
+
+
+def _note(key):
+    stats = DB_STATS.get()
+    if stats is not None:
+        stats[key] = stats.get(key, 0) + 1
+
+
+def _pg_connect(url, **options):
+    import psycopg
+    _note('connections')
+    return psycopg.connect(url, connect_timeout=10, prepare_threshold=None, row_factory=_pg_row, **options)
+
+
+def release_connection():
+    """Close this thread's held connection (tests, shutdown); the next transaction connects again."""
+    conn = getattr(_held, 'conn', None)
+    _held.conn = None
+    if conn is not None:
+        conn.close()
+
+
+@contextmanager
+def _reused_transaction(url):
+    import psycopg
+    stack = ExitStack()
+    for attempt in (1, 2):
+        conn = getattr(_held, 'conn', None)
+        if (conn is None or conn.closed or getattr(_held, 'url', None) != url
+                or monotonic() - getattr(_held, 'used', 0) > IDLE_SECONDS):
+            release_connection()
+            conn = _held.conn = _pg_connect(url, autocommit=True)
+            _held.url = url
+        try:
+            # BEGIN is sent here; a connection the server or pooler dropped fails before any statement ran,
+            # so connecting again and retrying once is safe.
+            stack.enter_context(conn.transaction())
+            break
+        except psycopg.OperationalError:
+            release_connection()
+            if attempt == 2:
+                raise
+    _held.busy = True
+    try:
+        with stack:
+            yield conn
+    finally:
+        _held.busy = False
+        _held.used = monotonic()
+        if conn.broken or conn.info.transaction_status != psycopg.pq.TransactionStatus.IDLE:
+            release_connection()
+
+
 @contextmanager
 def transaction():
     url = pg_url()
+    _note('transactions')
     if url:
-        import psycopg
-        with psycopg.connect(url, connect_timeout=10, prepare_threshold=None,
-                             row_factory=_pg_row) as conn:
+        if os.environ.get('LABBILY_DB_REUSE', '1') != '0' and not getattr(_held, 'busy', False):
+            with _reused_transaction(url) as conn:
+                db = PgAdapter(conn)
+                check_schema(db, url)
+                yield db
+            return
+        with _pg_connect(url) as conn:
             with conn.transaction():
                 db = PgAdapter(conn)
                 check_schema(db, url)
                 yield db
     else:
+        _note('connections')
         db = sqlite3.connect(path(), timeout=15)
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA foreign_keys=ON')

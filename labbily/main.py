@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
 from .static_assets import ApplicationAssets
-from .db import REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres, tenant_zone
+from .db import DB_STATS, REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres, tenant_zone
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
 from .catalog_en import SERVICES_EN, CONSENT_EN
@@ -71,6 +71,8 @@ async def protect(request, call_next):
     supplied = request.headers.get('x-request-id', '')
     request_id = supplied if re.fullmatch(r'[A-Za-z0-9-]{8,64}', supplied) else uuid.uuid4().hex
     REQUEST_ID.set(request_id)
+    stats = {}
+    DB_STATS.set(stats)
     response = await validated_response(request, call_next)
     response.headers['X-Request-ID'] = request_id
     response.headers['X-Content-Type-Options']='nosniff'
@@ -80,7 +82,9 @@ async def protect(request, call_next):
     if request.url.path.split('/')[1] in {'app','provider'} and request.url.path.rstrip('/') != '/provider/login':
         response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://www.facebook.com https://graph.facebook.com; frame-src https://www.facebook.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     if request.url.path.startswith('/api/'):
-        response.headers['Server-Timing'] = f'app;dur={(time.perf_counter() - started) * 1000:.1f}'
+        # ADR-005: show how many transactions and new database connections the request needed.
+        response.headers['Server-Timing'] = (f'app;dur={(time.perf_counter() - started) * 1000:.1f}, '
+            f'db;desc="{stats.get("transactions", 0)} transactions, {stats.get("connections", 0)} new connections"')
         public_styles_or_catalog = request.url.path in {'/api/catalog', '/api/brand.css'}
         if not (public_styles_or_catalog and response.status_code in {200, 304}):
             response.headers['Cache-Control']='no-store'

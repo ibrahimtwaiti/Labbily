@@ -1,6 +1,6 @@
 # ADR-005 — Infrastructure: keep Vercel + Neon; make connections and idle time cheap
 
-- **Status:** Accepted for development (2026-12-06). Code changes in the P10.10 implementation workpack; any production or billing change is an owner decision.
+- **Status:** Accepted for development (2026-12-06); decisions 1 and 2 implemented in P10.10 (2026-12-09, results in [INFRA-EVALUATION](../P10/INFRA-EVALUATION.md#implementation-result-p1010)). Any production or billing change is an owner decision.
 - **Evidence:** [infrastructure evaluation](../P10/INFRA-EVALUATION.md), [P10.1 audit](../P10/ARCHITECTURE-AUDIT.md), ADR-004.
 
 ## Context
@@ -13,7 +13,7 @@ The platform's measured costs are not in compute-heavy code but in plumbing: eve
 
 ## Decision
 1. **Connection reuse in `db.py`.** Each worker thread keeps one PostgreSQL connection across transactions, each `transaction()` remaining its own `BEGIN … COMMIT`. A nested `transaction()` on a thread that is already inside one still opens a separate connection, so commit independence is unchanged. A broken or stale connection is detected before the first statement and replaced (safe to retry because nothing ran). Pooler-safe settings stay (`prepare_threshold=None`). Configurable off by an environment variable for instant rollback.
-2. **Server-Timing.** Responses carry `db;desc=connections`, `db;dur=` and total time, so lab, preview and (later) production runs show the effect. No new service.
+2. **Server-Timing.** API responses carry the total time and `db;desc="N transactions, M new connections"`, so lab, preview and (later) production runs show the effect. No new service. (Database time per request is not split out: the reuse result is visible in the connection count and total time.)
 3. **Idle-cost decision for the owner.** Present the measured options for the every-minute trigger: keep (precise reminders, always-on compute), or process inline after webhooks plus a slower sweep (compute can sleep; reminder precision needs a store outside PostgreSQL). No change to the production trigger in P10.
 4. **Revisit hosting** if, after reuse, p95 API latency on preview stays above 300 ms, or realtime needs exceed bounded SSE, or a dedicated worker becomes necessary for long jobs.
 

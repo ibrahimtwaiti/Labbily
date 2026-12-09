@@ -50,6 +50,34 @@ The one-minute trigger means 43 200 function invocations and database wake-ups a
 ### Synthetic throughput (CI benchmark, SQLite, 4 workers)
 1 000 messages + 1 000 duplicate deliveries: webhook p50 35 ms / p95 45 ms, 235 events/s processed, 0 failed, 0 cross-workspace tickets, integrity passed. SQLite only; a PostgreSQL run is part of the infrastructure workpack.
 
+## Implementation result (P10.10)
+`db.transaction()` now keeps one connection per worker thread (ADR-005); `LABBILY_DB_REUSE=0` restores the old
+behaviour. Every API response carries `Server-Timing: app;dur=…, db;desc="N transactions, M new connections"`.
+Measured with `tools/ai-engineering/pg_reuse_bench.py` (disposable local PostgreSQL 16, loopback without TLS, one
+administrator, the 10 reads an inbox screen opens, 20 rounds after a warm-up, same process, three runs):
+
+| | New connections per screen | Transactions per screen | Median per request | p95 per request |
+|---|---|---|---|---|
+| Connect per transaction (`LABBILY_DB_REUSE=0`) | 20 | 20 | 9.6–9.8 ms | 13.2–15.3 ms |
+| Reuse (default) | 0 | 20 | 3.1–4.2 ms | 6.3–7.8 ms |
+
+Load (same script, 8 parallel callers × 5 screens = 400 requests, peak backends sampled every 10 ms from
+`pg_stat_activity`; the machine was also running a test gate, so absolute numbers are noisy):
+
+| | Requests per second | Peak server backends |
+|---|---|---|
+| Connect per transaction | 171–197 | 9 |
+| Reuse | 240–316 | 9 |
+
+Reuse does not raise the number of server connections: it stays bounded by concurrency (worker threads).
+
+Without TLS a handshake costs ~6 ms here against ~9.7 ms with TLS + SCRAM, so the saving on the hosted pooler is
+larger than this table shows. A warm instance holds at most one connection per worker thread (tested with 4
+threads × 40 transactions). Correctness on PostgreSQL: `tests/test_pg_connection_reuse.py` (reuse, separate
+transactions, rollback, nested commit independence, a connection terminated by the server replaced before the
+first statement, idle replacement after 60 s, flag off, two organizations on one connection) and the 28-test
+PostgreSQL suite with reuse on and off.
+
 ## Alternatives
 | Need | Option | Verdict |
 |---|---|---|
