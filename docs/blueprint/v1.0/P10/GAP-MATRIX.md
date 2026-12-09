@@ -20,7 +20,7 @@ contained, **P3** later or large.
 | Area | Verified | Partial | Gated | Missing |
 |---|---|---|---|---|
 | Workspace (WS, 13) | 11 | 1 | 1 | 0 |
-| Inbox (IN, 17) | 13 | 2 | 1 | 1 |
+| Inbox (IN, 17) | 14 | 2 | 1 | 0 |
 | CRM (CRM, 9) | 7 | 1 | 1 | 0 |
 | Channels (CH, 14) | 7 | 1 | 6 | 0 |
 | AI agents (AI, 16) | 8 | 6 | 0 | 2 |
@@ -29,7 +29,7 @@ contained, **P3** later or large.
 | Reports (RP, 4) | 2 | 2 | 0 | 0 |
 | Billing (BL, 6) | 2 | 2 | 2 | 0 |
 | Support (SU, 1) | 1 | 0 | 0 | 0 |
-| **Total (99)** | **69** | **16** | **11** | **3** |
+| **Total (99)** | **70** | **16** | **11** | **2** |
 
 ## Matrix
 | ID | Feature | Status | Evidence | Gap | Priority |
@@ -52,7 +52,7 @@ contained, **P3** later or large.
 | IN-03 | Advanced filters | Partial | P2: assignee, tag, stage, date, saved views; P10.9 campaign filter, saved with the view (`test_inbox_campaign_filter`, `service.spec`) | No country or custom-field filters; no OR groups (filters combine with AND) | P2 |
 | IN-04 | Timeline | Verified | P2 keyed pages; P10.4 ordering (MESSAGE-ORDERING.md) | — | — |
 | IN-05 | Compose | Verified | P2 server drafts; P10.4 composer | — | — |
-| IN-06 | Audio | Missing | sending an audio file works (`audio` kind) | No in-browser recording | P3 |
+| IN-06 | Audio | Verified | P10.4 voice notes: record in the browser (Opus/Ogg), upload, send as audio (`inbox-composer.spec` "a recorded voice note is uploaded and sent as audio") | — | — |
 | IN-07 | Message states | Verified | P2 monotonic status | — | — |
 | IN-08 | Message actions | Partial | P2 reply quote, jump, WhatsApp context | Reactions, edit and delete not offered: remote support not verified | P3 |
 | IN-09 | Conversation lifecycle | Verified | P2 archive rules | — | — |
@@ -147,4 +147,4 @@ contained, **P3** later or large.
 7. **AI-09 erasure** (P2): erasing a contact also clears agent summaries; test.
 8. **WS-11 notification e-mail** (P2): reuse `email_jobs`; needs a configured e-mail provider (G).
 9. **CH-12 HTTP request node** (P2): reuses `egress.py` (SSRF guard).
-10. P3 items above; gated items stay with the owner (Meta review, payments, Google OAuth, models).
+10. P3 items above (IN-06 was listed as missing in the first draft; it shipped in P10.4); gated items stay with the owner (Meta review, payments, Google OAuth, models).
