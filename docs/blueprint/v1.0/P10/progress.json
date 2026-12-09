@@ -730,6 +730,31 @@
         "ltees_tests": "37",
         "inbox_spec": "11/11"
       }
+    },
+    "report": {
+      "sha": "2ddb0d56e504c4e7a970d277609bdb6417de4b40",
+      "gates": {
+        "all 23 deliverables or explicit blockers": "report:qa-reports/ltees/20261209T190402.319713Z-report-gate.json P10/COMPLETION-REPORT.md covers deliverables 1-23. Explicit limits it states: no hosted load test (15, cost and shared staging); INP, memory and DOM not measured (14); screenshots in qa-reports/CI, not Git (20); staging URL in chat only (21); signed-in staging journeys left to the owner (21)",
+        "traceability reconciliation": "report:qa-reports/ltees/20261209T190402.319713Z-report-gate.json GAP-MATRIX.md has a 'Traceability after P10.14' section: 99 features (70 verified, 16 partial, 11 gated, 2 missing) are unchanged since P10.9; verified rows ran in the P10.12 full gate; staging serves the gated code, and P10 rows map to the owner journeys",
+        "remaining development backlog": "report:qa-reports/ltees/20261209T190402.319713Z-report-gate.json GAP-MATRIX.md backlog (AI-11, IN-03, AU-11, CRM-05, AI-09, WS-11, CH-12, P3 items), STATE.md follow-ups, and owner decisions (merge #51, production migrations 022-034, production deploy, the production DB endpoint) in COMPLETION-REPORT section 23"
+      },
+      "evidence": "ec307a7d6e2c98964aaefb332f5a95ae63da5073275a708fe2028620c248ebfe",
+      "task_digest": "fdee959676626b5d4df364378868ea07b93064b24a51df011f1e50d9a3988c35",
+      "recorded": "2026-12-09T19:04:13+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T190402.319713Z-report-gate.json": {
+          "sha": "2ddb0d56e504c4e7a970d277609bdb6417de4b40",
+          "label": "report-gate",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 37
+            }
+          ]
+        }
+      }
     }
   }
 }
