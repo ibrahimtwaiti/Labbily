@@ -614,6 +614,85 @@
         "migrations_added": "0",
         "cost_change": "none"
       }
+    },
+    "quality": {
+      "sha": "dcf3fab77739895a998935cb0985a31a6de2ce01",
+      "gates": {
+        "full existing suites and 168 accessibility checks": "report:qa-reports/ltees/20261209T154754.638696Z-quality-gate.json Python 454 (36 PostgreSQL-only skips), Node 22/22, Chromium 171, Firefox 165, WebKit 160, axe 168/168, visual 168/168 against baselines rebuilt at 2fec078 after a side-by-side review of the intended P10 differences against ee41464 (166/168 differ 2-8 %, no size change). The first run at f94c341 found a real defect (resting pointer took the template preview from keyboard focus; P10.8 Firefox one-off, now WebKit), fixed in 2fec078 with a regression test failing 3/3 engines on old code (QUALITY-AUDIT row 15). CI on 2fec078 green in all nine jobs",
+        "three engines, PG, security, performance evidence": "report:qa-reports/ltees/20261209T154754.638696Z-quality-gate.json Chromium, Firefox and WebKit full suites pass; PostgreSQL 36/36 with connection reuse and 28/28 with LABBILY_DB_REUSE=0 on a fresh database. Security review of P10.8-P10.10 server changes (0a75d88..f94c341): no blocking issue; favourites cap check-then-insert recorded as follow-up. Performance against ee41464 on the same machine (Lighthouse median of 3, 13 screens; route_latency 5 rounds): score 98 -> 98, Channels CLS 0.297 -> 0, LCP 1068 -> 1071 ms, requests 40 -> 40, JS 285 -> 298 KB, CSS 305 -> 337 KB, route transitions unchanged within noise; API/DB from P10.10 bench (20 -> 0 new connections per screen, 131 -> 253 requests/s). INP, memory, DOM size and background jobs not measured (P10/QUALITY-GATE.md)"
+      },
+      "evidence": "13d3d17ab83363654d3410a3e8d9ee50ded58c07ee68ec5959e7bd3103714dea",
+      "task_digest": "f0dd7d234b2dc162b1dc2d48b608022306d1384ec6623459fa47a921c3882001",
+      "recorded": "2026-12-09T16:48:08+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T154754.638696Z-quality-gate.json": {
+          "sha": "2fec078f8c6819cf4ef5acc796bc1e149f94b4d4",
+          "label": "quality-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "firefox",
+            "node",
+            "postgres",
+            "postgres-flag-off",
+            "python",
+            "visual",
+            "webkit"
+          ],
+          "counts": [
+            {
+              "tests": 454,
+              "skipped": 36
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 171
+            },
+            {
+              "skipped": 7,
+              "passed": 165
+            },
+            {
+              "skipped": 12,
+              "passed": 160
+            },
+            {
+              "passed": 168
+            },
+            {
+              "passed": 168
+            },
+            {
+              "tests": 36
+            },
+            {
+              "tests": 28
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "python": "454",
+        "chromium_firefox_webkit": "171 / 165 / 160",
+        "axe": "168/168",
+        "visual": "168/168",
+        "postgres_reuse_on_off": "36 / 28",
+        "lighthouse_performance_median": "98 -> 98",
+        "channels_cls": "0.297 -> 0",
+        "lcp_median_ms": "1068 -> 1071",
+        "js_kb_median": "285 -> 298",
+        "css_kb": "305 -> 337",
+        "defects_fixed": "1",
+        "gated_code_sha": "2fec078 (HEAD adds docs only)"
+      }
     }
   }
 }
