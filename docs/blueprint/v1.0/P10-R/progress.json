@@ -125,6 +125,53 @@
           ]
         }
       }
+    },
+    "r4-lead-forms": {
+      "sha": "fe0cf80cc59b9dee144d9b08de961672f15f7fbe",
+      "gates": {
+        "additive migration; tenant-scoped forms, versions and submissions": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json",
+        "five-step persistent wizard with sample capture, field and answer mapping and validated activation": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json",
+        "public ingestion hardened: server-derived tenant, signature or revocable URL, limits, idempotency, dedup": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json",
+        "HTML, JSON and webhook, cross-tenant, role, rotation, duplicate and workflow tests pass": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json"
+      },
+      "evidence": "5f6897a09989b6b70a531e867a56bc5c6a599dc2ea316988951808b9d43f2767",
+      "task_digest": "a0ac5fb6183b5086979e8ae8ea81dd5939c30ea6c247f3a89eba37226da85b72",
+      "recorded": "2026-12-09T23:50:17+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json": {
+          "sha": "fe0cf80cc59b9dee144d9b08de961672f15f7fbe",
+          "label": "r4-lead-forms-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 465,
+              "skipped": 37
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 197
+            }
+          ]
+        }
+      }
     }
   }
 }
