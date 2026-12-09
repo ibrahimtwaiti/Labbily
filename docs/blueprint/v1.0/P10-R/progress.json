@@ -87,6 +87,44 @@
           ]
         }
       }
+    },
+    "r3-settings": {
+      "sha": "ca2e84f3ce144f54d528609a70f3d45def9d1a64",
+      "gates": {
+        "grouped searchable settings overview with subnavigation, deep links and mobile navigation": "report:qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json",
+        "existing routes redirect or keep working; role checks unchanged": "report:qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json",
+        "representative routes, validation, unsaved changes and keyboard tested": "report:qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json"
+      },
+      "evidence": "072f5a28abf50c1ab7902399f8ea137db38354ca3224496adb9a4d5a39b5f892",
+      "task_digest": "3692e112433aeb87d747e75eadefc877e2532ee71cab33bb22b398759852d92e",
+      "recorded": "2026-12-09T23:21:57+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json": {
+          "sha": "ca2e84f3ce144f54d528609a70f3d45def9d1a64",
+          "label": "r3-settings-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 191
+            }
+          ]
+        }
+      }
     }
   }
 }
