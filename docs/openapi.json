@@ -3526,6 +3526,17 @@
               "default": 0,
               "title": "Until"
             }
+          },
+          {
+            "name": "campaign",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Campaign"
+            }
           }
         ],
         "responses": {
@@ -23921,6 +23932,12 @@
             "type": "string",
             "maxLength": 64,
             "title": "Stage",
+            "default": ""
+          },
+          "campaign": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Campaign",
             "default": ""
           }
         },
