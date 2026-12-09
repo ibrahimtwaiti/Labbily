@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "spec_sha256": "d50168355dc9adac834c2d861e3a9c70239820133a21706c89f01173b525b448",
+  "completed": {
+    "r0-intake": {
+      "sha": "96e8b41e753e8316adebd1a2ce39f7a3d1fe83ac",
+      "gates": {
+        "template-library collapse reproduced with DOM geometry and root cause recorded": "report:qa-reports/ltees/20261209T220939.835228Z-r0-intake-gate.json P10-R/INTAKE.md: 34 items, card column 0-52 px at 390/768/1440, preview below the cards; cause: `.tpl-stage {grid-area:stage}` from the sender also matches the library preview, which creates implicit grid tracks",
+        "route, style, API and migration ownership recorded for R1-R7": "report:qa-reports/ltees/20261209T220939.835228Z-r0-intake-gate.json P10-R/INTAKE.md ownership table; next migration 035; lead pipeline reuses flow_runtime.on_contact_created; LTEES phase pointer, 38 tests"
+      },
+      "evidence": "2e0e9346aa0c60d8dcefdce69a48eeffc6f438eebdb54ae5ead72379921c16fd",
+      "task_digest": "38208302b1a487877d4c662725baefe0f803d5fd6961f83d96e64cd59556c879",
+      "recorded": "2026-12-09T22:09:54+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T220939.835228Z-r0-intake-gate.json": {
+          "sha": "96e8b41e753e8316adebd1a2ce39f7a3d1fe83ac",
+          "label": "r0-intake-gate",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    }
+  }
+}
