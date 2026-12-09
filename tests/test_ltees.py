@@ -98,6 +98,23 @@ class PlanTest(unittest.TestCase):
         self.assertIn("Advanced Plugin & Skill Orchestration", "\n".join(self.lines))
         self.assertEqual(len(self.plan["tasks"]), 15)
 
+    def test_active_phase_pointer(self):
+        """The committed pointer selects the active plan; P10 without one; unsafe pointers are refused."""
+        active = engine.active_phase(ROOT)
+        plan = engine.load(ROOT / active / "workpacks.json")
+        engine.validate(plan, (ROOT / plan["source"]).read_text(encoding="utf-8").splitlines())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(engine.active_phase(root), engine.P10)
+            pointer = root / engine.PHASE_POINTER
+            pointer.parent.mkdir(parents=True)
+            pointer.write_text('{"phase": "docs/blueprint/v1.0/P10-R"}')
+            self.assertEqual(engine.active_phase(root), Path("docs/blueprint/v1.0/P10-R"))
+            for bad in ("/etc", "docs/blueprint/v1.0/../../x", "tools"):
+                pointer.write_text(json.dumps({"phase": bad}))
+                with self.assertRaises(ValueError):
+                    engine.active_phase(root)
+
     def test_approved_branch_only(self):
         with patch.object(engine, "git", return_value="docs/blueprint-v1.0"):
             self.assertEqual(engine.check_branch(ROOT), "docs/blueprint-v1.0")

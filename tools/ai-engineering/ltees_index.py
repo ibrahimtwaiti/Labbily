@@ -259,7 +259,7 @@ def select(files, changed, closure=False, root=None):
         reasons.setdefault(suite, []).append(reason)
 
     for path in changed:
-        if path.startswith(("tools/ai-engineering/", ".claude/", "docs/blueprint/v1.0/P10/")) \
+        if path.startswith(("tools/ai-engineering/", ".claude/", "docs/blueprint/v1.0/P10/", "docs/blueprint/v1.0/P10-R/", "docs/blueprint/v1.0/ltees-phase.json")) \
                 or path in ("tests/test_ltees.py", ".gitignore"):
             if path.endswith((".py", ".json")) or path == ".gitignore":
                 py.add("tests/test_ltees.py")

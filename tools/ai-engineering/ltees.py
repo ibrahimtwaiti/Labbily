@@ -16,6 +16,19 @@ import ltees_report  # noqa: E402
 import ltees_runs  # noqa: E402
 
 P10 = Path("docs/blueprint/v1.0/P10")
+PHASE_POINTER = Path("docs/blueprint/v1.0/ltees-phase.json")
+PHASE = P10  # the active phase directory; main() reads the committed pointer
+
+
+def active_phase(root):
+    """Directory of the active phase plan (workpacks.json, progress.json); P10 when no pointer is committed."""
+    pointer = root / PHASE_POINTER
+    if not pointer.is_file():
+        return P10
+    phase = Path(load(pointer)["phase"])
+    if phase.is_absolute() or ".." in phase.parts or not phase.as_posix().startswith("docs/blueprint/v1.0/"):
+        raise ValueError("Invalid phase pointer")
+    return phase
 APPROVED_BRANCH = "docs/blueprint-v1.0"
 
 
@@ -94,7 +107,7 @@ def context(plan, lines, task, include, working_set=None):
 
 def working_set(root, task_id):
     """Files, routing and model hint for the active workpack, from context-map.json and the index."""
-    cmap_path = root / P10 / "context-map.json"
+    cmap_path = root / PHASE / "context-map.json"
     if not cmap_path.is_file():
         return None
     cmap = load(cmap_path)
@@ -104,8 +117,8 @@ def working_set(root, task_id):
     tracked = sorted(ltees_index.blob_ids(root))  # tracked plus untracked, unignored work
     patterns = cmap.get("always", []) + spec.get("paths", [])
     matched = [p for p in tracked if any(Path(p).match(pat) or p == pat for pat in patterns)]
-    routes = load(root / P10 / "plugin-routing.json")["routes"].get(task_id, []) if (
-        root / P10 / "plugin-routing.json").is_file() else []
+    routes = load(root / PHASE / "plugin-routing.json")["routes"].get(task_id, []) if (
+        root / PHASE / "plugin-routing.json").is_file() else []
     out = [f"## Working set for {task_id}",
            f"Model hint: {spec.get('model', 'session default')}, effort {spec.get('effort', 'default')} (quality first).",
            "Skills: " + (", ".join(spec.get("skills", [])) or "none required") +
@@ -163,7 +176,7 @@ def check_branch(root):
 
 
 def get_progress(root, plan, lines):
-    path = root / P10 / "progress.json"
+    path = root / PHASE / "progress.json"
     digest = fingerprint(plan, lines)
     data = load(path) if path.exists() else {"schema": 1, "spec_sha256": digest, "completed": {}}
     if data["spec_sha256"] != digest:
@@ -234,7 +247,7 @@ def checkpoint(root, plan, lines, task_id, evidence):
 def reconcile(root, plan, lines, reason):
     """Adopt an edited plan or spec: keep checkpoints whose workpack text and gates are unchanged."""
     check_branch(root)
-    path = root / P10 / "progress.json"
+    path = root / PHASE / "progress.json"
     data = load(path)
     digest = fingerprint(plan, lines)
     if data["spec_sha256"] == digest:
@@ -529,7 +542,9 @@ def main():
     k.add_argument("evidence", type=Path)
     args = parser.parse_args()
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
-    plan = load(root / P10 / "workpacks.json")
+    global PHASE
+    PHASE = active_phase(root)
+    plan = load(root / PHASE / "workpacks.json")
     lines = (root / plan["source"]).read_text(encoding="utf-8").splitlines()
     validate(plan, lines)
     emit = lambda value: print(json.dumps(value, ensure_ascii=False, indent=2))

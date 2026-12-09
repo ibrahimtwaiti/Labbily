@@ -107,7 +107,8 @@ def run():
     if not 1 <= args.max_sessions <= 15 or not 1 <= args.max_turns <= 200:
         parser.error("Invalid session or turn limit")
     root = Path(ltees.git(Path.cwd(), "rev-parse", "--show-toplevel"))
-    plan = ltees.load(root / ltees.P10 / "workpacks.json")
+    ltees.PHASE = ltees.active_phase(root)
+    plan = ltees.load(root / ltees.PHASE / "workpacks.json")
     lines = (root / plan["source"]).read_text(encoding="utf-8").splitlines()
     ltees.validate(plan, lines)
     state = ltees.status(root, plan, lines, fetch=args.execute)
@@ -117,7 +118,7 @@ def run():
     if not task:
         print("No pending workpack; independent final verification required.")
         return
-    cmap_path = root / ltees.P10 / "context-map.json"
+    cmap_path = root / ltees.PHASE / "context-map.json"
     hints = ltees.load(cmap_path)["tasks"].get(task["id"], {}) if cmap_path.is_file() else {}
     if args.handover:
         print(prompt_for(plan, lines, task, root), end="")
