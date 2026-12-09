@@ -25,6 +25,31 @@
           ]
         }
       }
+    },
+    "r1-design": {
+      "sha": "f2599c4cecd428270c84762000f9b63e4fe11113",
+      "gates": {
+        "light and dark semantic tokens refreshed with one accent; superseded rules removed": "report:qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json P10-R/DESIGN.md: Signal tokens moved to cool neutrals plus one deep-teal accent and slate-blue AI, in light and dark. Old radii, the gradient setup hero and stale blue fallbacks were folded onto tokens, and the accent-by-default status rule was replaced. Full affected Chromium selection at b6aa9d4 (qa-reports/ltees/20261209T221744.154550Z-r1-design-gate.json): 170 passed, 2 failed, both the gallery test pinning the old dark RGB values; that test now resolves the tokens and passes 4/4 here",
+        "one shared icon component with authorized brand icons": "report:qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json icon() is the one sprite component and channelBadge() the one brand-mark component, in brand colours at fixed 18/22/28 px (ui-components.js, workspace.css); the legacy .channel-mark is retired in R5",
+        "contrast, keyboard, RTL/LTR and reduced motion checked; affected browser and axe suites pass": "report:qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json Contrast table in DESIGN.md, AA for every pair. npm run qa:a11y passed 168/168 in light, dark, ar and en, including keyboard, reduced motion and RTL/LTR scans. The Chromium selection of 172 specs touched by the CSS passed except the pinned-colour test, which is now fixed"
+      },
+      "evidence": "7427f21ab7dc626ece1b6993b005029c615a72f2b984d8b399dd9d2b724b11f3",
+      "task_digest": "00504c6d2132c35079446396a572c53aa8e79f2453e7ca2cce95634214637946",
+      "recorded": "2026-12-09T22:29:20+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json": {
+          "sha": "f2599c4cecd428270c84762000f9b63e4fe11113",
+          "label": "r1-design-gate",
+          "suites": [
+            "browser"
+          ],
+          "counts": [
+            {
+              "passed": 4
+            }
+          ]
+        }
+      }
     }
   }
 }
