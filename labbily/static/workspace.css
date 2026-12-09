@@ -73,7 +73,12 @@ html[data-theme] .app-main :is(.notice,.service-code,.message.out){color:var(--a
 .app-main :is(.rule-block,.flow-node,.wa-setup li,.kanban-column,.conversation-item,.message,.document-preview){color:var(--text);background:var(--panel-alt);border-color:var(--stroke)}
 .app-main .message.note {color:var(--warning-text);background:var(--warning-surface)}
 .app-main .message.note :is(small,strong) {color:var(--warning-text)}
-.app-main .status:not(.lost,.suspended,.dead,.won,.done,.accepted) {background:var(--soft);color:var(--accent-text)}
+/* P10-R1: one compact status chip. Neutral by default; colour only where the state means success, attention or failure. */
+html[data-theme] :is(.app-main,dialog) .status {display:inline-flex;align-items:center;gap:5px;min-block-size:20px;padding:0 8px;border:1px solid var(--stroke);border-radius:999px;background:var(--panel-alt);color:var(--secondary);font-size:var(--fs-2xs);font-weight:600;line-height:1;white-space:nowrap}
+html[data-theme] :is(.app-main,dialog) .status::before {content:"";inline-size:6px;block-size:6px;border-radius:50%;background:currentColor;flex:none}
+html[data-theme] :is(.app-main,dialog) .status:is(.active,.approved,.won,.done,.accepted,.published,.connected,.live,.success) {border-color:transparent;background:var(--success-surface);color:var(--success-text)}
+html[data-theme] :is(.app-main,dialog) .status:is(.pending,.paused,.in_review,.review,.warning,.waiting,.flagged) {border-color:transparent;background:var(--warning-surface);color:var(--warning-text)}
+html[data-theme] :is(.app-main,dialog) .status:is(.closed,.rejected,.lost,.suspended,.dead,.failed,.error,.disabled) {border-color:transparent;background:var(--danger-surface);color:var(--danger-text)}
 .app-main :is(.kanban-column,.kanban-card) .amount {color:var(--text)}
 
 
@@ -308,7 +313,7 @@ html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
 
 
 /* P9-R1 feedback: one inline alert, word-free glyphs, theme tokens. Scoped away from the marketing pages. */
-.ui-alert{container-type:inline-size;margin-block:var(--space-3,12px);--tone:var(--accent-text);--tone-bg:var(--soft,#eef2ff);
+.ui-alert{container-type:inline-size;margin-block:var(--space-3,12px);--tone:var(--accent-text);--tone-bg:var(--soft);
  padding:12px 14px;border:1px solid color-mix(in srgb,var(--tone) 28%,transparent);border-inline-start-width:4px;border-radius:12px;background:var(--tone-bg);color:var(--text,var(--ink))}
 .ui-alert[data-tone=error]{--tone:var(--danger-text);--tone-bg:var(--danger-surface)}
 .ui-alert[data-tone=warning]{--tone:var(--warning-text);--tone-bg:var(--warning-surface)}
@@ -347,7 +352,7 @@ html[data-theme] :is(.app-main, dialog, .public-site) button:disabled {
 .channel-badge[data-channel=tiktok]{--ch:#111}
 .channel-badge[data-channel=tiktok] .ch-glyph{filter:drop-shadow(-.6px -.4px 0 #25f4ee) drop-shadow(.6px .4px 0 #fe2c55)}
 .channel-badge[data-channel=snapchat]{--ch:#fffc00;--ch-ink:#111}.ch-glyph .cm-snap{fill:#fff;stroke:currentColor;stroke-width:1.35}
-.channel-badge[data-channel=webchat]{--ch:var(--action,#2b4fd0)}
+.channel-badge[data-channel=webchat]{--ch:var(--action)}
 .channel-label{display:inline-flex;align-items:center;gap:6px;min-inline-size:0}
 .channel-label>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 

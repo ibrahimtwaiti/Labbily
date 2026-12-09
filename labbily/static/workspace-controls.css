@@ -197,48 +197,48 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
    Design System V2 "Signal" (P8b, spec 10). Authenticated workspace only:
    every rule is scoped to pages without the public site, so marketing and the
    public login shell keep their theme. Tokens first, then shared components.
-   Direction: calm paper canvas, hairline structure, flat surfaces, one ink-navy
-   rail where the brand's lime signal marks where you are. Shadows only on
-   things that float (menus, dialogs, toasts).
+   P10-R1 direction: cool neutral canvas, hairline structure, flat surfaces and
+   one deep-teal accent for action, focus and the current place; AI in slate
+   blue. Shadows only on things that float (menus, dialogs, toasts).
    ========================================================================== */
 body:not(:has(.public-site)) {
   color-scheme: light;
-  --canvas: #f5f6fa;
+  --canvas: #f5f7f7;
   --panel: #ffffff;
-  --panel-alt: #f2f4f8;
+  --panel-alt: #eef2f2;
   --raised: #ffffff;
-  --text: #111827;
-  --secondary: #4b5565;
-  --stroke: #e2e6ee;
-  --edge: #7d879b;
-  --edge-soft: #cfd5e1;
-  --accent-text: #2948c7;
-  --ai-surface: #efeafd; --ai-text: #5b3cc4;
-  --soft: #eef1fd;
-  --focus-ring: #2948c7;
-  --disabled: #eceef3;
-  --on-disabled: #586174;
+  --text: #172024;
+  --secondary: #55636a;
+  --stroke: #e1e7e7;
+  --edge: #7c898f;
+  --edge-soft: #cfd8d9;
+  --accent-text: #0a5f58;
+  --ai-surface: #e8eef6; --ai-text: #2b4a70;
+  --soft: #e2f1ee;
+  --focus-ring: #0b6b63;
+  --disabled: #eceff0;
+  --on-disabled: #5a666c;
   --success-text: #1f6b45;  --success-surface: #e6f6ec;
   --warning-text: #7a4d06;  --warning-surface: #fff3d6;
   --danger-text: #a32a36;   --danger-surface: #fdeeee;
-  --action: #2948c7;
-  --action-hover: #213ba6;
-  --action-press: #1b318b;
+  --action: #0b6b63;
+  --action-hover: #09594f;
+  --action-press: #074a43;
   --on-action: #ffffff;
-  --signal: #d4f53c;
-  /* P9-R3: a light rail in the light theme; the action blue marks where you are. */
-  --rail: #fbfcfe;
-  --rail-text: #4b5568;
-  --rail-strong: #111a33;
-  --rail-hover: #eef1f8;
-  --rail-active: #e7ecfb;
-  --rail-active-text: #2140b8;
-  --rail-indicator: #2948c7;
-  --rail-rule: #e4e8f0;
+  --signal: #5fd3c4;
+  /* P10-R1: a light rail; the teal action marks where you are. */
+  --rail: #fbfcfc;
+  --rail-text: #4d5a60;
+  --rail-strong: #12201f;
+  --rail-hover: #edf2f2;
+  --rail-active: #e3f1ee;
+  --rail-active-text: #08544e;
+  --rail-indicator: #0b6b63;
+  --rail-rule: #e3e8e8;
   --shine: transparent;
-  --shade: #10182814;
-  --lift: 0 1px 2px #1018280a;
-  --float: 0 16px 40px -12px #10182833, 0 2px 6px #1018281a;
+  --shade: #0f1c1f12;
+  --lift: 0 1px 2px #0f1c1f0a;
+  --float: 0 16px 40px -14px #0f1c1f2e, 0 2px 6px #0f1c1f14;
   --radius-input: 8px;
   --radius-control: 8px;   /* P10.2: one step tighter for the compact system (ADR-006) */
   --radius-card: 12px;
@@ -257,38 +257,38 @@ body:not(:has(.public-site)) {
 }
 :root[data-theme=dark] body:not(:has(.public-site)) {
   color-scheme: dark;
-  --canvas: #0e1322;
-  --panel: #151b2d;
-  --panel-alt: #1a2236;
-  --raised: #1e2740;
-  --text: #e8ecf4;
-  --secondary: #a3aec2;
-  --stroke: #263049;
-  --edge: #6b778d;
-  --edge-soft: #34405c;
-  --accent-text: #afc1ff;
-  --ai-surface: #2a2350; --ai-text: #cbbcff;
-  --soft: #1f2b4d;
-  --focus-ring: #afc1ff;
-  --disabled: #222a3f;
-  --on-disabled: #a3aec2;
+  --canvas: #0e1416;
+  --panel: #151d20;
+  --panel-alt: #1a2327;
+  --raised: #1f292d;
+  --text: #e6ecec;
+  --secondary: #9fadb1;
+  --stroke: #253034;
+  --edge: #6c7a80;
+  --edge-soft: #323f44;
+  --accent-text: #74d3c6;
+  --ai-surface: #1b2a3d; --ai-text: #b4cbe8;
+  --soft: #12302d;
+  --focus-ring: #74d3c6;
+  --disabled: #202a2e;
+  --on-disabled: #9fadb1;
   --success-text: #bdebcb;  --success-surface: #173226;
   --warning-text: #f3d38e;  --warning-surface: #3a2e17;
   --danger-text: #ffc9c9;   --danger-surface: #3b1f25;
-  --action: #3b5bdb;
-  --action-hover: #4a69e6;
-  --action-press: #3150c4;
-  --rail: #0e1424;
-  --rail-text: #b8c2d9;
+  --action: #11786f;
+  --action-hover: #16897f;
+  --action-press: #0e675f;
+  --rail: #0d1315;
+  --rail-text: #b3c0c3;
   --rail-strong: #ffffff;
-  --rail-hover: #18203a;
-  --rail-active: #1d2848;
+  --rail-hover: #172124;
+  --rail-active: #163a36;
   --rail-active-text: #ffffff;
-  --rail-indicator: #d4f53c;
-  --rail-rule: #1f2943;
+  --rail-indicator: #74d3c6;
+  --rail-rule: #1e292c;
   --shade: #0000004d;
   --lift: 0 1px 0 #00000033;
-  --float: 0 18px 44px -12px #000000a6, 0 2px 8px #00000066;
+  --float: 0 18px 44px -14px #000000a6, 0 2px 8px #00000066;
 }
 
 /* Base surfaces and type. */
@@ -363,7 +363,7 @@ html[data-theme] body:not(:has(.public-site)) dialog::backdrop { background: #0d
 /* WCAG 2.2 target size: the standalone reset link on the sign-in card gets a 24px hit area. */
 .login .login-help a { display: inline-block; min-block-size: 24px; padding-block: 3px; }
 /* Keyboard users can scroll wide tables; show where focus is. */
-.table-scroll:focus-visible { outline: 2px solid var(--focus-ring, #2948c7); outline-offset: 2px; }
+.table-scroll:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
 /* P8c icon direction rules. The sprite's `arrow` is drawn for RTL (pointing to the reading end) and
    flips in LTR (product-identity.css). `undo`, `redo` and `quick-reply` are drawn for LTR and flip in RTL.
@@ -920,7 +920,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording > label.fi
 /* Shared: text only for assistive technology. */
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* P8k state artwork: inline scenes painted from the theme tokens (fallbacks cover public pages), one per screen, plus search, error and success. */
-.state-art { --sa-line: var(--accent-text, #2948c7); --sa-fill: var(--raised, #fff); --sa-soft: color-mix(in srgb, var(--sa-line) 18%, var(--sa-fill)); --sa-solid: var(--action, #2948c7); --sa-muted: var(--edge, #7d879b); --sa-spark: var(--signal, #d4f53c); overflow: visible; }
+.state-art { --sa-line: var(--accent-text); --sa-fill: var(--raised, #fff); --sa-soft: color-mix(in srgb, var(--sa-line) 18%, var(--sa-fill)); --sa-solid: var(--action, #2948c7); --sa-muted: var(--edge, #7d879b); --sa-spark: var(--signal, #d4f53c); overflow: visible; }
 .state-art[data-scene=error] { --sa-line: var(--danger-text, #a32a36); --sa-soft: var(--danger-surface, #fdeeee); --sa-solid: var(--danger-text, #a32a36); }
 .state-art[data-scene=success] { --sa-line: var(--success-text, #1f6b45); --sa-soft: var(--success-surface, #e6f6ec); --sa-solid: var(--success-text, #1f6b45); }
 .state-art .b { fill: var(--sa-fill); stroke: var(--sa-line); stroke-width: 2; stroke-linejoin: round; }
