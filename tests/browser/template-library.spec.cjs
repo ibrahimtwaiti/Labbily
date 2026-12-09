@@ -154,3 +154,52 @@ for(const lang of ['ar','en']){
     expect(errors).toEqual([]);
   });
 }
+
+// After a click repaints the list, engines refresh hover under the resting pointer with a pointerover at the same
+// coordinates (WebKit does it a frame or more later). That is not the user pointing: it must not take the preview
+// from keyboard focus. A pointer that really moves still previews what it points at.
+async function restingHover(page,x,y){
+  await page.evaluate(([x,y])=>document.elementFromPoint(x,y).dispatchEvent(new PointerEvent('pointerover',{bubbles:true,clientX:x,clientY:y,pointerType:'mouse'})),[x,y]);
+}
+async function center(locator){const b=await locator.boundingBox();return [Math.round(b.x+b.width/2),Math.round(b.y+b.height/2)]}
+
+test('a pointer resting on the chosen template does not take the preview from keyboard focus',async({page,baseURL})=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await signIn(page,baseURL);
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  await page.goto(`/app/inbox?lang=en&ticket=${ticket.id}`);
+  await page.locator('#template-reply').click();
+  const drawer=page.getByRole('dialog',{name:'Send a template or interactive message'});
+  const picks=drawer.locator('.tpl-pick'), phone=drawer.locator('.tpl-phone');
+  await expect(picks).toHaveCount(3);
+  const order=picks.filter({hasText:'order_update'});
+  await order.scrollIntoViewIfNeeded();
+  const [x,y]=await center(order);
+  await page.mouse.click(x,y);
+  await expect(order).toHaveAttribute('aria-pressed','true');
+  await picks.filter({hasText:'spring_sale'}).focus();
+  await expect(phone).toHaveAttribute('data-peek','true');
+  await restingHover(page,x,y);
+  await expect(phone).toHaveAttribute('data-peek','true');
+  await expect(phone).toContainText('The spring sale starts today.');
+  const visit=picks.filter({hasText:'visit_reminder'});
+  await visit.scrollIntoViewIfNeeded();
+  await page.mouse.move(...await center(visit));
+  await expect(phone).toContainText('Your visit is on');
+
+  await page.goto('/app/settings?section=templates&lang=en');
+  const cards=page.locator('.tpl-card'), stage=page.locator('.tpl-lib-stage .tpl-phone');
+  await expect(cards).toHaveCount(34);
+  await page.locator('[data-kind=synced]').click();
+  await expect(cards).toHaveCount(3);
+  const main=cards.filter({hasText:'order_update'}).locator('.tpl-card-main');
+  await main.scrollIntoViewIfNeeded();
+  const [cx,cy]=await center(main);
+  await page.mouse.click(cx,cy);
+  await expect(stage).toContainText('Track order');
+  await cards.filter({hasText:'visit_reminder'}).locator('.tpl-card-main').focus();
+  await expect(stage).toContainText('Your visit is on');
+  await restingHover(page,cx,cy);
+  await expect(stage).toContainText('Your visit is on');
+  expect(errors).toEqual([]);
+});

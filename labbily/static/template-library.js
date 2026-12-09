@@ -131,7 +131,7 @@ async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
   finally{if(panel.isConnected){paintCards();cards.querySelector('[data-star="'+CSS.escape(key)+'"]')?.focus()}}
  });
  const peek=t=>{const b=t?.closest?.('.tpl-card-main');s.peek=b?items.find(i=>i.key===b.dataset.key):null;paintStage()};
- cards.addEventListener('pointerover',e=>peek(e.target));
+ onPointedAt(cards,peek);
  cards.addEventListener('focusin',e=>peek(e.target));
  cards.addEventListener('pointerleave',()=>{if(!cards.contains(document.activeElement))peek(null)});
  cards.addEventListener('focusout',e=>{if(!cards.contains(e.relatedTarget))peek(null)});

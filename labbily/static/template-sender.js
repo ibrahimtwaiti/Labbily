@@ -95,7 +95,7 @@ async function openTemplateSender({ticket,version,onSent}){ // version: () => th
   finally{if(drawer.open){paintList();results.querySelector('[data-star="'+CSS.escape(star.dataset.star)+'"]')?.focus()}}
  });
  const peek=target=>{const pick=target?.closest?.('.tpl-pick');const t=pick&&templates.find(x=>x.id===pick.dataset.id);s.peek=t&&t!==s.chosen?t:null;paintPreview()};
- results.addEventListener('pointerover',e=>peek(e.target));
+ onPointedAt(results,peek);
  results.addEventListener('focusin',e=>peek(e.target));
  results.addEventListener('pointerleave',()=>{if(!results.contains(document.activeElement))peek(null)});
  results.addEventListener('focusout',e=>{if(!results.contains(e.relatedTarget))peek(null)});

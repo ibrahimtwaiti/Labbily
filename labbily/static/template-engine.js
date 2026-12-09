@@ -33,6 +33,16 @@ const contactFields=[
 // Meta's two parameter formats: positional {{1}} {{2}} or named {{first_name}} (lowercase letters and underscores).
 // One template uses one format. Mirrors service_templates.parameter_format.
 const VARIABLE=/\{\{([a-z_]+|\d+)\}\}/g;
+// Pointing previews a template only when the pointer moves onto it. After a click repaints a list, engines also fire
+// pointerover on the new node under the resting pointer (WebKit a frame or more later); that must not take the preview
+// from keyboard focus. Moves inside the list are tracked so a repaint under a pointer that moved is told apart too.
+function onPointedAt(list,peek){
+ let at='';
+ const here=e=>e.clientX+','+e.clientY;
+ list.addEventListener('pointerover',e=>{const p=here(e);if(p===at)return;at=p;peek(e.target)});
+ list.addEventListener('pointermove',e=>{at=here(e)});
+}
+
 function variablesIn(text){
  const raw=String(text||''), found=[...raw.matchAll(VARIABLE)].map(m=>m[1]);
  const named=[...new Set(found.filter(x=>!/^\d/.test(x)))], numbers=[...new Set(found.filter(x=>/^\d/.test(x)).map(Number))].sort((a,b)=>a-b);
