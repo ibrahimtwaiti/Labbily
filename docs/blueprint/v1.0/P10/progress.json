@@ -492,6 +492,71 @@
         "a11y_checks": "168/168",
         "previous_gate_firefox": "one unexplained failure (template-library.spec:12 line 37, keyboard peek) on 20261208T234129; not reproduced in 6 isolated runs nor in this rerun on the same sha"
       }
+    },
+    "functional": {
+      "sha": "10fffc4e12fb6c995ec5dfd29f47be885aad893b",
+      "gates": {
+        "blueprint gap matrix and prioritized implementation": "docs/blueprint/v1.0/P10/GAP-MATRIX.md: all 99 catalogued features classified (69 verified, 16 partial, 11 gated on Meta, payments, Google OAuth or an owner decision on models, 3 missing) with evidence and a prioritized backlog; P1 items implemented: AU-01 / AI-01 duplicate as draft (workflows with graph or steps and gate; agents with draft and saved scenarios), plus IN-03 inbox campaign filter kept in saved filters. report:qa-reports/ltees/20261209T052658.911032Z-functional-gate.json",
+        "negative tenant and regression tests": "report:qa-reports/ltees/20261209T052658.911032Z-functional-gate.json Python 445 (test_duplicate_drafts: copy is inactive/untested, another organization 404, sales 403, agent cap 409 under the organization lock, audit entries; test_inbox_campaign_filter: exact match, other organization's tickets excluded, 422 over 120 characters, saved filter keeps it), Chromium 170, Firefox 25, WebKit 25 (duplicate-drafts.spec en/ar incl. 390 px and an axe scan of the dialog; service.spec campaign filter), axe 168/168, PostgreSQL 28"
+      },
+      "evidence": "9d3ec1db3aa745141a5da026cea7ee9fc3ea5c2037474bd8c9441e28024ea37f",
+      "task_digest": "20d51fef349b4a398ebb6ce5f8c9b5ea9ffb503c74e38209ca168376eb065452",
+      "recorded": "2026-12-09T05:49:23+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T052658.911032Z-functional-gate.json": {
+          "sha": "10fffc4e12fb6c995ec5dfd29f47be885aad893b",
+          "label": "functional-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "postgres",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 445,
+              "skipped": 28
+            },
+            {
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 170
+            },
+            {
+              "passed": 25
+            },
+            {
+              "passed": 25
+            },
+            {
+              "passed": 168
+            },
+            {
+              "tests": 28
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "features_verified": "66 -> 69 of 99",
+        "migrations_added": "0",
+        "a11y_checks": "168/168"
+      }
     }
   }
 }
