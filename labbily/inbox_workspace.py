@@ -19,6 +19,7 @@ class Criteria(Input):
     assignee:str=Field(default='',max_length=120)
     tag:str=Field(default='',max_length=80)
     stage:str=Field(default='',max_length=64)
+    campaign:str=Field(default='',max_length=120)
 
 class View(Input):
     name:Tiny

@@ -730,7 +730,8 @@ inboxView=async function(main){
   return {q:main.querySelector('#service-search').value.trim(),status:main.querySelector('#service-state').value,
    scope:main.querySelector('[name=scope]').value,channel:main.querySelector('[name=channel]').value,
    team:main.querySelector('[name=team_filter]').value.trim(),order:main.querySelector('[name=order]').value,
-   assignee:main.querySelector('[name=assignee]').value,tag:main.querySelector('[name=tag]').value.trim()};
+   assignee:main.querySelector('[name=assignee]').value,tag:main.querySelector('[name=tag]').value.trim(),
+   campaign:main.querySelector('[name=campaign_filter]').value.trim()};
  }
  const feedback=main.querySelector('#inbox-list-feedback');
  async function loadPage(append=false){
@@ -779,7 +780,7 @@ inboxView=async function(main){
   main.querySelector('#service-search').value=inboxFilters.q;
   main.querySelector('#service-state').value=inboxFilters.status;
   for(const [name,value] of Object.entries({scope:inboxFilters.scope,channel:inboxFilters.channel,
-    team_filter:inboxFilters.team,order:inboxFilters.order,assignee:inboxFilters.assignee||'',tag:inboxFilters.tag||''})){
+    team_filter:inboxFilters.team,order:inboxFilters.order,assignee:inboxFilters.assignee||'',tag:inboxFilters.tag||'',campaign_filter:inboxFilters.campaign||''})){
    const input=main.querySelector(`[name="${name}"]`);
    if(input) input.value=value;
   }

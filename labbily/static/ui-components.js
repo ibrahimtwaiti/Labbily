@@ -323,14 +323,20 @@ const noResults=(body=sv('جرّب كلمة أخرى أو أزل بعض الفل
 
 // P10.5: the shared form dialog has the V3 structure: header, scrolling body, footer with Cancel before the primary
 // action; a bottom sheet on phones. Closing with unsaved input (Cancel, ×, Escape) asks first. Ids stay for callers.
-function openFormDialog(dialog,title,body,onSubmit) {
+// P10.9 AU-01/AI-01: name a copy of a workflow or agent; the server creates an inactive, untested draft.
+function duplicateDialog(dialog,original,onCopy){
+  openFormDialog(dialog,sv('إنشاء نسخة','Duplicate'),field('name',sv('اسم النسخة','Name of the copy'),'text',sv('نسخة من '+original,original+' (copy)'))+
+    `<p class="field full small-text">${esc(sv('تُنشأ النسخة مسودةً غير منشورة. اختبرها ثم انشرها عندما تكون جاهزة.','The copy is an unpublished draft. Test it, then publish it when it is ready.'))}</p>`,
+    async d=>{const copy=await onCopy(d.name);dialog.close();return copy},sv('إنشاء النسخة','Create copy'));
+}
+function openFormDialog(dialog,title,body,onSubmit,submitLabel=tr("حفظ التغييرات")) {
   dialog.formGuard?.abort();
   const guard=dialog.formGuard=new AbortController(), opener=document.activeElement;
   dialog.classList.add('v3-form-dialog');
   dialog.innerHTML=`<form class="v3-form"><header class="dialog-header v3-form-head"><h2 id="dialog-title">${esc(title)}</h2>
     <button class="icon v3-close" id="close-dialog" type="button" aria-label="${tr("إغلاق")}">${icon('close')}</button></header>
     <div class="v3-form-body">${errorBox}<div class="form-grid">${body}</div></div>
-    <footer class="actions v3-form-foot">${button('cancel-dialog',tr("إلغاء"),'outline')}${button('',tr("حفظ التغييرات"),'',{type:'submit'})}</footer></form>`;
+    <footer class="actions v3-form-foot">${button('cancel-dialog',tr("إلغاء"),'outline')}${button('',submitLabel,'',{type:'submit'})}</footer></form>`;
   const form=dialog.querySelector('form');
   let dirty=false;
   form.addEventListener('input',event=>{if(event.isTrusted||event.target.closest('.v3-select,.v3-date'))dirty=true});

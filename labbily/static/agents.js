@@ -304,9 +304,12 @@ async function agentDirectory(main,list,createAgent){
  const draw=()=>{
   const q=main.querySelector('#agent-search').value.toLowerCase().trim(),items=list.agents.filter(x=>x.name.toLowerCase().includes(q));
   index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3>'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
-   '<span class="flow-pill" data-active="'+(x.state==='published'?1:0)+'">'+esc(aw(x.state))+'</span><button type="button" class="light" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></article>').join('')||
+   '<span class="flow-pill" data-active="'+(x.state==='published'?1:0)+'">'+esc(aw(x.state))+'</span><div class="agent-tile-actions"><button type="button" class="light" data-copy="'+esc(x.id)+'" aria-label="'+esc(sv('إنشاء نسخة من ','Duplicate ')+x.name)+'">'+sv('إنشاء نسخة','Duplicate')+'</button>'+
+   '<button type="button" class="light" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></div></article>').join('')||
    '<p class="directory-empty">'+sv('لا توجد نتائج','No results')+'</p>';
   index.querySelectorAll('[data-agent]').forEach(b=>b.onclick=studioActions(main,()=>agentStudioView(main,b.dataset.agent)));
+  index.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const x=list.agents.find(y=>y.id===b.dataset.copy);
+   duplicateDialog(dialog,x.name,async name=>{const r=await send('/v2/agents/'+x.id+'/duplicate','POST',{name});await agentStudioView(main,r.id)})});
  };
  main.querySelector('#agent-search').oninput=draw;draw();
 }
@@ -436,7 +439,7 @@ function addInboxControls(main,data,views,list){
   ['instagram','Instagram'],['snapchat','Snapchat'],['tiktok','TikTok'],['webchat',sv('دردشة الموقع','Website chat')]];
  const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')],['not_replied',sv('بانتظار ردنا','Not replied')],['ai',sv('مع الذكاء الاصطناعي','With AI')],['archived',sv('المؤرشفة','Archived')]];
  const people=[['',sv('أي مسؤول','Any assignee')],['none',sv('غير مسند','Unassigned')],...(inboxPeople||[]).map(p=>[p.id,p.name])];
- controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'')+button('legacy-inbox',sv('سجل V1','V1 archive'),'light small');
+ controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+field('campaign_filter',sv('اسم الحملة','Campaign name'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'')+button('legacy-inbox',sv('سجل V1','V1 archive'),'light small');
  // The filter sheet covers the list; its header closes it, as does Escape.
  const sheetHead=document.createElement('header');sheetHead.className='sheet-head';
  sheetHead.innerHTML=`<h3>${filterLabel}</h3><button type="button" class="ws-icon-button" data-sheet-close aria-label="${sv('إغلاق','Close')}">${icon('close')}</button>`;
@@ -449,22 +452,23 @@ function addInboxControls(main,data,views,list){
  const channel=controls.querySelector('[name=channel]');
  const team=controls.querySelector('[name=team_filter]'),order=controls.querySelector('[name=order]');
  const owner=controls.querySelector('[name=assignee]'),tag=controls.querySelector('[name=tag]');tag.maxLength=80;
+ const campaign=controls.querySelector('[name=campaign_filter]');campaign.maxLength=120;
  const search=main.querySelector('#service-search'),status=main.querySelector('#service-state');
  function edited(){saved.value='';list()}
  search.maxLength=100;team.maxLength=120;
- search.oninput=team.oninput=tag.oninput=edited;
+ search.oninput=team.oninput=tag.oninput=campaign.oninput=edited;
  status.onchange=scope.onchange=channel.onchange=order.onchange=owner.onchange=edited;
  saved.onchange=()=>{
   const v=views.find(v=>v.id===saved.value);
   if(!v) return;
   search.value=v.criteria.query;status.value=v.criteria.status;scope.value=v.criteria.scope;
   team.value=v.criteria.team||'';order.value=v.criteria.order||'recent';channel.value=v.criteria.channel||'';
-  owner.value=v.criteria.assignee||'';tag.value=v.criteria.tag||'';
+  owner.value=v.criteria.assignee||'';tag.value=v.criteria.tag||'';campaign.value=v.criteria.campaign||'';
   list();
  };
  controls.querySelector('#save-inbox-view').onclick=()=>modal(sv('حفظ فلتر','Save filter'),field('name',sv('اسم الفلتر','Filter name')),
   d=>send('/v2/inbox-views','POST',{name:d.name,criteria:{scope:scope.value,channel:channel.value,team:team.value.trim(),
-   order:order.value,status:status.value,query:search.value.trim(),assignee:owner.value,tag:tag.value.trim()}}));
+   order:order.value,status:status.value,query:search.value.trim(),assignee:owner.value,tag:tag.value.trim(),campaign:campaign.value.trim()}}));
  if(controls.querySelector('#inbox-bulk'))controls.querySelector('#inbox-bulk').onclick=()=>{
   // IN-11: up to 100 visible conversations; the server reports each item.
   const visible=[...main.querySelectorAll('.service-ticket')].map(x=>data.find(t=>t.id===x.dataset.ticket)).filter(Boolean).slice(0,100);

@@ -120,3 +120,29 @@ test('channel filtering uses the current ticket list and saves through the inbox
  await channel.selectOption('whatsapp');
  await expect(page.locator('.service-ticket')).toHaveCount(1);
 });
+
+test('P10.9 IN-03: the campaign filter narrows the list, is saved and comes back with the saved filter', async ({page,baseURL})=>{
+ const login=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email:'service@example.test',password:'service-test-password'}});
+ expect(login.ok()).toBe(true);
+ await page.goto('/app/inbox?lang=en');
+ await expect(page.locator('.service-ticket')).toHaveCount(1);
+ await page.locator('.inbox-options summary').first().click();
+ const campaign=page.locator('.inbox-filters [name=campaign_filter]');
+ await expect(campaign).toHaveAccessibleName('Campaign name');
+ const narrowed=page.waitForResponse(r=>r.url().includes('/api/v2/tickets?')&&new URL(r.url()).searchParams.get('campaign')==='Spring sale');
+ await campaign.fill('Spring sale');
+ await narrowed;
+ await expect(page.locator('.service-ticket')).toHaveCount(0);
+ await page.locator('#save-inbox-view').click();
+ await page.locator('#dialog [name=name]').fill('Spring sale');
+ await page.locator('#dialog [type=submit]').click();
+ await expect(page.locator('#dialog')).toBeHidden();
+ const filters=await (await page.request.get('/api/v2/inbox-views')).json();
+ expect(filters[0].criteria.campaign).toBe('Spring sale');
+ if(!await campaign.isVisible()) await page.locator('.inbox-options summary').first().click();
+ await campaign.fill('');
+ await expect(page.locator('.service-ticket')).toHaveCount(1);
+ await page.locator('.inbox-filters [name=saved_view]').selectOption({label:'Spring sale'});
+ await expect(campaign).toHaveValue('Spring sale');
+ await expect(page.locator('.service-ticket')).toHaveCount(0);
+});

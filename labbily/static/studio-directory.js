@@ -44,10 +44,13 @@ async function workflowDirectory(main){
    const active=Boolean(f.active_trigger),graph=f.format==='graph';
    return '<article class="flow-card"><span class="flow-card-icon" data-graph="'+(graph?'1':'0')+'" aria-hidden="true">'+icon(graph?'workflow':'queue')+'</span><div class="flow-card-text"><h2><bdi>'+esc(f.name)+'</bdi></h2><p>'+esc(graph?sv('مسار متفرع','Graph workflow'):(flowTriggers[f.trigger_type]||sv('مسار خطي','Linear workflow')))+'</p></div>'+
     '<span class="flow-pill" data-active="'+(active?'1':'0')+'">'+(active?sv('نشط','Active'):aw('draft'))+'</span><dl><div><dt>'+sv('المراجعة','Revision')+'</dt><dd>'+f.revision+'</dd></div></dl>'+
-    '<button type="button" class="light" data-flow="'+esc(f.id)+'">'+sv('فتح المحرر','Open editor')+'</button></article>';
+    '<div class="flow-card-actions"><button type="button" class="light" data-copy="'+esc(f.id)+'" aria-label="'+esc(sv('إنشاء نسخة من ','Duplicate ')+f.name)+'">'+sv('إنشاء نسخة','Duplicate')+'</button>'+
+    '<button type="button" class="light" data-flow="'+esc(f.id)+'">'+sv('فتح المحرر','Open editor')+'</button></div></article>';
   }).join('');
   if(!filtered.length)list.innerHTML=empty(flows.length?sv('لا توجد نتائج مطابقة','No matching workflows'):sv('لم تنشئ أي سير عمل بعد','Create your first workflow'),sv('ابدأ بقالب أو أنشئ مسارًا مخصصًا.','Start from a template or build a custom workflow.'),flows.length?'search':'flow');
   list.querySelectorAll('[data-flow]').forEach(b=>b.onclick=studioActions(main,()=>open(b.dataset.flow)));
+  list.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const f=flows.find(x=>x.id===b.dataset.copy);
+   duplicateDialog(dialog,f.name,async name=>{const r=await send('/v2/workflows/'+f.id+'/duplicate','POST',{name});await (r.format==='graph'?graphWorkflowView(main,r.id):open(r.id))})});
  }
  main.querySelector('#flow-search').oninput=draw;main.querySelector('[name=active]').onchange=draw;
  main.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{main.querySelector('[name=active]').value=b.dataset.state;main.querySelectorAll('[data-state]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw()});

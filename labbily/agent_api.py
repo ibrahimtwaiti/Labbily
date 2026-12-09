@@ -120,18 +120,37 @@ def agent_list(u=Depends(user)):
                 'accounts':rows(db,"SELECT id,label,channel FROM service_accounts WHERE tenant_id=? AND state='verified' AND channel IN ('whatsapp','instagram','messenger') ORDER BY label",(tid,)),
                 'policy':engine.limits(db,tid),'usage':engine.monthly_usage(db,tid)}
 
+def reserve_agent(db,tid):
+    """Locks the organization so two concurrent creations cannot both pass the agent cap."""
+    db.execute('SELECT id FROM tenants WHERE id=?'+(' FOR UPDATE' if postgres() else ''),(tid,))
+    if db.execute("SELECT count(*) FROM ai_agents WHERE tenant_id=? AND state!='archived'",(tid,)).fetchone()[0]>=engine.limits(db,tid)['max_agents']:
+        raise HTTPException(409,'agent_capacity_reached')
+
 @router.post('/api/v2/agents',status_code=201)
 def create_agent(data:Playbook,u=Depends(user)):
     manager(u)
     with transaction() as db:
-        tid=u['tenant_id']
-        db.execute('SELECT id FROM tenants WHERE id=?'+(' FOR UPDATE' if postgres() else ''),(tid,))
-        if db.execute("SELECT count(*) FROM ai_agents WHERE tenant_id=? AND state!='archived'",(tid,)).fetchone()[0]>=engine.limits(db,tid)['max_agents']:
-            raise HTTPException(409,'agent_capacity_reached')
+        tid=u['tenant_id'];reserve_agent(db,tid)
         ident=uid()
         db.execute('INSERT INTO ai_agents(id,tenant_id,name,draft,updated_at) VALUES(?,?,?,?,?)',(ident,tid,data.name,dump(data.model_dump()),now()))
         audit(db,u,'agent.created',ident)
     return {'id':ident}
+
+class Copy(Input):
+    name:Tiny
+
+@router.post('/api/v2/agents/{ident}/duplicate',status_code=201)
+def duplicate_agent(ident:str,data:Copy,u=Depends(user)):
+    """AI-01: copy the draft and its saved test scenarios into a new, untested draft; never versions or channels."""
+    manager(u)
+    with transaction() as db:
+        tid=u['tenant_id'];a=get(db,'ai_agents',ident,u);reserve_agent(db,tid)
+        draft={**json.loads(a['draft']),'name':data.name};copy=uid()
+        db.execute('INSERT INTO ai_agents(id,tenant_id,name,draft,updated_at) VALUES(?,?,?,?,?)',(copy,tid,data.name,dump(draft),now()))
+        for case in rows(db,'SELECT question,expected FROM agent_scenarios WHERE agent_id=? AND tenant_id=? ORDER BY id',(ident,tid)):
+            db.execute('INSERT INTO agent_scenarios(id,tenant_id,agent_id,question,expected) VALUES(?,?,?,?,?)',(uid(),tid,copy,case['question'],case['expected']))
+        audit(db,u,'agent.duplicated',copy,ident)
+    return {'id':copy}
 
 @router.get('/api/v2/agents/{ident}')
 def agent_detail(ident:str,u=Depends(user)):

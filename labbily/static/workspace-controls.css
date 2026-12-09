@@ -1105,7 +1105,7 @@ html[data-theme] body:not(:has(.public-site)) .agent-create-card .agent-form > :
 html[data-theme] body:not(:has(.public-site)) .agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 html[data-theme] body:not(:has(.public-site)) .agent-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
 html[data-theme] body:not(:has(.public-site)) .agent-tile:hover { border-color: var(--edge); box-shadow: var(--float); }
-html[data-theme] body:not(:has(.public-site)) .agent-tile > .light { grid-column: 1 / -1; justify-self: end; }
+html[data-theme] body:not(:has(.public-site)) .agent-tile-actions { grid-column: 1 / -1; justify-self: end; display: flex; flex-wrap: wrap; gap: 8px; }
 html[data-theme] body:not(:has(.public-site)) .agent-tile h3 { margin: 0; font-size: var(--fs-lg); font-weight: 650; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .agent-tile p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .agent-avatar { --hue: 262; flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 12px; background: hsl(var(--hue) 70% 94%); color: hsl(var(--hue) 55% 36%); }
@@ -1467,7 +1467,8 @@ html[data-theme] body:not(:has(.public-site)) .flow-card dl { grid-area: meta; d
 html[data-theme] body:not(:has(.public-site)) .flow-card dl div { display: flex; gap: 6px; }
 html[data-theme] body:not(:has(.public-site)) .flow-card dt { color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .flow-card dd { margin: 0; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-html[data-theme] body:not(:has(.public-site)) .flow-card [data-flow] { grid-area: open; min-block-size: 34px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card-actions { grid-area: open; display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card-actions > button { min-block-size: 34px; }
 
 /* P8f CRM: one header, one toolbar, a people table and a stage board coloured by stage. */
 html[data-theme] body:not(:has(.public-site)) .crm { align-content: start; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; --stage: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%); display: grid; gap: 14px; }

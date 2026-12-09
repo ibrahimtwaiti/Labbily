@@ -139,7 +139,8 @@ def tickets(q:str='', status:str='', channel:str='', scope:Literal[SCOPES]='all'
             team:str=Query('',max_length=120), order:Literal['recent','oldest']='recent',
             before:str=Query('',max_length=110), limit:int=Query(200,ge=1,le=200),
             assignee:str=Query('',max_length=120), tag:str=Query('',max_length=80), stage:str=Query('',max_length=64),
-            since:int=Query(0,ge=0,le=4102444800), until:int=Query(0,ge=0,le=4102444800), u=Depends(user)):
+            since:int=Query(0,ge=0,le=4102444800), until:int=Query(0,ge=0,le=4102444800),
+            campaign:str=Query('',max_length=120), u=Depends(user)):
     permit(u,'inbox')
     sql='''SELECT t.*,i.name,i.provider_user_id,a.channel,a.label account_label,
         (SELECT COUNT(*) FROM service_messages m WHERE m.ticket_id=t.id AND m.direction='in')-COALESCE((SELECT seen_count FROM inbox_seen WHERE ticket_id=t.id AND user_id=?),0) AS unread_count,
@@ -164,6 +165,7 @@ def tickets(q:str='', status:str='', channel:str='', scope:Literal[SCOPES]='all'
     # IN-03 advanced filters combine with AND; the same clauses feed the list and its count.
     if assignee=='none': sql+=' AND t.assignee_id IS NULL'
     elif assignee: sql+=' AND t.assignee_id=?'; args.append(assignee)
+    if campaign: sql+=' AND t.campaign=?'; args.append(campaign)
     if since: sql+=' AND t.updated_at>=?'; args.append(since)
     if until: sql+=' AND t.updated_at<?'; args.append(until)
     if tag or stage:

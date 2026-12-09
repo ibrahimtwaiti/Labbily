@@ -180,6 +180,23 @@ def simulate(ident:str,data:Simulation,u=Depends(user)):
         return {'trace':trace,'effects':effects,'matched':matched,'checks':checks,'completed':completed}
 
 
+class Copy(Input):
+    name: Tiny
+
+
+@router.post('/api/v2/workflows/{ident}/duplicate',status_code=201)
+def duplicate(ident:str,data:Copy,u=Depends(user)):
+    """AU-01: the copy is a new inactive draft in the same organization; publishing it re-checks every reference."""
+    manager(u)
+    with transaction() as db:
+        flow=get(db,'workspace_flows',ident,u)
+        copy=uid()
+        db.execute('INSERT INTO workspace_flows(id,tenant_id,name,trigger_type,draft,draft_gate) VALUES(?,?,?,?,?,?)',
+                   (copy,u['tenant_id'],data.name,flow['trigger_type'],flow['draft'],flow['draft_gate']))
+        audit(db,u,'workflow.duplicated',copy,ident)
+        return {'id':copy,'format':'graph' if graph_runtime.is_graph(flow['draft']) else 'steps'}
+
+
 @router.post('/api/v2/workflows/{ident}/{action}')
 def release(ident:str,action:Literal['publish','pause'],data:Revision,u=Depends(user)):
     manager(u)
