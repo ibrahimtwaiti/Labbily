@@ -69,8 +69,13 @@ for (const lang of ['ar','en']) {
     await expect.poll(()=>table.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(light);
     const field=page.locator('[name=day]');
     // Design System V2: dark fields sit on the panel colour; disabled controls use the disabled token.
-    await expect(field).toHaveCSS('background-color','rgb(21, 27, 45)');
-    await expect(page.locator('#disabled-example')).toHaveCSS('background-color','rgb(34, 42, 63)');
+    // The tokens are resolved in the page, so a palette change keeps the rule (field = --panel, disabled = --disabled).
+    const token=name=>page.evaluate(n=>{const probe=document.createElement('i');probe.style.setProperty('background-color','var('+n+')');
+      document.querySelector('.app-main').append(probe);const value=getComputedStyle(probe).backgroundColor;probe.remove();return value},name);
+    const [panel,disabled]=[await token('--panel'),await token('--disabled')];
+    expect(panel).not.toBe(light);
+    await expect(field).toHaveCSS('background-color',panel);
+    await expect(page.locator('#disabled-example')).toHaveCSS('background-color',disabled);
     for (const width of [360,768,1440]) {
       await page.setViewportSize({width,height:844});
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
