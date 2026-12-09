@@ -66,36 +66,44 @@ async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
  const opts=(name,label,list)=>'<label class="tpl-filter"><span class="visually-hidden">'+label+'</span><select data-f="'+name+'" aria-label="'+label+'">'+list.map(([v,l])=>'<option value="'+esc(v)+'"'+(s[name]===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
  const statuses=[...new Set(items.map(i=>i.model.status))];
  const languages=[...new Set(items.map(i=>i.model.language).filter(Boolean))].sort();
- panel.innerHTML='<div class="tpl-workspace"><div class="tpl-toolbar">'
+ panel.innerHTML='<div class="tpl-workspace"><div class="tpl-toolbar"><div class="tpl-toolbar-row">'
   +'<input type="search" class="tpl-search" data-f="query" value="'+esc(s.query)+'" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'">'
   +'<div class="tpl-kinds" role="group" aria-label="'+sv('المصدر','Source')+'">'+libraryKinds.map(([k,l])=>'<button type="button" class="tpl-chip" data-kind="'+k+'" aria-pressed="'+(s.kind===k)+'">'+esc(l)+' <small>'+(k==='all'?items.length:items.filter(i=>i.source===k).length)+'</small></button>').join('')
-  +'<button type="button" class="tpl-chip" data-starred aria-pressed="'+s.starred+'">'+icon('star')+sv('المميزة بنجمة','Starred')+'</button></div>'
+  +'<button type="button" class="tpl-chip" data-starred aria-pressed="'+s.starred+'">'+icon('star')+sv('المميزة بنجمة','Starred')+'</button></div></div>'
   +'<div class="tpl-filter-row">'+opts('status',sv('الحالة','Status'),[['',sv('كل الحالات','All statuses')],...statuses.map(x=>[x,templateStatusNames[x]||x])])
   +opts('category',sv('الفئة','Category'),[['',sv('كل الفئات','All categories')],['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('تسويقي','Marketing')],['AUTHENTICATION',sv('تحقق','Authentication')]])
   +(languages.length>1?opts('language',sv('اللغة','Language'),[['',sv('كل اللغات','All languages')],...languages.map(l=>[l,l])]):'')
   +opts('vars',sv('عدد القيم','Values'),libraryVariableCounts)
   +(accountNames.size>1?opts('account',sv('الحساب','Account'),[['',sv('كل الحسابات','All accounts')],...accountNames]):'')
   +opts('industry',sv('النشاط','Industry'),[['',sv('كل الأنشطة','All industries')],...industryCatalog.map(([id,label])=>[id,label])])
+  +'<button type="button" class="outline small tpl-clear" data-clear hidden>'+icon('close')+sv('مسح التصفية','Clear filters')+'</button>'
   +'</div></div><p class="tpl-count" role="status" aria-live="polite"></p>'
   +'<div class="tpl-lib-body"><ul class="tpl-cards" aria-label="'+sv('القوالب','Templates')+'"></ul>'
   +'<aside class="tpl-stage tpl-lib-stage" aria-labelledby="tpl-lib-stage-title"><h3 id="tpl-lib-stage-title" class="tpl-col-title">'+sv('المعاينة','Preview')+'</h3><div class="tpl-phone"></div><div class="tpl-actions"></div></aside></div></div>';
- const root=panel.querySelector('.tpl-workspace'), cards=root.querySelector('.tpl-cards'), phone=root.querySelector('.tpl-phone'), actions=root.querySelector('.tpl-actions'), count=root.querySelector('.tpl-count');
+ const root=panel.querySelector('.tpl-workspace'), clearButton=root.querySelector('[data-clear]'), cards=root.querySelector('.tpl-cards'), phone=root.querySelector('.tpl-phone'), actions=root.querySelector('.tpl-actions'), count=root.querySelector('.tpl-count');
  const varsMatch=n=>!s.vars||(s.vars==='0'?n===0:s.vars==='1-2'?n>=1&&n<=2:n>=3);
  const visible=()=>{const q=s.query.trim().toLowerCase();return items.filter(i=>(s.kind==='all'||i.source===s.kind)&&(!s.starred||starred.has(i.key))&&(!s.status||i.model.status===s.status)
   &&(!s.category||i.model.category===s.category)&&(!s.language||i.model.language===s.language)&&(!s.account||i.source!=='synced'||i.account===s.account)&&varsMatch(i.model.variables.length)
   &&(!s.industry||i.source!=='starter'||i.industry===s.industry)&&(!q||[i.model.name,i.model.title,i.model.body,i.model.header?.text||'',i.model.footer].join(' ').toLowerCase().includes(q)))};
+ const filtered=()=>Boolean(s.query.trim()||s.status||s.category||s.language||s.account||s.vars||s.industry||s.starred||s.kind!=='all');
+ const categoryNames={UTILITY:sv('خدمي','Utility'),MARKETING:sv('تسويقي','Marketing'),AUTHENTICATION:sv('تحقق','Authentication')};
+ // One action per source, the same one the preview panel offers first.
+ const cardAction=i=>i.source==='starter'?['use',sv('استخدمه كمسودة','Use as a draft')]:i.source==='draft'?['edit',sv('تعديل المسودة','Edit draft')]:['copy',sv('نسخه إلى مسودة','Copy into a draft')];
  const glyphs=m=>[...new Set(m.buttons.map(b=>b.type))].map(t=>icon(t==='URL'?'link-out':t==='PHONE_NUMBER'?'phone':'undo')).join('');
  const paintCards=()=>{
   const list=visible();
-  cards.innerHTML=list.map(i=>{const m=i.model,star=starred.has(i.key);
+  cards.innerHTML=list.map(i=>{const m=i.model,star=starred.has(i.key),title=m.title||m.name,act=cardAction(i);
    return '<li class="tpl-card" data-source="'+i.source+'"><button type="button" class="tpl-card-main" data-key="'+esc(i.key)+'" aria-pressed="'+(s.chosen===i)+'">'
     +'<span class="tpl-card-top">'+uiBadge(templateStatusNames[m.status]||m.status,m.status.toLowerCase())+(i.industryLabel?'<small>'+esc(i.industryLabel)+'</small>':i.account&&accountNames.size>1?'<small>'+esc(accountNames.get(i.account)||'')+'</small>':'')+'</span>'
-    +'<b dir="auto">'+esc(m.title||m.name)+'</b>'+(m.title&&m.title!==m.name?'<bdi class="tpl-card-name" dir="ltr">'+esc(m.name)+'</bdi>':'')
-    +'<small class="tpl-card-body" dir="auto">'+esc(m.body.slice(0,140))+'</small>'
-    +'<span class="tpl-meta"><bdi dir="ltr">'+esc(m.language.toUpperCase())+'</bdi>'+(m.category?' · '+esc({UTILITY:sv('خدمي','Utility'),MARKETING:sv('تسويقي','Marketing'),AUTHENTICATION:sv('تحقق','Authentication')}[m.category]||m.category):'')
-    +' · '+(m.variables.length?sv(`${m.variables.length} قيم`,`${m.variables.length} values`):sv('دون قيم','No values'))+(m.header?.format&&m.header.format!=='TEXT'?' · '+icon(m.header.format==='DOCUMENT'?'file-text':m.header.format==='VIDEO'?'play':'image'):'')+(m.buttons.length?' · '+glyphs(m):'')+'</span></button>'
-    +'<button type="button" class="tpl-star" data-star="'+esc(i.key)+'" aria-pressed="'+star+'" aria-label="'+esc((star?sv('إزالة النجمة عن ','Unstar '):sv('تمييز بنجمة ','Star '))+(m.title||m.name))+'">'+icon('star')+'</button></li>'}).join('')
+    +'<b class="tpl-card-title" dir="auto">'+esc(title)+'</b><bdi class="tpl-card-name" dir="ltr">'+esc(m.name)+'</bdi></button>'
+    +'<button type="button" class="tpl-star" data-star="'+esc(i.key)+'" aria-pressed="'+star+'" aria-label="'+esc((star?sv('إزالة النجمة عن ','Unstar '):sv('تمييز بنجمة ','Star '))+title)+'">'+icon('star')+'</button>'
+    // The inline preview shows the message as the customer sees it, variables highlighted; the panel keeps the full view.
+    +'<div class="tpl-card-preview" data-for="'+esc(i.key)+'">'+templatePreview(m,{})+'</div>'
+    +'<div class="tpl-card-foot"><span class="tpl-meta"><bdi dir="ltr">'+esc(m.language.toUpperCase())+'</bdi>'+(m.category?' · '+esc(categoryNames[m.category]||m.category):'')
+    +' · '+(m.variables.length?sv(`${m.variables.length} قيم`,`${m.variables.length} values`):sv('دون قيم','No values'))+(m.buttons.length?' · '+glyphs(m):'')+'</span>'
+    +'<button type="button" class="outline small tpl-card-act" data-card-act="'+act[0]+'" data-for="'+esc(i.key)+'" aria-label="'+esc(act[1]+': '+title)+'">'+esc(act[1])+'</button></div></li>'}).join('')
    ||'<li class="tpl-none">'+sv('لا توجد قوالب مطابقة. غيّر البحث أو التصفية.','No matching templates. Change the search or filter.')+'</li>';
+  clearButton.hidden=!filtered();
   count.textContent=sv(`${list.length} من ${items.length} قالبًا`,`${list.length} of ${items.length} templates`);
  };
  const paintStage=()=>{
@@ -120,8 +128,17 @@ async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
   else{s.kind=b.dataset.kind;root.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
   paintCards();
  });
+ clearButton.addEventListener('click',()=>{
+  Object.assign(s,{kind:'all',query:'',status:'',category:'',language:'',account:'',vars:'',industry:'',starred:false});
+  root.querySelectorAll('.tpl-toolbar [data-f]').forEach(el=>{el.value=''});
+  root.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kind==='all')));
+  root.querySelector('[data-starred]').setAttribute('aria-pressed','false');
+  paintCards();root.querySelector('.tpl-search').focus();
+ });
  cards.addEventListener('click',async e=>{
-  const main=e.target.closest('.tpl-card-main'), star=e.target.closest('.tpl-star');
+  const act=e.target.closest('[data-card-act]');
+  if(act){const item=items.find(i=>i.key===act.dataset.for);if(item){s.chosen=item;s.peek=null;paintStage();run(act.dataset.cardAct,item)}return}
+  const main=e.target.closest('.tpl-card-main')||e.target.closest('.tpl-card-preview')&&cards.querySelector('.tpl-card-main[data-key="'+CSS.escape(e.target.closest('.tpl-card-preview').dataset.for)+'"]'), star=e.target.closest('.tpl-star');
   if(main){s.chosen=items.find(i=>i.key===main.dataset.key);s.peek=null;paintCards();paintStage();cards.querySelector('[data-key="'+CSS.escape(s.chosen.key)+'"]')?.focus();
    if(matchMedia('(max-width:720px)').matches) root.querySelector('.tpl-lib-stage').scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});return}
   if(!star)return;
@@ -135,14 +152,14 @@ async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
  cards.addEventListener('focusin',e=>peek(e.target));
  cards.addEventListener('pointerleave',()=>{if(!cards.contains(document.activeElement))peek(null)});
  cards.addEventListener('focusout',e=>{if(!cards.contains(e.relatedTarget))peek(null)});
- actions.addEventListener('click',e=>{
-  const act=e.target.closest('[data-act]')?.dataset.act, c=s.chosen;if(!act||!c)return;
+ const run=(act,c)=>{
   if(act==='use') openDraftEditor({...c.raw,header:'',footer:'',buttons:[]},{onSaved:reload});
   if(act==='copy') openDraftEditor({name:(c.model.name+'_copy').slice(0,80),language:['ar','en'].includes(c.model.language)?c.model.language:'ar',category:['UTILITY','MARKETING'].includes(c.model.category)?c.model.category:'UTILITY',
    body:c.model.body,header:c.model.header?.format==='TEXT'?c.model.header.text:'',footer:c.model.footer,buttons:c.model.buttons},{onSaved:reload});
   if(act==='edit') openDraftEditor({...c.raw,header:c.model.header?.text||'',footer:c.model.footer,buttons:c.model.buttons},{existing:true,onSaved:reload});
   if(act==='review') openReview(c,connections);
- });
+ };
+ actions.addEventListener('click',e=>{const act=e.target.closest('[data-act]')?.dataset.act;if(act&&s.chosen)run(act,s.chosen)});
  paintCards();paintStage();
  if(refocus) root.querySelector(refocus)?.focus();
 }

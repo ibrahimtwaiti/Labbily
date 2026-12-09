@@ -320,8 +320,8 @@ body:not(:has(.public-site)) .app-main .page-heading p { color: var(--secondary)
 
 /* Buttons: flat, one clear primary, quiet secondary. Zero-specificity scope (:where) so
    component rules (theme toggle, switchers, toolbars) keep their own treatment. */
-:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch]){ box-shadow: none; }
-:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch]):hover:not(:disabled){ background: var(--action-hover); }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch], [class*=tpl-]){ box-shadow: none; }
+:where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch], [class*=tpl-]):hover:not(:disabled){ background: var(--action-hover); }
 :where(body:not(:has(.public-site))) :where(button, .button):not(.light, .outline, .icon, .link-button, .conversation-item, .theme-control, [role=tab], [role=switch]):active:not(:disabled){ background: var(--action-press); }
 :where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline) { background: var(--panel); color: var(--text); border: 1px solid var(--edge-soft); box-shadow: none; }
 :where(html[data-theme] body:not(:has(.public-site))) :is(button, .button):is(.light, .outline):hover:not(:disabled) { background: var(--panel-alt); border-color: var(--edge); }

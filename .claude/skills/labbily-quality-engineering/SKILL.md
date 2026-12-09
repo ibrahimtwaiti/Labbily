@@ -61,6 +61,7 @@ This skill decides *how* to debug, test and claim completion.
 | Unconsumed Escape in an embedded surface | Escape in the widget panel also closes the page dialog around it | `preventDefault` + `stopPropagation` while open (`wa-widget.js`) |
 | Hover refresh under a resting pointer | a preview/hover state flips back after a click repainted the list | act on `pointerover` only when the pointer moved (`onPointedAt`, `template-engine.js`) |
 | Clock boundary | Python test off by one second at a window edge; browser test off by one minute between two consecutive writes | freeze the clock (`test_channel_policy`); compare with the value the UI is defined to show and pin both sides of the boundary (`inbox-conversation-space` "straddle a minute") |
+| Global rule leaking into a component | a grid item named for another grid (`grid-area`) adds implicit tracks; a broad `button:not(...)` rule paints a component's buttons | scope named areas to their grid; exclude the component prefix from shared button rules; assert geometry (width, row, position), not only counts (P10-R R2) |
 | Session switch race | stale 401 → /login in a second tab | identity-pending window (`b1091f4`) |
 | Missing device APIs in Linux WebKit | `navigator.mediaDevices` undefined | stub in the spec (`b1091f4`) |
 
