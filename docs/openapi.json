@@ -24330,6 +24330,16 @@
             "type": "boolean",
             "title": "Show On Mobile",
             "default": true
+          },
+          "phone": {
+            "type": "string",
+            "enum": [
+              "required",
+              "optional",
+              "off"
+            ],
+            "title": "Phone",
+            "default": "required"
           }
         },
         "additionalProperties": false,
@@ -25257,12 +25267,13 @@
           "phone": {
             "type": "string",
             "maxLength": 24,
-            "minLength": 6,
-            "title": "Phone"
+            "title": "Phone",
+            "default": ""
           },
           "consent": {
             "type": "boolean",
-            "title": "Consent"
+            "title": "Consent",
+            "default": false
           },
           "page": {
             "type": "string",
@@ -25283,9 +25294,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "button",
-          "phone",
-          "consent"
+          "button"
         ],
         "title": "Lead"
       },
