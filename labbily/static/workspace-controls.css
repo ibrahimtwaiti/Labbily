@@ -1111,10 +1111,10 @@ html[data-theme] body:not(:has(.public-site)) .agent-create-card h2 { margin: 0;
 html[data-theme] body:not(:has(.public-site)) .agent-create-card .agent-form { grid-template-columns: repeat(2, minmax(0, 1fr)); max-inline-size: none; padding-block-end: 0; }
 html[data-theme] body:not(:has(.public-site)) .agent-create-card .agent-form > :is(.error, .field.full, button) { grid-column: 1 / -1; }
 html[data-theme] body:not(:has(.public-site)) .agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-html[data-theme] body:not(:has(.public-site)) .agent-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
+html[data-theme] body:not(:has(.public-site)) .agent-tile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
 html[data-theme] body:not(:has(.public-site)) .agent-tile:hover { border-color: var(--edge); box-shadow: var(--float); }
 html[data-theme] body:not(:has(.public-site)) .agent-tile-actions { grid-column: 1 / -1; justify-self: end; display: flex; flex-wrap: wrap; gap: 8px; }
-html[data-theme] body:not(:has(.public-site)) .agent-tile h3 { margin: 0; font-size: var(--fs-lg); font-weight: 650; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .agent-tile h3 { margin: 0; font-size: var(--fs-lg); font-weight: 650; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 html[data-theme] body:not(:has(.public-site)) .agent-tile p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .agent-avatar { --hue: 262; flex: none; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 12px; background: hsl(var(--hue) 70% 94%); color: hsl(var(--hue) 55% 36%); }
 html[data-theme=dark] body:not(:has(.public-site)) .agent-avatar { background: hsl(var(--hue) 30% 22%); color: hsl(var(--hue) 75% 80%); }
@@ -1461,21 +1461,23 @@ html[data-theme] body:not(:has(.public-site)) .flows-page.flows-page .flows-filt
 html[data-theme] body:not(:has(.public-site)) .flows-page.flows-page .flows-filter.flows-filter button[aria-pressed=true] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .12); }
 html[data-theme] body:not(:has(.public-site)) .flows-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 html[data-theme] body:not(:has(.public-site)) .flows-grid > .empty { grid-column: 1 / -1; }
-html[data-theme] body:not(:has(.public-site)) .flow-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon text pill" "meta meta open"; align-items: center; gap: 12px 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px rgb(13 21 48 / .05); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
+html[data-theme] body:not(:has(.public-site)) .flow-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon text pill" "foot foot foot"; align-items: start; gap: 12px 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px rgb(13 21 48 / .05); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
 html[data-theme] body:not(:has(.public-site)) .flow-card:hover { border-color: var(--edge); box-shadow: 0 6px 18px rgb(13 21 48 / .08); }
 html[data-theme] body:not(:has(.public-site)) .flow-card-icon { grid-area: icon; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 11px; background: var(--soft); color: var(--accent-text); }
 html[data-theme] body:not(:has(.public-site)) .flow-card-icon[data-graph="0"] { background: var(--panel-alt); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .flow-card-icon .ui-icon { inline-size: 20px; block-size: 20px; }
 html[data-theme] body:not(:has(.public-site)) .flow-card-text { grid-area: text; min-inline-size: 0; }
-html[data-theme] body:not(:has(.public-site)) .flow-card h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* P10-R R7: titles wrap to two lines before they are clipped; chips stay compact; opening is the primary action. */
+html[data-theme] body:not(:has(.public-site)) .flow-card h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; line-height: 1.35; color: var(--text); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 html[data-theme] body:not(:has(.public-site)) .flow-card p { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .flow-pill { grid-area: pill; padding: 2px 10px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-xs); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .flow-pill { grid-area: pill; align-self: start; padding: 1px 8px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-2xs); font-weight: 600; line-height: 1.6; white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .flow-pill[data-active="1"] { background: var(--success-surface); color: var(--success-text); }
-html[data-theme] body:not(:has(.public-site)) .flow-card dl { grid-area: meta; display: flex; gap: 16px; margin: 0; font-size: var(--fs-xs); }
+html[data-theme] body:not(:has(.public-site)) .flow-card-foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card dl { display: flex; gap: 16px; margin: 0; font-size: var(--fs-xs); }
 html[data-theme] body:not(:has(.public-site)) .flow-card dl div { display: flex; gap: 6px; }
 html[data-theme] body:not(:has(.public-site)) .flow-card dt { color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .flow-card dd { margin: 0; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-html[data-theme] body:not(:has(.public-site)) .flow-card-actions { grid-area: open; display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card-actions { display: flex; margin-inline-start: auto; flex-wrap: wrap; justify-content: end; gap: 8px; }
 html[data-theme] body:not(:has(.public-site)) .flow-card-actions > button { min-block-size: 34px; }
 
 /* P8f CRM: one header, one toolbar, a people table and a stage board coloured by stage. */

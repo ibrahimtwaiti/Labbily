@@ -303,9 +303,9 @@ async function agentDirectory(main,list,createAgent){
  if(!index)return;
  const draw=()=>{
   const q=main.querySelector('#agent-search').value.toLowerCase().trim(),items=list.agents.filter(x=>x.name.toLowerCase().includes(q));
-  index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3>'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
+  index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3 title="'+esc(x.name)+'">'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
    '<span class="flow-pill" data-active="'+(x.state==='published'?1:0)+'">'+esc(aw(x.state))+'</span><div class="agent-tile-actions"><button type="button" class="light" data-copy="'+esc(x.id)+'" aria-label="'+esc(sv('إنشاء نسخة من ','Duplicate ')+x.name)+'">'+sv('إنشاء نسخة','Duplicate')+'</button>'+
-   '<button type="button" class="light" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></div></article>').join('')||
+   '<button type="button" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></div></article>').join('')||
    '<p class="directory-empty">'+sv('لا توجد نتائج','No results')+'</p>';
   index.querySelectorAll('[data-agent]').forEach(b=>b.onclick=studioActions(main,()=>agentStudioView(main,b.dataset.agent)));
   index.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const x=list.agents.find(y=>y.id===b.dataset.copy);
