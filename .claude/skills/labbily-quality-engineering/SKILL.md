@@ -60,7 +60,7 @@ This skill decides *how* to debug, test and claim completion.
 | Debounced re-render under a scan/click | axe colour-contrast on a re-mounted node; `AbortError` | skip unchanged renders (PR #57) |
 | Unconsumed Escape in an embedded surface | Escape in the widget panel also closes the page dialog around it | `preventDefault` + `stopPropagation` while open (`wa-widget.js`) |
 | Hover refresh under a resting pointer | a preview/hover state flips back after a click repainted the list | act on `pointerover` only when the pointer moved (`onPointedAt`, `template-engine.js`) |
-| Clock boundary | Python test off by one second at a window edge | freeze the clock (`test_channel_policy`) |
+| Clock boundary | Python test off by one second at a window edge; browser test off by one minute between two consecutive writes | freeze the clock (`test_channel_policy`); compare with the value the UI is defined to show and pin both sides of the boundary (`inbox-conversation-space` "straddle a minute") |
 | Session switch race | stale 401 → /login in a second tab | identity-pending window (`b1091f4`) |
 | Missing device APIs in Linux WebKit | `navigator.mediaDevices` undefined | stub in the spec (`b1091f4`) |
 

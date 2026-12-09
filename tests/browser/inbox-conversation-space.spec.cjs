@@ -77,6 +77,18 @@ async function note(page,ticketId,body){
   expect(r.status()).toBe(201);
 }
 
+// The bubble clock and the list row, read independently, against the organization's timezone.
+const clock=(seconds,zone)=>new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(new Date(seconds*1000));
+async function expectOrganizationTimes(page,{first,second,zone,firstAt,secondAt}){
+  await expect(first.locator('time')).toHaveAttribute('datetime',new Date(firstAt*1000).toISOString());
+  await expect(first.locator('time')).toHaveText(clock(firstAt,zone));
+  await expect(second.locator('time')).toHaveAttribute('datetime',new Date(secondAt*1000).toISOString());
+  await expect(second.locator('time')).toHaveText(clock(secondAt,zone));
+  const row=page.locator('.inbox-row.active time');
+  await expect(row).toHaveAttribute('datetime',new Date(secondAt*1000).toISOString());
+  await expect(row).toHaveText(clock(secondAt,zone));
+}
+
 test.describe('in a browser far from the organization',()=>{
 test.use({timezoneId:'America/New_York'});
 test('bubbles group consecutive notes, name their author and show the organization time',async({page,baseURL})=>{
@@ -94,12 +106,53 @@ test('bubbles group consecutive notes, name their author and show the organizati
   await expect(first.locator('time')).toHaveText(/^\d{1,2}:\d{2}$/);
   await expect(first.locator('time')).toHaveAttribute('title',/2\d{3}/);
   // Times and the list follow the organization's timezone (Asia/Riyadh in the fixture), not the browser's.
+  // Each bubble shows its own time; the list row shows the conversation's latest activity, which is the second note.
   const zone=(await (await page.request.get('/api/me')).json()).timezone;
-  const expected=await first.locator('time').evaluate((el,z)=>new Intl.DateTimeFormat('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'}).format(new Date(el.getAttribute('datetime'))),zone);
-  await expect(first.locator('time')).toHaveText(expected);
-  await expect(page.locator('.inbox-row.active time')).toHaveText(expected);
+  const detail=await (await page.request.get('/api/v2/tickets/'+ticket.id)).json();
+  const notes=detail.messages.filter(m=>m.direction==='note');
+  const [firstNote,secondNote]=notes.slice(-2);
+  expect([firstNote.body,secondNote.body]).toEqual(['First note','Second note']);
+  expect(secondNote.created_at).toBeGreaterThanOrEqual(firstNote.created_at);
+  expect(detail.updated_at).toBe(secondNote.created_at);
+  await expectOrganizationTimes(page,{first,second,zone,firstAt:firstNote.occurred_at,secondAt:secondNote.occurred_at});
   // The customer message keeps its reply action as a labelled button.
   await expect(page.locator('.message.in [data-reply]').first()).toHaveAttribute('aria-label','Reply to this message');
+});
+
+// Two notes one second either side of a minute boundary: the bubbles show different minutes and the list shows the later
+// one. The server stamps both the note and the conversation's updated_at with the same second, so the responses are
+// rewritten the same way (checked against the real API in the test above).
+test('notes that straddle a minute show their own minutes and the list shows the latest',async({page,baseURL})=>{
+  const box=await openConversation(page,baseURL,'en');
+  const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+  await note(page,ticket.id,'First note');
+  await note(page,ticket.id,'Second note');
+  const zone=(await (await page.request.get('/api/me')).json()).timezone;
+  const day=s=>new Intl.DateTimeFormat('en-CA',{timeZone:zone}).format(new Date(s*1000));
+  const now=Math.floor(Date.now()/1000);
+  let boundary=Math.floor(now/60)*60-120;                     // today in the organization's timezone
+  if(day(boundary-1)!==day(now)) boundary+=240;
+  const firstAt=boundary-1, secondAt=boundary+1;
+  expect(clock(firstAt,zone)).not.toBe(clock(secondAt,zone));
+  await page.route(/\/api\/v2\/tickets\/[^/?]+$/,async route=>{
+    const response=await route.fetch();const json=await response.json();
+    for(const m of json.messages){
+      if(m.body==='First note'){m.occurred_at=m.created_at=firstAt}
+      if(m.body==='Second note'){m.occurred_at=m.created_at=secondAt}
+    }
+    json.updated_at=secondAt;
+    await route.fulfill({response,json});
+  });
+  await page.route(/\/api\/v2\/tickets(\?.*)?$/,async route=>{
+    const response=await route.fetch();const json=await response.json();
+    for(const t of json) if(t.id===ticket.id) t.updated_at=secondAt;
+    await route.fulfill({response,json});
+  });
+  await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
+  await expect(box).toBeVisible();
+  const first=page.locator('.message.note',{hasText:'First note'}), second=page.locator('.message.note',{hasText:'Second note'});
+  await expect(second).toHaveClass(/continued/);
+  await expectOrganizationTimes(page,{first,second,zone,firstAt,secondAt});
 });
 });
 
