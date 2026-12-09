@@ -148,3 +148,16 @@ contained, **P3** later or large.
 8. **WS-11 notification e-mail** (P2): reuse `email_jobs`; needs a configured e-mail provider (G).
 9. **CH-12 HTTP request node** (P2): reuses `egress.py` (SSRF guard).
 10. P3 items above (IN-06 was listed as missing in the first draft; it shipped in P10.4); gated items stay with the owner (Meta review, payments, Google OAuth, models).
+
+## Traceability after P10.14 (2026-12-09)
+- **Matrix rows:** no row changed status after P10.9. The counts stay 70 verified, 16 partial, 11 gated and 2 missing.
+  The P10.10–P10.14 workpacks changed infrastructure, quality and deployment, not catalogued features.
+- **P10.12 quality gate (`2fec078`):** every "Verified" row's tests ran in the full gate (`QUALITY-GATE.md`). The gate
+  found one defect, which is now fixed (QUALITY-AUDIT row 15, IN/template sender and the library).
+- **Staging (`788c670`, protected Preview, schema v33):** the build serves the same code as the gated candidate (asset
+  hashes match). The staging database carries migration 034, so the template favourites (CH/template rows of P10.8)
+  have their table there. Checked on staging without signing in: health and database, auth boundaries, the inbox
+  shell, isolation, role privileges. The signed-in journeys of the P10 rows are the owner's acceptance step
+  (`COMPLETION-REPORT.md` §21): IN notes and times, template library and favourites, AU-01/AI-01 duplicate as draft,
+  the date picker, and the cross-tenant check.
+- **Backlog:** unchanged from the list above. It is the next development plan once the owner decides on the release.
