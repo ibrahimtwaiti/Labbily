@@ -421,6 +421,77 @@
         "a11y_checks": "168/168",
         "migrations_added": "0 (tenants.timezone already existed)"
       }
+    },
+    "templates": {
+      "sha": "d9e2abae18db4c0442675f6acbef3a6f7fe4cd29",
+      "gates": {
+        "variable validation and XSS tests": "report:qa-reports/ltees/20261209T001708.872051Z-templates-gate.json Python 438 (test_template_library: named and positional variables, missing/extra/mixed values 422, header and URL examples, favourites, tenant isolation; test_service_v2, test_graph_runtime, test_campaign_delivery), Node 13/13 (test_template_engine: rendering escapes markup, variable extraction, button and header contracts), Chromium 167 (template-library.spec: filters, keyboard peek, 'Use as a draft', reload race keeps filters, last sync), Firefox 38, WebKit 39, axe 168/168",
+        "channel contract and integration tests": "report:qa-reports/ltees/20261209T001708.872051Z-templates-gate.json META-CONTRACT.md (official Cloud API template create/send contract: parameter_format named, body_text_named_params, header_text_named_params, URL button examples, 24-hour window); submit sends named examples for body, header and URL (test_submit_sends_meta_named_examples_for_body_header_and_url, 422 on a missing header example and on mixed formats); approved templates in the inbox sender, automations (graph template node) and campaigns (named values); PostgreSQL 28 on migration 034 (version 33)"
+      },
+      "evidence": "997e4f20fec9c5195fb41d97be7b77e506b8398d152ec4d3eb45afbc51cb48be",
+      "task_digest": "09a343be644d903acc4801355d03cf81815ae1632c9998dbccef112f57ad912d",
+      "recorded": "2026-12-09T00:49:06+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T001708.872051Z-templates-gate.json": {
+          "sha": "d9e2abae18db4c0442675f6acbef3a6f7fe4cd29",
+          "label": "templates-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "postgres",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 438,
+              "skipped": 28
+            },
+            {
+              "tests": 13,
+              "pass": 13,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 167
+            },
+            {
+              "skipped": 3,
+              "passed": 38
+            },
+            {
+              "skipped": 2,
+              "passed": 39
+            },
+            {
+              "passed": 168
+            },
+            {
+              "tests": 28
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "migrations_added": "1 (034_template_library.sql, additive, deferred to release per D3)",
+        "a11y_checks": "168/168",
+        "previous_gate_firefox": "one unexplained failure (template-library.spec:12 line 37, keyboard peek) on 20261208T234129; not reproduced in 6 isolated runs nor in this rerun on the same sha"
+      }
     }
   }
 }
