@@ -50,6 +50,43 @@
           ]
         }
       }
+    },
+    "r2-templates": {
+      "sha": "74a297a88b70e9e93570ec25fec7f40ed2cbc91d",
+      "gates": {
+        "root cause fixed; every filtered item renders as a readable card with inline preview": "report:qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json",
+        "filters, counts, favourites, keyboard, mouse and draft tested": "report:qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json",
+        "geometry at 390, 768, 1440 and 1920 px in ar and en without page overflow": "report:qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json"
+      },
+      "evidence": "3cbd5d8935df1e4651441f6c0e7929770276fd1bd5bef2a369b47846e7ecce74",
+      "task_digest": "973c40f8ce02366448bc5a6e931a4da19a5ff0706a40fa4d8024e0f477d657ca",
+      "recorded": "2026-12-09T22:51:21+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json": {
+          "sha": "74a297a88b70e9e93570ec25fec7f40ed2cbc91d",
+          "label": "r2-templates-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 183
+            }
+          ]
+        }
+      }
     }
   }
 }
