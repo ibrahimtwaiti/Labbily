@@ -61,7 +61,8 @@ for (const lang of ['ar', 'en']) {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await expect(trigger).toBeFocused();
     await trigger.click();
-    await page.locator('#service-composer [name=body]').click();
+    // Tap somewhere really outside: on a phone the open sheet covers the composer's text field.
+    await page.locator('#service-thread .service-messages').click({position: {x: 8, y: 8}});
     await expect(pop).toHaveCount(0);
     await expect(native).toHaveValue('');
 
