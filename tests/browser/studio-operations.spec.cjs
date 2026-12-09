@@ -48,8 +48,8 @@ test('template canvas, agent gallery, onboarding and channel catalog',async({pag
  await expect(page.locator('#create-agent [name=name]')).toHaveValue('Appointment coordinator');
  await page.goto('/app/setup?lang=en');await expect(page.locator('.setup-checklist details')).toHaveCount(7);
  await page.goto('/app/channels?lang=en');await page.locator('#app-search').fill('Instagram');
- await expect(page.locator('.service-accounts article:visible')).toHaveCount(1);
- await page.locator('.service-accounts article:visible button').click();
+ await expect(page.locator('.app-card:visible')).toHaveCount(1);
+ await page.locator('.app-card:visible [data-connect]').click();
  await expect(page.locator('#instagram-connect')).toBeInViewport();
  await page.locator('#channel-accounts').click();await expect(page.locator('.channel-operations')).toContainText('QA WhatsApp');
  await page.goto('/app/campaigns?lang=en');await page.locator('#new-campaign').click();

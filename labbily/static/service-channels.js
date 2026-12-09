@@ -35,7 +35,8 @@ function channelAccountRow(a){
 }
 channelsView=async function(main){
  const [result,ops]=await Promise.all([api('/v2/accounts'),api('/v2/operations')]);
- main.innerHTML=heading(sv('القنوات والتشغيل','Channels and operations'),sv('صلاحيات واضحة لكل حساب، وحالة فعلية لكل تكامل.','Explicit capabilities and evidence for every account.'),button('service-add',sv('إضافة حساب','Add account')))+`<div class="service-accounts">${result.capabilities.map(c=>`<article class="card"><span class="service-channel">${esc(c.channel)}</span><h2>${c.channel==='webchat'?sv('دردشة الموقع','Website chat'):c.messaging?sv('محادثات رسمية','Official messaging'):c.channel==='tiktok'?sv('بانتظار الأهلية','Eligibility required'):sv('مصدر إحالة','Referral source')}</h2><p>${c.channel==='webchat'?sv('تُدار النوافذ ونطاقاتها ورمز التثبيت من الإعدادات.','Widgets, allowed sites and the install snippet are managed in Settings.')+(me.role==='admin'?' <a href="/app/settings?section=webchat&lang='+esc(LANG)+'">'+sv('إدارة دردشة الموقع','Manage website chat')+'</a>':''):c.messaging?sv('إعداد الاعتمادات ثم التحقق والاختبار الحي.','Configure credentials, verify and test live.'):c.channel==='tiktok'?sv('لا يُفعّل دون موافقة Business Messaging وتوثيق الحساب.','Requires Business Messaging approval and account contract.'):sv('لا يدعم هذا الربط رسائل خدمة العملاء الخاصة.','This integration does not support customer-service DMs.')}</p></article>`).join('')}</div>`+
+ main.channelData=result;
+ main.innerHTML=heading(sv('القنوات والتشغيل','Channels and operations'),sv('صلاحيات واضحة لكل حساب، وحالة فعلية لكل تكامل.','Explicit capabilities and evidence for every account.'),button('service-add',sv('إضافة حساب','Add account')))+'<div class="service-accounts"></div>'+
  '<section id="channel-account-list"><h2>'+sv('الحسابات المرتبطة','Connected accounts')+'</h2>'+
  (result.accounts.length?filterBar(sv('فلاتر الحسابات','Account filters'),searchField('account-search',sv('بحث في الحسابات','Search accounts')))+
  table([sv('الحساب','Account'),sv('الحالة','State'),sv('التشغيل','Operations')],result.accounts.map(channelAccountRow)):
@@ -44,17 +45,6 @@ channelsView=async function(main){
  if(ops.overdue_followups?.length)main.insertAdjacentHTML('beforeend',`<h2>${sv('متابعات تجاوزت الموعد','Overdue follow-ups')}</h2>`+table([sv('الطلب','Ticket'),sv('الأولوية','Priority'),sv('الموعد','Due')],ops.overdue_followups.map(t=>`<tr><td>${esc(t.id.slice(0,12))}</td><td>${esc(t.priority)}</td><td>${epoch(t.followup_at)}</td></tr>`)));
  wireRows('data-media-retry',async id=>{await send('/v2/media-jobs/'+id+'/retry','POST',{});await channelsView(main)});
  document.querySelector('#service-add').onclick=()=>toast(sv('إضافة الحسابات وإدارة بيانات الربط من مركز الربط في مساحة مدير مقدم الخدمة.','Accounts and credentials are managed in the service provider Integrations center.'));
- for(const card of main.querySelectorAll('.service-accounts article')){
-  const channel=card.querySelector('.service-channel').textContent;
-  const accounts=result.accounts.filter(a=>a.channel===channel&&a.state!=='disconnected');
-  if(card.querySelector('h2')&&accounts.length){
-   const summary=document.createElement('p');summary.className='channel-account-summary';
-   const action=document.createElement('button');action.type='button';action.className='light';
-   action.textContent=sv('الحسابات المرتبطة','Linked accounts')+' · '+accounts.length;
-   action.onclick=()=>{main.querySelector('#channel-accounts').click();const input=main.querySelector('#account-search');input.value=channel;input.dispatchEvent(new Event('input'));input.focus()};
-   summary.append(action);card.append(summary);
-  }
- }
  wireTableFilters(main.querySelector('#channel-account-list'),'account-search',sv('لا توجد حسابات مطابقة','No matching accounts'));
  main.querySelectorAll('[data-account]').forEach(control=>control.onclick=async()=>{
   const details=control.closest('details');

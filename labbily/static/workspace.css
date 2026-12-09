@@ -741,3 +741,20 @@ html[data-theme=dark] :is(.tpl-phone,.tpl-card-preview) {background:color-mix(in
   .lf-stepper li[aria-current]{flex:1 1 auto;min-width:0}
   .lf-flag{display:none}
 }
+
+/* P10-R R5: channels, site tools and integrations as one card shape in three groups (channel-directory.js). */
+.app-groups{display:grid;gap:24px;min-width:0}
+.app-group[hidden],.app-card[hidden]{display:none}
+.app-group h3{margin:0 0 10px;color:var(--secondary);font-size:var(--fs-sm);font-weight:650}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+.app-card{display:grid;grid-template-rows:auto 1fr auto;gap:10px;min-width:0;padding:16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
+.app-card[data-state=unavailable]{background:var(--panel-alt)}
+.app-card-head{display:flex;gap:12px;align-items:center;min-width:0}
+.app-card-head>.channel-badge.lg,.app-mark{inline-size:40px;block-size:40px;border-radius:12px}
+.app-mark{display:grid;place-items:center;flex:none;background:var(--soft);color:var(--accent-text)}
+.app-mark .ui-icon{inline-size:22px;block-size:22px}
+.app-card-title{display:grid;gap:4px;justify-items:start;min-width:0}
+.app-card-title h4{margin:0;font-size:var(--fs-md);font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.app-card>p{margin:0;color:var(--secondary);font-size:var(--fs-sm)}
+.app-card-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.connector-header>.channel-badge.lg{inline-size:40px;block-size:40px;border-radius:12px}

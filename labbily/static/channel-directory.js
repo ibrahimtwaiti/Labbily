@@ -1,6 +1,5 @@
 'use strict';
-// Marks come from the shared channel registry (ui-components.js); website chat falls back to the chat icon.
-function channelLogo(key){return channelRegistry[key]?channelMark(key):icon('chat')}
+// P10-R R5: brand marks come only from channelBadge() (ui-components.js); other apps use a sprite icon.
 const connectedChannelDetails=channelsView;
 // P10.6: the base view and three integrations render in four network steps, then this directory reorganises them.
 // Composing in a hidden staging element and revealing once removes the layout shift (Channels CLS 0.27). `main`
@@ -24,34 +23,74 @@ channelsView=async function(target){
  sections.filter(el=>!setupPanels.includes(el)).forEach(el=>ops.append(el));
  const detail=document.createElement('div');detail.className='channel-details';catalog.append(grid,detail);
  for(const panel of setupPanels)if(panel){panel.hidden=true;detail.append(panel)}
- const names={whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',snapchat:'Snapchat',tiktok:'TikTok',webchat:sv('نافذة دردشة الموقع','Website chat widget')};
+ const data=main.channelData||{accounts:[],capabilities:[]};
+ // The settings chunk is not loaded on this route, so section links are built here.
+ const sectionHref=key=>'/app/settings?section='+encodeURIComponent(key)+'&lang='+encodeURIComponent(LANG);
+ const names={whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',snapchat:'Snapchat',tiktok:'TikTok'};
  const selectors={whatsapp:'#meta-prepare',instagram:'#instagram-connect',messenger:'#facebook-prepare'};
- const order=['whatsapp','messenger','instagram','webchat','snapchat','tiktok'];
- const cards=Array.from(grid.querySelectorAll('article')).sort((a,b)=>order.indexOf(a.querySelector('.service-channel').textContent)-order.indexOf(b.querySelector('.service-channel').textContent));
- cards.forEach(card=>grid.append(card));
- for(const card of cards){
-  const key=card.querySelector('.service-channel').textContent.toLowerCase();
-  const title=card.querySelector('h2'),kind=title.textContent;title.textContent=names[key]||key;
-  card.classList.add('catalog-card');card.querySelector('.service-channel').remove();
-  const badge=document.createElement('span');badge.className='channel-mark '+key;badge.innerHTML=channelLogo(key);card.prepend(badge);
-  const label=document.createElement('small');label.textContent=kind;title.after(label);
-  if(selectors[key]){
-   const go=document.createElement('button');go.className='light';go.textContent=sv('إعداد الاتصال','Set up connection');card.insertBefore(go,card.querySelector('.channel-account-summary'));
-   go.dataset.connect=key;go.onclick=()=>openConnector(key);
-  }
- }
+ const about={
+  whatsapp:sv('رسائل واتساب الرسمية في صندوق الوارد المشترك.','Official WhatsApp Business messages in the shared inbox.'),
+  messenger:sv('رسائل صفحتك على فيسبوك تصل إلى صندوق الوارد.','Messages to your Facebook Page arrive in the inbox.'),
+  instagram:sv('الرسائل المباشرة لحسابك الاحترافي.','Direct messages to your professional account.'),
+  tiktok:sv('يحتاج موافقة TikTok على رسائل الأعمال، وهي غير متاحة بعد.','Needs TikTok Business Messaging approval, which is not available yet.'),
+  snapchat:sv('لا يتيح Snapchat هنا رسائل خدمة العملاء؛ يُستخدم مصدرًا للإحالة فقط.','Snapchat offers no customer-service messages here; it is a referral source only.')
+ };
+ const live=key=>data.accounts.filter(a=>a.channel===key&&a.state!=='disconnected');
+ const chip=(label,tone='')=>'<span class="status'+(tone?' '+tone:'')+'">'+esc(label)+'</span>';
+ // One card shape for every app: mark and title side by side, a state chip, one line, then a stable action row.
+ const card=({app,mark,title,text,state,actions=''})=>'<article class="app-card" data-app="'+esc(app)+'" data-state="'+esc(state[0])+'"><header class="app-card-head">'+mark
+  +'<div class="app-card-title"><h4>'+esc(title)+'</h4>'+chip(state[1],state[2])+'</div></header><p>'+esc(text)+'</p>'+(actions?'<div class="app-card-foot">'+actions+'</div>':'')+'</article>';
+ const appMark=symbol=>'<span class="app-mark">'+icon(symbol)+'</span>';
+ const channelCards=['whatsapp','messenger','instagram','tiktok','snapchat'].filter(key=>data.capabilities.some(c=>c.channel===key)).map(key=>{
+  const cap=data.capabilities.find(c=>c.channel===key),linked=live(key),n=linked.length;
+  const mark=channelBadge(key,{size:'lg',decorative:true});
+  if(!cap.messaging||!selectors[key])return card({app:key,mark,title:names[key],text:about[key],state:['unavailable',sv('غير متاح','Not available')]});
+  const blocked=!n&&main.querySelector(selectors[key])?.disabled;
+  const attention=linked.some(a=>['invalid','expired'].includes(a.token_health)||['invalid','expired'].includes(a.state));
+  const state=attention?['attention',sv('يحتاج مراجعة','Needs attention'),'warning']:n?['connected',sv('متصل','Connected')+' · '+n,'success']
+   :blocked?['blocked',sv('بانتظار إعداد مقدم الخدمة','Waiting for provider setup'),'warning']:['off',sv('غير متصل','Not connected')];
+  return card({app:key,mark,title:names[key],text:about[key],state,actions:'<button type="button" data-connect="'+key+'"'+(n?' class="outline"':'')+'>'+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection'))+'</button>'
+   +(n?'<button type="button" class="outline" data-linked="'+key+'">'+sv('الحسابات','Accounts')+' · '+n+'</button>':'')});
+ });
+ const chats=live('webchat').length;
+ const toolCards=[
+  data.capabilities.some(c=>c.channel==='webchat')?card({app:'webchat',mark:channelBadge('webchat',{size:'lg',decorative:true}),title:sv('دردشة الموقع','Website chat'),
+   text:sv('نافذة محادثة على موقعك تصل رسائلها إلى صندوق الوارد.','A chat window on your site whose messages reach the inbox.'),state:chats?['connected',sv('مفعّلة','Active')+' · '+chats,'success']:['off',sv('غير مفعّلة','Not set up')],
+   actions:'<a class="button outline" href="'+sectionHref('webchat')+'">'+sv('إدارة دردشة الموقع','Manage website chat')+'</a>'}):'',
+  card({app:'wa-widget',mark:channelBadge('whatsapp',{size:'lg',decorative:true}),title:sv('زر واتساب للموقع','Website WhatsApp button'),
+   text:sv('زر عائم يجمع رقم الزائر ثم يفتح واتساب، أو رابط مباشر سريع.','A floating button that collects the visitor number, then opens WhatsApp, or a quick direct link.'),state:['tool',sv('أداة موقع','Site tool')],
+   actions:'<a class="button" id="wa-widget-builder" href="'+sectionHref('wa-widget')+'">'+sv('فتح المنشئ','Open builder')+'</a>'+studioButton('wa-link-tool',sv('رابط مباشر','Direct link'))}),
+  card({app:'lead-forms',mark:appMark('customers'),title:sv('نماذج العملاء المحتملين','Lead forms'),
+   text:sv('استقبل العملاء من نماذج موقعك وZapier وMake دون تكرار.','Receive leads from your site forms, Zapier and Make without duplicates.'),state:['tool',sv('أداة موقع','Site tool')],
+   actions:'<a class="button outline" href="'+sectionHref('lead-forms')+'">'+sv('إدارة النماذج','Manage forms')+'</a>'})
+ ].join('');
+ const integrationCards=[
+  card({app:'meta-data',mark:appMark('pulse'),title:sv('كتالوج Meta والإعلانات','Meta catalogue and ads'),
+   text:sv('كتالوجات المنتجات وإعلانات العملاء المحتملين وتقارير الإعلانات من Meta.','Product catalogues, lead ads and ad reports from Meta.'),state:['tool',sv('تكامل','Integration')],
+   actions:'<a class="button outline" href="/app/metadata?lang='+esc(LANG)+'">'+sv('فتح','Open')+'</a>'}),
+  card({app:'developers',mark:appMark('api-connection'),title:sv('API و Webhooks','API and webhooks'),
+   text:sv('مفاتيح محدودة الصلاحيات وأحداث موقعة لأنظمتك.','Scoped keys and signed events for your own systems.'),state:['tool',sv('تكامل','Integration')],
+   actions:'<a class="button outline" href="'+sectionHref('api-keys')+'">'+sv('مفاتيح API','API keys')+'</a><a class="button outline" href="'+sectionHref('webhooks')+'">Webhooks</a>'})
+ ].join('');
+ const group=(id,title,body)=>'<section class="app-group" aria-labelledby="apps-'+id+'"><h3 id="apps-'+id+'">'+title+'</h3><div class="app-grid">'+body+'</div></section>';
+ const groups=document.createElement('div');groups.className='app-groups';
+ groups.innerHTML=group('channels',sv('قنوات المراسلة','Messaging channels'),channelCards.join(''))+group('site',sv('أدوات الموقع','Site tools'),toolCards)+group('integrations',sv('التكاملات','Integrations'),integrationCards);
+ grid.replaceWith(groups);catalog.append(detail);
+ const cards=[...groups.querySelectorAll('.app-card')];
+ groups.querySelectorAll('[data-connect]').forEach(b=>b.onclick=()=>openConnector(b.dataset.connect));
+ groups.querySelectorAll('[data-linked]').forEach(b=>b.onclick=()=>{showApps(false);const input=main.querySelector('#account-search');if(input){input.value=b.dataset.linked;input.dispatchEvent(new Event('input'));input.focus()}});
  const guides={
   messenger:[[sv('صلاحية إدارة الصفحة','Page access'),sv('استخدم حساب فيسبوك الذي يدير الصفحة المطلوبة.','Use the Facebook account that manages the Page.')],[sv('اختيار الصفحة','Choose a Page'),sv('وافق على التفويض ثم حدّد صفحة العمل من الحسابات المتاحة.','Authorize access and choose your business Page.')],[sv('التحقق من الأحداث','Check events'),sv('فعّل الاشتراك ثم أرسل رسالة إلى الصفحة من حساب اختبار.','Subscribe to events and message the Page from a test account.')]],
   instagram:[[sv('حساب احترافي','Professional account'),sv('جهّز حساب الأعمال أو المنشئ المراد ربطه.','Use the business or creator account you want to connect.')],[sv('تفويض Instagram','Authorize Instagram'),sv('سجّل الدخول في نافذة Instagram وامنح الصلاحيات المطلوبة.','Sign in to Instagram and grant the requested permissions.')],[sv('اختبار الرسائل','Test messaging'),sv('أرسل رسالة إلى الحساب وافتح صندوق الوارد للتحقق من وصولها.','Message the account and check the inbox for delivery.')]]
  };
  function openConnector(key){
   const control=main.querySelector(selectors[key]),panel=control.closest('section');
-  showApps(true);grid.hidden=true;catalog.querySelector('header').hidden=true;none.hidden=true;
+  showApps(true);groups.hidden=true;catalog.querySelector('header').hidden=true;none.hidden=true;
   detail.hidden=false;panel.hidden=false;
   if(!panel.querySelector('.connector-header')){
    const header=document.createElement('header');header.className='connector-header';
-   header.innerHTML='<span class="channel-mark '+key+'">'+channelLogo(key)+'</span><div><small>Meta Business</small><h2>'+names[key]+'</h2></div>'+studioButton('back-'+key,sv('دليل التطبيقات','App directory'));
-   panel.querySelector('h2')?.remove();panel.prepend(header);header.querySelector('button').onclick=()=>{showApps(true);grid.querySelector('[data-connect='+key+']')?.focus()};
+   header.innerHTML=channelBadge(key,{size:'lg',decorative:true})+'<div><small>Meta Business</small><h2>'+names[key]+'</h2></div>'+studioButton('back-'+key,sv('دليل التطبيقات','App directory'));
+   panel.querySelector('h2')?.remove();panel.prepend(header);header.querySelector('button').onclick=()=>{showApps(true);groups.querySelector('[data-connect='+key+']')?.focus()};
    if(guides[key]){const guide=document.createElement('ol');guide.className='connection-steps';guide.innerHTML=guides[key].map(([t,d],i)=>'<li><b>'+String(i+1).padStart(2,'0')+'</b><div><strong>'+t+'</strong><p>'+d+'</p></div></li>').join('');header.after(guide);
     if(control.disabled){const note=document.createElement('p');note.className='connector-note';note.textContent=sv('الخطوة المطلوبة من مدير مقدم الخدمة: تجهيز تطبيق القناة وعنوان العودة وإتاحة مساحة العمل.','The service provider must configure the channel app, its callback and workspace access.');guide.after(note)}
    }
@@ -60,10 +99,7 @@ channelsView=async function(target){
  }
  function headerIntoView(el){el.scrollIntoView({block:'start'})}
  // P9-R7: the WhatsApp website button has its own builder (settings); the quick direct link stays here.
- const widget=document.createElement('article');widget.className='catalog-card';
- widget.innerHTML='<span class="channel-mark whatsapp">'+channelLogo('whatsapp')+'</span><h2>'+sv('زر واتساب للموقع','Website WhatsApp button')+'</h2><p>'+sv('زر عائم بأكثر من وجهة يجمع رقم الزائر ثم يفتح واتساب، أو رابط مباشر سريع.','A floating button with several destinations that collects the visitor number and opens WhatsApp, or a quick direct link.')+'</p>'
-  +'<div class="actions"><a class="button" id="wa-widget-builder" href="'+(typeof settingsHref==='function'?settingsHref('wa-widget'):'/app/settings?section=wa-widget&lang='+LANG)+'">'+sv('فتح المنشئ','Open builder')+'</a>'+studioButton('wa-link-tool',sv('رابط مباشر','Direct link'))+'</div>';
- grid.append(widget);cards.push(widget);
+ const widget=groups.querySelector('[data-app=wa-widget]');
  widget.querySelector('#wa-link-tool').onclick=()=>{
   const toNumber=v=>v.replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c))).replace(/[\s()-]/g,'').replace(/^(?:[+]|00)/,'');
   const build=f=>{const number=toNumber(f.elements.phone.value),text=f.elements.message.value.trim();if(!/^[1-9][0-9]{7,14}$/.test(number))return '';return 'https://wa.me/'+number+(text?'?text='+encodeURIComponent(text):'')};
@@ -78,10 +114,11 @@ channelsView=async function(target){
   f.addEventListener('input',update);
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(build(f));toast(sv('نُسخ الرابط','Link copied'))}catch{toast(build(f))}};
  };
- const search=catalog.querySelector('input'),none=document.createElement('p');none.textContent=sv('لا توجد تطبيقات تطابق البحث','No matching apps');none.hidden=true;grid.after(none);
- search.oninput=()=>{for(const card of cards)card.hidden=!card.textContent.toLowerCase().includes(search.value.trim().toLowerCase());none.hidden=cards.some(c=>!c.hidden)};
+ const search=catalog.querySelector('input'),none=document.createElement('p');none.textContent=sv('لا توجد تطبيقات تطابق البحث','No matching apps');none.hidden=true;groups.after(none);
+ search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const c of cards)c.hidden=!!q&&!c.textContent.toLowerCase().includes(q);
+  for(const g of groups.querySelectorAll('.app-group'))g.hidden=!g.querySelector('.app-card:not([hidden])');none.hidden=cards.some(c=>!c.hidden)};
  function showApps(show){
-  catalog.hidden=!show;ops.hidden=show;detail.hidden=true;grid.hidden=false;catalog.querySelector('header').hidden=false;setupPanels.forEach(p=>{if(p)p.hidden=true});search.oninput();
+  catalog.hidden=!show;ops.hidden=show;detail.hidden=true;groups.hidden=false;catalog.querySelector('header').hidden=false;setupPanels.forEach(p=>{if(p)p.hidden=true});search.oninput();
   nav.querySelector('#channel-apps').setAttribute('aria-pressed',String(show));nav.querySelector('#channel-accounts').setAttribute('aria-pressed',String(!show));
  }
  nav.querySelector('#channel-apps').onclick=()=>showApps(true);nav.querySelector('#channel-accounts').onclick=()=>showApps(false);
