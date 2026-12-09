@@ -271,7 +271,7 @@ html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:
   font-weight:600;text-decoration:underline;text-underline-offset:4px
 }
 @media(max-width:760px), (pointer:coarse) {
-  .settings-nav :is(summary,a),.app-main :is(.toolbar,.switcher,.workspace-summary) :is(button,.button){
+  .settings-tabs a,.app-main :is(.toolbar,.switcher,.workspace-summary) :is(button,.button){
     min-height:var(--target-size)
   }
   

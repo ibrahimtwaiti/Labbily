@@ -44,16 +44,26 @@ html[data-surface=workspace] {
 
 /* Settings navigation and editable template previews */
 .app-main:has(.settings-shell){padding:0}
-.settings-shell{display:grid;grid-template-columns:clamp(185px,16vw,246px) minmax(0,1fr);min-height:calc(100dvh - 88px)}
-.settings-shell.settings-collapsed{grid-template-columns:minmax(0,1fr)}.settings-collapsed>.settings-nav{display:none}
-.settings-nav{border-inline-end:1px solid var(--stroke);padding:18px 12px;background:var(--panel-alt)}
-.settings-nav h2{padding-inline:10px;font-size:var(--fs-xl);margin:0 0 18px}
-.settings-nav a,.settings-nav summary{display:flex;align-items:center;gap:8px;padding:10px 12px;color:var(--text);font-size:var(--fs-md);text-decoration:none;border-radius:8px;cursor:pointer}
-.settings-nav summary{list-style:none;font-weight:600}.settings-nav summary:after{content:'⌄';margin-inline-start:auto}.settings-nav details[open] summary:after{transform:rotate(180deg)}.settings-nav summary svg{width:18px}
-.settings-nav details a{padding-inline-start:35px}.settings-nav a:hover,.settings-nav a[aria-current]{background:var(--soft);color:var(--accent-text)}
-.settings-content{min-width:0}.settings-content>header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-block-end:1px solid var(--stroke)}
-.settings-content>header h1{font-size:var(--fs-2xl);margin:0}.settings-content>header button{padding:6px 10px}.settings-content>header svg{width:18px}
-#settings-panel{padding:clamp(16px,2.2vw,32px);max-width:1500px;margin:auto}.settings-group{margin-block:0 26px}.settings-group h2,#settings-panel>h2{font-size:var(--fs-xl)}
+/* P10-R R3: settings without a second sidebar. A heading area (breadcrumb, title, purpose) and the group's sections
+   as tabs that scroll sideways on a phone; the overview is the navigation. */
+.settings-content{min-width:0}
+.settings-head{display:grid;gap:4px;padding:clamp(16px,2.2vw,28px) clamp(16px,2.2vw,32px) 0;border-block-end:1px solid var(--stroke);background:var(--panel)}
+.settings-head h1{margin:0;font-size:var(--fs-2xl);line-height:1.3}
+.settings-lede{margin:0 0 12px;color:var(--secondary);font-size:var(--fs-sm)}
+.settings-crumbs{display:flex;align-items:center;gap:6px;min-height:20px;font-size:var(--fs-xs);color:var(--secondary)}
+.settings-crumbs:empty{display:none}
+.settings-crumbs a{color:var(--accent-text);text-decoration:none}.settings-crumbs a:hover{text-decoration:underline}
+.settings-tabs{display:flex;gap:2px;margin-block-start:4px;overflow-x:auto;scrollbar-width:thin;margin-inline:-4px}
+.settings-tabs a{flex:none;padding:10px 12px 12px;border-block-end:2px solid transparent;color:var(--secondary);font-size:var(--fs-sm);font-weight:600;text-decoration:none;white-space:nowrap}
+.settings-tabs a:hover{color:var(--text)}
+.settings-tabs a[aria-current]{border-block-end-color:var(--action);color:var(--accent-text)}
+.settings-tabs a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;border-radius:6px}
+#settings-panel{padding:clamp(16px,2.2vw,32px);max-width:1500px;margin:auto}
+.settings-search{position:relative;max-width:1040px;margin:0 auto 8px}
+.settings-search .ui-icon{position:absolute;inset-inline-start:12px;inset-block-start:50%;translate:0 -50%;width:16px;height:16px;color:var(--secondary);pointer-events:none}
+.settings-search input{inline-size:100%;min-block-size:40px;padding-inline-start:36px;border:1px solid var(--edge-soft);border-radius:var(--radius-input);background:var(--panel);color:var(--text);font-size:var(--fs-md)}
+.settings-group h2{display:flex;align-items:center;gap:8px}.settings-group h2 .ui-icon{width:18px;height:18px;color:var(--secondary)}
+.settings-none{max-width:1040px;margin:24px auto;color:var(--secondary)}
 .settings-tile small{display:block;color:var(--secondary);font-size:var(--fs-xs);font-weight:400;margin-top:4px}.settings-tile .tile-icon{background:var(--soft)}
 .setting-block,#settings-panel>.agent-form{background:var(--panel);padding:16px;border:1px solid var(--stroke);border-radius:14px;box-shadow:var(--lift)}
 .wa-preview{background:#e9e3d9;border-radius:8px;padding:19px 9px;flex:1;margin:7px 0}.wa-bubble{background:white;color:#253a37;box-shadow:0 2px 4px #332e2420;padding:12px;border-radius:1px 9px 9px 9px;font-size:var(--fs-sm);line-height:1.75;white-space:pre-wrap}.wa-bubble mark{border-radius:4px;background:#fff0c8;color:#84430d}
@@ -79,8 +89,7 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 
 
 
-@media(max-width:900px){.settings-shell{grid-template-columns:165px minmax(0,1fr)}}
-@media(max-width:760px){.settings-shell,.settings-shell.settings-collapsed{display:block}.settings-nav{border:0}.settings-nav details a{padding:6px 30px}.settings-shell:not(.settings-collapsed) .settings-nav{max-height:44dvh;overflow:auto}.connector-header{flex-wrap:wrap}
+@media(max-width:760px){.connector-header{flex-wrap:wrap}
  
  
 }

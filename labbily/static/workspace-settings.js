@@ -5,7 +5,8 @@ const settingsGroups=[
   ['members',sv('الأعضاء','Members'),sv('الحسابات والأدوار وحالة الوصول','Accounts, roles and access')],
   ['teams',sv('الفرق','Teams'),sv('توزيع أعضاء المؤسسة على فرق العمل','Organize colleagues into teams')],
   ['access',sv('الوصول إلى القنوات','Channel access'),sv('القنوات التي يراها كل عضو أو فريق','Which members and teams can use each channel')],
-  ['hours',sv('ساعات العمل','Business hours'),sv('أيام الدوام ومواعيد الاستجابة بتوقيت المؤسسة','Working days and hours in the organization’s timezone')]]],
+  ['hours',sv('ساعات العمل','Business hours'),sv('أيام الدوام ومواعيد الاستجابة بتوقيت المؤسسة','Working days and hours in the organization’s timezone')],
+  ['audit',sv('سجل التدقيق','Audit log'),sv('من غيّر ماذا ومتى في مساحة العمل','Who changed what, and when'),'audit']]],
  [sv('جهات الاتصال','Contacts'),'contacts',[
   ['stages',sv('مراحل جهات الاتصال','Contact stages'),sv('مراحل المسار المعروضة في لوحة العملاء','Stages used by the contact board')],
   ['fields',sv('حقول العملاء المخصصة','Custom contact fields'),sv('الخصائص التي تظهر في ملف العميل','Properties shown on each contact profile')],
@@ -17,53 +18,47 @@ const settingsGroups=[
   ['templates',sv('قوالب واتساب','WhatsApp templates'),sv('المسودات والقوالب المتزامنة مع Meta','Local drafts and templates synchronized from Meta')],
   ['library',sv('مكتبة القوالب','Template library'),sv('نماذج رسائل قابلة للتخصيص حسب النشاط','Industry-specific message starters')],
   ['wa-widget',sv('زر واتساب للموقع','Website WhatsApp button'),sv('زر عائم يجمع رقم الزائر ثم يفتح واتساب','A floating button that collects the visitor number, then opens WhatsApp')]]],
- [sv('التكاليف والاستهلاك','Costs and usage'),'analytics',[
+ [sv('الاشتراك والتكاليف','Subscription and costs'),'analytics',[
+  ['billing',sv('الخطة والاستهلاك','Plan and usage'),sv('حدود الخطة والاستهلاك الحالي','Plan limits and current usage'),'billing'],
   ['costs',sv('استهلاك رسائل Meta','Meta messaging costs'),sv('حجم الرسائل وتكلفتها من حساب واتساب للأعمال','Volume and costs from the WhatsApp business account')],
   ['ai-costs',sv('تكلفة الذكاء الاصطناعي','AI costs'),sv('الاستخدام المقاس وتقدير التكلفة لهذا الشهر','Metered usage and estimated costs for this month')]]],
- [sv('المطورون','Developers'),'integrations',[
+ [sv('التكاملات والمطورون','Integrations and developers'),'api-connection',[
+  ['channels',sv('القنوات والتطبيقات','Channels and apps'),sv('ربط واتساب وإنستغرام وماسنجر وأدوات الموقع','Connect WhatsApp, Instagram, Messenger and site tools'),'channels'],
   ['api-keys',sv('مفاتيح API','API keys'),sv('مفاتيح محدودة الصلاحيات لربط أنظمتك','Scoped keys for your own systems')],
   ['webhooks',sv('Webhooks','Webhooks'),sv('إرسال الأحداث الموقعة إلى عنوان HTTPS','Signed events delivered to your HTTPS endpoint')],
   ['webchat',sv('دردشة الموقع','Website chat'),sv('نافذة محادثة لموقعك تصل رسائلها إلى صندوق الوارد','A chat window for your website that feeds the inbox')]],'admin']
 ];
-const visibleSettingsGroups=()=>settingsGroups.filter(g=>!g[3]||me.role===g[3]);
-function settingsHref(key){const url=new URL('/app/settings',location.origin);url.searchParams.set('section',key);url.searchParams.set('lang',LANG);return url.pathname+url.search}
+// An item with a fourth value is a page outside settings: it is listed only when the person's menu has that page,
+// so the overview never offers what the role cannot open.
+const routeAllowed=route=>(menus[me.role]||[]).some(m=>m[0]===route);
+const settingsItemVisible=item=>!item[3]||routeAllowed(item[3]);
+const visibleSettingsGroups=()=>settingsGroups.filter(g=>!g[3]||me.role===g[3]).map(([g,sym,items,role])=>[g,sym,items.filter(settingsItemVisible),role]).filter(g=>g[2].length);
+function settingsHref(key){const route=settingsGroups.flatMap(g=>g[2]).find(i=>i[0]===key)?.[3];if(route)return '/app/'+route+'?lang='+LANG;const url=new URL('/app/settings',location.origin);url.searchParams.set('section',key);url.searchParams.set('lang',LANG);return url.pathname+url.search}
 const settingLink=(key,label)=>'<a href="'+settingsHref(key)+'">'+esc(label)+'</a>';
 async function workspaceSettings(main){
  const key=new URLSearchParams(location.search).get('section')||'home';
  const match=visibleSettingsGroups().flatMap(g=>g[2]).find(i=>i[0]===key);
  const home=sv('إعدادات مساحة العمل','Workspace settings');
+ const group=match&&visibleSettingsGroups().find(g=>g[2].includes(match));
  let shell=main.querySelector('.settings-shell');
  if(!shell){
-  main.innerHTML='<div class="settings-shell"><aside id="settings-navigation" class="settings-nav"><h2>'+sv('الإعدادات','Settings')+'</h2>'+settingLink('home',sv('الرئيسية','Settings home'))+
-   visibleSettingsGroups().map(([label,symbol,items])=>'<details><summary>'+icon(symbol)+label+'</summary>'+items.map(([id,title])=>settingLink(id,title)).join('')+'</details>').join('')+
-   '</aside><section class="settings-content"><header><button id="settings-toggle" aria-controls="settings-navigation" type="button" class="light" aria-label="'+sv('تبديل الشريط الجانبي الفرعي','Toggle settings sidebar')+'">'+icon('sidebar')+'</button><h1></h1></header><section id="settings-panel"></section></section></div>';
+  main.innerHTML='<div class="settings-shell"><section class="settings-content"><header class="settings-head">'
+   +'<nav class="settings-crumbs" aria-label="'+sv('مسار التنقل','Breadcrumb')+'"></nav><h1></h1><p class="settings-lede"></p>'
+   +'<nav id="settings-navigation" class="settings-tabs" aria-label="'+sv('أقسام المجموعة','Sections in this group')+'"></nav></header>'
+   +'<section id="settings-panel"></section></section></div>';
   shell=main.firstElementChild;
-  const toggle=shell.querySelector('#settings-toggle');
-  function collapse(value){
-   shell.classList.toggle('settings-collapsed',value);
-   toggle.setAttribute('aria-expanded',String(!value));
-  }
-  const preference=sessionStorage.getItem('labbily.settings.collapsed');
-  collapse(preference===null ? matchMedia('(max-width:760px)').matches && !!match : preference==='1');
-  toggle.onclick=()=>{
-   const collapsed=!shell.classList.contains('settings-collapsed');
-   collapse(collapsed);
-   sessionStorage.setItem('labbily.settings.collapsed',collapsed?'1':'0');
-  };
+  guardUnsavedSettings(shell);
  }
  const panel=shell.querySelector('#settings-panel');
- shell.querySelector('header h1').textContent=match?.[1]||home;
- const current=settingsHref(match ? key : 'home');
- for(const link of shell.querySelectorAll('#settings-navigation a')){
-  if(link.getAttribute('href')===current){
-   link.setAttribute('aria-current','page');
-   const group=link.closest('details');
-   if(group) group.open=true;
-  }else link.removeAttribute('aria-current');
- }
- if(!match){
-  panel.innerHTML=visibleSettingsGroups().map(([group,symbol,items])=>'<section class="settings-group"><h2>'+group+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>'<a class="settings-tile" href="'+settingsHref(id)+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+name+'</strong><small>'+desc+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('');return;
- }
+ shell.querySelector('.settings-head h1').textContent=match?.[1]||home;
+ shell.querySelector('.settings-lede').textContent=match?.[2]||sv('كل إعدادات مساحة العمل في مكان واحد. ابحث أو اختر مجموعة.','Every workspace setting in one place. Search or pick a group.');
+ shell.querySelector('.settings-crumbs').innerHTML=match?settingLink('home',sv('الإعدادات','Settings'))+'<span aria-hidden="true">/</span><span>'+esc(group?.[0]||'')+'</span>':'';
+ const tabs=shell.querySelector('#settings-navigation');
+ tabs.innerHTML=match?group[2].map(([id,title])=>'<a href="'+settingsHref(id)+'"'+(id===key?' aria-current="page"':'')+'>'+esc(title)+'</a>').join(''):'';
+ tabs.hidden=!match;
+ shell.dataset.dirty='';
+ tabs.querySelector('[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+ if(!match){settingsHome(panel);return}
  if(key==='library'){
   await loadChunk('template-library');
   const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp');
@@ -303,4 +298,37 @@ async function webchatSettings(panel){
  panel.querySelector('#new-webchat').onclick=()=>save(sv('نافذة دردشة جديدة','New website chat'),null);
  panel.querySelectorAll('[data-webchat-edit]').forEach(b=>b.onclick=()=>{const w=widgets.find(x=>x.id===b.dataset.webchatEdit);save(w.label,w)});
  panel.querySelectorAll('[data-copy-snippet]').forEach(b=>b.onclick=async()=>{const t=panel.querySelector('[data-snippet="'+b.dataset.copySnippet+'"]');try{await navigator.clipboard.writeText(t.value);toast(sv('تم النسخ','Copied'))}catch{t.select()}});
+}
+
+// P10-R R3: the overview is the navigation. Search narrows the tiles across groups by name and description.
+function settingsHome(panel){
+ const label=sv('ابحث في الإعدادات','Search settings');
+ panel.innerHTML='<div class="settings-search"><label class="visually-hidden" for="settings-search">'+label+'</label>'+icon('search')
+  +'<input id="settings-search" type="search" placeholder="'+label+'" autocomplete="off"></div>'
+  +visibleSettingsGroups().map(([group,symbol,items])=>'<section class="settings-group"><h2>'+icon(symbol)+esc(group)+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>
+   '<a class="settings-tile" href="'+settingsHref(id)+'" data-terms="'+esc((group+' '+name+' '+desc).toLowerCase())+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('')
+  +'<p class="settings-none" role="status" hidden>'+sv('لا يوجد إعداد بهذا الاسم. جرّب كلمة أخرى.','No setting matches. Try another word.')+'</p>';
+ const input=panel.querySelector('#settings-search'),none=panel.querySelector('.settings-none');
+ input.addEventListener('input',()=>{
+  // Each word matches the start of a word (after the Arabic article too), so “tag” finds Tags and not “stages”.
+  const words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let shown=0;
+  for(const section of panel.querySelectorAll('.settings-group')){
+   let here=0;for(const tile of section.querySelectorAll('.settings-tile')){const terms=' '+tile.dataset.terms;const hit=words.every(w=>terms.includes(' '+w)||terms.includes(' ال'+w));tile.hidden=!hit;if(hit)here++}
+   section.hidden=!here;shown+=here;
+  }
+  none.hidden=shown>0;
+ });
+}
+// Leaving a settings form with unsaved edits asks first; saving (a submit) or a fresh render clears the mark.
+function guardUnsavedSettings(shell){
+ shell.addEventListener('input',e=>{if(e.target.closest('#settings-panel form')&&e.target.id!=='settings-search')shell.dataset.dirty='1'});
+ shell.addEventListener('submit',()=>{shell.dataset.dirty=''},true);
+ shell.addEventListener('click',async e=>{
+  const link=e.target.closest('a[href]');
+  if(!link||shell.dataset.dirty!=='1'||e.defaultPrevented||link.target||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  e.preventDefault();e.stopPropagation();
+  if(!await confirmDialog({title:sv('لديك تعديلات لم تُحفظ','You have unsaved changes'),body:sv('ستضيع التعديلات إذا غادرت هذه الصفحة الآن.','Your edits will be lost if you leave this page now.'),confirm:sv('مغادرة دون حفظ','Leave without saving'),cancel:sv('البقاء في الصفحة','Stay on this page'),danger:true}))return;
+  shell.dataset.dirty='';link.click();
+ },true);
+ addEventListener('beforeunload',e=>{if(shell.isConnected&&shell.dataset.dirty==='1')e.preventDefault()});
 }

@@ -50,6 +50,9 @@ const settingIcons = Object.freeze({
   webhooks: 'cable',
   webchat: 'chat',
   'wa-widget': 'site-editor',
+  audit: 'history',
+  billing: 'credit-card',
+  channels: 'integrations',
 });
 // Text arrow for flow notation ("No match → Finish"): it follows the reading direction.
 const flowArrow=()=>document.documentElement.dir==='rtl'?'←':'→';
