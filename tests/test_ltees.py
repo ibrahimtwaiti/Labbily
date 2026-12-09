@@ -565,6 +565,68 @@ class PolicyGuardTest(unittest.TestCase):
             with self.subTest(tool=tool):
                 self.assertEqual(self.decide(tool, {}), expected)
 
+    def test_preview_deployment_asks_only_for_the_exact_authorized_candidate(self):
+        sha = "788c670e15a8fd9245884492ec2d4bce483249e0"
+        record = {"sha": sha, "branch": "docs/blueprint-v1.0", "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
+                  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF", "target": "preview"}
+        green = [{"name": n, "status": "completed", "conclusion": "success"} for n in guard.REQUIRED_CHECKS]
+
+        def fake(record=record, compare="ahead", runs=green, fail=None):
+            def run(args, timeout=7):
+                if fail and fail in args[0:2] + args[-1:]:
+                    raise RuntimeError("unavailable")
+                if args[:2] == ["git", "show"]:
+                    return json.dumps(record)
+                if "compare/" in args[-1]:
+                    return json.dumps({"status": compare})
+                return json.dumps({"check_runs": runs})
+            return run
+
+        def request(**changes):
+            body = {"name": "labbily", "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
+                    "gitSource": {"type": "github", "org": "ibrahimtwaiti", "repo": "Labbily",
+                                  "ref": "docs/blueprint-v1.0", "sha": sha}}
+            data = {"teamId": "team_CDiJeXrgFNdfSiQg5fmlVOgF", "requestBody": body}
+            for key, value in changes.items():
+                target = data if key in ("teamId", "forceNew", "slug") else body["gitSource"] if key in ("ref", "sha", "org", "repo") else body
+                if value is None:
+                    target.pop(key, None)
+                else:
+                    target[key] = value
+            return data
+
+        tool = "mcp__Vercel__create_deployment"
+        with patch.object(guard, "_run", fake()):
+            self.assertEqual(self.decide(tool, request()), "ask")
+            refused = {"production target": request(target="production"), "staging target": request(target="staging"),
+                       "custom environment": request(customEnvironmentSlugOrId="staging"),
+                       "redeploy": request(deploymentId="dpl_x"), "latest commit": request(withLatestCommit=True),
+                       "files": request(files=[]), "settings": request(projectSettings={}), "metadata": request(meta={}),
+                       "other project": request(project="prj_other"), "other name": request(name="other"),
+                       "other team": request(teamId="team_other"), "slug": request(slug="x"),
+                       "force new": request(forceNew="1"), "main branch": request(ref="main"),
+                       "other repository": request(repo="Other"), "short sha": request(sha=sha[:12]),
+                       "other sha": request(sha="0" * 40), "no git source": request(gitSource=None),
+                       "no body": {"teamId": "team_CDiJeXrgFNdfSiQg5fmlVOgF"}, "empty": {}}
+            for label, data in refused.items():
+                with self.subTest(label=label):
+                    self.assertEqual(self.decide(tool, data), "deny")
+        unverifiable = {"record missing": fake(fail="git"), "GitHub unreachable": fake(fail="gh"),
+                        "record for another branch": fake(record={**record, "branch": "main"}),
+                        "record for production": fake(record={**record, "target": "production"}),
+                        "commit not on the branch": fake(compare="diverged"),
+                        "a check failed": fake(runs=green[:-1] + [{**green[-1], "conclusion": "failure"}]),
+                        "a check still running": fake(runs=green[:-1] + [{**green[-1], "status": "in_progress", "conclusion": None}]),
+                        "a required check missing": fake(runs=green[1:])}
+        for label, run in unverifiable.items():
+            with self.subTest(label=label), patch.object(guard, "_run", run):
+                self.assertEqual(self.decide(tool, request()), "deny")
+        with patch.object(guard, "_run", fake()):  # every other Vercel write stays refused
+            for other in ("update_project", "create_project_env", "edit_project_env", "assign_alias", "add_project_domain",
+                          "delete_sandbox", "update_project_protection_bypass", "request_promote", "buy_domain"):
+                with self.subTest(tool=other):
+                    self.assertEqual(self.decide("mcp__Vercel__" + other, request()), "deny")
+
     def test_hook_process_fails_closed_and_is_registered(self):
         bad = subprocess.run([sys.executable, str(TOOLS / "policy_guard.py")], input="{oops",
                              capture_output=True, text=True)

@@ -1,0 +1,11 @@
+{
+ "purpose": "P10.14 protected Preview deployment (owner-approved 2026-12-09). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count.",
+ "authorized": "2026-12-09",
+ "sha": "788c670e15a8fd9245884492ec2d4bce483249e0",
+ "branch": "docs/blueprint-v1.0",
+ "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
+ "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
+ "target": "preview",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production)",
+ "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
+}

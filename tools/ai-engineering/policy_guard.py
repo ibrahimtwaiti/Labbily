@@ -55,6 +55,16 @@ MCP_GUARDED = {
 }
 MCP_ASK = {"mcp__Neon__run_sql", "mcp__Neon__run_sql_transaction", "mcp__Neon__create_branch"}
 
+# P10.14 (owner-approved 2026-12-09): one Vercel write may reach the owner as a question instead of a refusal, a
+# protected Preview deployment of the existing project, from the approved branch, at the exact commit the owner
+# authorized in a committed record and CI verified. Anything else, or anything that cannot be verified, is refused.
+PREVIEW_DEPLOY = "mcp__Vercel__create_deployment"
+PREVIEW_PROJECT = {"project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N", "name": "labbily", "teamId": "team_CDiJeXrgFNdfSiQg5fmlVOgF"}
+PREVIEW_SOURCE = {"type": "github", "org": "ibrahimtwaiti", "repo": "Labbily", "ref": APPROVED_BRANCH}
+AUTHORIZATION_FILE = "docs/blueprint/v1.0/P10/staging-authorization.json"
+REQUIRED_CHECKS = {"scope", "acceptance", "postgres", "accessibility", "browser",
+                   "browser (chromium-desktop)", "browser (firefox-tablet)", "browser (webkit-mobile)"}
+
 
 def decision(kind, reason):
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": kind,
@@ -123,7 +133,66 @@ def check_bash(command):
     return None
 
 
-def check_mcp(tool):
+def _run(args, timeout=7):
+    import subprocess
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[2]
+    result = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=timeout)
+    if result.returncode != 0:
+        raise RuntimeError(args[0] + " failed")
+    return result.stdout
+
+
+def _authorized_sha():
+    """The commit the owner authorized, read from the committed record (HEAD), never from the working tree."""
+    record = json.loads(_run(["git", "show", "HEAD:" + AUTHORIZATION_FILE]))
+    expected = {"project": PREVIEW_PROJECT["project"], "team": PREVIEW_PROJECT["teamId"], "branch": APPROVED_BRANCH,
+                "target": "preview"}
+    if any(record.get(k) != v for k, v in expected.items()) or not re.fullmatch(r"[0-9a-f]{40}", str(record.get("sha"))):
+        raise ValueError("authorization record does not match the approved scope")
+    return record["sha"]
+
+
+def _ci_verified(sha):
+    """True only if GitHub shows the commit on the approved branch and every required check succeeded."""
+    repo = f"repos/{PREVIEW_SOURCE['org']}/{PREVIEW_SOURCE['repo']}"
+    compare = json.loads(_run(["gh", "api", f"{repo}/compare/{sha}...{APPROVED_BRANCH}"]))
+    if compare.get("status") not in ("ahead", "identical"):
+        return False
+    runs = json.loads(_run(["gh", "api", f"{repo}/commits/{sha}/check-runs?per_page=100"])).get("check_runs", [])
+    results = {r.get("name"): (r.get("status"), r.get("conclusion")) for r in runs}
+    return REQUIRED_CHECKS <= set(results) and all(v == ("completed", "success") for v in results.values())
+
+
+def check_preview_deploy(data):
+    """Ask the owner for an exactly scoped protected Preview deployment; refuse everything else (fail closed)."""
+    body = data.get("requestBody")
+    if set(data) - {"requestBody", "teamId"} or data.get("teamId") != PREVIEW_PROJECT["teamId"] or not isinstance(body, dict):
+        return decision("deny", "preview deployment: only requestBody and the Labbily teamId are accepted")
+    if set(body) != {"name", "project", "gitSource"}:
+        return decision("deny", "preview deployment: target, environment, redeploy, files, settings and metadata are not accepted")
+    if body.get("project") != PREVIEW_PROJECT["project"] or body.get("name") != PREVIEW_PROJECT["name"]:
+        return decision("deny", "preview deployment: only the existing Labbily project")
+    source = body.get("gitSource")
+    if not isinstance(source, dict) or set(source) != set(PREVIEW_SOURCE) | {"sha"} \
+            or any(source.get(k) != v for k, v in PREVIEW_SOURCE.items()) \
+            or not re.fullmatch(r"[0-9a-f]{40}", str(source.get("sha"))):
+        return decision("deny", "preview deployment: only this repository, " + APPROVED_BRANCH + " and a full commit SHA")
+    try:
+        authorized = _authorized_sha()
+        if source["sha"] != authorized:
+            return decision("deny", "preview deployment: the commit is not the owner-authorized candidate")
+        if not _ci_verified(source["sha"]):
+            return decision("deny", "preview deployment: the commit is not on the branch or its CI is not green")
+    except Exception:  # noqa: BLE001 - any failure to verify refuses the call
+        return decision("deny", "preview deployment: authorization or CI could not be verified")
+    return decision("ask", f"protected Preview deployment of {source['sha'][:12]} (owner-authorized, CI green); "
+                    "confirm to deploy. Production, aliases and settings stay blocked")
+
+
+def check_mcp(tool, data=None):
+    if tool == PREVIEW_DEPLOY:
+        return check_preview_deploy(data if isinstance(data, dict) else {})
     if tool in MCP_ASK:
         return decision("ask", "database statements or branches need the target confirmed as a disposable development resource")
     for prefix, blocked in MCP_GUARDED.items():
@@ -143,7 +212,7 @@ def evaluate(event):
                                                        str(data.get("file_path", ""))):
         return decision("deny", "read .env files only as .env.example")
     if tool.startswith("mcp__"):
-        return check_mcp(tool)
+        return check_mcp(tool, data)
     return None
 
 
