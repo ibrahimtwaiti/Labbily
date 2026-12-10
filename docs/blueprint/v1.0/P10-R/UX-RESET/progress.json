@@ -61,6 +61,30 @@
           ]
         }
       }
+    },
+    "ux3-pilot-checkpoint": {
+      "sha": "6176ad78c4557e5e1c7fbc21602651148dc7ea52",
+      "gates": {
+        "CI green at the deployed SHA; staging migration applied; protected Preview verified (SHA, SSO, health, role)": "report:qa-reports/ltees/20261210T105155.142185Z-ux-pilot-progress-ux3.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) CI 48524450782 green at e6f95d6; staging migration 036 (v35); Preview dpl_7QoZ1xAnm5fHaGVhVukoZ9zEFhB1 READY at e6f95d6, SSO, health 200 with DB, 401 signed out, asset hashes match, runtime role seen",
+        "pilot report written; state PILOT_AWAITING_OWNER_APPROVAL; rollout not started": "report:qa-reports/ltees/20261210T105155.142185Z-ux-pilot-progress-ux3.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) P10-R/UX-RESET/PILOT-REPORT.md; PILOT_AWAITING_OWNER_APPROVAL; ROLLOUT.md not read"
+      },
+      "evidence": "3a4bb2c03202cbccacdfb63c49dcd66a6374b6e22928ca4da5db0bb44f6dd156",
+      "task_digest": "b2247e2f17132a2ea8a3eefb9e63106b71d5ac898f09ac442d543a1a9348b948",
+      "recorded": "2026-12-10T10:52:04+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T105155.142185Z-ux-pilot-progress-ux3.json": {
+          "sha": "6176ad78c4557e5e1c7fbc21602651148dc7ea52",
+          "label": "ux-pilot-progress-ux3",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   }
 }
