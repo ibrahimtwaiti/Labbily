@@ -36,6 +36,31 @@
           ]
         }
       }
+    },
+    "ux2-template-library": {
+      "sha": "28106905045c0e41eceee15e9f3802ad4e228132",
+      "gates": {
+        "external preview pane removed; card grid with in-card WhatsApp preview and full-width use action": "report:qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) ux-pilot.spec: no .tpl-lib-stage/.tpl-phone; cards with in-card preview and full-width Use template",
+        "regression: hover/focus swaps placeholders only in that card, geometry unchanged within 1px, rest state restored": "report:qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) ux-pilot.spec regression: hover/focus swap in that card only, geometry within 1px, scroll unchanged, rest restored, touch toggle",
+        "category list counts, filters, favorites, use-as-draft and 390/768/1440/1920 layouts verified; axe passes": "report:qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) ux-pilot.spec: category counts, filters, favourite after reload, draft from card; 1/2/3 columns at 390/1440/1920; axe 0 light/dark"
+      },
+      "evidence": "fc1d6965172c386632037cbffebadba13cc1692b3a3142a8f4c1e7d3cf360db9",
+      "task_digest": "21de44f8ead82d6134ac6762ee4ea24a0bd5be5ad7ac6edaaba7d864dcaf7d53",
+      "recorded": "2026-12-10T10:51:54+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json": {
+          "sha": "28106905045c0e41eceee15e9f3802ad4e228132",
+          "label": "ux-pilot-progress-ux2",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   }
 }
