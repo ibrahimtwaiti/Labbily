@@ -92,6 +92,8 @@ function optionArt(option) {
     return `<span class="v3-avatar" aria-hidden="true" data-hue="${typeof nameHue === 'function' ? nameHue(name) : 220}">${esc([...name.trim()][0]?.toUpperCase() || '?')}</span>`;
   }
   if (d.color) return `<span class="v3-swatch" data-swatch="${esc(d.color)}" aria-hidden="true"></span>`;
+  // data-flag: an ISO 3166 code; the flag is a bundled SVG (flag-icons, MIT), decorative beside the country's name.
+  if (/^[a-z]{2}$/i.test(d.flag || '')) return `<img class="v3-flag" src="/static/labbily/flags/${d.flag.toLowerCase()}.svg" alt="" width="20" height="15" loading="lazy" decoding="async">`;
   if (d.icon) return icon(d.icon);
   return '';
 }
@@ -104,7 +106,9 @@ function labelFor(control) {
   return [...label.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('select,input,textarea,.v3-select,.v3-date'))).map(text).join(' ').trim();
 }
 function enhanceSelect(select) {
-  if (select.dataset.v3 || select.size > 1 && !select.multiple) return;
+  // A select the page hides is a value store for other controls (a button group, a filter chip row), not a field:
+  // enhancing it would show an unlabelled "Choose…" control beside the real one.
+  if (select.dataset.v3 || select.hidden || select.size > 1 && !select.multiple) return;
   select.dataset.v3 = 'select';
   const wrap = document.createElement('span');
   wrap.className = 'v3-select';
@@ -131,7 +135,7 @@ function enhanceSelect(select) {
         : `<span class="v3-placeholder">${esc(select.dataset.placeholder || T('اختر…', 'Choose…'))}</span>`;
     } else {
       const o = chosen[0];
-      content = `${o ? optionArt(o) : ''}<span class="v3-value${empty ? ' v3-placeholder' : ''}">${esc((o && text(o)) || select.dataset.placeholder || T('اختر…', 'Choose…'))}</span>`;
+      content = `${o && !empty ? optionArt(o) : ''}<span class="v3-value${empty ? ' v3-placeholder' : ''}">${esc((o && !empty && (o.dataset.short || text(o))) || (o && text(o)) || select.dataset.placeholder || T('اختر…', 'Choose…'))}</span>`;
     }
     const clearable = clearsTo() && !empty && !select.disabled;
     trigger.innerHTML = content + (clearable ? `<span class="v3-clear" aria-hidden="true" title="${esc(T('مسح (Delete)', 'Clear (Delete)'))}">${icon('close')}</span>` : '') + icon('chevron-down');
@@ -194,7 +198,7 @@ function openListbox(select, trigger, sync) {
       const items = options.map(o => {
         const id = o.dataset.v3Id || (o.dataset.v3Id = nextId('opt'));
         const desc = o.dataset.description ? `<small>${esc(o.dataset.description)}</small>` : '';
-        return `<div class="v3-option" role="option" id="${id}" data-index="${o.index}" aria-selected="${o.selected}"${o.disabled || g?.disabled ? ' aria-disabled="true"' : ''}>${multiple ? '<span class="v3-check" aria-hidden="true"></span>' : ''}${optionArt(o)}<span class="v3-option-text"><span>${esc(text(o))}</span>${desc}</span>${multiple ? '' : icon('check')}</div>`;
+        return `<div class="v3-option" role="option" id="${id}" data-index="${o.index}"${o.dataset.keywords ? ` data-keywords="${esc(o.dataset.keywords)}"` : ''} aria-selected="${o.selected}"${o.disabled || g?.disabled ? ' aria-disabled="true"' : ''}>${multiple ? '<span class="v3-check" aria-hidden="true"></span>' : ''}${optionArt(o)}<span class="v3-option-text"><span>${esc(text(o))}</span>${desc}</span>${multiple ? '' : icon('check')}</div>`;
       }).join('');
       if (!g) return items;
       const gid = nextId('grp');
@@ -217,7 +221,7 @@ function openListbox(select, trigger, sync) {
   const filter = () => {
     const q = input.value.trim().toLocaleLowerCase();
     for (const el of options().concat([...list.querySelectorAll('.v3-option[hidden]')])) {
-      el.hidden = !!q && !text(el).toLocaleLowerCase().includes(q);
+      el.hidden = !!q && !(text(el) + ' ' + (el.dataset.keywords || '')).toLocaleLowerCase().includes(q);
     }
     for (const g of list.querySelectorAll('[role=group]')) g.hidden = !g.querySelector('.v3-option:not([hidden])');
     emptyNote.hidden = options().length > 0;

@@ -49,11 +49,11 @@ for (const lang of ['ar','en']) test(`General: rail, settings menu and a centred
   await expect(page.locator('.ws-rail-tools #command-open')).toBeVisible();
   await expect(page.locator('.ws-rail-tools #notification-bell')).toBeVisible();
   await expect(page.locator('.ws-rail-tools [data-theme-toggle]')).toBeVisible();
-  // D3: the pilot uses IBM Plex Sans Arabic and Inter, and the browser has actually loaded them.
+  // D3, amended by owner feedback F05: the pilot uses Tajawal for Arabic and Inter, and the browser has loaded them.
   const font=await page.evaluate(async lang=>{await document.fonts.ready;const f=getComputedStyle(document.querySelector('.cx-title h1')).fontFamily;
-    return {f,plex:document.fonts.check('600 22px "IBM Plex Sans Arabic"','مؤسسة'),inter:document.fonts.check('600 22px Inter','Organization')}},lang);
-  expect(font.f.split(',')[0].replace(/"/g,'').trim()).toBe(lang==='ar'?'IBM Plex Sans Arabic':'Inter');
-  expect(lang==='ar'?font.plex:font.inter).toBe(true);
+    return {f,arabic:[...document.fonts].some(x=>x.family.replace(/"/g,'')==='Tajawal'&&x.status==='loaded'),inter:document.fonts.check('600 22px Inter','Organization')}},lang);
+  expect(font.f.split(',')[0].replace(/"/g,'').trim()).toBe(lang==='ar'?'Tajawal':'Inter');
+  expect(lang==='ar'?font.arabic:font.inter).toBe(true);
 });
 
 test('General at 390 and 768: one column, menu as an overlay, no horizontal scroll',async({page,baseURL})=>{
@@ -89,7 +89,7 @@ test('General saves the profile, keeps it after reload and shows field errors',a
   await page.locator('#org-industry').selectOption('health');
   await page.locator('#org-team_size').selectOption('11-50');
   await page.locator('#org-country').selectOption('AE');
-  await expect(page.locator('#org-phone_code')).toHaveValue('971');
+  await expect(page.locator('#org-phone_code')).toHaveValue('AE');
   await page.locator('#org-phone_local').fill('050 123 4567');
   await page.locator('#org-website').fill('clinic.example');
   await expect(state).toHaveText('You have unsaved changes.');
@@ -103,7 +103,7 @@ test('General saves the profile, keeps it after reload and shows field errors',a
   await expect(page.locator('#org-industry')).toHaveValue('health');
   await expect(page.locator('#org-team_size')).toHaveValue('11-50');
   await expect(page.locator('#org-country')).toHaveValue('AE');
-  await expect(page.locator('#org-phone_code')).toHaveValue('971');
+  await expect(page.locator('#org-phone_code')).toHaveValue('AE');
   await expect(page.locator('#org-phone_local')).toHaveValue('501234567');
   const stored=await (await page.request.get('/api/v2/workspace/organization')).json();
   expect([stored.industry,stored.team_size,stored.country,stored.phone,stored.website]).toEqual(['health','11-50','AE','+971501234567','https://clinic.example']);
@@ -191,7 +191,7 @@ test('regression: the variables of one card change inside that card only, nothin
   expect(hovered[1].marks).toEqual(before[1].marks);
   for (const i of [0,1]) for (const k of ['w','h','x','y']) expect(Math.abs(hovered[i][k]-before[i][k])).toBeLessThanOrEqual(1);
   expect(await page.evaluate(()=>scrollY)).toBe(scroll);
-  await expect(page.locator(`.lib-card[data-key="${keys[0]}"] mark.tpl-var`).first()).toHaveCSS('color','rgb(22, 101, 52)');
+  await expect(page.locator(`.lib-card[data-key="${keys[0]}"] mark.tpl-var`).first()).toHaveCSS('color','rgb(20, 108, 46)');
   // Leaving restores the placeholders.
   await page.mouse.move(2,890);
   expect((await cardState(page,keys))[0].marks).toEqual(before[0].marks);
@@ -202,23 +202,13 @@ test('regression: the variables of one card change inside that card only, nothin
   expect(focused[0].marks).toEqual(before[0].marks);
   await page.locator('[data-f=query]').focus();
   expect((await cardState(page,keys))[1].marks).toEqual(before[1].marks);
-  // Touch: an explicit toggle keeps the meanings shown until it is turned off.
-  const toggle=page.locator(`.lib-card[data-key="${keys[0]}"] [data-reveal]`);
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed','true');
-  await page.locator('[data-f=query]').focus();
-  await page.mouse.move(2,890);
-  expect((await cardState(page,keys))[0].marks.some(m=>m.startsWith('{{'))).toBe(false);
-  await toggle.click();
-  await page.locator('[data-f=query]').focus();
-  await page.mouse.move(2,890);
-  expect((await cardState(page,keys))[0].marks).toEqual(before[0].marks);
+  // Touch has its own toggle: tests/browser/pilot-corrections.spec.cjs (F03c).
   // Named variables show the Labbily field they stand for; the stored body is untouched.
   const named=await page.evaluate(()=>{const m=[...document.querySelectorAll('.lib-card mark.tpl-var[data-kind=label]')][0];return m&&{token:m.dataset.token,meaning:m.dataset.meaning}});
   if(named) expect(named.meaning).not.toContain('{{');
 });
 
-test('library: categories with real counts, filters, favorites and a draft from a card',async({page,baseURL})=>{
+test('library: sectors with real counts, filters, favorites and a draft from a card',async({page,baseURL})=>{
   await page.setViewportSize({width:1440,height:900});
   await signIn(page,baseURL,{templates:true});
   await page.goto('/app/settings?section=library&lang=en');
@@ -226,27 +216,28 @@ test('library: categories with real counts, filters, favorites and a draft from 
   const cards=page.locator('.lib-card'), count=page.locator('.lib-count');
   await page.locator('[data-f=kind]').selectOption('all');
   const total=await cards.count();
-  // Every category count equals the cards that category shows.
-  const cats=page.locator('.lib-cat');
-  await expect(cats.first()).toContainText(String(total));
-  for (const category of ['UTILITY','MARKETING']) {
-    const button=page.locator(`.lib-cat[data-cat=${category}]`), n=Number(await button.locator('small').textContent());
+  // Every sector count equals the cards that sector shows (owner feedback F03a: the list is sectors, not Meta categories).
+  const sectors=page.locator('.lib-cat');
+  await expect(sectors.first()).toContainText(String(total));
+  for (const sector of ['health','property']) {
+    const button=page.locator(`.lib-cat[data-sector=${sector}]`), n=Number(await button.locator('small').textContent());
     expect(n).toBeGreaterThan(0);
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed','true');
     await expect(cards).toHaveCount(n);
-    for (const c of await cards.locator('.lib-card-cat').allTextContents()) expect(c).toContain(category==='UTILITY'?'Utility':'Marketing');
+    expect(new Set(await cards.evaluateAll(els=>els.map(e=>e.dataset.sector)))).toEqual(new Set([sector]));
   }
-  await page.locator('.lib-cat[data-cat=""]').click();
+  await page.locator('.lib-cat[data-sector=""]').click();
   await expect(cards).toHaveCount(total);
-  // Search and clear.
+  // Search and clear: clearing returns to the opening view, the starters.
   await page.locator('[data-f=query]').fill('zz-no-such-template');
   await expect(cards).toHaveCount(0);
   await expect(page.locator('.lib-none')).toContainText('No matching templates');
-  await page.locator('.lib-toolbar [data-clear]').click();
-  await expect(cards).toHaveCount(total);
-  await expect(count).toHaveText(`${total} of ${total} templates`);
-  // A favourite is stored and survives a reload; the starred filter shows it.
+  await page.locator('[data-clear]').click();
+  const starters=await page.evaluate(()=>document.querySelectorAll('.lib-card[data-source=starter]').length);
+  await expect(cards).toHaveCount(starters);
+  await expect(count).toHaveText(`${starters} of ${total} templates`);
+  // A favourite is stored and survives a reload; the favorites filter shows it.
   const key='starter:class_reminder', star=page.locator(`.lib-card[data-key="${key}"] [data-star]`);
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed','true');
@@ -255,7 +246,6 @@ test('library: categories with real counts, filters, favorites and a draft from 
   await page.locator('[data-starred]').click();
   await expect(cards).toHaveCount(1);
   await page.locator('[data-starred]').click();
-  // After the reload the library is back on its default type (starters); show every type again.
   await page.locator('[data-f=kind]').selectOption('all');
   // Use template opens the existing draft editor; saving creates a local draft (nothing is sent or published).
   await page.locator(`.lib-card[data-key="starter:viewing_confirmation"] [data-card-act=use]`).click();
@@ -263,7 +253,6 @@ test('library: categories with real counts, filters, favorites and a draft from 
   await editor.locator('[data-d=name]').fill('pilot_viewing');
   await editor.locator('[type=submit]').click();
   await expect(editor).toBeHidden();
-  // The library reloads after the save with the filters as they were, then the type filter narrows to drafts.
   await expect(page.locator('.lib-card[data-source=draft]').filter({hasText:'pilot_viewing'})).toHaveCount(1);
   await page.locator('[data-f=kind]').selectOption('draft');
   await expect(page.locator('.lib-card[data-source=draft]').filter({hasText:'pilot_viewing'})).toHaveCount(1);

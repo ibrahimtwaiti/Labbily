@@ -12,7 +12,7 @@ async function workflowDirectory(main){
   '<button type="button" class="light" id="import-graph">'+icon('file-text')+sv('استيراد','Import')+'</button><button type="button" class="light" id="flow-templates">'+icon('book-open')+sv('قوالب جاهزة','Templates')+'</button><button type="button" class="light" id="new-flow">'+icon('queue')+sv('مسار خطي','Linear workflow')+'</button><button type="button" id="new-graph">'+icon('plus')+sv('سير عمل جديد','New workflow')+'</button></div></header>'+
   '<div class="flows-toolbar"><label class="flows-search">'+icon('search')+'<input type="search" id="flow-search" placeholder="'+sv('ابحث عن سير عمل…','Search workflows…')+'" aria-label="'+sv('بحث','Search')+'"></label>'+
   '<div class="flows-filter" role="group" aria-label="'+sv('الحالة','Status')+'">'+[['',sv('الكل','All')],['active',sv('نشط','Active')],['draft',aw('draft')]].map(([k,l])=>'<button type="button" data-state="'+k+'" aria-pressed="'+(k==='')+'">'+l+'</button>').join('')+'</div>'+
-  '<select name="active" hidden aria-hidden="true" tabindex="-1"><option value=""></option><option value="active"></option><option value="draft"></option></select></div><section id="flow-list" class="flows-grid"></section></div>';
+  '<select name="active" hidden aria-hidden="true" tabindex="-1"><option value="">'+sv('الكل','All')+'</option><option value="active">'+sv('نشط','Active')+'</option><option value="draft">'+aw('draft')+'</option></select></div><section id="flow-list" class="flows-grid"></section></div>';
  const open=(id=null,preset=null)=>workflowsView(main,id,preset);
  main.querySelector('#new-flow').onclick=studioActions(main,()=>open());
  // Graph workflows start from a Labbily template or an exported file; both create a new draft only.

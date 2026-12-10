@@ -447,15 +447,22 @@ async function organizationGeneral(panel){
  const org=await api('/v2/workspace/organization');
  if(!panel.isConnected)return;
  const {options}=org, dial=new Map(options.countries);
- let regions;try{regions=new Intl.DisplayNames([LANG],{type:'region'})}catch{regions=null}
- const countryName=code=>{try{return regions?.of(code)||code}catch{return code}};
+ const names=lang=>{try{const d=new Intl.DisplayNames([lang],{type:'region'});return code=>{try{return d.of(code)||code}catch{return code}}}catch{return code=>code}};
+ const countryName=names(LANG),otherName=names(LANG==='ar'?'en':'ar');
  const countries=[...options.countries].map(([code])=>[code,countryName(code)]).sort((a,b)=>a[1].localeCompare(b[1],LANG));
  const country=org.country||org.suggested.country||'';
- // A stored E.164 number splits into the code of its country (or the longest matching code) and the local part.
+ // F01: the dialling code is chosen by country (ISO 3166), never by the code alone: +1, +7 and +44 are shared.
+ // A stored E.164 number keeps the organization's country when its code matches, otherwise the country that owns the
+ // longest matching code (the plan's main country for a shared one). Nothing stored and no country: no code yet.
+ const MAIN={1:'US',7:'RU',44:'GB'};
+ const owner=dialCode=>MAIN[dialCode]&&dial.get(MAIN[dialCode])===dialCode?MAIN[dialCode]:options.countries.find(([,d])=>d===dialCode)?.[0]||'';
  const codes=[...new Set(options.countries.map(([,d])=>d))].sort((a,b)=>b.length-a.length);
  const digits=(org.phone||'').replace(/^\+/,'');
- const code=digits?(dial.get(org.country)&&digits.startsWith(dial.get(org.country))?dial.get(org.country):codes.find(c=>digits.startsWith(c))||''):dial.get(country)||'';
- const local=digits?digits.slice(code.length):'';
+ const stored=digits&&(dial.get(org.country)&&digits.startsWith(dial.get(org.country))?dial.get(org.country):codes.find(c=>digits.startsWith(c))||'');
+ const phoneCountry=digits?(stored&&dial.get(org.country)===stored?org.country:owner(stored)):(dial.has(country)?country:'');
+ const local=digits?digits.slice((stored||'').length):'';
+ const flagOption=([code,name],value,short)=>'<option value="'+code+'" data-flag="'+code+'"'+(short?' data-short="+'+dial.get(code)+'"':'')
+  +' data-keywords="'+esc(otherName(code)+' '+code+' '+dial.get(code))+'"'+(code===value?' selected':'')+'>'+esc(name)+(short?' \u2066+'+dial.get(code)+'\u2069':'')+'</option>';
  const zones=[...new Set([org.timezone,...(Intl.supportedValuesOf?.('timeZone')||[])])];
  const offset=zone=>{try{return new Intl.DateTimeFormat('en',{timeZone:zone,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch{return ''}};
  const choose=sv('اختر','Choose');
@@ -473,9 +480,9 @@ async function organizationGeneral(panel){
   +'</div></section>'
   +'<section class="cx-card" aria-labelledby="org-contact-title"><h2 id="org-contact-title">'+sv('التواصل والموقع','Contact and location')+'</h2>'
   +'<p class="cx-card-lede">'+sv('بيانات تواصل المؤسسة، لا تُرسل إلى العملاء تلقائيًا.','How to reach the organization. Not sent to customers automatically.')+'</p><div class="cx-grid">'
-  +fieldBox('country',sv('الدولة','Country'),'<select '+ctl('country','')+'><option value="">'+choose+'</option>'+opt(countries,country)+'</select>',suggested('country'),true)
+  +fieldBox('country',sv('الدولة','Country'),'<select '+ctl('country','data-search')+'><option value="">'+choose+'</option>'+countries.map(c=>flagOption(c,country,false)).join('')+'</select>',suggested('country'),true)
   +'<div class="cx-field"><span class="cx-label" id="org-phone-label">'+sv('رقم الهاتف','Phone')+'</span><div class="cx-phone" role="group" aria-labelledby="org-phone-label">'
-  +'<select id="org-phone_code" name="phone_code" aria-label="'+sv('رمز الدولة','Country code')+'"><option value="">+</option>'+opt([...new Set(options.countries.map(([,d])=>d))].sort((a,b)=>a-b).map(d=>[d,'+'+d]),code)+'</select>'
+  +'<select id="org-phone_code" name="phone_code" data-search aria-label="'+sv('رمز الاتصال الدولي','International dialling code')+'"><option value="">'+sv('الرمز','Code')+'</option>'+countries.map(c=>flagOption(c,phoneCountry,true)).join('')+'</select>'
   +'<input id="org-phone_local" name="phone_local" type="tel" inputmode="tel" dir="ltr" maxlength="15" autocomplete="tel-national" aria-labelledby="org-phone-label" aria-describedby="org-phone_local-help org-phone_local-error" value="'+esc(local)+'"></div>'
   +'<p class="cx-help" id="org-phone_local-help">'+sv('اختياري. يُحفظ بالصيغة الدولية.','Optional. Saved in international format.')+'</p><p class="cx-error" id="org-phone_local-error" hidden></p></div>'
   +fieldBox('website',sv('الموقع الإلكتروني','Website'),'<input '+ctl('website','type="url" dir="ltr" inputmode="url" maxlength="200" placeholder="https://example.com" autocomplete="url"')+' value="'+esc(org.website)+'">',sv('اختياري.','Optional.'))
@@ -492,7 +499,7 @@ async function organizationGeneral(panel){
  const form=panel.querySelector('form'), state=form.querySelector('.cx-state'), submit=form.querySelector('[type=submit]'), cancel=form.querySelector('[data-org-cancel]');
  const shell=panel.closest('.settings-shell');
  const read=()=>{const d=formData(form);return {name:d.name.trim(),industry:d.industry,team_size:d.team_size,country:d.country,timezone:d.timezone,website:d.website.trim(),
-  phone:d.phone_local.trim()?'+'+d.phone_code+d.phone_local.replace(/\D/g,'').replace(/^0+/,''):''}};
+  phone:d.phone_local.trim()?'+'+(dial.get(d.phone_code)||'')+d.phone_local.replace(/\D/g,'').replace(/^0+/,''):''}};
  let saved=JSON.stringify(read());
  // Suggestions are not saved yet, so a page that shows one starts with something to save.
  if(org.suggested.country||org.suggested.team_size)saved=JSON.stringify({...read(),country:org.country,team_size:org.team_size});
@@ -507,8 +514,11 @@ async function organizationGeneral(panel){
   if(shell)shell.dataset.dirty=dirty?'1':'';
  };
  form.addEventListener('input',sync);form.addEventListener('change',sync);
- // Picking a country offers its calling code while no number has been typed.
- form.elements.country.addEventListener('change',()=>{const d=dial.get(form.elements.country.value);if(d&&!form.elements.phone_local.value.trim()){form.elements.phone_code.value=d;form.elements.phone_code.dispatchEvent(new Event('change',{bubbles:true}))}});
+ // Picking a country offers its calling code while no number has been typed and no code was chosen by hand;
+ // a chosen code never resets the country, and neither rewrites the number.
+ let manualCode=!!digits;
+ form.elements.phone_code.addEventListener('change',e=>{if(!e.detail?.auto)manualCode=true});
+ form.elements.country.addEventListener('change',()=>{const c=form.elements.country.value;if(dial.has(c)&&!manualCode&&!form.elements.phone_local.value.trim()){form.elements.phone_code.value=c;form.elements.phone_code.dispatchEvent(new CustomEvent('change',{bubbles:true,detail:{auto:true}}))}});
  cancel.onclick=()=>{form.dataset.state='';organizationGeneral(panel)};
  form.addEventListener('submit',async e=>{
   e.preventDefault();e.stopPropagation();
@@ -516,7 +526,7 @@ async function organizationGeneral(panel){
   clearErrors();
   const data=read();
   if(!data.name){showError('name',sv('اكتب اسم المؤسسة.','Enter the organization name.')).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
-  if(data.phone&&!data.phone.match(/^\+\d{8,15}$/)){showError('phone_local',organizationErrors.invalid_phone[1]).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
+  if(data.phone&&(!dial.has(form.elements.phone_code.value)||!data.phone.match(/^\+\d{8,15}$/))){showError('phone_local',organizationErrors.invalid_phone[1]).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
   form.setAttribute('aria-busy','true');form.dataset.state='saving';state.textContent=sv('جارٍ الحفظ…','Saving…');submit.disabled=cancel.disabled=true;
   try{
    const r=await send('/v2/workspace/organization','PUT',data);

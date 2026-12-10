@@ -108,7 +108,7 @@ for(const lang of ['ar','en']){
     await signIn(page,baseURL);
     await page.goto(`/app/settings?section=templates&lang=${lang}`);
     const cards=page.locator('.tpl-card');
-    await expect(cards).toHaveCount(34);                       // 3 synced + 31 starters
+    await expect(cards).toHaveCount(60);                       // 3 synced + 57 starters (31 + 13 scenarios in ar and en)
     await page.locator('[data-kind=synced]').click();
     await expect(cards).toHaveCount(3);
     await page.locator('[data-f=vars]').selectOption('3+');
@@ -125,7 +125,8 @@ for(const lang of ['ar','en']){
 
     await page.locator('[data-kind=starter]').click();
     await page.locator('[data-f=industry]').selectOption('property');
-    await expect(cards).toHaveCount(3);
+    // Three Arabic starters and two scenarios in Arabic and English (owner feedback F03d).
+    await expect(cards).toHaveCount(7);
     await page.locator('[data-key="starter:viewing_confirmation"]').click();
     await page.locator('.tpl-actions [data-act=use]').click();
     const editor=page.locator('dialog.v3-drawer[open]');
@@ -189,7 +190,7 @@ test('a pointer resting on the chosen template does not take the preview from ke
 
   await page.goto('/app/settings?section=templates&lang=en');
   const cards=page.locator('.tpl-card'), stage=page.locator('.tpl-lib-stage .tpl-phone');
-  await expect(cards).toHaveCount(34);
+  await expect(cards).toHaveCount(60);   // 3 synced + 57 starters
   await page.locator('[data-kind=synced]').click();
   await expect(cards).toHaveCount(3);
   const main=cards.filter({hasText:'order_update'}).locator('.tpl-card-main');

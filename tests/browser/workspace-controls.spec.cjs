@@ -4,13 +4,13 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await page.locator('[name=email]').fill('controls@example.test');await page.locator('[name=password]').fill('service-test-password');await page.locator('#login-form button').click();await page.waitForURL('**/app');
  await expect(page.locator('#workspace-nav [href="/app/opportunities"]')).toHaveCount(0);
  await page.goto('/app/settings?section=library&lang=en');
- // P10.8: the shared library opens on the starters; an industry filter, then a starter becomes a draft.
- await expect(page.locator('.lib-card')).toHaveCount(31);
- await page.locator('[data-f=industry]').selectOption('property');await expect(page.locator('.lib-card')).toHaveCount(3);
+ // P10.8: the shared library opens on the starters (31 Arabic + 13 bilingual scenarios); a sector, then a starter becomes a draft.
+ await expect(page.locator('.lib-card')).toHaveCount(57);
+ await page.locator('.lib-cat[data-sector=property]').click();await expect(page.locator('.lib-card')).toHaveCount(7);
  await page.locator('[data-key="starter:viewing_confirmation"] [data-card-act=use]').click();
  const draftEditor=page.locator('dialog.v3-drawer[open]');await draftEditor.locator('[data-d=name]').fill('qa_viewing');await draftEditor.locator('[type=submit]').click();await expect(draftEditor).toBeHidden();
  // The save closes the drawer first, then reloads the library with the person's source and filters as they are.
- await expect(page.locator('[data-f=industry]')).toHaveValue('property');await expect(page.locator('.lib-card')).toHaveCount(3);
+ await expect(page.locator('.lib-cat[data-sector=property]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('.lib-card')).toHaveCount(7);
  // UX pilot: the library's sibling sections are in the settings menu beside the rail.
  if(!(await page.locator('#settings-sidebar').isVisible()))await page.locator('[data-cx-open]').click();
  await page.locator('#settings-sidebar a[href*="section=templates"]').click();await expect(page.locator('#settings-panel')).toContainText('qa_viewing');
