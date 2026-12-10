@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "013a3c8c43ffb804e59cd2f1277a9b1836c93957737e32233749436b3d393fc6",
+  "spec_sha256": "cc9ab8c92b71062cc42c9737437528c677fe22ba894f1cacf1d3bb2ad69ce436",
   "completed": {
     "ux1-shell-general": {
       "sha": "1f3d52c2b21fc234cb8bf2553831acfae91df443",
@@ -86,5 +86,15 @@
         }
       }
     }
-  }
+  },
+  "reconciliations": [
+    {
+      "date": "2026-12-10T15:35:53+00:00",
+      "reason": "owner directive: consolidated pilot corrections F01-F05 added workpack ux4-owner-corrections; ux1-ux3 unchanged",
+      "from": "013a3c8c43ffb804e59cd2f1277a9b1836c93957737e32233749436b3d393fc6",
+      "to": "cc9ab8c92b71062cc42c9737437528c677fe22ba894f1cacf1d3bb2ad69ce436",
+      "reopened": []
+    }
+  ],
+  "superseded": {}
 }
