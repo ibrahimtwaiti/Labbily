@@ -17,7 +17,8 @@ test('existing account joins a second organization and switches between them',as
  await page.locator('[name=email]').fill('controls@example.test');await page.locator('[name=password]').fill('service-test-password');
  await page.locator('#login-form button').click();await page.waitForURL('**/app');
  // On narrow screens the profile menu lives in the collapsible sidebar.
- const openProfile=async()=>{const summary=page.locator('.profile-dock summary');if(!await summary.isVisible())await page.locator('#sidebar-toggle').click();await summary.click()};
+ // The rail renders after sign-in: wait for it before choosing between the visible profile and the phone menu toggle.
+const openProfile=async()=>{const summary=page.locator('.profile-dock summary');await page.locator('#workspace-nav a').first().waitFor({state:'attached'});await page.locator('.profile-dock summary, #sidebar-toggle').filter({visible:true}).first().waitFor();if(!await summary.isVisible())await page.locator('#sidebar-toggle').click();await summary.click()};
  const tenant=async()=>(await page.evaluate(()=>fetch('/api/me').then(r=>r.json())));
  const home=await tenant();
  // The invitation for a registered address asks only for that account's current password.
