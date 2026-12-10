@@ -144,108 +144,6 @@ function runTemplateAction(act,c,connections,reload){
  if(act==='edit') openDraftEditor({...c.raw,header:c.model.header?.text||'',footer:c.model.footer,buttons:c.model.buttons},{existing:true,onSaved:reload});
  if(act==='review') openReview(c,connections);
 }
-async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
- const {items,starred,connections,accountNames}=await libraryData(accounts);
- if(!panel.isConnected) return;
- // A reload (after a save) keeps the filters as they are when its data arrives, not as they were when it started.
- // Industry narrows starters and account narrows synced templates; neither hides the other kinds.
- const s={kind,query:'',status:'',category:'',language:'',account:'',vars:'',industry:'',starred:false,...(keep?{kind:keep.kind,query:keep.query,status:keep.status,category:keep.category,language:keep.language,account:keep.account,vars:keep.vars,industry:keep.industry,starred:keep.starred}:{}),chosen:null,peek:null};
- const focused=panel.contains(document.activeElement)?document.activeElement:null;
- const refocus=focused?.dataset?.kind?'[data-kind="'+focused.dataset.kind+'"]':focused?.dataset?.f?'[data-f="'+focused.dataset.f+'"]':focused?.hasAttribute?.('data-starred')?'[data-starred]':null;
- const opts=(name,label,list)=>'<label class="tpl-filter"><span class="visually-hidden">'+label+'</span><select data-f="'+name+'" aria-label="'+label+'">'+list.map(([v,l])=>'<option value="'+esc(v)+'"'+(s[name]===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
- const statuses=[...new Set(items.map(i=>i.model.status))];
- const languages=[...new Set(items.map(i=>i.model.language).filter(Boolean))].sort();
- panel.innerHTML='<div class="tpl-workspace"><div class="tpl-toolbar"><div class="tpl-toolbar-row">'
-  +'<input type="search" class="tpl-search" data-f="query" value="'+esc(s.query)+'" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'">'
-  +'<div class="tpl-kinds" role="group" aria-label="'+sv('المصدر','Source')+'">'+libraryKinds.map(([k,l])=>'<button type="button" class="tpl-chip" data-kind="'+k+'" aria-pressed="'+(s.kind===k)+'">'+esc(l)+' <small>'+(k==='all'?items.length:items.filter(i=>i.source===k).length)+'</small></button>').join('')
-  +'<button type="button" class="tpl-chip" data-starred aria-pressed="'+s.starred+'">'+icon('star')+sv('المميزة بنجمة','Starred')+'</button></div></div>'
-  +'<div class="tpl-filter-row">'+opts('status',sv('الحالة','Status'),[['',sv('كل الحالات','All statuses')],...statuses.map(x=>[x,templateStatusNames[x]||x])])
-  +opts('category',sv('الفئة','Category'),[['',sv('كل الفئات','All categories')],['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('تسويقي','Marketing')],['AUTHENTICATION',sv('تحقق','Authentication')]])
-  +(languages.length>1?opts('language',sv('اللغة','Language'),[['',sv('كل اللغات','All languages')],...languages.map(l=>[l,l])]):'')
-  +opts('vars',sv('عدد القيم','Values'),libraryVariableCounts)
-  +(accountNames.size>1?opts('account',sv('الحساب','Account'),[['',sv('كل الحسابات','All accounts')],...accountNames]):'')
-  +opts('industry',sv('النشاط','Industry'),[['',sv('كل الأنشطة','All industries')],...industryCatalog.map(([id,label])=>[id,label])])
-  +'<button type="button" class="outline small tpl-clear" data-clear hidden>'+icon('close')+sv('مسح التصفية','Clear filters')+'</button>'
-  +'</div></div><p class="tpl-count" role="status" aria-live="polite"></p>'
-  +'<div class="tpl-lib-body"><ul class="tpl-cards" aria-label="'+sv('القوالب','Templates')+'"></ul>'
-  +'<aside class="tpl-stage tpl-lib-stage" aria-labelledby="tpl-lib-stage-title"><h3 id="tpl-lib-stage-title" class="tpl-col-title">'+sv('المعاينة','Preview')+'</h3><div class="tpl-phone"></div><div class="tpl-actions"></div></aside></div></div>';
- const root=panel.querySelector('.tpl-workspace'), clearButton=root.querySelector('[data-clear]'), cards=root.querySelector('.tpl-cards'), phone=root.querySelector('.tpl-phone'), actions=root.querySelector('.tpl-actions'), count=root.querySelector('.tpl-count');
- const varsMatch=n=>!s.vars||(s.vars==='0'?n===0:s.vars==='1-2'?n>=1&&n<=2:n>=3);
- const visible=()=>{const q=s.query.trim().toLowerCase();return items.filter(i=>(s.kind==='all'||i.source===s.kind)&&(!s.starred||starred.has(i.key))&&(!s.status||i.model.status===s.status)
-  &&(!s.category||i.model.category===s.category)&&(!s.language||i.model.language===s.language)&&(!s.account||i.source!=='synced'||i.account===s.account)&&varsMatch(i.model.variables.length)
-  &&(!s.industry||i.source!=='starter'||i.industry===s.industry)&&(!q||[i.model.name,i.model.title,i.model.body,i.model.header?.text||'',i.model.footer].join(' ').toLowerCase().includes(q)))};
- const filtered=()=>Boolean(s.query.trim()||s.status||s.category||s.language||s.account||s.vars||s.industry||s.starred||s.kind!=='all');
- const categoryNames={UTILITY:sv('خدمي','Utility'),MARKETING:sv('تسويقي','Marketing'),AUTHENTICATION:sv('تحقق','Authentication')};
- // One action per source, the same one the preview panel offers first.
- const cardAction=i=>i.source==='starter'?['use',sv('استخدمه كمسودة','Use as a draft')]:i.source==='draft'?['edit',sv('تعديل المسودة','Edit draft')]:['copy',sv('نسخه إلى مسودة','Copy into a draft')];
- const glyphs=m=>[...new Set(m.buttons.map(b=>b.type))].map(t=>icon(t==='URL'?'link-out':t==='PHONE_NUMBER'?'phone':'undo')).join('');
- const paintCards=()=>{
-  const list=visible();
-  cards.innerHTML=list.map(i=>{const m=i.model,star=starred.has(i.key),title=m.title||m.name,act=cardAction(i);
-   return '<li class="tpl-card" data-source="'+i.source+'"><button type="button" class="tpl-card-main" data-key="'+esc(i.key)+'" aria-pressed="'+(s.chosen===i)+'">'
-    +'<span class="tpl-card-top">'+uiBadge(templateStatusNames[m.status]||m.status,m.status.toLowerCase())+(i.industryLabel?'<small>'+esc(i.industryLabel)+'</small>':i.account&&accountNames.size>1?'<small>'+esc(accountNames.get(i.account)||'')+'</small>':'')+'</span>'
-    +'<b class="tpl-card-title" dir="auto">'+esc(title)+'</b><bdi class="tpl-card-name" dir="ltr">'+esc(m.name)+'</bdi></button>'
-    +'<button type="button" class="tpl-star" data-star="'+esc(i.key)+'" aria-pressed="'+star+'" aria-label="'+esc((star?sv('إزالة النجمة عن ','Unstar '):sv('تمييز بنجمة ','Star '))+title)+'">'+icon('star')+'</button>'
-    // The inline preview shows the message as the customer sees it, variables highlighted; the panel keeps the full view.
-    +'<div class="tpl-card-preview" data-for="'+esc(i.key)+'">'+templatePreview(m,{})+'</div>'
-    +'<div class="tpl-card-foot"><span class="tpl-meta"><bdi dir="ltr">'+esc(m.language.toUpperCase())+'</bdi>'+(m.category?' · '+esc(categoryNames[m.category]||m.category):'')
-    +' · '+(m.variables.length?sv(`${m.variables.length} قيم`,`${m.variables.length} values`):sv('دون قيم','No values'))+(m.buttons.length?' · '+glyphs(m):'')+'</span>'
-    +'<button type="button" class="outline small tpl-card-act" data-card-act="'+act[0]+'" data-for="'+esc(i.key)+'" aria-label="'+esc(act[1]+': '+title)+'">'+esc(act[1])+'</button></div></li>'}).join('')
-   ||'<li class="tpl-none">'+sv('لا توجد قوالب مطابقة. غيّر البحث أو التصفية.','No matching templates. Change the search or filter.')+'</li>';
-  clearButton.hidden=!filtered();
-  count.textContent=sv(`${list.length} من ${items.length} قالبًا`,`${list.length} of ${items.length} templates`);
- };
- const paintStage=()=>{
-  const i=s.peek||s.chosen;
-  phone.dataset.peek=s.peek&&s.peek!==s.chosen?'true':'false';
-  phone.innerHTML=i?templatePreview(i.model,sampleValues(i.model)):'<p class="tpl-none">'+sv('مرّر المؤشر على قالب أو اختره لترى شكله لدى العميل. القيم المعروضة أمثلة.','Point at or choose a template to see it as the customer will. The values shown are examples.')+'</p>';
-  const c=s.chosen;
-  // Peeking only changes the preview: rebuilding the actions while a button is being pressed would swallow its click.
-  if(actions.dataset.for===(c?.key||''))return;
-  actions.dataset.for=c?.key||'';
-  actions.innerHTML=!c?'':(c.source==='starter'?'<button type="button" data-act="use">'+sv('استخدمه كمسودة','Use as a draft')+'</button>'
-   :c.source==='draft'?'<button type="button" data-act="edit">'+sv('تعديل المسودة','Edit draft')+'</button>'+(connections.length?'<button type="button" class="outline" data-act="review">'+sv('إرسال لمراجعة Meta','Submit for Meta review')+'</button>':'<p class="tpl-hint">'+sv('اربط واتساب للأعمال لإرسال المسودة للمراجعة.','Connect WhatsApp Business to submit the draft for review.')+'</p>')
-   :'<button type="button" class="outline" data-act="copy">'+sv('نسخه إلى مسودة','Copy into a draft')+'</button>')
-   +'<p class="tpl-hint">'+(c.source==='synced'?sv('القوالب المتزامنة تُعدّل في Meta. النسخة مسودة جديدة باسم مختلف.','Synced templates are edited in Meta. A copy is a new draft with a different name.')+' '+sv('آخر مزامنة: ','Last sync: ')+epoch(c.raw.checked_at):sv('القيم في المعاينة أمثلة، لا بيانات عملاء.','Values in the preview are examples, not customer data.'))+'</p>';
- };
- const reload=()=>templateWorkspace(panel,{kind:s.kind,accounts,keep:s});
- root.querySelector('.tpl-toolbar').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;s[f]=e.target.value;paintCards()});
- root.querySelector('.tpl-toolbar').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;s[f]=e.target.value;paintCards()});
- root.querySelector('.tpl-kinds').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.hasAttribute('data-starred')){s.starred=!s.starred;b.setAttribute('aria-pressed',String(s.starred))}
-  else{s.kind=b.dataset.kind;root.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}
-  paintCards();
- });
- clearButton.addEventListener('click',()=>{
-  Object.assign(s,{kind:'all',query:'',status:'',category:'',language:'',account:'',vars:'',industry:'',starred:false});
-  root.querySelectorAll('.tpl-toolbar [data-f]').forEach(el=>{el.value=''});
-  root.querySelectorAll('[data-kind]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kind==='all')));
-  root.querySelector('[data-starred]').setAttribute('aria-pressed','false');
-  paintCards();root.querySelector('.tpl-search').focus();
- });
- cards.addEventListener('click',async e=>{
-  const act=e.target.closest('[data-card-act]');
-  if(act){const item=items.find(i=>i.key===act.dataset.for);if(item){s.chosen=item;s.peek=null;paintStage();run(act.dataset.cardAct,item)}return}
-  const main=e.target.closest('.tpl-card-main')||e.target.closest('.tpl-card-preview')&&cards.querySelector('.tpl-card-main[data-key="'+CSS.escape(e.target.closest('.tpl-card-preview').dataset.for)+'"]'), star=e.target.closest('.tpl-star');
-  if(main){s.chosen=items.find(i=>i.key===main.dataset.key);s.peek=null;paintCards();paintStage();cards.querySelector('[data-key="'+CSS.escape(s.chosen.key)+'"]')?.focus();
-   if(matchMedia('(max-width:720px)').matches) root.querySelector('.tpl-lib-stage').scrollIntoView({block:'start',behavior:reducedMotion()?'auto':'smooth'});return}
-  if(!star)return;
-  const key=star.dataset.star,on=!starred.has(key);star.disabled=true;
-  try{await send('/v2/template-favorites/'+encodeURIComponent(key),on?'PUT':'DELETE',{});on?starred.add(key):starred.delete(key)}
-  catch(err){toast(serviceError(err))}
-  finally{if(panel.isConnected){paintCards();cards.querySelector('[data-star="'+CSS.escape(key)+'"]')?.focus()}}
- });
- const peek=t=>{const b=t?.closest?.('.tpl-card-main');s.peek=b?items.find(i=>i.key===b.dataset.key):null;paintStage()};
- onPointedAt(cards,peek);
- cards.addEventListener('focusin',e=>peek(e.target));
- cards.addEventListener('pointerleave',()=>{if(!cards.contains(document.activeElement))peek(null)});
- cards.addEventListener('focusout',e=>{if(!cards.contains(e.relatedTarget))peek(null)});
- const run=(act,c)=>runTemplateAction(act,c,connections,reload);
- actions.addEventListener('click',e=>{const act=e.target.closest('[data-act]')?.dataset.act;if(act&&s.chosen)run(act,s.chosen)});
- paintCards();paintStage();
- if(refocus) root.querySelector(refocus)?.focus();
-}
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // UX reset pilot (owner feedback F03): the library as cards only. Beside the cards a list of sectors; the Meta
@@ -253,11 +151,15 @@ const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 // pointing at or focusing a card shows, inside that card only, what its variables stand for.
 const libraryCategories=[['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('تسويقي','Marketing')],['AUTHENTICATION',sv('تحقق','Authentication')]];
 const librarySynced=sv('من Meta','From Meta');
-async function templateLibrary(panel,{accounts=[],keep=null}={}){
+// R05: one template component for Settings > Template library (mode 'library') and Settings > WhatsApp templates (mode
+// 'manage'): the same cards, in-card preview, variable meanings and actions; the management page opens on every source
+// and adds the values filter. Synced Meta templates in any language stay listed ("Other" language).
+async function templateLibrary(panel,{accounts=[],keep=null,mode='library'}={}){
+ const manage=mode==='manage';
  const {items,starred,connections,accountNames}=await libraryData(accounts);
  if(!panel.isConnected) return;
  // The library opens on the starters; "Clear filters" comes back here.
- const defaults={kind:'starter',query:'',status:'',category:'',language:'',account:'',sector:'',starred:false};
+ const defaults={kind:manage?'all':'starter',query:'',status:'',category:'',language:'',account:'',sector:'',starred:false,...(manage?{vars:''}:{})};
  const s={...defaults,...(keep||{})};
  const focused=panel.contains(document.activeElement)?document.activeElement:null;
  const refocus=focused?.dataset?.f?'[data-f="'+focused.dataset.f+'"]':focused?.dataset?.sector!==undefined?'[data-sector="'+focused.dataset.sector+'"]':focused?.dataset?.star?'[data-star="'+CSS.escape(focused.dataset.star)+'"]':null;
@@ -278,6 +180,7 @@ async function templateLibrary(panel,{accounts=[],keep=null}={}){
   +opts('kind',sv('النوع','Type'),kinds)
   +opts('status',sv('الحالة','Status'),[['',sv('كل الحالات','All statuses')],...statuses.map(x=>[x,templateStatusNames[x]||x])])
   +(accountNames.size>1?opts('account',sv('الحساب','Account'),[['',sv('كل الحسابات','All accounts')],...accountNames]):'')
+  +(manage?opts('vars',sv('عدد القيم','Values'),libraryVariableCounts):'')
   +'<button type="button" class="lib-chip" data-starred aria-pressed="'+s.starred+'">'+icon('star')+sv('المفضلة','Favorites')+'</button></div>'
   +'<div class="lib-summary"><p class="lib-count" role="status" aria-live="polite"></p><ul class="lib-active" aria-label="'+sv('التصفية الحالية','Active filters')+'"></ul>'
   +'<button type="button" class="lib-clear" data-clear hidden>'+icon('close')+sv('مسح التصفية','Clear filters')+'</button></div>'
@@ -288,8 +191,9 @@ async function templateLibrary(panel,{accounts=[],keep=null}={}){
  // Every filter but the sector: the sector list counts the cards each sector would show with the other filters.
  const base=()=>items.filter(i=>(s.kind==='all'||i.source===s.kind)&&(!s.starred||starred.has(i.key))&&(!s.status||i.model.status===s.status)
   &&(!s.category||i.model.category===s.category)&&(!s.language||(s.language==='other'?otherLanguage(i):i.model.language===s.language))
-  &&(!s.account||i.source!=='synced'||i.account===s.account)
+  &&(!s.account||i.source!=='synced'||i.account===s.account)&&varsMatch(i.model.variables.length)
   &&(!q()||[i.model.name,i.model.title,i.model.body,i.model.header?.text||'',i.model.footer].join(' ').toLowerCase().includes(q())));
+ const varsMatch=n=>!s.vars||(s.vars==='0'?n===0:s.vars==='1-2'?n>=1&&n<=2:n>=3);
  const changed=()=>Object.keys(defaults).filter(k=>k==='query'?q():s[k]!==defaults[k]);
  const nameOf=(list,v)=>list.find(x=>x[0]===v)?.[1]||v;
  const action=i=>i.source==='draft'?['edit',sv('تعديل المسودة','Edit draft')]:[i.source==='starter'?'use':'copy',sv('استخدم النموذج','Use template')];
@@ -306,7 +210,7 @@ async function templateLibrary(panel,{accounts=[],keep=null}={}){
   catToggle.querySelector('span').textContent=sv('القطاع: ','Sector: ')+(s.sector?nameOf(sectors,s.sector):sv('الكل','All'));
  };
  const chipText={query:()=>sv('بحث: ','Search: ')+s.query.trim(),category:()=>nameOf(libraryCategories,s.category),language:()=>nameOf(languages,s.language),
-  kind:()=>nameOf(kinds,s.kind),status:()=>templateStatusNames[s.status]||s.status,account:()=>accountNames.get(s.account)||s.account,sector:()=>nameOf(sectors,s.sector),starred:()=>sv('المفضلة','Favorites')};
+  kind:()=>nameOf(kinds,s.kind),status:()=>templateStatusNames[s.status]||s.status,account:()=>accountNames.get(s.account)||s.account,sector:()=>nameOf(sectors,s.sector),starred:()=>sv('المفضلة','Favorites'),vars:()=>nameOf(libraryVariableCounts,s.vars)};
  const paintCards=()=>{
   const all=base(), list=all.filter(i=>!s.sector||i.industry===s.sector);
   paintSectors(all);
@@ -373,7 +277,7 @@ async function templateLibrary(panel,{accounts=[],keep=null}={}){
  cards.addEventListener('pointerout',e=>{const card=e.target.closest('.lib-card');if(e.pointerType==='touch'||!card||card.contains(e.relatedTarget)||card.contains(document.activeElement)||pinned(card))return;show(card,false)});
  cards.addEventListener('focusin',e=>show(e.target.closest('.lib-card'),true));
  cards.addEventListener('focusout',e=>{const card=e.target.closest('.lib-card');if(!card||card.contains(e.relatedTarget)||card.matches(':hover')||pinned(card))return;show(card,false)});
- const reload=()=>templateLibrary(panel,{accounts,keep:{...s}});
+ const reload=()=>templateLibrary(panel,{accounts,keep:s,mode});
  const toolbar=root.querySelector('.lib-toolbar');
  toolbar.addEventListener('input',e=>{const f=e.target.dataset.f;if(f){s[f]=e.target.value;paintCards()}});
  toolbar.addEventListener('change',e=>{const f=e.target.dataset.f;if(f){s[f]=e.target.value;paintCards()}});

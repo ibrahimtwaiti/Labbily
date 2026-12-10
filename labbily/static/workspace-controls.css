@@ -153,11 +153,14 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 
 /* WS-10 tag chips in settings. */
 .settings-content .tag-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--panel-alt); }
-.settings-content .tag-chip[data-color=blue] { border-color: var(--action); color: var(--accent-text); }
+/* R06: a tag's colour is the organisation's choice, so blue and navy keep their own hues (not the neutral action or rail). */
+.settings-content .tag-chip[data-color=blue] { border-color: #2F56D6; background: #EAF0FF; color: #1D3FA8; }
 .settings-content .tag-chip[data-color=green] { border-color: var(--success-text); background: var(--success-surface); color: var(--success-text); }
 .settings-content .tag-chip[data-color=amber] { border-color: var(--warning-text); background: var(--warning-surface); color: var(--warning-text); }
 .settings-content .tag-chip[data-color=red] { border-color: var(--danger-text); background: var(--danger-surface); color: var(--danger-text); }
-.settings-content .tag-chip[data-color=navy] { border-color: var(--sidebar); background: var(--sidebar); color: var(--sidebar-text); }
+.settings-content .tag-chip[data-color=navy] { border-color: #1E2A55; background: #1E2A55; color: #FFFFFF; }
+:root[data-theme=dark] .settings-content .tag-chip[data-color=blue] { border-color: #8FA8FF; background: #1E2B4D; color: #BFD3FF; }
+:root[data-theme=dark] .settings-content .tag-chip[data-color=navy] { border-color: #6F82C4; background: #26335F; color: #E8EDFF; }
 
 
 
@@ -203,38 +206,46 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
    ========================================================================== */
 body:not(:has(.public-site)) {
   color-scheme: light;
-  --canvas: #f5f7f7;
-  --panel: #ffffff;
-  --panel-alt: #eef2f2;
-  --raised: #ffffff;
-  --text: #172024;
-  --secondary: #55636a;
-  --stroke: #e1e7e7;
-  --edge: #7c898f;
-  --edge-soft: #cfd8d9;
-  --accent-text: #0a5f58;
-  --ai-surface: #e8eef6; --ai-text: #2b4a70;
-  --soft: #e2f1ee;
-  --focus-ring: #0b6b63;
-  --disabled: #eceff0;
-  --on-disabled: #5a666c;
-  --success-text: #1f6b45;  --success-surface: #e6f6ec;
-  --warning-text: #7a4d06;  --warning-surface: #fff3d6;
-  --danger-text: #a32a36;   --danger-surface: #fdeeee;
-  --action: #0b6b63;
-  --action-hover: #09594f;
-  --action-press: #074a43;
-  --on-action: #ffffff;
-  --signal: #5fd3c4;
-  /* P10-R1: a light rail; the teal action marks where you are. */
-  --rail: #fbfcfc;
-  --rail-text: #4d5a60;
-  --rail-strong: #12201f;
-  --rail-hover: #edf2f2;
-  --rail-active: #e3f1ee;
-  --rail-active-text: #08544e;
-  --rail-indicator: #0b6b63;
-  --rail-rule: #e3e8e8;
+  /* R06 monochrome system: neutral surfaces, text and controls. Meaning keeps its colour (stages, tags, channels,
+     states, flags, the chat canvas, template previews, variable labels, categories, charts and node kinds). */
+  --canvas: #FFFFFF;
+  --panel: #FFFFFF;
+  --panel-alt: #F5F5F5;
+  --raised: #FFFFFF;
+  --text: #171717;
+  --secondary: #525252;
+  --neutral: #A3A3A3;
+  --stroke: #E5E5E5;
+  --edge: #737373;          /* interactive borders: 4.7:1 on white (WCAG 1.4.11) */
+  --edge-soft: #E5E5E5;
+  --input-border: #737373;
+  --accent-text: #171717;
+  --ai-surface: #F5F5F5; --ai-text: #404040;
+  --soft: #F5F5F5;
+  --focus-ring: #171717;
+  --disabled: #F5F5F5;
+  --on-disabled: #737373;
+  --success-text: #166534;  --success-surface: #E7F5EC;
+  --warning-text: #7A4D06;  --warning-surface: #FFF3D6;
+  --danger-text: #B42318;   --danger-surface: #FEF3F2; --danger-border: #F1B5AE;
+  --action: #171717;
+  --action-hover: #262626;
+  --action-press: #0A0A0A;
+  --on-action: #FFFFFF;
+  --rail: #FFFFFF;
+  --rail-text: #525252;
+  --rail-strong: #171717;
+  --rail-hover: #F5F5F5;
+  --rail-active: #F5F5F5;
+  --rail-active-text: #171717;
+  --rail-indicator: #171717;
+  --rail-rule: #E5E5E5;
+  --series-1: #2F56D6;      /* analytics series keep colour (exception 13) */
+  /* Shared base variables (brand-colors.css, styles.css) read by older workspace rules: neutral inside the workspace only. */
+  --brand: var(--action); --brand-hover: var(--action-hover); --ui-action: var(--action); --ui-hover: var(--action-hover);
+  --brand-navy: var(--text); --brand-ink: var(--text); --brand-white: var(--panel);
+  --brand-accent: var(--soft); --accent-400: var(--stroke); --accent-600: var(--neutral);
+  --primary-50: var(--panel-alt); --primary-100: var(--soft); --primary-300: var(--neutral); --primary-700: var(--action-press);
   --shine: transparent;
   --shade: #0f1c1f12;
   --lift: 0 1px 2px #0f1c1f0a;
@@ -257,35 +268,39 @@ body:not(:has(.public-site)) {
 }
 :root[data-theme=dark] body:not(:has(.public-site)) {
   color-scheme: dark;
-  --canvas: #0e1416;
-  --panel: #151d20;
-  --panel-alt: #1a2327;
-  --raised: #1f292d;
-  --text: #e6ecec;
-  --secondary: #9fadb1;
-  --stroke: #253034;
-  --edge: #6c7a80;
-  --edge-soft: #323f44;
-  --accent-text: #74d3c6;
-  --ai-surface: #1b2a3d; --ai-text: #b4cbe8;
-  --soft: #12302d;
-  --focus-ring: #74d3c6;
-  --disabled: #202a2e;
-  --on-disabled: #9fadb1;
-  --success-text: #bdebcb;  --success-surface: #173226;
-  --warning-text: #f3d38e;  --warning-surface: #3a2e17;
-  --danger-text: #ffc9c9;   --danger-surface: #3b1f25;
-  --action: #11786f;
-  --action-hover: #16897f;
-  --action-press: #0e675f;
-  --rail: #0d1315;
-  --rail-text: #b3c0c3;
-  --rail-strong: #ffffff;
-  --rail-hover: #172124;
-  --rail-active: #163a36;
-  --rail-active-text: #ffffff;
-  --rail-indicator: #74d3c6;
-  --rail-rule: #1e292c;
+  --canvas: #0A0A0A;
+  --panel: #171717;
+  --panel-alt: #262626;
+  --raised: #262626;
+  --text: #FAFAFA;
+  --secondary: #D4D4D4;
+  --neutral: #737373;
+  --stroke: #404040;
+  --edge: #8A8A8A;          /* interactive borders: 3:1 or more on #171717 and #262626 */
+  --edge-soft: #404040;
+  --input-border: #8A8A8A;
+  --accent-text: #FAFAFA;
+  --ai-surface: #262626; --ai-text: #D4D4D4;
+  --soft: #262626;
+  --focus-ring: #FAFAFA;
+  --disabled: #262626;
+  --on-disabled: #A3A3A3;
+  --success-text: #86EFAC;  --success-surface: #173326;
+  --warning-text: #F3D38E;  --warning-surface: #3A2E17;
+  --danger-text: #FDA4AF;   --danger-surface: #2A1C22; --danger-border: #7A3540;
+  --action: #FFFFFF;
+  --action-hover: #E5E5E5;
+  --action-press: #D4D4D4;
+  --on-action: #171717;
+  --rail: #171717;
+  --rail-text: #D4D4D4;
+  --rail-strong: #FAFAFA;
+  --rail-hover: #262626;
+  --rail-active: #262626;
+  --rail-active-text: #FAFAFA;
+  --rail-indicator: #FAFAFA;
+  --rail-rule: #404040;
+  --series-1: #8FA8FF;
   --shade: #0000004d;
   --lift: 0 1px 0 #00000033;
   --float: 0 18px 44px -14px #000000a6, 0 2px 8px #00000066;
@@ -921,7 +936,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .recording > label.fi
 /* Shared: text only for assistive technology. */
 .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* P8k state artwork: inline scenes painted from the theme tokens (fallbacks cover public pages), one per screen, plus search, error and success. */
-.state-art { --sa-line: var(--accent-text); --sa-fill: var(--raised, #fff); --sa-soft: color-mix(in srgb, var(--sa-line) 18%, var(--sa-fill)); --sa-solid: var(--action, #2948c7); --sa-muted: var(--edge, #7d879b); --sa-spark: var(--signal, #d4f53c); overflow: visible; }
+.state-art { --sa-line: var(--accent-text); --sa-fill: var(--raised, #fff); --sa-soft: color-mix(in srgb, var(--sa-line) 18%, var(--sa-fill)); --sa-solid: var(--action, #2948c7); --sa-muted: var(--edge, #7d879b); --sa-spark: var(--neutral, #a3a3a3); overflow: visible; }
 .state-art[data-scene=error] { --sa-line: var(--danger-text, #a32a36); --sa-soft: var(--danger-surface, #fdeeee); --sa-solid: var(--danger-text, #a32a36); }
 .state-art[data-scene=success] { --sa-line: var(--success-text, #1f6b45); --sa-soft: var(--success-surface, #e6f6ec); --sa-solid: var(--success-text, #1f6b45); }
 .state-art .b { fill: var(--sa-fill); stroke: var(--sa-line); stroke-width: 2; stroke-linejoin: round; }
@@ -1006,8 +1021,8 @@ html[data-theme] body:not(:has(.public-site)) .report-bars li { display: grid; g
 html[data-theme] body:not(:has(.public-site)) .report-bars li > div { display: grid; gap: 6px; font-size: var(--fs-xs); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .report-bars progress { display: block; inline-size: 100%; block-size: 8px; border: 0; border-radius: 99px; background: var(--panel-alt); accent-color: var(--action); overflow: hidden; appearance: none; }
 html[data-theme] body:not(:has(.public-site)) .report-bars progress::-webkit-progress-bar { border-radius: 99px; background: var(--panel-alt); }
-html[data-theme] body:not(:has(.public-site)) .report-bars progress::-webkit-progress-value { border-radius: 99px; background: var(--action); }
-html[data-theme] body:not(:has(.public-site)) .report-bars progress::-moz-progress-bar { border-radius: 99px; background: var(--action); }
+html[data-theme] body:not(:has(.public-site)) .report-bars progress::-webkit-progress-value { border-radius: 99px; background: var(--series-1); }
+html[data-theme] body:not(:has(.public-site)) .report-bars progress::-moz-progress-bar { border-radius: 99px; background: var(--series-1); }
 html[data-theme] body:not(:has(.public-site)) .report-bars li > div:last-child progress::-webkit-progress-value { background: var(--warning-text); }
 html[data-theme] body:not(:has(.public-site)) .report-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 0 0 16px; }
 html[data-theme] body:not(:has(.public-site)) .app-main .report-outcomes .card { display: flex; flex-direction: column; gap: 10px; margin: 0; }
@@ -1577,15 +1592,7 @@ html[data-theme=dark] body:not(:has(.public-site)) .stage-pill[data-stage=uninte
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot],
 html[data-theme] body:not(:has(.public-site)):has(.app-layout[data-pilot]) > :is(#dialog, #toast) {
   color-scheme: light;
-  --canvas: #FFFFFF; --panel: #FFFFFF; --raised: #FFFFFF; --panel-alt: #F2F4F7;
-  --text: #18212F; --secondary: #4B5563; --stroke: #E1E5EB; --edge-soft: #E1E5EB; --edge: #8A94A3;
-  --action: #202631; --action-hover: #353C48; --action-press: #11151C; --on-action: #FFFFFF;
-  --soft: #EAF1FF; --accent-text: #244FB7; --focus-ring: #315FCE; --ui-focus: #315FCE;
-  --success-text: #166534; --danger-text: #B42318; --danger-surface: #FEF3F2;
-  --rail: #FFFFFF; --rail-text: #4B5563; --rail-strong: #18212F; --rail-hover: #F2F4F7;
-  --rail-active: #EAF1FF; --rail-active-text: #244FB7; --rail-indicator: #244FB7; --rail-rule: #E1E5EB;
-  --input-border: #8A94A3; --danger-border: #F1B5AE;
-  --var-at-rest: #F2F4F7; --var-at-rest-text: #244FB7; --var-shown: #E7F5EC; --var-shown-text: #166534;
+  --var-at-rest: #FDEFC8; --var-at-rest-text: #7A4B00; --var-shown: #DDF3E4; --var-shown-text: #146C2E;
   --font-ar: 'Tajawal', 'Inter', Tahoma, sans-serif;
   --font-en: 'Inter', 'Tajawal', system-ui, sans-serif;
   --leading-ar: 1.6;
@@ -1595,15 +1602,7 @@ html[data-theme] body:not(:has(.public-site)):has(.app-layout[data-pilot]) > :is
 html[data-theme=dark] body:not(:has(.public-site)) .app-layout[data-pilot],
 html[data-theme=dark] body:not(:has(.public-site)):has(.app-layout[data-pilot]) > :is(#dialog, #toast) {
   color-scheme: dark;
-  --canvas: #11151C; --panel: #1B212B; --raised: #1B212B; --panel-alt: #252D39;
-  --text: #F2F4F8; --secondary: #B6C0CE; --stroke: #394352; --edge-soft: #394352; --edge: #7D8899;
-  --action: #E7EBF1; --action-hover: #CDD3DC; --action-press: #B6C0CE; --on-action: #18212F;
-  --soft: #253653; --accent-text: #B9D0FF; --focus-ring: #91B2FF; --ui-focus: #91B2FF;
-  --success-text: #86EFAC; --danger-text: #FDA4AF; --danger-surface: #2A1C22;
-  --rail: #1B212B; --rail-text: #B6C0CE; --rail-strong: #F2F4F8; --rail-hover: #252D39;
-  --rail-active: #253653; --rail-active-text: #B9D0FF; --rail-indicator: #B9D0FF; --rail-rule: #394352;
-  --input-border: #6B7686; --danger-border: #7A3540;
-  --var-at-rest: #252D39; --var-at-rest-text: #B9D0FF; --var-shown: #173326; --var-shown-text: #86EFAC;
+  --var-at-rest: #4A3A12; --var-at-rest-text: #FDE68A; --var-shown: #173326; --var-shown-text: #86EFAC;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] { line-height: 1.45; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :lang(ar) { line-height: 1.6; }
@@ -1630,7 +1629,10 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-t
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .notification-panel { position: absolute; inset-block: auto 0; inset-block-start: auto; inset-inline-start: calc(100% + 8px); inset-inline-end: auto; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail .profile-dock summary { justify-content: center; padding: 4px 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main { padding: 0; max-inline-size: none; }
+/* R04: where the top bar is hidden it reserves no height. --topbar feeds every full-height page (inbox, agent studio,
+   flows, workflow graph), so a stale 48px left an empty band under the composer. */
 @media (min-width: 761px) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] { --topbar: 0px; }
   html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-topbar { display: none; }
 }
 
@@ -1836,8 +1838,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-none 
    ========================================================================== */
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox { --font-ar: 'Tajawal', 'Inter', Tahoma, sans-serif; --font-en: 'Inter', 'Tajawal', system-ui, sans-serif; }
 html[data-theme] body:not(:has(.public-site)) :is(.inbox.inbox, .app-layout[data-pilot]) :lang(ar) { line-height: 1.6; }
-html[data-theme=light] body:not(:has(.public-site)) .app-layout[data-view=inbox] { --canvas: #FFFFFF; --panel: #FFFFFF; --raised: #FFFFFF; --rail: #FFFFFF; }
-html[data-theme=light] body:not(:has(.public-site)) .inbox.inbox { --canvas: #FFFFFF; --panel: #FFFFFF; --raised: #FFFFFF; --chat-canvas: #EFEAE2; }
+html[data-theme=light] body:not(:has(.public-site)) .inbox.inbox { --chat-canvas: #EFEAE2; }
 /* R01: the canvas and its motif belong to the open conversation, so the gutters and the strip under the rounded white
    composer are the same canvas as the messages (no separate white band). The head keeps its own surface. */
 html[data-theme=light] body:not(:has(.public-site)) .inbox.inbox .service-thread:has(> .service-messages) { background-color: var(--chat-canvas); }

@@ -62,3 +62,22 @@ for (const theme of ['light','dark']) for (const [lang,width] of [['ar',1440],['
     }
   });
 }
+
+// R04 (owner-observed): no unused band below the inbox. The thread and the conversation list reach the bottom of the
+// viewport, the composer sits at the bottom of the thread, and the page itself does not scroll (each pane scrolls alone).
+for (const [width,height] of [[1440,900],[820,1180],[390,844]]) test(`R04: the inbox fills the viewport at ${width}px`,async({page,baseURL})=>{
+  await page.setViewportSize({width,height});
+  await openConversation(page,baseURL,'ar');
+  const m=await page.evaluate(()=>{
+    const bottom=s=>{const el=document.querySelector(s);if(!el||!el.getClientRects().length)return null;return el.getBoundingClientRect().bottom};
+    return {vh:innerHeight,thread:bottom('#service-thread'),list:bottom('.service-list'),wrap:bottom('.composer-wrap'),
+      composer:bottom('#service-composer'),pageScroll:document.documentElement.scrollHeight-innerHeight,
+      messages:getComputedStyle(document.querySelector('.service-messages')).overflowY};
+  });
+  expect(m.vh-m.thread).toBeLessThanOrEqual(1);
+  if(m.list!==null)expect(m.vh-m.list).toBeLessThanOrEqual(1);
+  expect(m.vh-m.wrap).toBeLessThanOrEqual(1);
+  expect(m.wrap-m.composer).toBeLessThanOrEqual(16);
+  expect(m.pageScroll).toBeLessThanOrEqual(0);
+  expect(['auto','scroll']).toContain(m.messages);
+});

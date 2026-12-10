@@ -81,3 +81,34 @@ Unsaved edits: leaving Working hours with changes asks first. Roles: sales/reade
 - Signed-in journeys on the Preview: PENDING_OWNER_ACCEPTANCE (no signed-in access for the agent): Organization/General save
   with a +1 number, settings tree on a phone, lead form wizard, WhatsApp builder, inbox composer canvas light/dark.
 - The toast keeps its brand-coloured background (no generic recolor was allowed).
+
+## Final rollout corrections R04–R06
+**R04 — no space under the inbox.** Cause: `--topbar` (48px) still feeds every full-height page
+(`calc(100dvh - var(--topbar))`) while the top bar is hidden at 761px and wider, so the inbox stopped 48px above the
+viewport bottom (852/900 at 1440, 1132/1180 at 820; no gap at 390, where the bar shows). Fix: where the bar is hidden it
+reserves 0px (one rule in the shell layer; no new viewport math, no negative margins). The thread and list reach the bottom,
+the composer sits on the canvas and each column scrolls on its own. Regression: `inbox-canvas.spec` "R04" at 1440/820/390
+(old code: 48px gap).
+
+**R05 — one template component.** Settings › WhatsApp templates now uses the template library component
+(`templateLibrary(..., {mode:'manage'})`): the same cards, beige preview, white bubbles, buttons, black actions and semantic
+variable labels. It opens on every source (synced, drafts, starters), adds a values filter, and keeps search, filters,
+favourites, drafts, editing, submission, Meta sync and account scoping. Synced templates in any language stay listed. The
+old renderer (`templateWorkspace`) and its external preview panel are deleted, with 19 CSS classes that no JS or Python
+still used. The approved library and its 57 starters are unchanged.
+Tests: `template-library-layout` (shared look on both pages, no external preview, stable size on hover and focus, filters,
+axe light/dark), `template-library` (management flow with a held reload), `navigation`, `workspace-controls`,
+`workspace-operations`.
+
+**R06 — monochrome system.** The body-level workspace token block is the single source: light #FFFFFF / #171717 /
+#262626 / #525252 / #E5E5E5 / #F5F5F5, dark #0A0A0A / #171717 / #262626 / #FFFFFF / #FAFAFA / #D4D4D4 / #404040.
+Interactive borders are #737373 (light, 4.7:1) and #8A8A8A (dark, ≥3:1). The focus ring is #171717 or #FAFAFA. The shared
+base variables (`--brand`, `--primary-*`, `--brand-navy`) are remapped there for the workspace only, so older rules and the
+toast follow without editing marketing files. The pilot block no longer repeats colour tokens. Removed: the teal/blue
+action, rail and accent values, an unused `--signal`, dead `.setup-hero` CSS, and blue decoration in agents and tasks.
+Kept in colour: stage and lifecycle colours, organisation stage colours, tag colours (blue and navy now have their own hues;
+navy previously rendered white), success/warning/error, online and connection states, channel brand colours (webchat now
+#2F5BFF instead of the action colour), flags, the #EFEAE2 canvas, template previews, the amber and green variable labels
+(also used in the sender now), category and sector colours, report series (`--series-1`) and workflow node kinds.
+No filter is applied, and stored colours are not touched. Regression: `monochrome.spec` (light and dark: canvas, primary,
+toast, selected rail item, focus ring, stage, tag and channel colours, no blue or teal on controls of six modules).

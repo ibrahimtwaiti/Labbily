@@ -165,7 +165,7 @@ async function workspaceSettings(main){
  const accountSelect=select('account',sv('رقم واتساب','WhatsApp number'),accounts.map(a=>[a.id,a.label+' · '+a.provider_id]));
  const noAccount='<p>'+sv('اربط حساب واتساب للأعمال من دليل التطبيقات لقراءة بياناته.','Connect a WhatsApp business account to read its data.')+'</p><a class="button light" href="/app/channels?app=whatsapp">'+sv('ربط واتساب','Connect WhatsApp')+'</a>';
  if(key==='templates'){
-  // P10.8: the sync form, then the shared library (synced, drafts and starters) from template-library.js.
+  // P10.8/R05: the sync form, then the shared template component (synced, drafts and starters) from template-library.js.
   const [readiness,synced]=await Promise.all([api('/v2/meta/readiness'),api('/v2/templates')]);
   const connections=readiness.connections||[];
   panel.innerHTML='<div class="setting-block">'+(accounts.length?studioForm('sync-templates',accountSelect+field('business_account_id',sv('معرّف حساب واتساب للأعمال (WABA)','WhatsApp business account ID')),sv('مزامنة من Meta','Sync from Meta'))+'<p class="small-text" id="template-sync-status" aria-live="polite"></p>':noAccount)+'</div><div id="template-workspace"></div>';
@@ -177,7 +177,7 @@ async function workspaceSettings(main){
    bindForm(form,async d=>{const r=await send('/v2/accounts/'+d.account+'/templates/sync','POST',{business_account_id:d.business_account_id});toast(sv('تمت مزامنة القوالب','Templates synchronized')+' · '+r.count);if(panel.isConnected) await renderDashboard('settings')});
   }
   await loadChunk('template-library');
-  const host=panel.querySelector('#template-workspace');if(host) await templateWorkspace(host,{kind:'all',accounts});
+  const host=panel.querySelector('#template-workspace');if(host) await templateLibrary(host,{accounts,mode:'manage'});
   return;
  }
  if(key==='costs'){

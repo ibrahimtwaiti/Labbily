@@ -385,6 +385,9 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   staging v36); R01 composer on the conversation canvas; dialogs/toasts on the approved tokens and Tajawal/Inter.
 - U6: phone rail targets 44px (WebKit finding). Final candidate `84e220b`, CI 48650271919 green (three engines); protected
   Preview `dpl_6Z8B5tvHF5mTayQPdyJMdXKQHZqp` verified signed out; signed-in journeys PENDING_OWNER_ACCEPTANCE.
+- R04–R06 (owner directive "FINAL ROLLOUT CORRECTIONS"): R04 no inbox gap (`--topbar` 0 where the bar is hidden); R05
+  one template component on Templates and the library (old renderer and external preview deleted); R06 monochrome tokens
+  in the body-level block, with meaning colours kept. Details and evidence: ROLLOUT-REPORT §R04–R06.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–037.
@@ -399,4 +402,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-10 (UX reset rollout U1–U6; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-10 (UX reset rollout U1–U6 + R04–R06; ROLLOUT_AWAITING_OWNER_APPROVAL)

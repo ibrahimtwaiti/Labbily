@@ -43,10 +43,10 @@ dialog.template-dialog{width:min(900px,95vw)}dialog.template-dialog .catalog-gri
 .month-cell{min-height:95px}.month-cell.adjacent{color:var(--secondary);background:var(--panel-alt)}
 html[data-theme] .app-main .cal-cell .slot-add{background:transparent!important;border:0;color:var(--secondary)!important;box-shadow:none!important;min-height:24px;padding:1px 5px;align-self:flex-start}
 .week .slot-add{opacity:0;position:absolute;inset:0;width:100%}.week .cal-cell:hover .slot-add,.week .slot-add:focus-visible{opacity:1}
-html[data-theme] .app-main .cal-job,.task-board .cal-job{position:relative;z-index:0;text-align:start;background:var(--soft);color:var(--text);border:0;border-inline-start:3px solid #6e80d2;border-radius:5px;padding:4px 6px;min-height:25px;display:block;line-height:1.35;overflow-wrap:anywhere}
+html[data-theme] .app-main .cal-job,.task-board .cal-job{position:relative;z-index:0;text-align:start;background:var(--soft);color:var(--text);border:0;border-inline-start:3px solid var(--edge);border-radius:5px;padding:4px 6px;min-height:25px;display:block;line-height:1.35;overflow-wrap:anywhere}
 html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-color:#d77849}.cal-job small{display:block;font-size:var(--fs-2xs);color:var(--secondary)}
 .task-board{display:grid;gap:10px;padding:12px;overflow:auto}.task-board{grid-template-columns:repeat(2,minmax(0,1fr))}
-.task-board section{background:var(--panel-alt);min-height:35vh;border-radius:13px;padding:10px}.task-board h3{margin:0 0 12px;border-block-start:3px solid #6588df;border-radius:4px;padding:9px 2px;font-size:var(--fs-md)}.task-board small{color:var(--secondary)}
+.task-board section{background:var(--panel-alt);min-height:35vh;border-radius:13px;padding:10px}.task-board h3{margin:0 0 12px;border-block-start:3px solid var(--edge);border-radius:4px;padding:9px 2px;font-size:var(--fs-md)}.task-board small{color:var(--secondary)}
 .task-board .cal-job{width:100%;margin-bottom:6px;text-align:start}
 .flow-editor{border:1px solid var(--stroke);border-radius:var(--radius-card);overflow:hidden;background:var(--panel);box-shadow:var(--lift)}
 .flow-editor form{margin:0;max-width:none}.flow-bar{padding:10px 14px;border-bottom:1px solid var(--stroke)}.flow-bar .field{flex:1;max-width:400px}.flow-bar button[type=submit]{margin-inline-start:auto}
@@ -71,15 +71,12 @@ html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-colo
 @media(prefers-reduced-motion:reduce){.app-layout *{scroll-behavior:auto}}
 
 .settings-group,.setup-wrap{max-width:1040px;margin:24px auto}.settings-group h2{font-size:var(--fs-xl);margin:14px 0}.settings-tile{display:flex;align-items:center;gap:12px;padding:18px;border:1px solid var(--stroke);border-radius:var(--radius-card);color:var(--text);background:var(--panel)}.settings-tile>svg{width:16px;margin-inline-start:auto}.settings-tile:hover{border-color:var(--edge)}
-.setup-wrap{max-width:960px}.setup-hero{overflow:hidden;position:relative;isolation:isolate;padding:26px 28px 0;border-radius:var(--radius-card);background:var(--action);color:var(--on-action)}
-.setup-hero h2{font-size:clamp(22px,2.6vw,34px);margin:8px 0;color:white}.setup-hero p{color:color-mix(in srgb,var(--on-action) 86%,transparent)}.setup-hero nav{display:flex;position:relative;justify-content:space-between;margin:30px 0}.setup-hero nav:before{content:'';position:absolute;top:21px;inset-inline:8%;border-top:2px dashed #abc0ff}
-.setup-hero nav a{z-index:1;display:grid;justify-items:center;gap:6px;min-width:16%;font-size:13px;color:white}.setup-hero nav span{width:45px;height:45px;display:grid;place-content:center;border-radius:50%;background:#365bc9;color:white;border:2px solid #d3ddff}.setup-hero nav svg{width:19px;height:19px}
-.setup-hero footer{border-top:1px solid color-mix(in srgb,var(--on-action) 30%,transparent);padding:12px 0;color:color-mix(in srgb,var(--on-action) 86%,transparent)}.setup-checklist{margin-top:18px;border:1px solid var(--stroke);border-radius:var(--radius-card);box-shadow:var(--lift)}.setup-checklist details{padding:15px 18px}.setup-checklist details+details{border-top:1px solid var(--stroke)}.setup-checklist summary{display:flex;align-items:center;gap:12px;cursor:pointer}.setup-checklist summary small{margin-inline-start:auto;color:var(--secondary)}
+.setup-wrap{max-width:960px}.setup-checklist{margin-top:18px;border:1px solid var(--stroke);border-radius:var(--radius-card);box-shadow:var(--lift)}.setup-checklist details{padding:15px 18px}.setup-checklist details+details{border-top:1px solid var(--stroke)}.setup-checklist summary{display:flex;align-items:center;gap:12px;cursor:pointer}.setup-checklist summary small{margin-inline-start:auto;color:var(--secondary)}
 .stage-report{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-block:16px}.stage-report strong{font-size:25px}.stage-report progress{width:100%;height:8px;accent-color:var(--action)}
 
 
 
-@media(max-width:760px){.setup-hero{padding-inline:12px}.setup-hero nav a{font-size:10px}.setup-hero nav span{width:36px;height:36px}.setup-hero nav:before{top:17px}}
+
 @media(min-width:1100px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.template-dialog .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .channel-apps .catalog-card{min-height:170px}.channel-apps .catalog-card h2,.app-main .catalog-card h3{font-size:var(--fs-xl)}.app-main .channel-apps>.studio-tools h2,.app-main .directory-shell #agent-body>h2{font-size:var(--fs-3xl);line-height:1.5}.flow-scroll{min-height:clamp(420px,calc(100dvh - 250px),860px)}#wa-link-output{overflow-wrap:anywhere}
 html[data-theme] .app-main .flow-bar #publish-flow{margin-inline-start:0}
