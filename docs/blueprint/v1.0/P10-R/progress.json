@@ -172,6 +172,48 @@
           ]
         }
       }
+    },
+    "r5-channels": {
+      "sha": "d728e13710e6d710695f3e0c79d8f7460f8953f3",
+      "gates": {
+        "grouped channel, site tool and integration cards with brand icons and state chips": "report:qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json",
+        "unavailable services marked without connect actions; live eligibility kept": "report:qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json",
+        "connected, disconnected, blocked and role tests pass without clipping": "report:qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json"
+      },
+      "evidence": "01a1649b03700feaa17a57aecc69989bdbc8b53e20a703a777499d70b82046bb",
+      "task_digest": "0eb7c3857210c860741e210e3e77f8d44a6fe7cf031c3ffdce829841ab1871c1",
+      "recorded": "2026-12-10T00:06:29+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json": {
+          "sha": "d728e13710e6d710695f3e0c79d8f7460f8953f3",
+          "label": "r5-channels-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 1
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 204
+            }
+          ]
+        }
+      }
     }
   }
 }
