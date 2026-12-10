@@ -73,21 +73,21 @@ contained, **P3** later or large.
 | CRM-07 | Notes | Verified | P2 | — | — |
 | CRM-08 | Tasks | Verified | P2, P9-R5 advanced tasks, P10.7 organization zone | — | — |
 | CRM-09 | Ad attribution | Gated | — | Meta ads data access | external |
-| CH-01 | Channel directory | Verified | P3, P10.6 | — | — |
+| CH-01 | Channel directory | Verified | P3, P10.6; P10-R R5 grouped cards with brand marks and states (`channel-cards.spec`, `test_channel_cards`) | — | — |
 | CH-02 | Meta Embedded Signup | Gated | code path exists | Meta app review, owner credentials (T23) | external |
 | CH-03 | WhatsApp coexistence | Gated | — | Meta eligibility | external |
 | CH-04 | Account health | Gated | token checks, reauthorization alert (P6b) | Live health needs Meta access | external |
-| CH-05 | Templates | Verified | P10.8 library, named/positional, submit examples, META-CONTRACT.md | — | — |
+| CH-05 | Templates | Verified | P10.8 library, named/positional, submit examples, META-CONTRACT.md; P10-R R2 readable card grid with inline previews | — | — |
 | CH-06 | Policy engine | Verified | T22 boundary tests; P10.8 interactive window | — | — |
 | CH-07 | Messenger/Instagram | Gated | adapters exist | Meta app review | external |
-| CH-08 | Website widget | Verified | P6b web chat, P9-R7 WhatsApp widget | — | — |
+| CH-08 | Website widget | Verified | P6b web chat, P9-R7 WhatsApp widget; P10-R R6 builder page, phone field required/optional/off, once-per-visit auto-open (`wa-widget-builder.spec`, `test_wa_widget`) | — | — |
 | CH-09 | Social comments | Gated | — | Meta permissions | external |
 | CH-10 | API keys | Verified | P3, T25 | — | — |
 | CH-11 | Webhooks | Verified | P3, T25 | — | — |
 | CH-12 | Integrations | Partial | n8n and others through the public API and webhooks | No `http_request`/connector workflow nodes | P2 |
 | CH-13 | Ads | Gated | — | Meta ads access | external |
 | CH-14 | Meta errors | Verified | P3 `meta_errors.py` | — | — |
-| AI-01 | Agents overview | Verified | list, search, create, pause/archive (P5); P10.9 duplicate as an untested draft with its scenarios (`test_duplicate_drafts`, `duplicate-drafts.spec`) | — | — |
+| AI-01 | Agents overview | Verified | list, search, create, pause/archive (P5); P10.9 duplicate as an untested draft with its scenarios (`test_duplicate_drafts`, `duplicate-drafts.spec`); P10-R R7 card layout (`flow-agent-cards.spec`) | — | — |
 | AI-02 | Identity | Partial | name, description, language, avatar | No agent type (sales, support, booking …) | P3 |
 | AI-03 | Model | Partial | provider-level agent policy and model routing | No per-agent model choice or fallback chain: needs an owner decision on models and cost | owner |
 | AI-04 | Instructions | Verified | P5 playbook instructions, rules, handover terms, T28 | — | — |
@@ -103,7 +103,7 @@ contained, **P3** later or large.
 | AI-14 | Playground | Verified | playground and saved scenarios, test before publish | — | — |
 | AI-15 | Versioning | Verified | publish creates a version, runs pinned (T05); an earlier version is restored as a draft, compared with the current draft, then tested and published | Rollback goes through a test on purpose: no direct pointer switch | — |
 | AI-16 | Analytics | Partial | reports: AI outcomes; agent costs | No per-agent, per-version breakdown | P3 |
-| AU-01 | Workflows overview | Verified | list, search, state filter, versions; P10.9 duplicate as an inactive draft (`test_duplicate_drafts`, `duplicate-drafts.spec`) | — | — |
+| AU-01 | Workflows overview | Verified | list, search, state filter, versions; P10.9 duplicate as an inactive draft (`test_duplicate_drafts`, `duplicate-drafts.spec`); P10-R R7 two-line titles, compact state, primary Open (`flow-agent-cards.spec`) | — | — |
 | AU-02 | Canvas | Verified | P4b, T33 | — | — |
 | AU-03 | Node inspector | Verified | P4b | — | — |
 | AU-04 | Conditions | Verified | P4a typed DSL, P4b nested builder | — | — |
@@ -161,3 +161,13 @@ contained, **P3** later or large.
   (`COMPLETION-REPORT.md` §21): IN notes and times, template library and favourites, AU-01/AI-01 duplicate as draft,
   the date picker, and the cross-tenant check.
 - **Backlog:** unchanged from the list above. It is the next development plan once the owner decides on the release.
+
+## Traceability after P10-R (2026-12-10)
+- **Rows:** no status changed; the counts stay 70 verified, 16 partial, 11 gated and 2 missing. P10-R refined CH-01,
+  CH-05, CH-08, AU-01 and AI-01 (evidence column) and reorganised Settings (R3) without changing catalogued scope.
+- **Added outside the catalogue:** Lead Forms (R4, `P10-R/LEAD-FORMS.md`, migration 035): tenant-scoped forms,
+  versions and submissions, a five-step resumable wizard and hardened public ingestion. It sits with CRM contact capture
+  and CH-11 webhooks but has no catalogue row; add one when `contracts/feature-catalog.json` is next revised.
+- **Staging (`b0525c1`, protected Preview, schema v34):** migration 035 applied once; same checks as P10.14 without
+  signing in. The P10-R signed-in journeys are the owner's acceptance step (`P10-R/REPORT.md`).
+

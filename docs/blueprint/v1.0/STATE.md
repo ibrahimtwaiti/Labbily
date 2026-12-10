@@ -344,7 +344,29 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 
 - P10.12 quality accepted (gate `20261209T154754-2fec078f-quality-gate` on `2fec078`; result `P10/QUALITY-GATE.md`): Python 454, Node 22/22, Chromium 171, Firefox 165, WebKit 160, axe 168/168, visual 168/168, PostgreSQL 36 (reuse on) and 28 (reuse off); CI green on `2fec078`. The gate found a real defect: a resting pointer took the template preview from keyboard focus after a repaint (the P10.8 Firefox one-off, now in WebKit). Fixed with a regression test that fails in three engines on the old code (QUALITY-AUDIT row 15). Visual baselines rebuilt at `2fec078` after a side-by-side review of the P10 differences against `ee41464` (166/168 differ by 2–8 %, intended type and density). Security review of P10.8–P10.10 server changes: no blocking issue. Performance against `ee41464`, same machine: Lighthouse 98 → 98, Channels CLS 0.297 → 0, LCP flat, requests flat, JS +4 %, CSS +11 % (new UI; fold the P8 layers to reduce it).
 - P10.14 staging accepted (owner-authorized 2026-12-09; gate `20261209T190101-staging-gate` on `d3a9a8d`): protected Preview `dpl_FXfALe3mZ1oAwtwwPUa6RZD13nFc` of the CI-verified candidate `788c670` (READY, SHA and ref verified, target preview, branch alias only, SSO on; URL in chat only). Staging database `labbily_p9_preview` at v33 (migration 034 once, before the deploy, not repeated; 128 tables equal to local `migrate()`); the deployment connects as the DML-only `labbily_p9_runtime` (seen in `pg_stat_activity`). Health 200 with a database round trip, signed-out 401s, inbox shell 200, asset hashes equal to the candidate, no runtime errors. The deploy went through a narrowly scoped guard rule (`d3a9a8d`): Vercel `create_deployment` asks the owner only for this project, branch and the SHA in `P10/staging-authorization.json` with green CI; everything else stays denied. Signed-in journeys need a session behind SSO, which this session cannot get without a protection bypass: left to the owner (list in `P10/COMPLETION-REPORT.md` §21). Final report: `P10/COMPLETION-REPORT.md`.
+## P10-R (owner feedback correction, owner-authorized 2026-12-09) — complete on the branch, PENDING_OWNER_ACCEPTANCE
+- Scope: `P10-R/Labbily-P10-R-Execution-Plan.md` (entry `P10-R/START-AR.txt`), plan `P10-R/workpacks.json`, progress
+  `P10-R/progress.json`. Report: `P10-R/REPORT.md`.
+- Checkpoints:
+  - R0 intake `96e8b41`.
+  - R1 design `f2599c4`.
+  - R2 templates `74a297a`.
+  - R3 settings `ca2e84f`.
+  - R4 Lead Forms `fe0cf80` (migration 035).
+  - R5 channels `d728e13`.
+  - R6 widget builder `ef5d3a3`.
+  - R7 workflow and agent cards `1d56c5e`.
+- R8 final candidate `b0525c1`, CI green in all nine checks.
+  - The whole-suite browser budget went from 18 to 25 min (QUALITY-AUDIT row 19). No code slowdown: A/B on one machine.
+  - Staging `labbily_p9_preview`: migration 035 applied once (v34, 131 tables), runtime role DML-only.
+  - Protected Preview `dpl_AE1vMSKXgJ4Te3X3hBsqyRm47nVw`:
+    - READY at `b0525c1`, target preview, branch alias only, SSO on;
+    - health 200 with a database round trip, signed-out 401s;
+    - asset hashes equal the candidate's; runtime role seen in `pg_stat_activity`;
+    - no runtime errors on this deployment.
+  - Signed-in journeys: PENDING_OWNER_ACCEPTANCE (list in the report).
 ## Next
+- P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–035 (D3).
 - P10 is complete on the branch (report `P10/COMPLETION-REPORT.md`). Owner: run the signed-in staging journeys (§21 of the report), then decide merge of PR #51, production migrations 022–034 (D3) and production deployment. Production database endpoint is disabled (see `OPERATIONS-OBSERVATIONS.md`, 2026-12-09). P11 not started.
   - Remaining functional backlog: `P10/GAP-MATRIX.md`.
 - Nothing has been merged, deployed to production or migrated in production.
@@ -355,4 +377,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-09 (P10.14 staging accepted; P10 report)
+- Last update: 2026-12-10 (P10-R R0–R8; PENDING_OWNER_ACCEPTANCE)
