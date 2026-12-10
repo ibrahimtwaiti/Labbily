@@ -1,11 +1,11 @@
 {
- "purpose": "P10-R R8 protected Preview deployment (owner-authorized P10-R plan, 2026-12-09: protected Preview deploy of the exact CI-green SHA). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: P10.14, 788c670.",
+ "purpose": "UX reset pilot protected Preview deployment (owner directive 'UX RESET APPROVED', 2026-12-10: deploy the verified pilot to the existing protected Preview, then stop at the owner acceptance gate). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: P10-R R8, b0525c1.",
  "authorized": "2026-12-10",
- "sha": "b0525c16f6d76da6831d1cc53e78933ef5ab7835",
+ "sha": "e6f95d6455428147b3a64a5c2c35b39a430aa54a",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
  "target": "preview",
- "database": "labbily_p9_preview on the wasla-v2-staging project (not production); migration 035 applied once (v34)",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production); migration 036 applied once (v35)",
  "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
 }
