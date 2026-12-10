@@ -14,7 +14,9 @@ async function signIn(page, account, path, language) {
 
 async function openRoute(page, path) {
   const link = page.locator('#workspace-nav a[href="' + path + '"]');
-  if (!(await link.isVisible()) && await page.locator('#sidebar-toggle').getAttribute('aria-expanded') !== 'true') await page.locator('#sidebar-toggle').click();
+  // The approved icon rail (UX reset) has no expand toggle on desktop; phones open the drawer from the top bar.
+  const toggle = page.locator('#sidebar-toggle');
+  if (!(await link.isVisible()) && await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   // P8d-R: admin pages live in the rail's "More" group.
   if (!(await link.isVisible()) && await page.locator('.ws-nav-more:not([open]) > summary').count()) await page.locator('.ws-nav-more > summary').click();
   await link.click();
@@ -91,7 +93,7 @@ test('slow routes can be superseded and permission failures stay in the route', 
   await contacts.focus();
   await contacts.press('Enter'); await requested;
   await expect(page.locator('#main .route-pending')).toBeVisible();
-  await expect(page.locator('.app-top')).toBeVisible();
+  await expect(page.locator('#workspace-sidebar')).toBeVisible();
   await openRoute(page,'/app/tasks');
   release();
   await expect(page.locator('.app-layout')).toHaveAttribute('data-view','tasks');
@@ -130,25 +132,25 @@ test('revoking an active session clears the private outlet on the next navigatio
 test('settings siblings keep their layout through history and a failed lazy child', async ({page}) => {
   await signIn(page,tenant,'settings','en');
   const shell = await page.locator('.settings-shell').elementHandle();
-  const navigation = await page.locator('#settings-navigation').elementHandle();
+  const navigation = await page.locator('.cx-nav').elementHandle();
   const libraryScript = page.locator('script[src*="/template-library."]');
   await expect(libraryScript).toHaveCount(0);
   let documents=0;
   page.on('request', req=>{if(req.isNavigationRequest()) documents++});
   await page.route('**/static/template-library.*.js', route=>route.abort(), {times:1});
-  // UX pilot: the library has its own shell; WhatsApp templates is the non-pilot sibling with the same lazy chunk.
+  // WhatsApp templates loads the same lazy chunk as the library.
   await page.locator('.settings-tile[href*="section=templates"]').press('Enter');
   await expect(page.locator('#settings-panel #retry')).toBeVisible();
   await page.locator('#retry').press('Enter');
   await expect(page.locator('#settings-panel .tpl-search')).toBeVisible();
   await expect(libraryScript).toHaveCount(1);
-  await expect(page.locator('#settings-navigation [aria-current=page]')).toHaveAttribute('href',/section=templates/);
+  await expect(page.locator('.cx-nav [aria-current=page]')).toHaveAttribute('href',/section=templates/);
   await page.goBack();
   await expect(page.locator('.settings-tile').first()).toBeVisible();
   await page.goForward();
   await expect(page.locator('#settings-panel .tpl-search')).toBeVisible();
   expect(await shell.evaluate(node=>node===document.querySelector('.settings-shell'))).toBe(true);
-  expect(await navigation.evaluate(node=>node===document.querySelector('#settings-navigation'))).toBe(true);
+  expect(await navigation.evaluate(node=>node===document.querySelector('.cx-nav'))).toBe(true);
   expect(documents).toBe(0);
 });
 
@@ -258,7 +260,7 @@ for (const language of ['ar', 'en']) {
 test('rail groups daily work first and keeps admin pages under More', async ({page}, info) => {
   await signIn(page, tenant, 'inbox', 'en');
   const toggle = page.locator('#sidebar-toggle');
-  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   const first = await page.locator('#workspace-nav .ws-nav-group').first().locator('a').evaluateAll(links => links.map(link => link.pathname));
   expect(first).toEqual(['/app/overview', '/app/inbox', '/app/contacts', '/app/tasks']);
   const audit = page.locator('#workspace-nav a[href="/app/audit"]');

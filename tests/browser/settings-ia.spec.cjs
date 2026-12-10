@@ -1,7 +1,8 @@
 const {test,expect}=require('./fixture.cjs');
 
-// P10-R R3: settings without a nested sidebar. The overview is grouped and searchable; a section shows a breadcrumb back
-// to it and its group's sections as tabs; deep links and history keep working; unsaved edits ask before leaving.
+// UX reset rollout (R02, superseding P10-R R3 tabs): the overview is grouped and searchable; every section sits in the
+// contextual settings menu beside the icon rail (no horizontal section tabs); deep links and history keep working;
+// unsaved edits ask before leaving.
 async function signIn(page,lang='en'){
   await page.goto('/login?lang='+lang);
   await page.locator('[name=email]').fill('controls@example.test');
@@ -10,10 +11,10 @@ async function signIn(page,lang='en'){
   await page.waitForURL('**/app');
 }
 
-test('the overview is grouped and searchable, and a section has a breadcrumb and sibling tabs',async({page})=>{
+test('the overview is grouped and searchable, and a section sits in the settings menu without tabs',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
   await signIn(page);
   await page.goto('/app/settings?lang=en');
-  await expect(page.locator('.settings-shell aside, .settings-nav')).toHaveCount(0);
   const tiles=page.locator('.settings-tile:visible');
   await expect(tiles.first()).toBeVisible();
   const total=await tiles.count();
@@ -32,20 +33,22 @@ test('the overview is grouped and searchable, and a section has a breadcrumb and
   await page.locator('.settings-tile[href*="section=stages"]').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/section=stages/);
-  await expect(page.locator('.settings-head h1')).toHaveText('Contact stages');
-  const crumbs=page.getByRole('navigation',{name:'Breadcrumb'});
-  await expect(crumbs).toContainText('Contacts');
-  const tabs=page.getByRole('navigation',{name:'Sections in this group'});
-  await expect(tabs.getByRole('link')).toHaveText(['Contact stages','Custom contact fields','Tags','Lead forms']);
-  await expect(tabs.locator('[aria-current=page]')).toHaveText('Contact stages');
-  await tabs.getByRole('link',{name:'Tags'}).click();
+  await expect(page.locator('.cx-head h1')).toHaveText('Contact stages');
+  await expect(page.locator('#settings-navigation, .settings-tabs, .settings-crumbs')).toHaveCount(0);
+  const menu=page.getByRole('navigation',{name:'Settings menu'});
+  const group=menu.locator('.cx-group').filter({has:page.locator('button',{hasText:'Contacts'})});
+  await expect(group.locator('button')).toHaveAttribute('aria-expanded','true');
+  await expect(group.locator('.cx-sub a')).toHaveText(['Contact stages','Custom contact fields','Tags','Lead forms']);
+  await expect(menu.locator('[aria-current=page]')).toHaveText('Contact stages');
+  await group.getByRole('link',{name:'Tags'}).click();
   await expect(page).toHaveURL(/section=tags/);
-  await expect(tabs.locator('[aria-current=page]')).toHaveText('Tags');
+  await expect(menu.locator('[aria-current=page]')).toHaveText('Tags');
   await page.goBack();
-  await expect(tabs.locator('[aria-current=page]')).toHaveText('Contact stages');
-  await crumbs.getByRole('link',{name:'Settings'}).click();
+  await expect(menu.locator('[aria-current=page]')).toHaveText('Contact stages');
+  await page.locator('.cx-back').click();
   await expect(page.locator('.settings-tile').first()).toBeVisible();
-  await expect(tabs).toBeHidden();
+  await expect(page.locator('.cx-back')).toBeHidden();
+  await expect(menu.locator('[aria-current=page]')).toHaveText('Home');
 });
 
 test('leaving a section with unsaved edits asks first',async({page})=>{
@@ -73,14 +76,14 @@ for (const lang of ['ar','en']) for (const width of [390,768,1440]) test(`settin
   await signIn(page,lang);
   for (const section of ['','tags','templates']) {
     await page.goto('/app/settings?lang='+lang+(section?'&section='+section:''));
-    await expect(page.locator('.settings-head h1')).toBeVisible();
+    await expect(page.locator('.cx-head h1')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   }
-  // The content starts beside the app rail, not after a second sidebar.
+  // WhatsApp templates is a wide page: it uses the content width beside the settings menu.
   const {panel,content}=await page.evaluate(()=>{
-    const main=document.querySelector('.app-main'),style=getComputedStyle(main);
+    const main=document.querySelector('.cx-content'),style=getComputedStyle(main);
     return {panel:document.querySelector('#settings-panel').getBoundingClientRect().width,
             content:main.clientWidth-parseFloat(style.paddingInlineStart)-parseFloat(style.paddingInlineEnd)};
   });
-  expect(panel).toBeGreaterThanOrEqual(Math.min(content,1200)-2);
+  expect(panel).toBeGreaterThanOrEqual(content-2);
 });

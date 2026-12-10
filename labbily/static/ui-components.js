@@ -55,6 +55,7 @@ const settingIcons = Object.freeze({
   channels: 'integrations',
   'lead-forms': 'customers',
   metadata: 'pulse',
+  privacy: 'privacy-lock',
 });
 // Text arrow for flow notation ("No match → Finish"): it follows the reading direction.
 const flowArrow=()=>document.documentElement.dir==='rtl'?'←':'→';

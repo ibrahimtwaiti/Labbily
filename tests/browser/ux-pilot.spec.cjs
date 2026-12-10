@@ -151,7 +151,7 @@ test('unsaved General edits are guarded from the rail and the settings menu',asy
   await expect(page.locator('#settings-sidebar')).toBeVisible();
 });
 
-test('other settings pages keep their shell: tabs, top bar, labelled rail',async({page,baseURL})=>{
+test('rollout (R02): every other settings page uses the same rail and settings menu, without tabs',async({page,baseURL})=>{
   await page.setViewportSize({width:1440,height:900});
   await signIn(page,baseURL);
   await page.goto('/app/settings?section=organization&lang=en');
@@ -160,11 +160,13 @@ test('other settings pages keep their shell: tabs, top bar, labelled rail',async
   await expect(page).toHaveURL(/section=members/);
   await ready(page);
   const g=await shell(page);
-  expect(g.pilot).toBe(false);
-  expect(g.tabs).toBe(1);
-  expect(g.topbar).not.toBeNull();
-  await expect(page.locator('.ws-topbar #command-open')).toBeVisible();
-  await expect(page.locator('#settings-sidebar')).toHaveCount(0);
+  expect(g.pilot).toBe(true);
+  expect(g.tabs).toBe(0);
+  expect(g.topbar).toBeNull();
+  expect(g.rail.w).toBeGreaterThanOrEqual(56);expect(g.rail.w).toBeLessThanOrEqual(64);
+  expect(g.side.w).toBeGreaterThanOrEqual(224);expect(g.side.w).toBeLessThanOrEqual(248);
+  await expect(page.locator('.ws-rail-tools #command-open')).toBeVisible();
+  await expect(page.locator('#settings-sidebar [aria-current=page]')).toHaveText('Members');
 });
 
 // --- Template library -----------------------------------------------------------------------------------------

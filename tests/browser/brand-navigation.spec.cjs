@@ -72,8 +72,8 @@ test('the light rail keeps readable contrast in both themes', async ({page}, inf
     const rail = await page.locator('.ws-rail').evaluate(el => getComputedStyle(el).backgroundColor);
     const lum = rail.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
     expect(scheme === 'light' ? lum > 230 : lum < 60, `${scheme} rail ${rail}`).toBe(true);
-    // The visible wordmark is the one drawn for that background.
-    await expect(page.locator(`.ws-home-link img.wordmark.on-${scheme}`)).toBeVisible();
+    // The approved icon rail (UX reset) shows the brand symbol; the wordmark drawn for the other background never shows.
+    await expect(page.locator('.ws-home-link img.brand-symbol')).toBeVisible();
     await expect(page.locator(`.ws-home-link img.wordmark.on-${scheme === 'light' ? 'dark' : 'light'}`)).toBeHidden();
   }
 });

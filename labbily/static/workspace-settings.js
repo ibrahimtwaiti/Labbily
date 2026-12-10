@@ -6,6 +6,7 @@ const settingsGroups=[
   ['teams',sv('الفرق','Teams'),sv('توزيع أعضاء المؤسسة على فرق العمل','Organize colleagues into teams')],
   ['access',sv('الوصول إلى القنوات','Channel access'),sv('القنوات التي يراها كل عضو أو فريق','Which members and teams can use each channel')],
   ['hours',sv('ساعات العمل','Business hours'),sv('أيام الدوام ومواعيد الاستجابة بتوقيت المؤسسة','Working days and hours in the organization’s timezone')],
+  ['privacy',sv('الخصوصية وحذف البيانات','Privacy and deletion'),sv('تصدير البيانات وطلبات الحذف','Data export and deletion requests'),'privacy'],
   ['audit',sv('سجل التدقيق','Audit log'),sv('من غيّر ماذا ومتى في مساحة العمل','Who changed what, and when'),'audit']]],
  [sv('جهات الاتصال','Contacts'),'contacts',[
   ['stages',sv('مراحل جهات الاتصال','Contact stages'),sv('مراحل المسار المعروضة في لوحة العملاء','Stages used by the contact board')],
@@ -43,51 +44,21 @@ async function workspaceSettings(main){
  const home=sv('إعدادات مساحة العمل','Workspace settings');
  const group=match&&visibleSettingsGroups().find(g=>g[2].includes(match));
  let shell=main.querySelector('.settings-shell');
- // UX reset pilot: Organization / General and the template library use the contextual settings navigation.
- const pilot=Boolean(match)&&PILOT_SETTINGS.includes(key);
- if(shell&&(shell.dataset.pilot==='1')!==pilot)shell=null;
- if(pilot){await pilotSettings(main,shell,key,match,group);return}
- if(!shell){
-  // Coming from a pilot page the panel the router is filling moves into the new shell, so it stays connected.
-  const outlet=main.querySelector('#settings-panel');
-  main.innerHTML='<div class="settings-shell"><section class="settings-content"><header class="settings-head">'
-   +'<nav class="settings-crumbs" aria-label="'+sv('مسار التنقل','Breadcrumb')+'"></nav><h1></h1><p class="settings-lede"></p>'
-   +'<nav id="settings-navigation" class="settings-tabs" aria-label="'+sv('أقسام المجموعة','Sections in this group')+'"></nav></header>'
-   +'<section id="settings-panel"></section></section></div>';
-  shell=main.firstElementChild;
-  if(outlet)shell.querySelector('#settings-panel').replaceWith(outlet);
-  guardUnsavedSettings(shell);
- }
+ // UX reset rollout: every settings page sits in the contextual settings tree beside the icon rail.
+ shell=await settingsFrame(main,shell,key,match,group);
  const panel=shell.querySelector('#settings-panel');
- shell.querySelector('.settings-head h1').textContent=match?.[1]||home;
- shell.querySelector('.settings-lede').textContent=match?.[2]||sv('كل إعدادات مساحة العمل في مكان واحد. ابحث أو اختر مجموعة.','Every workspace setting in one place. Search or pick a group.');
- shell.querySelector('.settings-crumbs').innerHTML=match?settingLink('home',sv('الإعدادات','Settings'))+'<span aria-hidden="true">/</span><span>'+esc(group?.[0]||'')+'</span>':'';
- const tabs=shell.querySelector('#settings-navigation');
- tabs.innerHTML=match?group[2].map(([id,title])=>'<a href="'+settingsHref(id)+'"'+(id===key?' aria-current="page"':'')+'>'+esc(title)+'</a>').join(''):'';
- tabs.hidden=!match;
- shell.dataset.dirty='';
- tabs.querySelector('[aria-current]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
  if(!match){settingsHome(panel);return}
  if(key==='library'){
   await loadChunk('template-library');
   const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp');
-  if(panel.isConnected) await templateWorkspace(panel,{kind:'starter',accounts});
+  if(panel.isConnected) await templateLibrary(panel,{accounts});
   return;
  }
  if(key==='members'){await teamView(panel);return}
  if(key==='lead-forms'){await loadChunk('lead-forms');if(panel.isConnected)await leadFormsSettings(panel);return}
  const save=sv('حفظ التغييرات','Save changes');
  function action(id,fn){panel.querySelector('#'+id).onclick=studioActions(panel,fn)}
- if(key==='organization'){
-  const org=await api('/v2/workspace/organization');
-  // P10.7: the organization's timezone decides dates, business hours, reports and when recurring tasks fall due.
-  const zones=[...new Set([org.timezone,...(Intl.supportedValuesOf?.('timeZone')||[])])];
-  const offset=zone=>{try{return new Intl.DateTimeFormat('en',{timeZone:zone,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch{return ''}};
-  panel.innerHTML=studioForm('org-form',field('name',sv('اسم المؤسسة','Organization name'),'text',org.name)
-   +select('timezone',sv('المنطقة الزمنية','Timezone'),zones.map(z=>[z,z.replaceAll('_',' ')+' ('+offset(z)+')']),org.timezone)
-   +'<p class="full small-text">'+sv('تُعرض التواريخ ومواعيد المهام وساعات العمل والتقارير بهذه المنطقة لكل أعضاء المؤسسة.','Dates, task times, business hours and reports use this timezone for everyone in the organization.')+'</p>',save);
-  bindForm(panel.querySelector('form'),async d=>{const r=await send('/v2/workspace/organization','PUT',d);if(typeof me!=='undefined'&&me)me.timezone=r.timezone;toast(sv('حُفظت إعدادات المؤسسة','Organization settings saved'))});return;
- }
+ if(key==='organization'){await organizationGeneral(panel);return}
  if(key==='stages'){
   // CRM-03: default stages are fixed; custom stages can be renamed, reordered and deleted after moving their contacts.
   const crm=await api('/v2/crm/settings'),defaultStages=LANG==='en'?['New','Interested','Awaiting payment','Customer','Not interested']:['جديد','مهتم','بانتظار الدفع','عميل','غير مهتم'];
@@ -356,7 +327,7 @@ function pilotTree(key,group){
  const open=pilotGroupState();
  const row=(href,label,sym,current)=>'<a class="cx-row" href="'+href+'"'+(current?' aria-current="page"':'')+'>'+icon(sym)+'<span>'+esc(label)+'</span></a>';
  return '<ul class="cx-tree">'
-  +'<li>'+row(settingsHref('home'),sv('الرئيسية','Home'),'dashboard',false)+'</li>'
+  +'<li>'+row(settingsHref('home'),sv('الرئيسية','Home'),'dashboard',key==='home')+'</li>'
   +visibleSettingsGroups().map(([name,sym,items],n)=>{
    const id='cx-group-'+n, expanded=open[name]??(group?.[0]===name);
    return '<li class="cx-group"><button type="button" class="cx-row cx-toggle" aria-expanded="'+Boolean(expanded)+'" aria-controls="'+id+'" data-group="'+esc(name)+'">'
@@ -364,11 +335,32 @@ function pilotTree(key,group){
     +'<ul class="cx-sub" id="'+id+'"'+(expanded?'':' hidden')+'>'+items.map(([id2,label])=>'<li>'+row(settingsHref(id2),label,settingIcons[id2]||sym,id2===key)+'</li>').join('')+'</ul></li>';
   }).join('')+'</ul>';
 }
-async function pilotSettings(main,shell,key,match,group){
+// Pages that are one configuration form are centred at 720px; lists of settings at up to 1040px; catalogs, builders,
+// reports and the library use the content width (R02).
+const settingsLayouts={organization:'form',hours:'form',notifications:'form',webchat:'list',stages:'list',fields:'list',tags:'list',replies:'list',
+ teams:'list',access:'list','api-keys':'list',webhooks:'list',costs:'list','ai-costs':'list',home:'list','lead-forms':'list',
+ members:'wide',templates:'wide',library:'wide','wa-widget':'wide',billing:'list',audit:'wide',channels:'wide',metadata:'wide'};
+// A page outside /app/settings that the settings tree lists (audit, billing, channels, Meta data, privacy).
+// Its own page heading becomes the settings title, so the page keeps one h1 (its subtitle and actions stay in place).
+async function settingsPage(main,key,render){
+ const match=visibleSettingsGroups().flatMap(g=>g[2]).find(i=>i[0]===key);
+ const group=match&&visibleSettingsGroups().find(g=>g[2].includes(match));
+ const shell=await settingsFrame(main,main.querySelector('.settings-shell'),key,match,group);
+ const panel=shell.querySelector('#settings-panel'),title=shell.querySelector('.cx-head h1');
+ const adopt=()=>{
+  if(!shell.isConnected||shell.dataset.section!==key){watch.disconnect();return}
+  const inner=panel.querySelector('.page-heading h1');
+  if(inner){title.textContent=inner.textContent;inner.remove()}
+ };
+ const watch=new MutationObserver(adopt);
+ watch.observe(panel,{childList:true,subtree:true});
+ try{await render(panel)}finally{adopt()}
+}
+async function settingsFrame(main,shell,key,match,group){
  if(!shell){
   const outlet=main.querySelector('#settings-panel');
   const label=sv('قائمة الإعدادات','Settings menu');
-  main.innerHTML='<div class="settings-shell cx-shell" data-pilot="1">'
+  main.innerHTML='<div class="settings-shell cx-shell">'
    +'<aside class="cx-side" id="settings-sidebar" aria-label="'+label+'"><div class="cx-side-head"><b>'+sv('الإعدادات','Settings')+'</b>'
    +'<button type="button" class="cx-icon" data-cx-close aria-controls="settings-sidebar" aria-label="'+sv('إخفاء قائمة الإعدادات','Hide settings menu')+'">'+icon('sidebar')+'</button></div>'
    +'<nav class="cx-nav" aria-label="'+label+'"></nav></aside><div class="cx-scrim" hidden></div>'
@@ -383,18 +375,16 @@ async function pilotSettings(main,shell,key,match,group){
   bindPilotSidebar(shell);
  }
  shell.querySelector('.cx-nav').innerHTML=pilotTree(key,group);
- shell.querySelector('.cx-head h1').textContent=pilotTitles[key]||match[1];
+ shell.querySelector('.cx-head h1').textContent=match?(pilotTitles[key]||match[1]):sv('إعدادات مساحة العمل','Workspace settings');
+ shell.querySelector('.cx-back').hidden=!match;
  const role=shell.querySelector('.cx-role');
  role.hidden=key!=='organization';
  role.textContent=sv('للمدير فقط','Admins only');
  shell.dataset.section=key;
+ shell.dataset.layout=settingsLayouts[key]||'list';
  shell.dataset.dirty='';
  shell.dispatchEvent(new Event('cx:navigated'));
- const panel=shell.querySelector('#settings-panel');
- if(key==='organization'){await organizationGeneral(panel);return}
- await loadChunk('template-library');
- const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp');
- if(panel.isConnected) await templateLibrary(panel,{accounts});
+ return shell;
 }
 // Desktop (1024px and wider): the menu sits beside the rail and can be hidden. Narrower: it opens over the page.
 function bindPilotSidebar(shell){
@@ -452,14 +442,16 @@ async function organizationGeneral(panel){
  const countries=[...options.countries].map(([code])=>[code,countryName(code)]).sort((a,b)=>a[1].localeCompare(b[1],LANG));
  const country=org.country||org.suggested.country||'';
  // F01: the dialling code is chosen by country (ISO 3166), never by the code alone: +1, +7 and +44 are shared.
- // A stored E.164 number keeps the organization's country when its code matches, otherwise the country that owns the
- // longest matching code (the plan's main country for a shared one). Nothing stored and no country: no code yet.
- const MAIN={1:'US',7:'RU',44:'GB'};
- const owner=dialCode=>MAIN[dialCode]&&dial.get(MAIN[dialCode])===dialCode?MAIN[dialCode]:options.countries.find(([,d])=>d===dialCode)?.[0]||'';
+ // R03: the phone's country is stored (phone_country). A number saved before that keeps the organization's country when
+ // its code matches, or the one country that owns its code; a shared code (+1, +7, +44 ...) with no stored choice shows
+ // no country until one is picked, and the number itself is kept as it was.
  const codes=[...new Set(options.countries.map(([,d])=>d))].sort((a,b)=>b.length-a.length);
+ const owners=code=>options.countries.filter(([,d])=>d===code).map(([c])=>c);
  const digits=(org.phone||'').replace(/^\+/,'');
- const stored=digits&&(dial.get(org.country)&&digits.startsWith(dial.get(org.country))?dial.get(org.country):codes.find(c=>digits.startsWith(c))||'');
- const phoneCountry=digits?(stored&&dial.get(org.country)===stored?org.country:owner(stored)):(dial.has(country)?country:'');
+ const explicit=digits&&dial.has(org.phone_country)&&digits.startsWith(dial.get(org.phone_country))?org.phone_country:'';
+ const stored=explicit?dial.get(explicit):digits&&(dial.get(org.country)&&digits.startsWith(dial.get(org.country))?dial.get(org.country):codes.find(c=>digits.startsWith(c))||'');
+ const phoneCountry=digits?explicit||(stored&&dial.get(org.country)===stored?org.country:owners(stored).length===1?owners(stored)[0]:''):(dial.has(country)?country:'');
+ const ambiguous=Boolean(digits&&!phoneCountry);
  const local=digits?digits.slice((stored||'').length):'';
  const flagOption=([code,name],value,short)=>'<option value="'+code+'" data-flag="'+code+'"'+(short?' data-short="+'+dial.get(code)+'"':'')
   +' data-keywords="'+esc(otherName(code)+' '+code+' '+dial.get(code))+'"'+(code===value?' selected':'')+'>'+esc(name)+(short?' \u2066+'+dial.get(code)+'\u2069':'')+'</option>';
@@ -484,7 +476,7 @@ async function organizationGeneral(panel){
   +'<div class="cx-field"><span class="cx-label" id="org-phone-label">'+sv('رقم الهاتف','Phone')+'</span><div class="cx-phone" role="group" aria-labelledby="org-phone-label">'
   +'<select id="org-phone_code" name="phone_code" data-search aria-label="'+sv('رمز الاتصال الدولي','International dialling code')+'"><option value="">'+sv('الرمز','Code')+'</option>'+countries.map(c=>flagOption(c,phoneCountry,true)).join('')+'</select>'
   +'<input id="org-phone_local" name="phone_local" type="tel" inputmode="tel" dir="ltr" maxlength="15" autocomplete="tel-national" aria-labelledby="org-phone-label" aria-describedby="org-phone_local-help org-phone_local-error" value="'+esc(local)+'"></div>'
-  +'<p class="cx-help" id="org-phone_local-help">'+sv('اختياري. يُحفظ بالصيغة الدولية.','Optional. Saved in international format.')+'</p><p class="cx-error" id="org-phone_local-error" hidden></p></div>'
+  +'<p class="cx-help" id="org-phone_local-help">'+(ambiguous?sv('اختر دولة هذا الرقم؛ الرمز ','Choose the country for this number; ')+'<bdi dir="ltr">+'+esc(stored)+'</bdi>'+sv(' مشترك بين عدة دول.',' is shared by several countries.'):sv('اختياري. يُحفظ بالصيغة الدولية.','Optional. Saved in international format.'))+'</p><p class="cx-error" id="org-phone_local-error" hidden></p></div>'
   +fieldBox('website',sv('الموقع الإلكتروني','Website'),'<input '+ctl('website','type="url" dir="ltr" inputmode="url" maxlength="200" placeholder="https://example.com" autocomplete="url"')+' value="'+esc(org.website)+'">',sv('اختياري.','Optional.'))
   +fieldBox('timezone',sv('المنطقة الزمنية','Timezone'),'<select '+ctl('timezone','')+'>'+opt(zones.map(z=>[z,z.replaceAll('_',' ')+' ('+offset(z)+')']),org.timezone)+'</select>',
    sv('تُعرض التواريخ ومواعيد المهام وساعات العمل والتقارير بهذه المنطقة لكل الأعضاء.','Dates, task times, business hours and reports use this timezone for everyone.'),true)
@@ -499,7 +491,14 @@ async function organizationGeneral(panel){
  const form=panel.querySelector('form'), state=form.querySelector('.cx-state'), submit=form.querySelector('[type=submit]'), cancel=form.querySelector('[data-org-cancel]');
  const shell=panel.closest('.settings-shell');
  const read=()=>{const d=formData(form);return {name:d.name.trim(),industry:d.industry,team_size:d.team_size,country:d.country,timezone:d.timezone,website:d.website.trim(),
-  phone:d.phone_local.trim()?'+'+(dial.get(d.phone_code)||'')+d.phone_local.replace(/\D/g,'').replace(/^0+/,''):''}};
+  ...phoneValue(d)}};
+ // A number whose country was never chosen (ambiguous shared code) is kept unchanged until a country is picked.
+ function phoneValue(d){
+  const number=d.phone_local.replace(/\D/g,'').replace(/^0+/,'');
+  if(!number)return {phone:'',phone_country:''};
+  if(dial.has(d.phone_code))return {phone:'+'+dial.get(d.phone_code)+number,phone_country:d.phone_code};
+  return {phone:ambiguous&&number===local?org.phone:'+'+number,phone_country:''};
+ }
  let saved=JSON.stringify(read());
  // Suggestions are not saved yet, so a page that shows one starts with something to save.
  if(org.suggested.country||org.suggested.team_size)saved=JSON.stringify({...read(),country:org.country,team_size:org.team_size});
@@ -526,7 +525,7 @@ async function organizationGeneral(panel){
   clearErrors();
   const data=read();
   if(!data.name){showError('name',sv('اكتب اسم المؤسسة.','Enter the organization name.')).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
-  if(data.phone&&(!dial.has(form.elements.phone_code.value)||!data.phone.match(/^\+\d{8,15}$/))){showError('phone_local',organizationErrors.invalid_phone[1]).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
+  if(data.phone&&((!dial.has(form.elements.phone_code.value)&&data.phone!==org.phone)||!data.phone.match(/^\+\d{8,15}$/))){showError('phone_local',organizationErrors.invalid_phone[1]).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
   form.setAttribute('aria-busy','true');form.dataset.state='saving';state.textContent=sv('جارٍ الحفظ…','Saving…');submit.disabled=cancel.disabled=true;
   try{
    const r=await send('/v2/workspace/organization','PUT',data);

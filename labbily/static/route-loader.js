@@ -31,17 +31,18 @@ const routeScripts = Object.freeze({
   agents: ['studio-tools','agents'],
   agentpolicy: ['studio-tools','agents'],
   workflows: ['studio-tools','workflows','studio-directory','workflow-graph'],
-  channels: ['studio-tools','service-channels','meta-sdk','meta-integrations','channel-directory'],
-  metadata: ['meta-sdk','meta-data'],
+  audit: ['studio-tools','workspace-settings'],
+  channels: ['studio-tools','workspace-settings','service-channels','meta-sdk','meta-integrations','channel-directory'],
+  metadata: ['studio-tools','workspace-settings','meta-sdk','meta-data'],
   integrations: ['provider-console'],
   tenants: ['provider-console'],
   operations: ['provider-console'],
   reports: ['studio-tools','service-reports'],
-  privacy: ['completion'],
+  privacy: ['studio-tools','workspace-settings','completion'],
   privacyops: ['completion'],
   support: ['support'],
   commerce: ['commerce'],
-  billing: ['commerce']
+  billing: ['studio-tools','workspace-settings','commerce']
 });
 const publicScripts = Object.freeze({
   '/': ['marketing'], '/platform': ['marketing'], '/pricing': ['marketing'],

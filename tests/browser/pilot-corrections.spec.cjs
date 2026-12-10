@@ -122,6 +122,31 @@ for (const lang of ['ar','en']) test(`F01: flags in the value and every option, 
   await expect(page.locator('#org-phone_local')).toHaveValue('4165550100');
   await expect(codeTrigger(page).locator('.v3-value')).toHaveText('+1');
   await expect(page.locator('#org-country')).toHaveValue('SA');
+  // R03: the chosen country of a shared code is stored, so Canada (not the United States) comes back, in both languages.
+  expect((await (await page.request.get('/api/v2/workspace/organization')).json()).phone_country).toBe('CA');
+  for (const other of [lang,lang==='ar'?'en':'ar']) {
+    await page.goto('/app/settings?section=organization&lang='+other);
+    await settled(page);
+    await expect(page.locator('#org-phone_code')).toHaveValue('CA');
+    await expect(codeTrigger(page).locator('img.v3-flag')).toHaveAttribute('src','/static/labbily/flags/ca.svg');
+    // The closed field shows the flag and the prefix, left to right in both languages.
+    expect(await codeTrigger(page).evaluate(el=>getComputedStyle(el).direction)).toBe('ltr');
+  }
+});
+
+test('R03: a number saved before phone countries were stored, on a shared code, shows no guessed country and is kept',async({page,baseURL})=>{
+  const headers=await signIn(page,baseURL);
+  await resetProfile(page,headers,{country:'SA',phone:'+15551234567'});
+  await page.goto('/app/settings?section=organization&lang=en');
+  await settled(page);
+  await expect(page.locator('#org-phone_code')).toHaveValue('');
+  await expect(codeTrigger(page).locator('.v3-flag')).toHaveCount(0);
+  await expect(page.locator('#org-phone_local-help')).toContainText('+1 is shared by several countries');
+  await page.locator('#org-website').fill('example.org');
+  await page.locator('#org-form [type=submit]').click();
+  await expect(page.locator('#org-form')).toHaveAttribute('data-state','saved');
+  const org=await (await page.request.get('/api/v2/workspace/organization')).json();
+  expect([org.phone,org.phone_country,org.website]).toEqual(['+15551234567','','https://example.org']);
 });
 
 // F03: the template library.
@@ -280,7 +305,8 @@ for (const theme of ['light','dark']) test(`F04/F05: inbox surfaces, canvas and 
     await document.fonts.ready;
     const bg=s=>{const el=document.querySelector(s);return el&&getComputedStyle(el).backgroundColor};
     const heading=document.querySelector('.inbox h1, .inbox h2, .inbox-row-name, .service-thread-head strong');
-    return {canvas:bg('.service-messages'),pattern:getComputedStyle(document.querySelector('.service-messages')).backgroundImage.startsWith('url("data:image/svg+xml'),
+    // R01: the canvas and motif are painted on the open thread, behind the messages and the composer alike.
+    return {canvas:bg('.service-thread'),pattern:getComputedStyle(document.querySelector('.service-thread')).backgroundImage.startsWith('url("data:image/svg+xml'),
       incoming:bg('.service-messages .message.in'),list:bg('#service-list')||bg('.inbox-list'),
       font:getComputedStyle(document.querySelector('#service-composer textarea')).fontFamily.split(',')[0].replace(/"/g,'').trim(),
       tajawal:[...document.fonts].some(f=>f.family.replace(/"/g,'')==='Tajawal'&&f.status==='loaded'),overflow:document.documentElement.scrollWidth-innerWidth,

@@ -2,7 +2,7 @@ const {test,expect}=require('./fixture.cjs');
 
 // P10.4: the open conversation gives its height to the messages. The composer starts at one line and grows with its text
 // (field-sizing where supported, the script fallback elsewhere), the status strip stays one line, the send button keeps
-// its size on a phone, and the message area carries the chat background.
+// its size on a phone, and the open conversation carries the chat background.
 async function openConversation(page,baseURL,lang){
   expect((await page.request.post('/api/auth/login',{headers:{Origin:baseURL},
     data:{email:'service@example.test',password:'service-test-password'}})).ok()).toBe(true);
@@ -63,7 +63,8 @@ for(const lang of ['ar','en']){
     expect(fit.toolRows).toBe(1);
     expect(fit.inside).toBe(true);
     expect(fit.overflow).toBe(false);
-    expect(await page.locator('.service-messages').evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('data:image/svg+xml');
+    // R01: the chat background is painted on the open thread, so it continues behind the composer.
+    expect(await page.locator('.service-thread').evaluate(el=>getComputedStyle(el).backgroundImage)).toContain('data:image/svg+xml');
   });
 }
 

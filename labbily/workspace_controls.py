@@ -98,10 +98,12 @@ class Organization(Input):
     team_size:str|None=Field(default=None,max_length=10)
     country:str|None=Field(default=None,max_length=2)
     phone:str|None=Field(default=None,max_length=24)
+    # R03 (migration 037): the country chosen for the phone's dialling code; '' when none was chosen.
+    phone_country:str|None=Field(default=None,max_length=2)
     website:str|None=Field(default=None,max_length=200)
 
 
-ORGANIZATION_COLUMNS='name,timezone,industry,team_size,country,phone,website'
+ORGANIZATION_COLUMNS='name,timezone,industry,team_size,country,phone,phone_country,website'
 
 
 def organization_profile(db,u):
@@ -145,10 +147,20 @@ def rename_organization(data:Organization,u=Depends(user)):
     if data.phone is not None:
         try:changes['phone']=e164(data.phone) if data.phone.strip() else ''
         except HTTPException:raise HTTPException(422,'invalid_phone') from None
+    if data.phone_country is not None:
+        code=data.phone_country.strip().upper()
+        if code and code not in organization_options.COUNTRIES:raise HTTPException(422,'invalid_phone_country')
+        changes['phone_country']=code
     if data.website is not None:
         try:changes['website']=organization_options.website(data.website)
         except ValueError:raise HTTPException(422,'invalid_website') from None
     with transaction() as db:
+        # The phone country must own the phone's dialling code; no phone keeps no phone country.
+        if 'phone' in changes or 'phone_country' in changes:
+            stored=one(db,'SELECT phone,phone_country FROM tenants WHERE id=?',(u['tenant_id'],))
+            phone=changes.get('phone',stored['phone']);country=changes.get('phone_country',stored['phone_country'])
+            if not phone:changes['phone_country']=''
+            elif country and not phone.startswith('+'+organization_options.COUNTRIES[country]):raise HTTPException(422,'phone_country_mismatch')
         # Column names come from the fixed keys above, never from the request.
         db.execute('UPDATE tenants SET '+','.join(k+'=?' for k in changes)+' WHERE id=?',(*changes.values(),u['tenant_id']))
         audit(db,u,'workspace.organization.updated',u['tenant_id'])

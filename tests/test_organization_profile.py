@@ -62,3 +62,46 @@ class OrganizationProfile(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class PhoneCountry(unittest.TestCase):
+    """R03 (migration 037): the phone's country is stored apart from the organization's country."""
+    setUp = base.Acceptance.setUp
+    tearDown = base.Acceptance.tearDown
+    login = base.Acceptance.login
+    put = OrganizationProfile.put
+
+    def test_shared_codes_keep_the_chosen_country_independent_of_the_organization_country(self):
+        self.login()
+        # An old record: a phone without a stored phone country.
+        self.assertEqual(self.put(country='SA', phone='+15551234567').json()['phone_country'], '')
+        saved = self.put(country='SA', phone='+1 555 123 4567', phone_country='ca')
+        self.assertEqual(saved.status_code, 200, saved.text)
+        again = self.client.get('/api/v2/workspace/organization').json()
+        self.assertEqual((again['country'], again['phone'], again['phone_country']), ('SA', '+15551234567', 'CA'))
+        # Saving other fields keeps it; GB and RU/KZ work the same way.
+        self.assertEqual(self.put(industry='retail').json()['phone_country'], 'CA')
+        self.assertEqual(self.put(phone='+7 701 123 4567', phone_country='KZ').json()['phone_country'], 'KZ')
+        self.assertEqual(self.put(phone='+44 20 7946 0000', phone_country='GB').json()['phone_country'], 'GB')
+
+    def test_invalid_or_mismatched_phone_country_is_refused_and_clearing_the_phone_clears_it(self):
+        self.login()
+        self.put(phone='+966501234567', phone_country='SA')
+        for changes, code in (({'phone_country': 'XX'}, 'invalid_phone_country'),
+                              ({'phone_country': 'US'}, 'phone_country_mismatch'),
+                              ({'phone': '+15551234567'}, 'phone_country_mismatch'),
+                              ({'phone_country': 'S1'}, 'invalid_phone_country')):
+            response = self.put(**changes)
+            self.assertEqual((response.status_code, response.json().get('detail')), (422, code), changes)
+        self.assertEqual(self.client.get('/api/v2/workspace/organization').json()['phone_country'], 'SA')
+        self.assertEqual(self.put(phone='').json()['phone_country'], '')
+
+    def test_roles_and_tenants(self):
+        self.login()
+        self.put(phone='+15551234567', phone_country='US')
+        self.login('sales-a')
+        self.assertEqual(self.put(phone='+15551234567', phone_country='CA').status_code, 403)
+        self.login('admin-b')
+        self.assertEqual(self.client.get('/api/v2/workspace/organization').json()['phone_country'], '')
+        self.login()
+        self.assertEqual(self.client.get('/api/v2/workspace/organization').json()['phone_country'], 'US')

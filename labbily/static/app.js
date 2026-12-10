@@ -590,11 +590,11 @@ function bindNotifications() {
   refreshNotificationCount();
 }
 
-// UX reset pilot (P10-R/UX-RESET/PILOT.md): only these settings pages use the new shell until the owner approves.
-const PILOT_SETTINGS = ['organization','library'];
-function pilotRoute(view) {
-  return view === 'settings' && PILOT_SETTINGS.includes(new URLSearchParams(location.search).get('section'));
-}
+// UX reset rollout (P10-R/UX-RESET/ROLLOUT.md U1): every workspace page uses the approved shell (data-pilot: icon rail,
+// tokens, type). Settings pages, and the pages the settings tree links to, add the contextual settings navigation.
+const SETTINGS_ROUTES = ['audit','billing','channels','metadata','privacy'];
+function pilotRoute() { return true; }
+const settingsRoute = view => SETTINGS_ROUTES.includes(view) && me.role !== 'provider' && menus[me.role].some(([key]) => key === 'settings');
 function dashboardShell(view) {
   const menu = menus[me.role];
   const title = menu.find(item => item[0]===view)?.[1] || (view==='account' ? tr("الحساب") : tr("الصفحة غير موجودة"));
@@ -829,7 +829,7 @@ async function renderDashboard(view, {focus=false}={}) {
   dashboardShell(view);
   // A mounted settings layout owns a child outlet. Sibling sections keep its navigation.
   const root = app.querySelector('#main');
-  const child = view === 'settings' && root.querySelector('#settings-panel');
+  const child = (view === 'settings' || settingsRoute(view)) && root.querySelector('#settings-panel');
   const previous = child || root;
   const main = previous.cloneNode(false);
   main.tabIndex = -1;
@@ -865,7 +865,8 @@ async function renderDashboard(view, {focus=false}={}) {
     }
     await loadRouteAssets(view);
     if (version !== routeVersion) return;
-    await workspaceRenderers[view](activeRoot);
+    if (settingsRoute(view)) await settingsPage(activeRoot, view, workspaceRenderers[view]);
+    else await workspaceRenderers[view](activeRoot);
     if (version !== routeVersion || !main.isConnected) return;
     if (providerPortal()) {
       main.querySelectorAll('a[href^="/app/"]').forEach(link => {
@@ -880,7 +881,7 @@ async function renderDashboard(view, {focus=false}={}) {
   } catch (error) {
     if (version !== routeVersion || error.name === 'AbortError' || pageLeaving) return;
     if (error.status === 401) { endWorkspaceSession(); return; }
-    const boundary = view === 'settings' && activeRoot.querySelector('#settings-panel') || main;
+    const boundary = (view === 'settings' || settingsRoute(view)) && activeRoot.querySelector('#settings-panel') || main;
     boundary.innerHTML = errorState(error,button('retry',tr("إعادة المحاولة")));
     boundary.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
   } finally {

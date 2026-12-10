@@ -25817,6 +25817,18 @@
             ],
             "title": "Phone"
           },
+          "phone_country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Country"
+          },
           "website": {
             "anyOf": [
               {
