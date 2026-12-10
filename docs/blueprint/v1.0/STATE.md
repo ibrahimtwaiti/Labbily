@@ -373,6 +373,10 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - Migration 036 (tenant profile: industry, team size, country, phone, website); staging v35. Production migrations now 022–036.
 - Protected Preview `dpl_7QoZ1xAnm5fHaGVhVukoZ9zEFhB1` at `e6f95d6` (CI green, three engines), verified signed out; signed-in
   review is the owner's acceptance.
+- Owner corrections F01–F05 (`PILOT-OWNER-FEEDBACK.md`): flag/dial-code picker, blank workflow menu fix, template library
+  (sectors, filters, chips, 57 starters, green variable labels), inbox warm canvas, Tajawal. Code `e76ec2b` + `5ae11c1`; CI
+  48554498854 green; Preview `dpl_GfvT2pkiNoYUAXAN1my3RjZWr8VN` at `5ae11c1` verified signed out (report addendum). Still
+  PILOT_AWAITING_OWNER_APPROVAL.
 ## Next
 - UX reset: owner reviews the pilot Preview and approves or rejects it (`P10-R/UX-RESET/PILOT-REPORT.md`). No rollout before approval.
 - P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–036 (D3).
@@ -386,4 +390,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-10 (UX reset pilot; PILOT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-10 (UX reset pilot corrections F01–F05; PILOT_AWAITING_OWNER_APPROVAL)

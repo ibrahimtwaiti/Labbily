@@ -14,6 +14,9 @@
                "category list counts, filters, favorites, use-as-draft and 390/768/1440/1920 layouts verified; axe passes"]},
     {"id": "ux3-pilot-checkpoint", "title": "Pilot Preview and owner gate", "deps": ["ux2-template-library"], "range": [25, 26],
      "gates": ["CI green at the deployed SHA; staging migration applied; protected Preview verified (SHA, SSO, health, role)",
-               "pilot report written; state PILOT_AWAITING_OWNER_APPROVAL; rollout not started"]}
+               "pilot report written; state PILOT_AWAITING_OWNER_APPROVAL; rollout not started"]},
+    {"id": "ux4-owner-corrections", "title": "Owner pilot corrections F01-F05", "deps": ["ux3-pilot-checkpoint"], "range": [25, 26],
+     "gates": ["F01 flag and dial-code picker, F02 blank workflow menu fixed at source, F03 template library contract, F04 canvases, F05 Tajawal: browser tests in three engines",
+               "CI green at the deployed SHA; protected Preview verified (SHA, health, 401 signed out, asset hashes); report addendum; state PILOT_AWAITING_OWNER_APPROVAL"]}
   ]
 }

@@ -72,3 +72,36 @@
 - **Starters:** they use numbered variables, so hover shows safe example values rather than field labels. Named variables show their Labbily field name.
 - **Dialogs and toasts** opened from the pilot pages, such as the draft editor, keep the current styling. They are outside the pilot scope.
 - **WhatsApp templates** (`section=templates`) keeps the previous library layout with its preview pane until the rollout.
+
+## Addendum: owner corrections F01–F05 (2026-12-10)
+Source: `PILOT-OWNER-FEEDBACK.md`. Code `e76ec2b` plus spec fixes `5ae11c1`. Protected Preview `dpl_GfvT2pkiNoYUAXAN1my3RjZWr8VN` at `5ae11c1` (target preview, READY). The URL is given in chat only.
+
+| Item | What changed | Evidence |
+|---|---|---|
+| F01 country and dialling code | Country and code menus are searchable, with bundled flag SVGs keyed by ISO code (flag-icons 7.8.0, MIT, `static/labbily/flags/`). Names come from `Intl.DisplayNames` and can be searched in either language, by ISO code or by digits. The closed field shows `+966` only. Shared codes (+1, +7, +44) keep the chosen country. Choosing a country fills the code until the user picks a code or types a number. | `pilot-corrections.spec` F01: flags, search, shared codes, neutral default, save and reload in ar and en |
+| F02 blank workflow menu | Cause: the shared select enhanced a hidden backing `<select name="active">` whose options had no text. Fixed in two places: hidden selects are no longer enhanced, and the options now have labels. | The regression test failed 2/2 before the fix and passes after. Option text is readable in other consumers, light and dark. |
+| F03 template library | Sector rail with counts. Meta category and language (All, Arabic, English) are separate filters. Active filter chips and a clear action. The card has a sector pill, an AR/EN chip and a category chip, a beige `#EFEAE2` canvas, and a white bubble with its buttons inside. "Use template" is `#202020`. The "show variable meanings" link is removed. Placeholders turn from amber to green labels on hover or focus, with one pulse that is off under reduced motion and a touch toggle; geometry stays within 1px. Thirteen new bilingual scenarios bring the library to 57 starters. "Use" keeps the footer and buttons. | `pilot-corrections.spec` F03a–d, `ux-pilot.spec`, `test_template_starters.cjs` (5/5) |
+| F04 canvases | Inbox light theme: white surfaces, conversation canvas `#EFEAE2`, white incoming bubbles. Pilot canvas `#FFFFFF`. Dark theme unchanged. | `pilot-corrections.spec` F04/F05 light and dark; axe `qa:a11y` inbox and workflows 24/24 |
+| F05 Tajawal | Self-hosted Tajawal 400/500/700 (OFL, `static/labbily/fonts/`) for Arabic on the pilot pages and the inbox, with Inter for Latin. Marketing keeps IBM Plex. | Computed font family and `document.fonts.check` in `pilot-corrections.spec` and `ux-pilot.spec` |
+
+### Checks run
+- **LTEES gate `pilot-corrections-gate` at `e76ec2b`:** passed. Node 8/8; Chromium browser 239 passed, 1 skipped. This was a static-only change, so no Python suites were selected.
+- **LTEES `pilot-corrections-specfix` at `5ae11c1`:** passed (15 browser tests). The spec fixes were repeated 6/6 on WebKit mobile.
+- **CI at `5ae11c1`:**
+  - run 48554498854 "Labbily checks": green, all 9 checks, three engines;
+  - Visual evidence 48554498809: green.
+  - Run 48550288722 at `e76ec2b` had failed on two spec synchronisation issues: a sector menu hidden on narrow screens, and a library reload race. Both are fixed in `5ae11c1`.
+- **Preview at `5ae11c1`:**
+  - health 200 with a database transaction;
+  - organization API 401 when signed out;
+  - asset hashes equal local (workspace-controls, components, template-library, workspace-settings, studio-directory);
+  - flags and Tajawal fonts served;
+  - no runtime errors from this deployment.
+
+### Remaining issues
+- **Phone country is not stored.** A +1, +7 or +44 number whose organization country differs reloads as the main country for that code (US, RU, GB).
+- **Touch toggle test skipped on Firefox.** Playwright's Firefox has no touch emulation; Chromium and WebKit run the test.
+- **Signed-in Preview journeys are not walked** (Vercel SSO and staging login). They remain the owner's acceptance.
+- **No migration:** staging stays at v35.
+
+State: PILOT_AWAITING_OWNER_APPROVAL. `ROLLOUT.md` not read; P11 not started.
