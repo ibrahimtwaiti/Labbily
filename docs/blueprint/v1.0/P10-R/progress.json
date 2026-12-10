@@ -248,6 +248,43 @@
           ]
         }
       }
+    },
+    "r7-workflow-cards": {
+      "sha": "1d56c5e27894ca7962ea66b8a52d83a022aad359",
+      "gates": {
+        "compact chips, two-line titles and action hierarchy on workflow and agent cards": "report:qa-reports/ltees/20261210T004514.364951Z-r7-workflow-cards-gate.json",
+        "long names, widths, status, filtering, revision, open and duplicate tested": "report:qa-reports/ltees/20261210T004514.364951Z-r7-workflow-cards-gate.json"
+      },
+      "evidence": "51480aeadd5e057a63eac2b1138099eba5ee5b2590da2bd80467b035991b132b",
+      "task_digest": "2ff7504b9d00d886ae96ef11bddc33bdcf19b12b7425adf4262a15a748f604cf",
+      "recorded": "2026-12-10T01:01:16+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T004514.364951Z-r7-workflow-cards-gate.json": {
+          "sha": "1d56c5e27894ca7962ea66b8a52d83a022aad359",
+          "label": "r7-workflow-cards-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 213
+            }
+          ]
+        }
+      }
     }
   }
 }
