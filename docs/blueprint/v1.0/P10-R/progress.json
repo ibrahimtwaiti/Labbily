@@ -285,6 +285,42 @@
           ]
         }
       }
+    },
+    "r8-final": {
+      "sha": "406da83387f78b0b419b01342b0016ff92359433",
+      "gates": {
+        "final candidate green in every required CI job": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json b0525c1: scope, acceptance, postgres, accessibility, browser, chromium-desktop, firefox-tablet, webkit-mobile, evidence all success (gh check-runs); P10-R/REPORT.md",
+        "pending additive migrations applied once on isolated staging; schema and grants verified": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json 035 applied once on labbily_p9_preview (v33->v34, 128->131 tables); labbily_p9_runtime DML-only on the 3 new tables, not elevated; P10-R/REPORT.md",
+        "exact SHA on protected Preview; isolation and health verified; signed-in journeys run or PENDING_OWNER_ACCEPTANCE": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json dpl_AE1vMSKXgJ4Te3X3hBsqyRm47nVw READY at b0525c1, target preview, branch alias only; health 200 with db; 401s; asset hashes equal; runtime role in pg_stat_activity; signed-in journeys PENDING_OWNER_ACCEPTANCE; P10-R/REPORT.md",
+        "no production changes; PR #51 open; report, STATE and gap matrix updated": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json no production action; PR #51 open; P10-R/REPORT.md, STATE.md P10-R section, P10/GAP-MATRIX.md traceability at 406da83"
+      },
+      "evidence": "aa05ebfa94b1321600604ca99e13d30a12fd5ce93de76d826d266dcdb978f7ac",
+      "task_digest": "896782cf1a140db1e961ad598f2e65f01569f6893ad3e06e5fa73aef4551e431",
+      "recorded": "2026-12-10T07:44:03+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json": {
+          "sha": "406da83387f78b0b419b01342b0016ff92359433",
+          "label": "r8-final-gate",
+          "suites": [
+            "node",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 467,
+              "skipped": 37
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            }
+          ]
+        }
+      }
     }
   }
 }
