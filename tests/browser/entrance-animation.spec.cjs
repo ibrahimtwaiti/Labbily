@@ -71,14 +71,12 @@ for (const motion of ['no-preference', 'reduce']) {
     expect(await atRest(panel)).toEqual({opacity: '1', translate: 'none', transform: 'none'});
     // One button: the panel opens on the phone field.
     await expect(panel.locator('input[type=tel]')).toBeFocused();
-    // Escape closes the panel only: the builder drawer around the preview stays open.
+    // Escape closes the panel only: the builder page around the preview stays (P10-R R6: a page, not a drawer).
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-    await expect(page.locator('dialog.v3-drawer[open]')).toBeVisible();
+    await expect(page.locator('#wa-builder')).toBeVisible();
+    await expect(page).toHaveURL(/widget=new/);
     await expect(launch).toBeFocused();
     await expect(launch).toHaveAttribute('aria-expanded', 'false');
-    // With the panel closed the widget leaves Escape alone: it now closes the builder drawer as usual.
-    await page.keyboard.press('Escape');
-    await expect(page.locator('dialog.v3-drawer[open]')).toHaveCount(0);
   });
 }
