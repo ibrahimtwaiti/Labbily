@@ -115,6 +115,29 @@
           ]
         }
       }
+    },
+    "u5-workflow-agent-cards": {
+      "sha": "e4a7c1e40ef3e426f2511bf5462f3d92ed56ff15",
+      "gates": {
+        "card grid with header, two-line titles, compact state chip, footer actions, duplicate as draft, RTL/bidi": "report:qa-reports/ltees/20261210T210102.430678Z-cp-u5-workflow-agent-cards.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json flow-agent-cards.spec (header with state chip, two-line titles, Open primary and Duplicate secondary, duplicate as draft, RTL/bidi at 390/820/1440 en/ar), flows, agents and workflow-graph specs in the approved shell"
+      },
+      "evidence": "fd456846469d6373b0eb6288b01b2ac39ee3453ee2ab14e586d278f18ee2131a",
+      "task_digest": "3198a936c58126b573dfdb87357536a8f73bd3df142e8b5e9c2500403eb20c7b",
+      "recorded": "2026-12-10T21:01:11+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210102.430678Z-cp-u5-workflow-agent-cards.json": {
+          "sha": "e4a7c1e40ef3e426f2511bf5462f3d92ed56ff15",
+          "label": "cp-u5-workflow-agent-cards",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   }
 }
