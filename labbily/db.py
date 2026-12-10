@@ -44,7 +44,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 35)) - applied
+        missing = set(range(1, 36)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -325,7 +325,7 @@ def migrate():
 
 # Plain migrations after the membership rebuild: (schema version recorded by the file, file name).
 # The recorded version is one below the file number, as for every migration since 004.
-LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'), (27, '028_events_api_keys.sql'), (28, '029_graph_runtime.sql'), (29, '030_campaign_delivery.sql'), (30, '031_webchat.sql'), (31, '032_task_details.sql'), (32, '033_whatsapp_widget.sql'), (33, '034_template_library.sql'), (34, '035_lead_forms.sql'))
+LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'), (27, '028_events_api_keys.sql'), (28, '029_graph_runtime.sql'), (29, '030_campaign_delivery.sql'), (30, '031_webchat.sql'), (31, '032_task_details.sql'), (32, '033_whatsapp_widget.sql'), (33, '034_template_library.sql'), (34, '035_lead_forms.sql'), (35, '036_organization_profile.sql'))
 
 USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
              "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "

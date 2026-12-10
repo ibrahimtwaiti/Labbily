@@ -54,12 +54,14 @@ test('leaving a section with unsaved edits asks first',async({page})=>{
   const form=page.locator('#settings-panel form').first();
   await expect(form).toBeVisible();
   await form.locator('input:not([type=hidden])').first().fill('Unsaved name');
-  await page.getByRole('navigation',{name:'Sections in this group'}).getByRole('link',{name:'Members'}).click();
+  // UX pilot: Organization / General navigates through the settings menu beside the rail.
+  const menu=page.getByRole('navigation',{name:'Settings menu'});
+  await menu.getByRole('link',{name:'Members'}).click();
   const confirm=page.getByRole('alertdialog',{name:'You have unsaved changes'});
   await expect(confirm).toBeVisible();
   await confirm.getByRole('button',{name:'Stay on this page'}).click();
   await expect(page).toHaveURL(/section=organization/);
-  await page.getByRole('navigation',{name:'Sections in this group'}).getByRole('link',{name:'Members'}).click();
+  await menu.getByRole('link',{name:'Members'}).click();
   await page.getByRole('alertdialog',{name:'You have unsaved changes'}).getByRole('button',{name:'Leave without saving'}).click();
   await expect(page).toHaveURL(/section=members/);
 });

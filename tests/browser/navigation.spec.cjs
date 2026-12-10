@@ -136,12 +136,13 @@ test('settings siblings keep their layout through history and a failed lazy chil
   let documents=0;
   page.on('request', req=>{if(req.isNavigationRequest()) documents++});
   await page.route('**/static/template-library.*.js', route=>route.abort(), {times:1});
-  await page.locator('.settings-tile[href*="section=library"]').press('Enter');
+  // UX pilot: the library has its own shell; WhatsApp templates is the non-pilot sibling with the same lazy chunk.
+  await page.locator('.settings-tile[href*="section=templates"]').press('Enter');
   await expect(page.locator('#settings-panel #retry')).toBeVisible();
   await page.locator('#retry').press('Enter');
   await expect(page.locator('#settings-panel .tpl-search')).toBeVisible();
   await expect(libraryScript).toHaveCount(1);
-  await expect(page.locator('#settings-navigation [aria-current=page]')).toHaveAttribute('href',/section=library/);
+  await expect(page.locator('#settings-navigation [aria-current=page]')).toHaveAttribute('href',/section=templates/);
   await page.goBack();
   await expect(page.locator('.settings-tile').first()).toBeVisible();
   await page.goForward();

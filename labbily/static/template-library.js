@@ -46,18 +46,29 @@ const industryCatalog=[
 const libraryKinds=[['all',sv('الكل','All')],['synced',sv('من Meta','From Meta')],['draft',sv('المسودات','Drafts')],['starter',sv('نماذج جاهزة','Starters')]];
 const libraryVariableCounts=[['',sv('أي عدد من القيم','Any number of values')],['0',sv('دون قيم','No values')],['1-2',sv('قيمة أو قيمتان','1–2 values')],['3+',sv('3 قيم أو أكثر','3 or more values')]];
 
-async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
+// Synced templates, local drafts and the editorial starters, with the favorites and the Meta connections.
+async function libraryData(accounts){
  await loadChunk('template-engine');
  const [synced,drafts,stars,readiness]=await Promise.all([api('/v2/templates'),api('/v2/workspace/template-drafts'),api('/v2/template-favorites').catch(()=>[]),api('/v2/meta/readiness').catch(()=>({}))]);
- if(!panel.isConnected) return;
- const connections=readiness.connections||[], accountNames=new Map(accounts.map(a=>[a.id,a.label]));
- const starred=new Set(stars);
  const items=[
   ...synced.map(t=>({key:'tpl:'+t.id,source:'synced',account:t.account_id,model:normalizeTemplate(t),raw:t})),
   ...drafts.map(d=>({key:'draft:'+d.id,source:'draft',model:normalizeTemplate({...d,status:'DRAFT'}),raw:d})),
   ...industryCatalog.flatMap(([industry,label,list])=>list.map(([name,title,body,marketing])=>({key:'starter:'+name,source:'starter',industry,industryLabel:label,
    model:normalizeTemplate({id:name,name,title,body,category:marketing?'MARKETING':'UTILITY',language:'ar',status:'STARTER',industry}),raw:{name,title,body,category:marketing?'MARKETING':'UTILITY',language:'ar'}})))
  ];
+ return {items,starred:new Set(stars),connections:readiness.connections||[],accountNames:new Map(accounts.map(a=>[a.id,a.label]))};
+}
+// The library's actions: a starter or a synced template becomes a new local draft; a draft opens in the editor.
+function runTemplateAction(act,c,connections,reload){
+ if(act==='use') openDraftEditor({...c.raw,header:'',footer:'',buttons:[]},{onSaved:reload});
+ if(act==='copy') openDraftEditor({name:(c.model.name+'_copy').slice(0,80),language:['ar','en'].includes(c.model.language)?c.model.language:'ar',category:['UTILITY','MARKETING'].includes(c.model.category)?c.model.category:'UTILITY',
+  body:c.model.body,header:c.model.header?.format==='TEXT'?c.model.header.text:'',footer:c.model.footer,buttons:c.model.buttons},{onSaved:reload});
+ if(act==='edit') openDraftEditor({...c.raw,header:c.model.header?.text||'',footer:c.model.footer,buttons:c.model.buttons},{existing:true,onSaved:reload});
+ if(act==='review') openReview(c,connections);
+}
+async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
+ const {items,starred,connections,accountNames}=await libraryData(accounts);
+ if(!panel.isConnected) return;
  // A reload (after a save) keeps the filters as they are when its data arrives, not as they were when it started.
  // Industry narrows starters and account narrows synced templates; neither hides the other kinds.
  const s={kind,query:'',status:'',category:'',language:'',account:'',vars:'',industry:'',starred:false,...(keep?{kind:keep.kind,query:keep.query,status:keep.status,category:keep.category,language:keep.language,account:keep.account,vars:keep.vars,industry:keep.industry,starred:keep.starred}:{}),chosen:null,peek:null};
@@ -152,18 +163,129 @@ async function templateWorkspace(panel,{kind='all',accounts=[],keep=null}={}){
  cards.addEventListener('focusin',e=>peek(e.target));
  cards.addEventListener('pointerleave',()=>{if(!cards.contains(document.activeElement))peek(null)});
  cards.addEventListener('focusout',e=>{if(!cards.contains(e.relatedTarget))peek(null)});
- const run=(act,c)=>{
-  if(act==='use') openDraftEditor({...c.raw,header:'',footer:'',buttons:[]},{onSaved:reload});
-  if(act==='copy') openDraftEditor({name:(c.model.name+'_copy').slice(0,80),language:['ar','en'].includes(c.model.language)?c.model.language:'ar',category:['UTILITY','MARKETING'].includes(c.model.category)?c.model.category:'UTILITY',
-   body:c.model.body,header:c.model.header?.format==='TEXT'?c.model.header.text:'',footer:c.model.footer,buttons:c.model.buttons},{onSaved:reload});
-  if(act==='edit') openDraftEditor({...c.raw,header:c.model.header?.text||'',footer:c.model.footer,buttons:c.model.buttons},{existing:true,onSaved:reload});
-  if(act==='review') openReview(c,connections);
- };
+ const run=(act,c)=>runTemplateAction(act,c,connections,reload);
  actions.addEventListener('click',e=>{const act=e.target.closest('[data-act]')?.dataset.act;if(act&&s.chosen)run(act,s.chosen)});
  paintCards();paintStage();
  if(refocus) root.querySelector(refocus)?.focus();
 }
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// UX reset pilot: the library as cards only. Categories are a list beside the cards; each card carries its own
+// preview, and pointing at or focusing a card shows what its variables stand for inside that card only.
+const libraryCategories=[['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('تسويقي','Marketing')],['AUTHENTICATION',sv('تحقق','Authentication')]];
+const librarySynced=sv('من Meta','From Meta');
+async function templateLibrary(panel,{accounts=[],keep=null}={}){
+ const {items,starred,connections,accountNames}=await libraryData(accounts);
+ if(!panel.isConnected) return;
+ const blank={kind:'all',query:'',status:'',category:'',language:'',account:'',industry:'',starred:false};
+ // The library opens on the starters, as before the pilot; the type filter shows synced templates and drafts.
+ const s={...blank,kind:'starter',...(keep||{})};
+ const focused=panel.contains(document.activeElement)?document.activeElement:null;
+ const refocus=focused?.dataset?.f?'[data-f="'+focused.dataset.f+'"]':focused?.dataset?.cat!==undefined?'[data-cat="'+focused.dataset.cat+'"]':focused?.dataset?.star?'[data-star="'+CSS.escape(focused.dataset.star)+'"]':null;
+ const opts=(name,label,list)=>'<label class="lib-filter"><span class="visually-hidden">'+label+'</span><select data-f="'+name+'" aria-label="'+label+'">'+list.map(([v,l])=>'<option value="'+esc(v)+'"'+(s[name]===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';
+ const statuses=[...new Set(items.map(i=>i.model.status))], languages=[...new Set(items.map(i=>i.model.language).filter(Boolean))].sort();
+ panel.innerHTML='<div class="lib">'
+  +'<div class="lib-cats" data-open="false"><button type="button" class="lib-cats-toggle" aria-expanded="false" aria-controls="lib-cat-list">'+icon('filter')+'<span></span>'+icon('chevron-down')+'</button>'
+  +'<nav id="lib-cat-list" class="lib-cat-list" aria-label="'+sv('فئات القوالب','Template categories')+'"></nav></div>'
+  +'<div class="lib-main"><div class="lib-toolbar">'
+  +'<div class="lib-search">'+icon('search')+'<input type="search" data-f="query" value="'+esc(s.query)+'" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'"></div>'
+  +opts('kind',sv('النوع','Type'),libraryKinds)
+  +(languages.length>1?opts('language',sv('اللغة','Language'),[['',sv('كل اللغات','All languages')],...languages.map(l=>[l,l.toUpperCase()])]):'')
+  +(accountNames.size>1?opts('account',sv('الحساب','Account'),[['',sv('كل الحسابات','All accounts')],...accountNames]):'')
+  +opts('status',sv('الحالة','Status'),[['',sv('كل الحالات','All statuses')],...statuses.map(x=>[x,templateStatusNames[x]||x])])
+  +opts('industry',sv('النشاط','Industry'),[['',sv('كل الأنشطة','All industries')],...industryCatalog.map(([id,label])=>[id,label])])
+  +'<button type="button" class="lib-chip" data-starred aria-pressed="'+s.starred+'">'+icon('star')+sv('المميزة','Starred')+'</button>'
+  +'<button type="button" class="lib-clear" data-clear hidden>'+icon('close')+sv('مسح التصفية','Clear filters')+'</button></div>'
+  +'<p class="lib-count" role="status" aria-live="polite"></p>'
+  +'<ul class="lib-cards" aria-label="'+sv('القوالب','Templates')+'"></ul></div></div>';
+ const root=panel.querySelector('.lib'), cards=root.querySelector('.lib-cards'), count=root.querySelector('.lib-count'), clear=root.querySelector('[data-clear]');
+ const cats=root.querySelector('.lib-cats'), catToggle=root.querySelector('.lib-cats-toggle'), catList=root.querySelector('.lib-cat-list');
+ const q=()=>s.query.trim().toLowerCase();
+ // Every filter but the category: the category list counts what each category would show.
+ const base=()=>items.filter(i=>(s.kind==='all'||i.source===s.kind)&&(!s.starred||starred.has(i.key))&&(!s.status||i.model.status===s.status)
+  &&(!s.language||i.model.language===s.language)&&(!s.account||i.source!=='synced'||i.account===s.account)&&(!s.industry||i.source!=='starter'||i.industry===s.industry)
+  &&(!q()||[i.model.name,i.model.title,i.model.body,i.model.header?.text||'',i.model.footer].join(' ').toLowerCase().includes(q())));
+ const filtered=()=>Object.keys(blank).some(k=>k==='query'?q():s[k]!==blank[k]);
+ const categoryName=c=>libraryCategories.find(x=>x[0]===c)?.[1]||c;
+ const action=i=>i.source==='starter'?['use',sv('استخدم القالب','Use template')]:i.source==='draft'?['edit',sv('تعديل المسودة','Edit draft')]:['copy',sv('استخدم القالب','Use template')];
+ // What a variable stands for: a Labbily contact field by name, otherwise an example value (never customer data).
+ const meanings=m=>{const samples=sampleValues(m),out={};for(const v of m.variables){const named=contactFields.find(([k])=>k===v.index);out[v.key]=named?[named[1],'label']:samples[v.key]?[samples[v.key],'sample']:null}return out};
+ const paintCats=list=>{
+  const here=[['',sv('الكل','All'),list.length],...libraryCategories.map(([c,l])=>[c,l,list.filter(i=>i.model.category===c).length])];
+  catList.innerHTML='<ul>'+here.map(([c,l,n])=>'<li><button type="button" class="lib-cat" data-cat="'+c+'" aria-pressed="'+(s.category===c)+'"><i class="lib-dot" data-category="'+(c||'ALL')+'" aria-hidden="true"></i><span>'+esc(l)+'</span><small>'+n+'</small></button></li>').join('')+'</ul>';
+  catToggle.querySelector('span').textContent=sv('الفئة: ','Category: ')+(s.category?categoryName(s.category):sv('الكل','All'));
+ };
+ const paintCards=()=>{
+  const all=base(), list=all.filter(i=>!s.category||i.model.category===s.category);
+  paintCats(all);
+  cards.innerHTML=list.map(i=>{
+   const m=i.model, star=starred.has(i.key), title=m.title||m.name, act=action(i), cat=m.category||'';
+   return '<li class="lib-card" data-key="'+esc(i.key)+'" data-source="'+i.source+'">'
+    +'<div class="lib-card-head"><span class="lib-card-cat"><i class="lib-dot" data-category="'+esc(cat||'NONE')+'" aria-hidden="true"></i>'+esc(cat?categoryName(cat):sv('دون فئة','No category'))
+    +(i.industryLabel?'<span class="lib-card-sub">'+esc(i.industryLabel)+'</span>':i.account&&accountNames.size>1?'<span class="lib-card-sub">'+esc(accountNames.get(i.account)||'')+'</span>':'')+'</span>'
+    +'<button type="button" class="lib-star" data-star="'+esc(i.key)+'" aria-pressed="'+star+'" aria-label="'+esc((star?sv('إزالة النجمة عن ','Unstar '):sv('تمييز بنجمة ','Star '))+title)+'">'+icon('star')+'</button>'
+    +'<h3 class="lib-card-title" dir="auto">'+esc(title)+'</h3><bdi class="lib-card-key" dir="ltr">'+esc(m.name)+'</bdi>'
+    +'<span class="lib-chips"><span class="lib-tag"><bdi dir="ltr">'+esc((m.language||'').toUpperCase())+'</bdi></span>'+(i.source==='synced'?'<span class="lib-tag">'+esc(librarySynced)+'</span>':'')+uiBadge(templateStatusNames[m.status]||m.status,m.status.toLowerCase())+'</span></div>'
+    +'<div class="lib-preview" tabindex="0" role="group" aria-label="'+esc(sv('معاينة ','Preview of ')+title)+'"><span class="lib-preview-note">'+sv('معاينة · الوقت للتوضيح','Preview · illustrative time')+'</span>'+templatePreview(m,{})+'</div>'
+    +'<div class="lib-card-foot">'+(m.variables.length?'<button type="button" class="lib-reveal" data-reveal aria-pressed="false">'+sv('إظهار معنى المتغيرات','Show what the variables mean')+'</button>':'<p class="lib-novars">'+sv('لا يحتاج قيمًا','No variables')+'</p>')
+    +'<button type="button" class="lib-use" data-card-act="'+act[0]+'" aria-label="'+esc(act[1]+': '+title)+'">'+esc(act[1])+'</button>'
+    +(i.source==='draft'&&connections.length?'<button type="button" class="lib-review" data-card-act="review">'+sv('إرسال لمراجعة Meta','Submit for Meta review')+'</button>':'')+'</div></li>';
+  }).join('')||'<li class="lib-none"><p>'+sv('لا توجد قوالب مطابقة. غيّر البحث أو التصفية.','No matching templates. Change the search or filters.')+'</p>'+(filtered()?'<button type="button" class="lib-clear" data-clear-inline>'+sv('مسح التصفية','Clear filters')+'</button>':'')+'</li>';
+  // Each placeholder keeps its token and learns its meaning; showing one swaps text inside that card only.
+  for(const li of cards.querySelectorAll('.lib-card')){
+   const item=items.find(i=>i.key===li.dataset.key), mean=meanings(item.model);
+   const keyOf=mark=>mark.closest('.tpl-head')?'header.':mark.closest('.tpl-buttons')?'button.'+[...mark.closest('.tpl-buttons').children].indexOf(mark.closest('li'))+'#':'body.';
+   for(const mark of li.querySelectorAll('mark.tpl-var')){
+    const token=mark.textContent, n=token.slice(2,-2), prefix=keyOf(mark), key=prefix.endsWith('#')?prefix.slice(0,-1):prefix+n, meaning=mean[key];
+    mark.dataset.token=token;
+    if(meaning){mark.dataset.meaning=meaning[0];mark.dataset.kind=meaning[1]}
+   }
+  }
+  clear.hidden=!filtered();
+  count.textContent=sv(`${list.length} من ${items.length} قالبًا`,`${list.length} of ${items.length} templates`);
+ };
+ // Text only changes inside a preview whose size is fixed by the card, so the grid, the card and the page stay put.
+ const show=(card,on)=>{
+  if(!card||card.dataset.shown===String(on))return;
+  card.dataset.shown=String(on);
+  for(const mark of card.querySelectorAll('mark[data-token]'))mark.textContent=on&&mark.dataset.meaning?mark.dataset.meaning:mark.dataset.token;
+ };
+ const pinned=card=>card.querySelector('[data-reveal]')?.getAttribute('aria-pressed')==='true';
+ cards.addEventListener('pointerover',e=>{if(e.pointerType!=='touch')show(e.target.closest('.lib-card'),true)});
+ cards.addEventListener('pointerout',e=>{const card=e.target.closest('.lib-card');if(e.pointerType==='touch'||!card||card.contains(e.relatedTarget)||card.contains(document.activeElement)||pinned(card))return;show(card,false)});
+ cards.addEventListener('focusin',e=>show(e.target.closest('.lib-card'),true));
+ cards.addEventListener('focusout',e=>{const card=e.target.closest('.lib-card');if(!card||card.contains(e.relatedTarget)||card.matches(':hover')||pinned(card))return;show(card,false)});
+ const reload=()=>templateLibrary(panel,{accounts,keep:{...s}});
+ root.querySelector('.lib-toolbar').addEventListener('input',e=>{const f=e.target.dataset.f;if(f){s[f]=e.target.value;paintCards()}});
+ root.querySelector('.lib-toolbar').addEventListener('change',e=>{const f=e.target.dataset.f;if(f){s[f]=e.target.value;paintCards()}});
+ const reset=()=>{Object.assign(s,blank);root.querySelectorAll('.lib-toolbar [data-f]').forEach(el=>{el.value=el.dataset.f==='kind'?'all':''});root.querySelector('[data-starred]').setAttribute('aria-pressed','false');paintCards();root.querySelector('[data-f=query]').focus()};
+ clear.addEventListener('click',reset);
+ root.querySelector('[data-starred]').addEventListener('click',e=>{s.starred=!s.starred;e.currentTarget.setAttribute('aria-pressed',String(s.starred));paintCards()});
+ catToggle.addEventListener('click',()=>{const open=cats.dataset.open!=='true';cats.dataset.open=String(open);catToggle.setAttribute('aria-expanded',String(open));if(open)catList.querySelector('[aria-pressed=true]')?.focus()});
+ cats.addEventListener('keydown',e=>{if(e.key==='Escape'&&cats.dataset.open==='true'){e.stopPropagation();cats.dataset.open='false';catToggle.setAttribute('aria-expanded','false');catToggle.focus()}});
+ catList.addEventListener('click',e=>{
+  const b=e.target.closest('[data-cat]');if(!b)return;
+  s.category=b.dataset.cat;paintCards();
+  if(cats.dataset.open==='true'){cats.dataset.open='false';catToggle.setAttribute('aria-expanded','false');catToggle.focus()}
+  else catList.querySelector('[data-cat="'+s.category+'"]')?.focus();
+ });
+ cards.addEventListener('click',async e=>{
+  if(e.target.closest('[data-clear-inline]')){reset();return}
+  const card=e.target.closest('.lib-card');if(!card)return;
+  const item=items.find(i=>i.key===card.dataset.key);
+  const reveal=e.target.closest('[data-reveal]');
+  if(reveal){const on=reveal.getAttribute('aria-pressed')!=='true';reveal.setAttribute('aria-pressed',String(on));show(card,on||card.matches(':hover')||card.contains(document.activeElement));return}
+  const act=e.target.closest('[data-card-act]');
+  if(act){runTemplateAction(act.dataset.cardAct,item,connections,reload);return}
+  const star=e.target.closest('[data-star]');if(!star)return;
+  const key=star.dataset.star,on=!starred.has(key);star.disabled=true;
+  try{await send('/v2/template-favorites/'+encodeURIComponent(key),on?'PUT':'DELETE',{});on?starred.add(key):starred.delete(key)}
+  catch(err){toast(serviceError(err))}
+  finally{if(panel.isConnected){paintCards();cards.querySelector('[data-star="'+CSS.escape(key)+'"]')?.focus()}}
+ });
+ paintCards();
+ if(refocus) root.querySelector(refocus)?.focus();
+}
 
 // The draft editor: header text, body, footer and buttons with the live preview and Meta's rules as you type.
 function openDraftEditor(t,{existing=false,onSaved}={}){

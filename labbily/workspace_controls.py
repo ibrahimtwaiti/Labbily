@@ -11,7 +11,8 @@ from fastapi import Depends, HTTPException, Path
 from pydantic import Field
 from .agent_api import Input, Tiny
 from .db import audit, now, one, rows, tenant_zone, transaction, uid, valid_zone
-from .main import user
+from . import organization_profile as organization_options
+from .main import phone as e164, user
 from .security import permit
 from .service_api import get, router
 
@@ -92,25 +93,66 @@ class Organization(Input):
     name:Tiny
     # P10.7: optional, an IANA zone; dates, business hours, reports and recurring tasks follow it.
     timezone:str|None=Field(default=None,max_length=64)
+    # UX reset pilot (migration 036): the organization profile. None leaves a value unchanged; '' clears it.
+    industry:str|None=Field(default=None,max_length=40)
+    team_size:str|None=Field(default=None,max_length=10)
+    country:str|None=Field(default=None,max_length=2)
+    phone:str|None=Field(default=None,max_length=24)
+    website:str|None=Field(default=None,max_length=200)
+
+
+ORGANIZATION_COLUMNS='name,timezone,industry,team_size,country,phone,website'
+
+
+def organization_profile(db,u):
+    """The stored profile, with the creator's onboarding answers offered where the profile is still empty."""
+    org=one(db,'SELECT '+ORGANIZATION_COLUMNS+' FROM tenants WHERE id=?',(u['tenant_id'],))
+    draft=one(db,'SELECT payload FROM workspace_onboarding WHERE tenant_id=? AND user_id=?',(u['tenant_id'],u['id']))
+    suggested={}
+    if draft:
+        answers=json.loads(draft['payload'])
+        if not org['team_size'] and answers.get('team_size') in organization_options.TEAM_SIZES:
+            suggested['team_size']=answers['team_size']
+        code=str(answers.get('country','')).strip().upper()
+        if not org['country'] and code in organization_options.COUNTRIES:
+            suggested['country']=code
+    return {**org,'suggested':suggested,'options':organization_options.options()}
 
 
 @router.get('/api/v2/workspace/organization')
 def organization(u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
-        return one(db,'SELECT name,timezone FROM tenants WHERE id=?',(u['tenant_id'],))
+        return organization_profile(db,u)
 
 
 @router.put('/api/v2/workspace/organization')
 def rename_organization(data:Organization,u=Depends(user)):
     permit(u,'settings')
+    changes={'name':data.name}
+    if data.timezone is not None:
+        if not valid_zone(data.timezone):raise HTTPException(422,'invalid_timezone')
+        changes['timezone']=data.timezone
+    if data.industry is not None:
+        if data.industry and data.industry not in organization_options.INDUSTRIES:raise HTTPException(422,'invalid_industry')
+        changes['industry']=data.industry
+    if data.team_size is not None:
+        if data.team_size and data.team_size not in organization_options.TEAM_SIZES:raise HTTPException(422,'invalid_team_size')
+        changes['team_size']=data.team_size
+    if data.country is not None:
+        if data.country and data.country not in organization_options.COUNTRIES:raise HTTPException(422,'invalid_country')
+        changes['country']=data.country
+    if data.phone is not None:
+        try:changes['phone']=e164(data.phone) if data.phone.strip() else ''
+        except HTTPException:raise HTTPException(422,'invalid_phone') from None
+    if data.website is not None:
+        try:changes['website']=organization_options.website(data.website)
+        except ValueError:raise HTTPException(422,'invalid_website') from None
     with transaction() as db:
-        if data.timezone is not None:
-            if not valid_zone(data.timezone):raise HTTPException(422,'invalid_timezone')
-            db.execute('UPDATE tenants SET timezone=? WHERE id=?',(data.timezone,u['tenant_id']))
-        db.execute('UPDATE tenants SET name=? WHERE id=?',(data.name,u['tenant_id']))
+        # Column names come from the fixed keys above, never from the request.
+        db.execute('UPDATE tenants SET '+','.join(k+'=?' for k in changes)+' WHERE id=?',(*changes.values(),u['tenant_id']))
         audit(db,u,'workspace.organization.updated',u['tenant_id'])
-        return one(db,'SELECT name,timezone FROM tenants WHERE id=?',(u['tenant_id'],))
+        return organization_profile(db,u)
 
 
 class CustomField(Input):

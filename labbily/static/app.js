@@ -394,10 +394,21 @@ function bindSidebar() {
   // Below 1200px an expanded rail floats over the content, so it closes like a drawer.
   const overlay = matchMedia('(max-width:1199px)');
   // The inbox and the workflow builder need their width, so the rail starts as icons there (not remembered).
-  const wide = () => layout.dataset.view === 'inbox' || layout.dataset.wide === '1';
+  // UX reset pilot: the two pilot settings pages use the icon rail beside their own settings navigation.
+  const wide = () => layout.dataset.view === 'inbox' || layout.dataset.wide === '1' || layout.hasAttribute('data-pilot');
   const preferred = () => !overlay.matches && !wide() && sessionStorage.getItem('labbily.sidebar.collapsed') !== '1';
   let expanded = preferred();
+  // Pilot pages carry search, notifications and theme in the rail (the top bar is a phone-only bar there).
+  const tools = rail.querySelector('.ws-rail-tools'), topbar = layout.querySelector('.ws-topbar');
+  const placeTools = () => {
+    const inRail = layout.hasAttribute('data-pilot') && !mobile.matches;
+    const parts = [layout.querySelector('#command-open'), layout.querySelector('.notification-anchor'), layout.querySelector('[data-theme-toggle]')];
+    if (parts.every(part => part && part.parentElement === (inRail ? tools : topbar))) return;
+    parts.forEach(part => part && (inRail ? tools : topbar).append(part));
+    tools.hidden = !inRail;
+  };
   function paint() {
+    placeTools();
     const floating = overlay.matches && expanded;
     layout.classList.toggle('sidebar-collapsed', !expanded);
     layout.classList.toggle('drawer-open', floating);
@@ -426,9 +437,10 @@ function bindSidebar() {
     else if (wide() !== lastWide) { expanded = preferred(); paint(); }
     lastWide = wide();
   };
-  layout.addEventListener('workspace:navigated', () => { delete layout.dataset.wide; rewide(); });
+  layout.addEventListener('workspace:navigated', () => { delete layout.dataset.wide; rewide(); placeTools(); });
   layout.addEventListener('workspace:wide', rewide);
   overlay.addEventListener('change', () => { expanded = preferred(); paint(); });
+  mobile.addEventListener('change', paint);
   paint();
   // The first paint places the rail without animating it (a wide view such as the inbox starts as icons); later toggles animate.
   requestAnimationFrame(() => requestAnimationFrame(() => { layout.dataset.railReady = '1'; }));
@@ -578,12 +590,19 @@ function bindNotifications() {
   refreshNotificationCount();
 }
 
+// UX reset pilot (P10-R/UX-RESET/PILOT.md): only these settings pages use the new shell until the owner approves.
+const PILOT_SETTINGS = ['organization','library'];
+function pilotRoute(view) {
+  return view === 'settings' && PILOT_SETTINGS.includes(new URLSearchParams(location.search).get('section'));
+}
 function dashboardShell(view) {
   const menu = menus[me.role];
   const title = menu.find(item => item[0]===view)?.[1] || (view==='account' ? tr("الحساب") : tr("الصفحة غير موجودة"));
   const existing = app.querySelector('.app-layout');
+  const pilot = pilotRoute(view);
   if (existing) {
     existing.dataset.view = view;
+    existing.toggleAttribute('data-pilot', pilot);
     existing.querySelector('.ws-page-title').textContent = title;
     existing.querySelectorAll('#workspace-nav a').forEach(link => {
       const active = new URL(link.href).pathname === workspaceHref(view);
@@ -601,10 +620,11 @@ function dashboardShell(view) {
     return;
   }
   const scope = me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل");
-  app.innerHTML = `<div class="app-layout" data-view="${esc(view)}">
+  app.innerHTML = `<div class="app-layout" data-view="${esc(view)}"${pilot?' data-pilot':''}>
     <aside id="workspace-sidebar" class="ws-rail" aria-label="${tr("تنقل مساحة العمل")}">
       <div class="ws-rail-head">${workspaceLogo(menu)}<span class="ws-org-name">${esc(scope)}</span><button type="button" class="ws-icon-button ws-rail-close" aria-controls="workspace-sidebar" aria-label="${sv('إغلاق القائمة','Close menu')}" hidden>${icon('close')}</button></div>
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
+      <div class="ws-rail-tools" hidden></div>
       <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
         <span class="avatar">${esc(me.name[0])}</span><span class="ws-profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span>${icon('arrow-up')}
       </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${icon('user-profile')}${tr("إعدادات حسابي")}</a>${languageLink()}<a href="/">${icon('arrow')}${tr("زيارة الموقع")}</a><button id="logout" type="button" class="light small">${tr("خروج")}</button></div></details></div>

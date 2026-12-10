@@ -43,12 +43,19 @@ async function workspaceSettings(main){
  const home=sv('إعدادات مساحة العمل','Workspace settings');
  const group=match&&visibleSettingsGroups().find(g=>g[2].includes(match));
  let shell=main.querySelector('.settings-shell');
+ // UX reset pilot: Organization / General and the template library use the contextual settings navigation.
+ const pilot=Boolean(match)&&PILOT_SETTINGS.includes(key);
+ if(shell&&(shell.dataset.pilot==='1')!==pilot)shell=null;
+ if(pilot){await pilotSettings(main,shell,key,match,group);return}
  if(!shell){
+  // Coming from a pilot page the panel the router is filling moves into the new shell, so it stays connected.
+  const outlet=main.querySelector('#settings-panel');
   main.innerHTML='<div class="settings-shell"><section class="settings-content"><header class="settings-head">'
    +'<nav class="settings-crumbs" aria-label="'+sv('مسار التنقل','Breadcrumb')+'"></nav><h1></h1><p class="settings-lede"></p>'
    +'<nav id="settings-navigation" class="settings-tabs" aria-label="'+sv('أقسام المجموعة','Sections in this group')+'"></nav></header>'
    +'<section id="settings-panel"></section></section></div>';
   shell=main.firstElementChild;
+  if(outlet)shell.querySelector('#settings-panel').replaceWith(outlet);
   guardUnsavedSettings(shell);
  }
  const panel=shell.querySelector('#settings-panel');
@@ -323,15 +330,210 @@ function settingsHome(panel){
  });
 }
 // Leaving a settings form with unsaved edits asks first; saving (a submit) or a fresh render clears the mark.
+// The check covers every link on the page (the workspace rail too), while this shell is the one on screen.
 function guardUnsavedSettings(shell){
- shell.addEventListener('input',e=>{if(e.target.closest('#settings-panel form')&&e.target.id!=='settings-search')shell.dataset.dirty='1'});
+ const mark=e=>{if(e.target.closest('#settings-panel form')&&e.target.id!=='settings-search')shell.dataset.dirty='1'};
+ shell.addEventListener('input',mark);shell.addEventListener('change',mark);
  shell.addEventListener('submit',()=>{shell.dataset.dirty=''},true);
- shell.addEventListener('click',async e=>{
+ const guard=async e=>{
+  if(!shell.isConnected){document.removeEventListener('click',guard,true);return}
   const link=e.target.closest('a[href]');
   if(!link||shell.dataset.dirty!=='1'||e.defaultPrevented||link.target||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey)return;
   e.preventDefault();e.stopPropagation();
   if(!await confirmDialog({title:sv('لديك تعديلات لم تُحفظ','You have unsaved changes'),body:sv('ستضيع التعديلات إذا غادرت هذه الصفحة الآن.','Your edits will be lost if you leave this page now.'),confirm:sv('مغادرة دون حفظ','Leave without saving'),cancel:sv('البقاء في الصفحة','Stay on this page'),danger:true}))return;
   shell.dataset.dirty='';link.click();
- },true);
+ };
+ document.addEventListener('click',guard,true);
  addEventListener('beforeunload',e=>{if(shell.isConnected&&shell.dataset.dirty==='1')e.preventDefault()});
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// UX reset pilot (P10-R/UX-RESET): contextual settings navigation beside the icon rail, used by the pilot pages only.
+// The tree is the same registry as the overview (visibleSettingsGroups), so roles see only what they can open.
+const pilotTitles={organization:sv('إعدادات المؤسسة','Organization settings')};
+const pilotGroupState=()=>{try{return JSON.parse(sessionStorage.getItem('labbily.settings.open')||'{}')}catch{return {}}};
+function pilotTree(key,group){
+ const open=pilotGroupState();
+ const row=(href,label,sym,current)=>'<a class="cx-row" href="'+href+'"'+(current?' aria-current="page"':'')+'>'+icon(sym)+'<span>'+esc(label)+'</span></a>';
+ return '<ul class="cx-tree">'
+  +'<li>'+row(settingsHref('home'),sv('الرئيسية','Home'),'dashboard',false)+'</li>'
+  +visibleSettingsGroups().map(([name,sym,items],n)=>{
+   const id='cx-group-'+n, expanded=open[name]??(group?.[0]===name);
+   return '<li class="cx-group"><button type="button" class="cx-row cx-toggle" aria-expanded="'+Boolean(expanded)+'" aria-controls="'+id+'" data-group="'+esc(name)+'">'
+    +icon(sym)+'<span>'+esc(name)+'</span>'+icon('chevron-down')+'</button>'
+    +'<ul class="cx-sub" id="'+id+'"'+(expanded?'':' hidden')+'>'+items.map(([id2,label])=>'<li>'+row(settingsHref(id2),label,settingIcons[id2]||sym,id2===key)+'</li>').join('')+'</ul></li>';
+  }).join('')+'</ul>';
+}
+async function pilotSettings(main,shell,key,match,group){
+ if(!shell){
+  const outlet=main.querySelector('#settings-panel');
+  const label=sv('قائمة الإعدادات','Settings menu');
+  main.innerHTML='<div class="settings-shell cx-shell" data-pilot="1">'
+   +'<aside class="cx-side" id="settings-sidebar" aria-label="'+label+'"><div class="cx-side-head"><b>'+sv('الإعدادات','Settings')+'</b>'
+   +'<button type="button" class="cx-icon" data-cx-close aria-controls="settings-sidebar" aria-label="'+sv('إخفاء قائمة الإعدادات','Hide settings menu')+'">'+icon('sidebar')+'</button></div>'
+   +'<nav class="cx-nav" aria-label="'+label+'"></nav></aside><div class="cx-scrim" hidden></div>'
+   +'<section class="settings-content cx-content"><header class="cx-head">'
+   +'<button type="button" class="cx-icon cx-open" data-cx-open aria-controls="settings-sidebar" aria-expanded="false" aria-label="'+sv('إظهار قائمة الإعدادات','Show settings menu')+'">'+icon('sidebar')+'</button>'
+   +'<a class="cx-back" href="'+settingsHref('home')+'">'+icon('arrow')+'<span>'+sv('الإعدادات','Settings')+'</span></a>'
+   +'<div class="cx-title"><h1></h1><span class="cx-role" hidden></span></div></header>'
+   +'<section id="settings-panel"></section></section></div>';
+  shell=main.firstElementChild;
+  if(outlet)shell.querySelector('#settings-panel').replaceWith(outlet);
+  guardUnsavedSettings(shell);
+  bindPilotSidebar(shell);
+ }
+ shell.querySelector('.cx-nav').innerHTML=pilotTree(key,group);
+ shell.querySelector('.cx-head h1').textContent=pilotTitles[key]||match[1];
+ const role=shell.querySelector('.cx-role');
+ role.hidden=key!=='organization';
+ role.textContent=sv('للمدير فقط','Admins only');
+ shell.dataset.section=key;
+ shell.dataset.dirty='';
+ shell.dispatchEvent(new Event('cx:navigated'));
+ const panel=shell.querySelector('#settings-panel');
+ if(key==='organization'){await organizationGeneral(panel);return}
+ await loadChunk('template-library');
+ const accounts=(await api('/v2/accounts')).accounts.filter(a=>a.channel==='whatsapp');
+ if(panel.isConnected) await templateLibrary(panel,{accounts});
+}
+// Desktop (1024px and wider): the menu sits beside the rail and can be hidden. Narrower: it opens over the page.
+function bindPilotSidebar(shell){
+ const side=shell.querySelector('.cx-side'), scrim=shell.querySelector('.cx-scrim'), opener=shell.querySelector('[data-cx-open]');
+ const narrow=matchMedia('(max-width:1023px)');
+ let open=!narrow.matches&&sessionStorage.getItem('labbily.settings.menu')!=='0';
+ const paint=()=>{
+  shell.dataset.menu=open?'open':'closed';
+  shell.dataset.overlay=narrow.matches?'1':'';
+  scrim.hidden=!(open&&narrow.matches);
+  opener.setAttribute('aria-expanded',String(open));
+  side.toggleAttribute('inert',!open);
+ };
+ const set=(value,{focus=false}={})=>{
+  open=value;
+  if(!narrow.matches)sessionStorage.setItem('labbily.settings.menu',open?'1':'0');
+  paint();
+  if(focus)(open?side.querySelector('[aria-current=page]')||side.querySelector('a'):opener).focus();
+ };
+ opener.onclick=()=>set(!open,{focus:true});
+ shell.querySelector('[data-cx-close]').onclick=()=>set(false,{focus:true});
+ scrim.onclick=()=>set(false,{focus:true});
+ side.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&open){e.stopPropagation();set(false,{focus:true})}});
+ side.addEventListener('click',e=>{
+  const toggle=e.target.closest('.cx-toggle');
+  if(toggle){
+   const sub=shell.querySelector('#'+toggle.getAttribute('aria-controls')),expanded=toggle.getAttribute('aria-expanded')!=='true';
+   toggle.setAttribute('aria-expanded',String(expanded));sub.hidden=!expanded;
+   const state=pilotGroupState();state[toggle.dataset.group]=expanded;sessionStorage.setItem('labbily.settings.open',JSON.stringify(state));
+   return;
+  }
+  // A link chosen from the overlay closes it; the page keeps focus management from the router.
+  if(e.target.closest('a[href]')&&narrow.matches){open=false;paint()}
+ });
+ narrow.addEventListener('change',()=>{open=!narrow.matches&&sessionStorage.getItem('labbily.settings.menu')!=='0';paint()});
+ paint();
+}
+
+// Organization / General: profile, contact and location, and the danger zone. One form, one save.
+const industryNames={retail:sv('التجزئة','Retail'),store:sv('متجر إلكتروني','Online store'),food:sv('المطاعم والأغذية','Food and restaurants'),health:sv('الصحة والعيادات','Health and clinics'),
+ beauty:sv('التجميل والعناية','Beauty and wellness'),education:sv('التعليم والتدريب','Education and training'),property:sv('العقارات','Real estate'),travel:sv('السفر والضيافة','Travel and hospitality'),
+ automotive:sv('السيارات','Automotive'),finance:sv('الخدمات المالية','Financial services'),technology:sv('التقنية والبرمجيات','Technology and software'),logistics:sv('الشحن والخدمات اللوجستية','Shipping and logistics'),
+ professional:sv('الخدمات المهنية','Professional services'),nonprofit:sv('غير ربحي','Non-profit'),government:sv('جهة حكومية','Government'),other:sv('أخرى','Other')};
+const teamSizeNames={'1':sv('شخص واحد','Just me'),'2-10':sv('2 إلى 10','2–10 people'),'11-50':sv('11 إلى 50','11–50 people'),'51+':sv('أكثر من 50','More than 50')};
+const organizationErrors={invalid_timezone:['timezone',sv('اختر منطقة زمنية من القائمة.','Choose a timezone from the list.')],
+ invalid_industry:['industry',sv('اختر النشاط من القائمة.','Choose an industry from the list.')],invalid_team_size:['team_size',sv('اختر حجم الفريق من القائمة.','Choose a team size from the list.')],
+ invalid_country:['country',sv('اختر الدولة من القائمة.','Choose a country from the list.')],invalid_phone:['phone_local',sv('أدخل رقمًا دوليًا صحيحًا يبدأ برمز الدولة.','Enter a valid number for the selected country code.')],
+ invalid_website:['website',sv('أدخل عنوان موقع يبدأ بـ https:// أو اتركه فارغًا.','Enter a website address such as https://example.com, or leave it empty.')]};
+async function organizationGeneral(panel){
+ const org=await api('/v2/workspace/organization');
+ if(!panel.isConnected)return;
+ const {options}=org, dial=new Map(options.countries);
+ let regions;try{regions=new Intl.DisplayNames([LANG],{type:'region'})}catch{regions=null}
+ const countryName=code=>{try{return regions?.of(code)||code}catch{return code}};
+ const countries=[...options.countries].map(([code])=>[code,countryName(code)]).sort((a,b)=>a[1].localeCompare(b[1],LANG));
+ const country=org.country||org.suggested.country||'';
+ // A stored E.164 number splits into the code of its country (or the longest matching code) and the local part.
+ const codes=[...new Set(options.countries.map(([,d])=>d))].sort((a,b)=>b.length-a.length);
+ const digits=(org.phone||'').replace(/^\+/,'');
+ const code=digits?(dial.get(org.country)&&digits.startsWith(dial.get(org.country))?dial.get(org.country):codes.find(c=>digits.startsWith(c))||''):dial.get(country)||'';
+ const local=digits?digits.slice(code.length):'';
+ const zones=[...new Set([org.timezone,...(Intl.supportedValuesOf?.('timeZone')||[])])];
+ const offset=zone=>{try{return new Intl.DateTimeFormat('en',{timeZone:zone,timeZoneName:'shortOffset'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value}catch{return ''}};
+ const choose=sv('اختر','Choose');
+ const opt=(list,value)=>list.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(l)+'</option>').join('');
+ const fieldBox=(id,label,control,help='',full=false)=>'<div class="cx-field'+(full?' cx-full':'')+'"><label for="org-'+id+'">'+label+'</label>'+control
+  +'<p class="cx-help" id="org-'+id+'-help">'+help+'</p><p class="cx-error" id="org-'+id+'-error" hidden></p></div>';
+ const ctl=(id,attrs)=>'id="org-'+id+'" name="'+id+'" aria-describedby="org-'+id+'-help org-'+id+'-error" '+attrs;
+ const suggested=s=>org.suggested[s]?' '+sv('اقتُرحت من إجابات التسجيل؛ احفظ لتأكيدها.','Suggested from your sign-up answers; save to confirm.'):'';
+ panel.innerHTML='<form class="cx-stack" id="org-form" novalidate>'
+  +'<section class="cx-card" aria-labelledby="org-profile-title"><h2 id="org-profile-title">'+sv('ملف المؤسسة','Organization profile')+'</h2>'
+  +'<p class="cx-card-lede">'+sv('يظهر الاسم لأعضاء الفريق وفي الفواتير.','The name is shown to your team and on invoices.')+'</p><div class="cx-grid">'
+  +fieldBox('name',sv('اسم المؤسسة','Organization name'),'<input '+ctl('name','required maxlength="120" autocomplete="organization"')+' value="'+esc(org.name)+'">','',true)
+  +fieldBox('industry',sv('النشاط','Industry'),'<select '+ctl('industry','')+'><option value="">'+choose+'</option>'+opt(options.industries.map(i=>[i,industryNames[i]||i]),org.industry)+'</select>')
+  +fieldBox('team_size',sv('حجم الفريق','Team size'),'<select '+ctl('team_size','')+'><option value="">'+choose+'</option>'+opt(options.team_sizes.map(t=>[t,teamSizeNames[t]||t]),org.team_size||org.suggested.team_size||'')+'</select>',suggested('team_size'))
+  +'</div></section>'
+  +'<section class="cx-card" aria-labelledby="org-contact-title"><h2 id="org-contact-title">'+sv('التواصل والموقع','Contact and location')+'</h2>'
+  +'<p class="cx-card-lede">'+sv('بيانات تواصل المؤسسة، لا تُرسل إلى العملاء تلقائيًا.','How to reach the organization. Not sent to customers automatically.')+'</p><div class="cx-grid">'
+  +fieldBox('country',sv('الدولة','Country'),'<select '+ctl('country','')+'><option value="">'+choose+'</option>'+opt(countries,country)+'</select>',suggested('country'),true)
+  +'<div class="cx-field"><span class="cx-label" id="org-phone-label">'+sv('رقم الهاتف','Phone')+'</span><div class="cx-phone" role="group" aria-labelledby="org-phone-label">'
+  +'<select id="org-phone_code" name="phone_code" aria-label="'+sv('رمز الدولة','Country code')+'"><option value="">+</option>'+opt([...new Set(options.countries.map(([,d])=>d))].sort((a,b)=>a-b).map(d=>[d,'+'+d]),code)+'</select>'
+  +'<input id="org-phone_local" name="phone_local" type="tel" inputmode="tel" dir="ltr" maxlength="15" autocomplete="tel-national" aria-labelledby="org-phone-label" aria-describedby="org-phone_local-help org-phone_local-error" value="'+esc(local)+'"></div>'
+  +'<p class="cx-help" id="org-phone_local-help">'+sv('اختياري. يُحفظ بالصيغة الدولية.','Optional. Saved in international format.')+'</p><p class="cx-error" id="org-phone_local-error" hidden></p></div>'
+  +fieldBox('website',sv('الموقع الإلكتروني','Website'),'<input '+ctl('website','type="url" dir="ltr" inputmode="url" maxlength="200" placeholder="https://example.com" autocomplete="url"')+' value="'+esc(org.website)+'">',sv('اختياري.','Optional.'))
+  +fieldBox('timezone',sv('المنطقة الزمنية','Timezone'),'<select '+ctl('timezone','')+'>'+opt(zones.map(z=>[z,z.replaceAll('_',' ')+' ('+offset(z)+')']),org.timezone)+'</select>',
+   sv('تُعرض التواريخ ومواعيد المهام وساعات العمل والتقارير بهذه المنطقة لكل الأعضاء.','Dates, task times, business hours and reports use this timezone for everyone.'),true)
+  +'</div></section>'
+  +'<div class="cx-savebar"><p class="cx-state" role="status" aria-live="polite"></p><button type="button" class="cx-btn cx-secondary" data-org-cancel disabled>'+sv('تجاهل التغييرات','Discard changes')+'</button>'
+  +'<button type="submit" class="cx-btn cx-primary" disabled>'+sv('حفظ التغييرات','Save changes')+'</button></div>'
+  +'<section class="cx-card cx-danger" aria-labelledby="org-danger-title"><h2 id="org-danger-title">'+sv('منطقة الخطر','Danger zone')+'</h2>'
+  +'<p>'+sv('حذف بيانات المؤسسة يوقف وصول كل الأعضاء ويحذف المحادثات وجهات الاتصال والقوالب بعد فترة الاحتفاظ القانونية، ولا يمكن التراجع عنه.','Deleting the organization’s data ends access for every member and removes conversations, contacts and templates after the legal retention period. It cannot be undone.')+'</p>'
+  +'<p class="cx-help">'+sv('يتم ذلك بطلب موثّق بكلمة المرور من صفحة الخصوصية وحذف البيانات، ويمكنك متابعة حالته هناك.','This is a password-confirmed request on the Privacy and deletion page, where you can follow its status.')+'</p>'
+  +'<a class="cx-btn cx-danger-link" href="'+workspaceHref('privacy')+'?lang='+LANG+'">'+sv('طلب حذف بيانات المؤسسة','Request organization data deletion')+'</a></section>'
+  +'</form>';
+ const form=panel.querySelector('form'), state=form.querySelector('.cx-state'), submit=form.querySelector('[type=submit]'), cancel=form.querySelector('[data-org-cancel]');
+ const shell=panel.closest('.settings-shell');
+ const read=()=>{const d=formData(form);return {name:d.name.trim(),industry:d.industry,team_size:d.team_size,country:d.country,timezone:d.timezone,website:d.website.trim(),
+  phone:d.phone_local.trim()?'+'+d.phone_code+d.phone_local.replace(/\D/g,'').replace(/^0+/,''):''}};
+ let saved=JSON.stringify(read());
+ // Suggestions are not saved yet, so a page that shows one starts with something to save.
+ if(org.suggested.country||org.suggested.team_size)saved=JSON.stringify({...read(),country:org.country,team_size:org.team_size});
+ const clearErrors=()=>form.querySelectorAll('.cx-error').forEach(e=>{e.hidden=true;e.textContent='';const input=form.querySelector('#'+e.id.replace(/-error$/,''));input?.removeAttribute('aria-invalid')});
+ const showError=(name,text)=>{const box=form.querySelector('#org-'+name+'-error'),input=form.querySelector('#org-'+name);box.textContent=text;box.hidden=false;input?.setAttribute('aria-invalid','true');return input};
+ const sync=()=>{
+  const dirty=JSON.stringify(read())!==saved;
+  submit.disabled=cancel.disabled=!dirty||form.getAttribute('aria-busy')==='true';
+  form.dataset.state=dirty?'dirty':form.dataset.state==='dirty'?'':form.dataset.state||'';
+  if(dirty)state.textContent=sv('لديك تغييرات لم تُحفظ.','You have unsaved changes.');
+  else if(form.dataset.state!=='saved'&&form.dataset.state!=='error')state.textContent='';
+  if(shell)shell.dataset.dirty=dirty?'1':'';
+ };
+ form.addEventListener('input',sync);form.addEventListener('change',sync);
+ // Picking a country offers its calling code while no number has been typed.
+ form.elements.country.addEventListener('change',()=>{const d=dial.get(form.elements.country.value);if(d&&!form.elements.phone_local.value.trim()){form.elements.phone_code.value=d;form.elements.phone_code.dispatchEvent(new Event('change',{bubbles:true}))}});
+ cancel.onclick=()=>{form.dataset.state='';organizationGeneral(panel)};
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();e.stopPropagation();
+  if(form.getAttribute('aria-busy')==='true')return;
+  clearErrors();
+  const data=read();
+  if(!data.name){showError('name',sv('اكتب اسم المؤسسة.','Enter the organization name.')).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
+  if(data.phone&&!data.phone.match(/^\+\d{8,15}$/)){showError('phone_local',organizationErrors.invalid_phone[1]).focus();form.dataset.state='error';state.textContent=sv('راجع الحقول المظللة.','Check the highlighted fields.');return}
+  form.setAttribute('aria-busy','true');form.dataset.state='saving';state.textContent=sv('جارٍ الحفظ…','Saving…');submit.disabled=cancel.disabled=true;
+  try{
+   const r=await send('/v2/workspace/organization','PUT',data);
+   if(typeof me!=='undefined'&&me)me.timezone=r.timezone;
+   form.removeAttribute('aria-busy');
+   if(!panel.isConnected)return;
+   form.elements.name.value=r.name;form.elements.website.value=r.website;
+   saved=JSON.stringify(read());form.dataset.state='saved';
+   state.textContent=sv('حُفظت إعدادات المؤسسة.','Organization settings saved.');
+   paintWorkspaceName();
+  }catch(err){
+   form.removeAttribute('aria-busy');
+   const known=organizationErrors[err.code||err.message];
+   if(known)showError(known[0],known[1]).focus();
+   form.dataset.state='error';state.textContent=known?sv('راجع الحقول المظللة.','Check the highlighted fields.'):serviceError(err);
+  }
+  sync();
+ });
+ sync();
 }

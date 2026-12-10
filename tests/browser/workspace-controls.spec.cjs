@@ -5,14 +5,14 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await expect(page.locator('#workspace-nav [href="/app/opportunities"]')).toHaveCount(0);
  await page.goto('/app/settings?section=library&lang=en');
  // P10.8: the shared library opens on the starters; an industry filter, then a starter becomes a draft.
- await expect(page.locator('.tpl-card')).toHaveCount(31);
- await page.locator('[data-f=industry]').selectOption('property');await expect(page.locator('.tpl-card')).toHaveCount(3);
- await page.locator('[data-key="starter:viewing_confirmation"]').click();await page.locator('.tpl-actions [data-act=use]').click();
+ await expect(page.locator('.lib-card')).toHaveCount(31);
+ await page.locator('[data-f=industry]').selectOption('property');await expect(page.locator('.lib-card')).toHaveCount(3);
+ await page.locator('[data-key="starter:viewing_confirmation"] [data-card-act=use]').click();
  const draftEditor=page.locator('dialog.v3-drawer[open]');await draftEditor.locator('[data-d=name]').fill('qa_viewing');await draftEditor.locator('[type=submit]').click();await expect(draftEditor).toBeHidden();
  // The save closes the drawer first, then reloads the library with the person's source and filters as they are.
- await expect(page.locator('[data-f=industry]')).toHaveValue('property');await expect(page.locator('.tpl-card')).toHaveCount(3);
- // P10-R R3: the group's sections are tabs on every width; no sidebar toggle remains.
- await page.locator('#settings-navigation a[href*="section=templates"]').click();await expect(page.locator('#settings-panel')).toContainText('qa_viewing');
+ await expect(page.locator('[data-f=industry]')).toHaveValue('property');await expect(page.locator('.lib-card')).toHaveCount(3);
+ // UX pilot: the library's sibling sections are in the settings menu beside the rail.
+ await page.locator('#settings-sidebar a[href*="section=templates"]').click();await expect(page.locator('#settings-panel')).toContainText('qa_viewing');
  await page.goto('/app/settings?section=fields&lang=en');await page.locator('#new-field').click();await page.locator('#dialog [name=name]').fill('Area');await page.locator('#dialog [type=submit]').click();await expect(page.locator('#settings-panel td').first()).toHaveText('Area');
  await page.goto('/app/campaigns?lang=en');await page.locator('#new-campaign').click();
  const dialog=page.locator('#dialog');await dialog.locator('[name=name]').fill('Image campaign');

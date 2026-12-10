@@ -1572,3 +1572,281 @@ html[data-theme=dark] body:not(:has(.public-site)) .stage-pill[data-stage=intere
 html[data-theme=dark] body:not(:has(.public-site)) .stage-pill[data-stage=payment] { --stage-color: #b99cff; }
 html[data-theme=dark] body:not(:has(.public-site)) .stage-pill[data-stage=customer] { --stage-color: #6fd39a; }
 html[data-theme=dark] body:not(:has(.public-site)) .stage-pill[data-stage=uninterested] { --stage-color: #a7adb8; }
+
+
+/* ==========================================================================
+   UX reset pilot (P10-R/UX-RESET/DESIGN-CONTRACT.md). Applies only while the
+   workspace shell carries data-pilot (Settings > Organization > General and
+   Settings > WhatsApp manager > Template library); every other page keeps the
+   rules above. Tokens D4, type D3, geometry D2 on a 4px grid, components D5.
+   ========================================================================== */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] {
+  color-scheme: light;
+  --canvas: #F8F9FB; --panel: #FFFFFF; --raised: #FFFFFF; --panel-alt: #F2F4F7;
+  --text: #18212F; --secondary: #4B5563; --stroke: #E1E5EB; --edge-soft: #E1E5EB; --edge: #8A94A3;
+  --action: #202631; --action-hover: #353C48; --action-press: #11151C; --on-action: #FFFFFF;
+  --soft: #EAF1FF; --accent-text: #244FB7; --focus-ring: #315FCE; --ui-focus: #315FCE;
+  --success-text: #166534; --danger-text: #B42318; --danger-surface: #FEF3F2;
+  --rail: #FFFFFF; --rail-text: #4B5563; --rail-strong: #18212F; --rail-hover: #F2F4F7;
+  --rail-active: #EAF1FF; --rail-active-text: #244FB7; --rail-indicator: #244FB7; --rail-rule: #E1E5EB;
+  --input-border: #8A94A3; --danger-border: #F1B5AE;
+  --var-at-rest: #F2F4F7; --var-at-rest-text: #244FB7; --var-shown: #E7F5EC; --var-shown-text: #166534;
+  --font-ar: 'IBM Plex Sans Arabic', 'Inter', Tahoma, sans-serif;
+  --font-en: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --leading-ar: 1.6;
+  --rail-collapsed: 56px;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme=dark] body:not(:has(.public-site)) .app-layout[data-pilot] {
+  color-scheme: dark;
+  --canvas: #11151C; --panel: #1B212B; --raised: #1B212B; --panel-alt: #252D39;
+  --text: #F2F4F8; --secondary: #B6C0CE; --stroke: #394352; --edge-soft: #394352; --edge: #7D8899;
+  --action: #E7EBF1; --action-hover: #CDD3DC; --action-press: #B6C0CE; --on-action: #18212F;
+  --soft: #253653; --accent-text: #B9D0FF; --focus-ring: #91B2FF; --ui-focus: #91B2FF;
+  --success-text: #86EFAC; --danger-text: #FDA4AF; --danger-surface: #2A1C22;
+  --rail: #1B212B; --rail-text: #B6C0CE; --rail-strong: #F2F4F8; --rail-hover: #252D39;
+  --rail-active: #253653; --rail-active-text: #B9D0FF; --rail-indicator: #B9D0FF; --rail-rule: #394352;
+  --input-border: #6B7686; --danger-border: #7A3540;
+  --var-at-rest: #252D39; --var-at-rest-text: #B9D0FF; --var-shown: #173326; --var-shown-text: #86EFAC;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] { line-height: 1.45; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :lang(ar) { line-height: 1.6; }
+
+/* D1 shell: a 56px icon rail; the top bar is a phone-only bar on these pages. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail { padding: 12px 8px 8px; gap: 4px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head { padding: 0 0 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head .brand-logo img.brand-symbol { block-size: 28px; max-inline-size: 36px; object-fit: contain; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 40px; inline-size: 40px; margin-inline: auto; justify-content: center; padding: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link.active::before { inset-inline-start: -8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools { display: grid; justify-items: center; gap: 4px; padding-block: 8px 4px; border-block-start: 1px solid var(--rail-rule); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button) {
+  display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; min-block-size: 40px; padding: 0; border-radius: 8px;
+  border: 0; background: transparent; color: var(--rail-text); box-shadow: none;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button):hover { background: var(--rail-hover); color: var(--rail-strong); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ws-search > :is(span, kbd) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .notification-panel { position: absolute; inset-block: auto 0; inset-block-start: auto; inset-inline-start: calc(100% + 8px); inset-inline-end: auto; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail .profile-dock summary { justify-content: center; padding: 4px 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main { padding: 0; max-inline-size: none; }
+@media (min-width: 761px) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-topbar { display: none; }
+}
+
+/* Contextual settings navigation: a tree beside the rail, never tabs. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-block-size: 100dvh; background: var(--canvas); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed]:not([data-overlay="1"]) { grid-template-columns: minmax(0, 1fr); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side {
+  position: sticky; inset-block-start: 0; block-size: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
+  background: var(--panel); border-inline-end: 1px solid var(--stroke); scrollbar-width: thin;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed] .cx-side { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 56px; padding: 8px 8px 8px 16px; border-block-end: 1px solid var(--stroke); }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { padding: 8px 16px 8px 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head b { font-size: 15px; font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-nav { padding: 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-tree, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub { padding-inline-start: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row {
+  position: relative; display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 36px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--secondary); font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: start; text-decoration: none; box-shadow: none; cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle { color: var(--text); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle > .ui-icon[data-icon=chevron-down] { inline-size: 16px; block-size: 16px; color: var(--secondary); transition: transform 150ms; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle[aria-expanded=false] > .ui-icon[data-icon=chevron-down] { transform: rotate(90deg); }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle[aria-expanded=false] > .ui-icon[data-icon=chevron-down] { transform: rotate(-90deg); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row:hover { background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row[aria-current=page] { background: var(--rail-active); color: var(--rail-active-text); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row[aria-current=page]::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: 0; inline-size: 3px; border-radius: 3px; background: var(--rail-indicator); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row:focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon:focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon {
+  display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; min-block-size: 36px; padding: 0; border-radius: 8px; border: 0;
+  background: transparent; color: var(--secondary); box-shadow: none; cursor: pointer;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon:hover { background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-scrim { display: none; }
+
+/* Content area: a compact header inside the content, then the page. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-content { min-inline-size: 0; padding: 24px 32px 40px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-head { display: flex; align-items: center; gap: 12px; min-block-size: 40px; margin: 0 auto 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=organization] :is(.cx-head, #settings-panel) { max-inline-size: 720px; margin-inline: auto; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-open { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed] .cx-open, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-overlay="1"] .cx-open { display: inline-grid; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 10px 0 6px; border-radius: 8px; color: var(--secondary); font-size: 13px; font-weight: 500; text-decoration: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back:hover { background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back .ui-icon { inline-size: 16px; block-size: 16px; transform: none; }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back .ui-icon { transform: scaleX(-1); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-title { display: flex; align-items: center; gap: 10px; min-inline-size: 0; padding-inline-start: 12px; border-inline-start: 1px solid var(--stroke); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-title h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-role { display: inline-flex; align-items: center; block-size: 24px; padding: 0 8px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-role[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] #settings-panel { padding: 0; max-inline-size: none; margin: 0; }
+
+/* Overlay menu below 1024px: it opens over the page beside the rail (beside the edge on phones). */
+@media (max-width: 1023px) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell { grid-template-columns: minmax(0, 1fr); }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side { position: fixed; inset-block: 0; inset-inline-start: var(--rail-collapsed); z-index: 45; inline-size: min(280px, 86vw); box-shadow: var(--float); }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 44; background: rgb(17 21 28 / .32); }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-content { padding: 20px 24px 40px; }
+}
+@media (max-width: 760px) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side { inset-inline-start: 0; z-index: 72; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-scrim:not([hidden]) { z-index: 71; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-content { padding: 16px 16px 32px; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-head { flex-wrap: wrap; gap: 8px; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-title { flex-basis: 100%; padding-inline-start: 0; border: 0; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row { min-block-size: 44px; }
+}
+
+/* Organization / General: a centred stack of cards, one save. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-stack { display: grid; gap: 20px; container-type: inline-size; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card { display: grid; gap: 4px; padding: 24px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card-lede, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card > p { margin: 0; color: var(--secondary); font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block-start: 16px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-full { grid-column: 1 / -1; }
+@container (max-width: 639px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-grid { grid-template-columns: minmax(0, 1fr); } }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field { display: grid; gap: 6px; min-inline-size: 0; align-content: start; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field > label, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-label { font-size: 13px; font-weight: 500; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger) {
+  inline-size: 100%; block-size: 40px; min-block-size: 40px; margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
+  background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field .v3-select { margin: 0; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):hover { border-color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field input:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field [aria-invalid=true], html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field .v3-select:has([aria-invalid=true]) .v3-trigger { border-color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-phone { display: grid; grid-template-columns: minmax(88px, 104px) minmax(0, 1fr); gap: 8px; direction: ltr; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-help { margin: 0; color: var(--secondary); font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-help:empty { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-error { margin: 0; color: var(--danger-text); font-size: 12px; font-weight: 500; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-error[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-savebar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-state { margin: 0; margin-inline-end: auto; color: var(--secondary); font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] form[data-state=saved] .cx-state { color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] form[data-state=error] .cx-state { color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 40px; padding: 0 16px; border-radius: 8px;
+  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: none; transition: background-color 150ms, border-color 150ms;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-primary { border: 1px solid var(--action); background: var(--action); color: var(--on-action); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-secondary { border: 1px solid var(--input-border); background: var(--panel); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-secondary:hover:not(:disabled) { background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-btn:disabled { opacity: 1; background: var(--panel-alt); border-color: var(--stroke); color: var(--secondary); cursor: not-allowed; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-danger { border-color: var(--danger-border); gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-danger h2 { color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-danger-link { justify-self: start; margin-block-start: 8px; border: 1px solid var(--danger-border); background: var(--panel); color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-danger-link:hover { background: var(--danger-surface); }
+
+/* Template library: categories beside a grid of self-contained cards. No preview pane. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=library] #settings-panel { container-type: inline-size; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 24px; align-items: start; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats { position: sticky; inset-block-start: 24px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats-toggle { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat {
+  display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 36px; padding: 0 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--secondary); font: inherit; font-size: 14px; font-weight: 500; text-align: start; box-shadow: none; cursor: pointer;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat small { font-size: 12px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat:hover { background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat[aria-pressed=true] { background: var(--rail-active); color: var(--rail-active-text); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat[aria-pressed=true] small { color: var(--rail-active-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat:focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats-toggle:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; flex: none; background: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot[data-category=UTILITY] { background: #2563EB; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot[data-category=MARKETING] { background: #C2410C; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot[data-category=AUTHENTICATION] { background: #15803D; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot[data-category=ALL] { background: transparent; box-shadow: inset 0 0 0 1.5px var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-main { display: grid; gap: 12px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search { position: relative; flex: 1 1 240px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search > .ui-icon { position: absolute; inset-inline-start: 12px; inset-block-start: 50%; translate: 0 -50%; inline-size: 18px; block-size: 18px; color: var(--secondary); pointer-events: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input { inline-size: 100%; block-size: 40px; min-block-size: 40px; margin: 0; padding-inline: 38px 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-select { margin: 0; min-inline-size: 132px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-trigger { block-size: 40px; min-block-size: 40px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); font-size: 14px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-chip, .lib-clear) {
+  display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--input-border);
+  background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 500; box-shadow: none; cursor: pointer;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-clear { border-color: transparent; background: transparent; color: var(--accent-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-clear[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-chip[aria-pressed=true] { background: var(--rail-active); border-color: var(--rail-active-text); color: var(--rail-active-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-chip, .lib-clear) .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-chip, .lib-clear):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-count { margin: 0; color: var(--secondary); font-size: 13px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(296px, 100%), calc((100% - 32px) / 3)), 1fr)); gap: 16px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-inline-size: 0; border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); overflow: hidden;
+  transition: border-color 150ms;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card:hover, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card:focus-within { border-color: var(--edge); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px; padding: 16px 16px 12px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-cat { display: flex; align-items: center; gap: 6px; min-inline-size: 0; font-size: 12px; color: var(--secondary); white-space: nowrap; overflow: hidden; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-sub::before { content: "·"; margin-inline: 2px 6px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-sub { overflow: hidden; text-overflow: ellipsis; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star { grid-column: 2; grid-row: 1 / span 2; align-self: start; display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; min-block-size: 36px; margin: -8px -8px 0 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--secondary); box-shadow: none; cursor: pointer; }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star { margin: -8px 0 0 -8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star .ui-icon { inline-size: 18px; block-size: 18px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star[aria-pressed=true] { color: #B45309; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star[aria-pressed=true] .ui-icon { fill: currentColor; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star:hover { background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-star:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-title { grid-column: 1; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-key { grid-column: 1 / -1; font-size: 12px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 4px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-tag, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-chips .status { display: inline-flex; align-items: center; block-size: 24px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; inline-size: fit-content; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-tag { background: var(--panel-alt); color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview {
+  position: relative; display: grid; align-content: start; gap: 6px; block-size: 208px; margin-inline: 12px; padding: 12px; border-radius: 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  background: color-mix(in srgb, var(--panel-alt) 70%, #DDD6C8);
+}
+html[data-theme=dark] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview { background: color-mix(in srgb, var(--panel-alt) 80%, #0B141A); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview-note { justify-self: center; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--panel) 85%, transparent); color: var(--secondary); font-size: 11px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview .tpl-preview { max-inline-size: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview .tpl-bubble { font-size: 13px; gap: 4px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview .tpl-buttons li { padding: 6px 8px; font-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview mark.tpl-var { padding: 0 3px; border-radius: 4px; background: var(--var-at-rest); color: var(--var-at-rest-text); font-family: inherit; font-size: inherit; font-weight: 600; box-shadow: inset 0 0 0 1px currentColor; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card[data-shown=true] .lib-preview mark.tpl-var[data-meaning] { background: var(--var-shown); color: var(--var-shown-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-foot { display: grid; gap: 8px; padding: 12px 16px 16px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-reveal, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-novars { justify-self: start; min-block-size: 24px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: 12px; font-weight: 500; box-shadow: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-novars { color: var(--secondary); text-decoration: none; cursor: default; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-reveal[aria-pressed=true] { color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-reveal:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-use, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-review {
+  display: flex; align-items: center; justify-content: center; inline-size: 100%; min-block-size: 40px; margin: 0; padding: 0 16px; border-radius: 8px;
+  font: inherit; font-size: 14px; font-weight: 600; box-shadow: none; cursor: pointer;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-use { border: 1px solid var(--action); background: var(--action); color: var(--on-action); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-use:hover { background: var(--action-hover); border-color: var(--action-hover); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-review { border: 1px solid var(--input-border); background: var(--panel); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-use, .lib-review):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-none { grid-column: 1 / -1; display: grid; justify-items: start; gap: 8px; padding: 24px 4px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-none p { margin: 0; }
+@container (max-width: 759px) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats { position: relative; inset-block-start: auto; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats-toggle { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 500; box-shadow: none; cursor: pointer; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats-toggle .ui-icon { inline-size: 16px; block-size: 16px; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cats[data-open=false] .lib-cat-list { display: none; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat-list { position: absolute; z-index: 20; inset-block-start: calc(100% + 4px); inset-inline-start: 0; min-inline-size: 220px; padding: 6px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat { min-block-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.cx-row, .cx-toggle > .ui-icon, .lib-card, .cx-btn) { transition: none; }
+}
