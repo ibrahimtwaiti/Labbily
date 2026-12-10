@@ -1614,6 +1614,8 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-h
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head .brand-logo img.brand-symbol { block-size: 28px; max-inline-size: 36px; object-fit: contain; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 40px; inline-size: 40px; margin-inline: auto; justify-content: center; padding: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link .ui-icon { inline-size: 20px; block-size: 20px; }
+/* Phones and touch screens: rail items keep the 44px touch target (WCAG 2.5.8 and the workspace target size). */
+@media (max-width: 760px), (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 44px; inline-size: 44px; } }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link.active::before { inset-inline-start: -8px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools { display: grid; justify-items: center; gap: 4px; padding-block: 8px 4px; border-block-start: 1px solid var(--rail-rule); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools[hidden] { display: none; }

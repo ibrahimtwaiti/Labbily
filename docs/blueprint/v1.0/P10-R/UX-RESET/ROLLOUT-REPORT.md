@@ -63,6 +63,8 @@ Unsaved edits: leaving Working hours with changes asks first. Roles: sales/reade
 - LTEES `u1-u5-rollout` at `38c0400`: Python 473 OK (37 skipped), Node, Chromium 260 passed (1 skipped).
 - CI run 48642396785 at `38c0400`: scope, acceptance, postgres, accessibility, chromium-desktop, firefox-tablet green (WebKit:
   see final candidate). Firefox-tablet also run locally: 31 passed on the changed specs.
+- WebKit (iPhone 13) locally on the 13 changed specs: found the phone menu items at 40px (below the 44px touch target) →
+  fixed in the rail CSS for phones and touch screens; then workspace-design and navigation 21 passed, the rest 91 passed.
 - New regression tests: `inbox-canvas.spec` (R01; old code failed at the composer gutter with white), `settings-parity.spec`,
   `test_organization_profile.PhoneCountry`.
 - Older specs moved from the tabs design to the approved shell (owner-mandated): settings-ia, ux-pilot, navigation,

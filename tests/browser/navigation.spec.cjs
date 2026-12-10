@@ -93,7 +93,8 @@ test('slow routes can be superseded and permission failures stay in the route', 
   await contacts.focus();
   await contacts.press('Enter'); await requested;
   await expect(page.locator('#main .route-pending')).toBeVisible();
-  await expect(page.locator('#workspace-sidebar')).toBeVisible();
+  // The shell survives: the rail on wider screens, the top bar with the menu toggle on phones.
+  await expect(page.locator('#workspace-sidebar, .app-top').filter({visible:true}).first()).toBeVisible();
   await openRoute(page,'/app/tasks');
   release();
   await expect(page.locator('.app-layout')).toHaveAttribute('data-view','tasks');
