@@ -377,9 +377,17 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   (sectors, filters, chips, 57 starters, green variable labels), inbox warm canvas, Tajawal. Code `e76ec2b` + `5ae11c1`; CI
   48554498854 green; Preview `dpl_GfvT2pkiNoYUAXAN1my3RjZWr8VN` at `5ae11c1` verified signed out (report addendum). Still
   PILOT_AWAITING_OWNER_APPROVAL.
+## UX reset rollout (owner directive "UX RESET ROLLOUT AUTHORIZED", 2026-12-10) — ROLLOUT_AWAITING_OWNER_APPROVAL
+- Pilot approved by the owner. Contract `P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md`, plan `ROLLOUT.md`; LTEES plan
+  `P10-R/UX-RESET/rollout/workpacks.json` (phase pointer `P10-R/UX-RESET/rollout`). Report: `P10-R/UX-RESET/ROLLOUT-REPORT.md`.
+- U1–U5 checkpointed (code `764cd17`, `997037f`, `38c0400`; LTEES full run at `38c0400`: Python 473, Chromium 260 passed).
+  Every settings destination in the icon rail + vertical settings tree, no tabs; R02 geometry; R03 phone country (migration 037,
+  staging v36); R01 composer on the conversation canvas; dialogs/toasts on the approved tokens and Tajawal/Inter.
+- U6: final candidate CI, one protected Preview (see the report), signed-in journeys PENDING_OWNER_ACCEPTANCE.
 ## Next
-- UX reset: owner reviews the pilot Preview and approves or rejects it (`P10-R/UX-RESET/PILOT-REPORT.md`). No rollout before approval.
-- P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–036 (D3).
+- UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
+  Production migrations are now 022–037.
+- P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–037 (D3).
 - P10 is complete on the branch (report `P10/COMPLETION-REPORT.md`). Owner: run the signed-in staging journeys (§21 of the report), then decide merge of PR #51, production migrations 022–034 (D3) and production deployment. Production database endpoint is disabled (see `OPERATIONS-OBSERVATIONS.md`, 2026-12-09). P11 not started.
   - Remaining functional backlog: `P10/GAP-MATRIX.md`.
 - Nothing has been merged, deployed to production or migrated in production.
@@ -390,4 +398,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-10 (UX reset pilot corrections F01–F05; PILOT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-10 (UX reset rollout U1–U6; ROLLOUT_AWAITING_OWNER_APPROVAL)
