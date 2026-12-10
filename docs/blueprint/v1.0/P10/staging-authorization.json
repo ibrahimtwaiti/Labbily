@@ -1,11 +1,11 @@
 {
- "purpose": "P10.14 protected Preview deployment (owner-approved 2026-12-09). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count.",
- "authorized": "2026-12-09",
- "sha": "788c670e15a8fd9245884492ec2d4bce483249e0",
+ "purpose": "P10-R R8 protected Preview deployment (owner-authorized P10-R plan, 2026-12-09: protected Preview deploy of the exact CI-green SHA). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: P10.14, 788c670.",
+ "authorized": "2026-12-10",
+ "sha": "b0525c16f6d76da6831d1cc53e78933ef5ab7835",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
  "target": "preview",
- "database": "labbily_p9_preview on the wasla-v2-staging project (not production)",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production); migration 035 applied once (v34)",
  "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
 }
