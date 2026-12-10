@@ -46,6 +46,29 @@
           ]
         }
       }
+    },
+    "u2-lead-forms": {
+      "sha": "3b9c24f32652714b12f32edaa8efc7d5468f6203",
+      "gates": {
+        "list, 5-step wizard 704-760px with stepper, real backend (migration 035), ingestion, dedupe, roles and tenants verified": "report:qa-reports/ltees/20261210T210033.933564Z-cp-u2-lead-forms.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json lead-forms.spec (five resumable steps, real sample, activation, axe at 390/1440 ar/en) and settings-parity wizard test: form layout 704-760 centred, stepper visible, list keeps list width; backend and migration 035 unchanged; tenant/role tests in Python suite (473 OK)"
+      },
+      "evidence": "8016633f5d33615e7c792f72ec11337a1d7f1a3abd674f6361011df9238f3988",
+      "task_digest": "f5a32e5a5059a1f1e525ac7a845e62d847411ea34578a7511771da06c5bdd5a4",
+      "recorded": "2026-12-10T21:00:43+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210033.933564Z-cp-u2-lead-forms.json": {
+          "sha": "3b9c24f32652714b12f32edaa8efc7d5468f6203",
+          "label": "cp-u2-lead-forms",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   }
 }
