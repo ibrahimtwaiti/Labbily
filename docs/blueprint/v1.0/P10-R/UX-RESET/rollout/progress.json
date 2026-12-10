@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "spec_sha256": "49e12d400cf19f93bee2886ec50a33d8477d00a902b06f8da9ce37cf9ec6344d",
+  "completed": {
+    "u1-workspace-settings": {
+      "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
+      "gates": {
+        "every settings destination in the contextual tree shell, no horizontal settings tabs; route coverage matrix by destination and role": "report:qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json settings-parity.spec ROUTES matrix (25 destinations by layout; admin roles, provider audit outside settings), settings-ia, ux-pilot R02, navigation; Chromium 260 passed; Firefox-tablet locally 31 passed",
+        "form pages centred 704-760px in the content width (gutters differ <=16px at 1440/1920), single column at 390; tables and libraries use the width (DOM assertions)": "report:qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json settings-parity.spec at 390/768/1440/1920 in ar/en: form 720 centred within 16px, lists <=1040, wide = content width, one column and overlay menu with Escape on narrow screens",
+        "R03: phone country stored apart from organization country, flag and LTR prefix in the closed field, shared prefixes, validation, roles and tenants tested": "report:qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json test_organization_profile.PhoneCountry (shared +1/+7, invalid, mismatch, clearing, sales/reader 403, tenant B isolated); pilot-corrections F01 reload and locale, R03 legacy ambiguous +1 record; migration 037 additive, staging v36"
+      },
+      "evidence": "f7e91fa0034b4bdad20655ed207fd06b5e47c4fcd7c5f3c0bf3dc498e4e07840",
+      "task_digest": "1ec22a6391eec30507b33eca1ffe2dedd1f7aca16469261693ac93349f8dfad0",
+      "recorded": "2026-12-10T21:00:07+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json": {
+          "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
+          "label": "u1-u5-rollout",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 473,
+              "skipped": 37
+            },
+            {
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 260
+            }
+          ]
+        }
+      }
+    }
+  }
+}
