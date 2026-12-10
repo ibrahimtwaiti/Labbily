@@ -12,6 +12,7 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  // The save closes the drawer first, then reloads the library with the person's source and filters as they are.
  await expect(page.locator('[data-f=industry]')).toHaveValue('property');await expect(page.locator('.lib-card')).toHaveCount(3);
  // UX pilot: the library's sibling sections are in the settings menu beside the rail.
+ if(!(await page.locator('#settings-sidebar').isVisible()))await page.locator('[data-cx-open]').click();
  await page.locator('#settings-sidebar a[href*="section=templates"]').click();await expect(page.locator('#settings-panel')).toContainText('qa_viewing');
  await page.goto('/app/settings?section=fields&lang=en');await page.locator('#new-field').click();await page.locator('#dialog [name=name]').fill('Area');await page.locator('#dialog [type=submit]').click();await expect(page.locator('#settings-panel td').first()).toHaveText('Area');
  await page.goto('/app/campaigns?lang=en');await page.locator('#new-campaign').click();
