@@ -214,6 +214,40 @@
           ]
         }
       }
+    },
+    "r6-widget": {
+      "sha": "ef5d3a3848475562b930476ad90c029366f5914e",
+      "gates": {
+        "dedicated builder page with grouped settings and stable preview": "report:qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json",
+        "one rendering engine for preview and embed; existing widgets and snippet keep working": "report:qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json",
+        "persistence, localization, validation, auto-open and phone field tested": "report:qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json"
+      },
+      "evidence": "16759fd715aece6d05d4385a0efdb457dc6fba63cbccf55946971a8a19941400",
+      "task_digest": "e93491da3c5e8256d7e1399958a341d970744c06e67c2017bc598e41ac2b5f03",
+      "recorded": "2026-12-10T00:45:10+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json": {
+          "sha": "ef5d3a3848475562b930476ad90c029366f5914e",
+          "label": "r6-widget-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 393,
+              "skipped": 37
+            },
+            {
+              "skipped": 1,
+              "passed": 206
+            }
+          ]
+        }
+      }
     }
   }
 }
