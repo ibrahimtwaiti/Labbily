@@ -365,8 +365,17 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
     - asset hashes equal the candidate's; runtime role seen in `pg_stat_activity`;
     - no runtime errors on this deployment.
   - Signed-in journeys: PENDING_OWNER_ACCEPTANCE (list in the report).
+## UX reset pilot (owner directive "UX RESET APPROVED", 2026-12-10) — PILOT_AWAITING_OWNER_APPROVAL
+- Scope: `P10-R/UX-RESET/START.md`, `DESIGN-CONTRACT.md`, `PILOT.md`; plan `P10-R/UX-RESET/workpacks.json` (LTEES phase pointer
+  now `P10-R/UX-RESET`). Report: `P10-R/UX-RESET/PILOT-REPORT.md`. `ROLLOUT.md` not read; rollout waits for owner approval.
+- Pilot routes only: Settings > Organization > General and Settings > Template library (new icon rail, contextual settings menu,
+  D4 tokens, IBM Plex Sans Arabic/Inter). Other routes unchanged.
+- Migration 036 (tenant profile: industry, team size, country, phone, website); staging v35. Production migrations now 022–036.
+- Protected Preview `dpl_7QoZ1xAnm5fHaGVhVukoZ9zEFhB1` at `e6f95d6` (CI green, three engines), verified signed out; signed-in
+  review is the owner's acceptance.
 ## Next
-- P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–035 (D3).
+- UX reset: owner reviews the pilot Preview and approves or rejects it (`P10-R/UX-RESET/PILOT-REPORT.md`). No rollout before approval.
+- P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–036 (D3).
 - P10 is complete on the branch (report `P10/COMPLETION-REPORT.md`). Owner: run the signed-in staging journeys (§21 of the report), then decide merge of PR #51, production migrations 022–034 (D3) and production deployment. Production database endpoint is disabled (see `OPERATIONS-OBSERVATIONS.md`, 2026-12-09). P11 not started.
   - Remaining functional backlog: `P10/GAP-MATRIX.md`.
 - Nothing has been merged, deployed to production or migrated in production.
@@ -377,4 +386,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-10 (P10-R R0–R8; PENDING_OWNER_ACCEPTANCE)
+- Last update: 2026-12-10 (UX reset pilot; PILOT_AWAITING_OWNER_APPROVAL)
