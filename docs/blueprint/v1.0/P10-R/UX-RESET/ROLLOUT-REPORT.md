@@ -4,7 +4,14 @@
 LTEES plan `rollout/workpacks.json` (phase pointer `P10-R/UX-RESET/rollout`). No production change, no main merge, no P11/P12.
 
 ## Deployed
-- Protected Preview: see "Preview" at the end (added after the deployment). The URL is in the owner's chat, not in Git.
+- Protected Preview `dpl_6Z8B5tvHF5mTayQPdyJMdXKQHZqp`, READY, target preview, branch alias only, Vercel SSO on. The URL is in
+  the owner's chat, not in Git.
+- Code SHA `84e220b`: CI run 48650271919 green (scope, acceptance, postgres, accessibility, chromium-desktop, firefox-tablet,
+  webkit-mobile). Authorization record `P10/staging-authorization.json` at `12cb6ab`.
+- Checked on the Preview: `/api/health/ready` 200 with a database round trip; `/api/v2/workspace/organization` 401 signed out;
+  served `app`, `workspace-settings`, `workspace-controls` and `studio` hashes equal the build at `84e220b`; no runtime errors on
+  this deployment (the only project error group is the known webhook error of the older `dpl_5Bfg…` against the disabled
+  production database endpoint).
 - Staging DB `labbily_p9_preview`: migration 037 (`tenants.phone_country`, additive, default `''`) applied once; v35 → v36.
   Production migrations now 022–037.
 

@@ -383,7 +383,8 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - U1–U5 checkpointed (code `764cd17`, `997037f`, `38c0400`; LTEES full run at `38c0400`: Python 473, Chromium 260 passed).
   Every settings destination in the icon rail + vertical settings tree, no tabs; R02 geometry; R03 phone country (migration 037,
   staging v36); R01 composer on the conversation canvas; dialogs/toasts on the approved tokens and Tajawal/Inter.
-- U6: final candidate CI, one protected Preview (see the report), signed-in journeys PENDING_OWNER_ACCEPTANCE.
+- U6: phone rail targets 44px (WebKit finding). Final candidate `84e220b`, CI 48650271919 green (three engines); protected
+  Preview `dpl_6Z8B5tvHF5mTayQPdyJMdXKQHZqp` verified signed out; signed-in journeys PENDING_OWNER_ACCEPTANCE.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–037.
