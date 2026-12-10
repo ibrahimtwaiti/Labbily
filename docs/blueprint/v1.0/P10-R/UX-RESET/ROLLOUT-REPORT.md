@@ -121,3 +121,13 @@ Old-code proof for `monochrome.spec`: 2 failed at `8e1248b` (canvas #F5F7F7 and 
 LTEES `r04-r06` at `108508f`: Chromium 267 passed (1 skipped). The node token test found disabled text at 4.35:1, so
 `--on-disabled` is now #6B6B6B (4.9:1). The primary-action check now measures `--on-action` on `--action` (white text on
 black in light, near-black on white in dark) instead of assuming white text in both themes. Node: 8 passed.
+
+## R04–R06 candidate and Preview
+- Candidate `fe68e3f`: CI run 48668229974 passed every job (scope, acceptance, postgres, accessibility, and the browser jobs
+  on Chromium, Firefox and WebKit). Authorization commit `4bbd476`.
+- Protected Preview `dpl_GcajmEENfXdYnu3K4HjfyfsGc7J7` at `fe68e3f` (URL given in chat only). Signed out: `/api/health/ready`
+  returns 200 with a database transaction; `/api/v2/workspace/organization` returns 401. The served asset hashes match the
+  candidate (workspace-controls `c10146ed`, workspace `3382dfbd`, studio `a92045bc`, template-library `d7de9d4d`). No runtime
+  errors in the last hour. Staging database unchanged (v36). No production change, no merge.
+- Still open: the signed-in journeys on the Preview (inbox height, the templates page with Meta sync, light and dark
+  controls) are PENDING_OWNER_ACCEPTANCE.

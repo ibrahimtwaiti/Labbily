@@ -388,6 +388,8 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - R04–R06 (owner directive "FINAL ROLLOUT CORRECTIONS"): R04 no inbox gap (`--topbar` 0 where the bar is hidden); R05
   one template component on Templates and the library (old renderer and external preview deleted); R06 monochrome tokens
   in the body-level block, with meaning colours kept. Details and evidence: ROLLOUT-REPORT §R04–R06.
+  Candidate `fe68e3f` (CI 48668229974 green, three engines); protected Preview `dpl_GcajmEENfXdYnu3K4HjfyfsGc7J7` verified
+  signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–037.
