@@ -85,6 +85,30 @@
           ]
         }
       }
+    },
+    "ux4-owner-corrections": {
+      "sha": "8cb8074dc460d6cdac704cd7946cd5462108c4e6",
+      "gates": {
+        "F01 flag and dial-code picker, F02 blank workflow menu fixed at source, F03 template library contract, F04 canvases, F05 Tajawal: browser tests in three engines": "report:qa-reports/ltees/20261210T153559.772027Z-ux4-owner-corrections-gate.json (docs/progress delta since gates pilot-corrections-gate at e76ec2b: Node 8/8, Chromium 239 passed 1 skipped; pilot-corrections-specfix at 5ae11c1: 15 passed) pilot-corrections.spec F01-F05, ux-pilot.spec, test_template_starters 5/5; F02 regression failed 2/2 before fix; CI 48554498854 green chromium/firefox/webkit",
+        "CI green at the deployed SHA; protected Preview verified (SHA, health, 401 signed out, asset hashes); report addendum; state PILOT_AWAITING_OWNER_APPROVAL": "report:qa-reports/ltees/20261210T153559.772027Z-ux4-owner-corrections-gate.json CI 48554498854 + visual 48554498809 green at 5ae11c1; Preview dpl_GfvT2pkiNoYUAXAN1my3RjZWr8VN READY target preview at 5ae11c1, health 200 with DB, 401 signed out, 5 asset hashes match, flags and Tajawal served, no runtime errors on this deployment; PILOT-REPORT addendum; PILOT_AWAITING_OWNER_APPROVAL; ROLLOUT.md not read"
+      },
+      "evidence": "4cc1f77f96a65b63e49a2a3de635c92edf02757ddcbd79685a4fef065d0820d0",
+      "task_digest": "4bc8d07a7ba37d5053cf6b1f161f446382f559abb5d3c9852a064a2f454ba118",
+      "recorded": "2026-12-10T15:36:12+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T153559.772027Z-ux4-owner-corrections-gate.json": {
+          "sha": "8cb8074dc460d6cdac704cd7946cd5462108c4e6",
+          "label": "ux4-owner-corrections-gate",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   },
   "reconciliations": [
