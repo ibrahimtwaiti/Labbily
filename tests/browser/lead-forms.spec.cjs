@@ -21,8 +21,9 @@ test('a lead form is built in five resumable steps and activated after a real sa
   await page.goto('/app/settings?lang=en');
   await page.getByRole('searchbox',{name:'Search settings'}).fill('lead');
   await page.locator('.settings-tile:visible[href*="section=lead-forms"]').click();
-  await expect(page.locator('.settings-head h1')).toHaveText('Lead forms');
-  await expect(page.getByRole('navigation',{name:'Breadcrumb'})).toContainText('Contacts');
+  // UX reset R02: the title sits in the settings frame and the Contacts group of the settings tree marks the page.
+  await expect(page.locator('.cx-head h1')).toHaveText('Lead forms');
+  await expect(page.locator('.cx-nav [aria-current=page]')).toHaveAttribute('href',/section=lead-forms/);
   const name='Spring offer '+Date.now();
   await page.getByRole('button',{name:'Create form'}).click();
   await page.locator('#dialog [name=name]').fill(name);

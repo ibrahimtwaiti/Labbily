@@ -12,11 +12,13 @@ async function signIn(page, role, lang) {
 
 async function inspectMenu(page) {
   const toggle = page.locator('#sidebar-toggle');
-  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  // UX reset: the desktop icon rail is always open and has no toggle.
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   // P8d-R: admin pages live in the rail's "More" group.
   const more = page.locator('.ws-nav-more:not([open]) > summary');
   if (await more.count()) await more.click();
   const links = page.locator('#workspace-nav a');
+  await expect(links.first()).toBeVisible();
   const items = await links.evaluateAll(nodes => nodes.map(link => ({
     name: link.getAttribute('aria-label'),
     destination: link.pathname,
@@ -55,7 +57,7 @@ for (const lang of ['ar','en']) {
     const links = await inspectMenu(page);
     await links.filter({has: page.locator('svg[data-icon=settings]')}).click();
     const tiles = page.locator('.settings-tile');
-    await expect(tiles).toHaveCount(23);   // P10-R R3 audit log, plan and channels; R4 lead forms and Meta catalogue
+    await expect(tiles).toHaveCount(24);   // P10-R R3 audit log, plan and channels; R4 lead forms and Meta catalogue; rollout R02 privacy
     await expect(tiles.filter({has:page.locator('[data-icon="ai-assistant"]')})).toHaveAttribute('href',/section=ai-costs/);
     const symbols = await tiles.evaluateAll(nodes => nodes.map(n => n.querySelector('.tile-icon svg')?.dataset.icon));
     expect(symbols.every(Boolean)).toBeTruthy();

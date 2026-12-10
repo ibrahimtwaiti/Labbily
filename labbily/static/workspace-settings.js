@@ -381,7 +381,8 @@ async function settingsFrame(main,shell,key,match,group){
  role.hidden=key!=='organization';
  role.textContent=sv('للمدير فقط','Admins only');
  shell.dataset.section=key;
- shell.dataset.layout=settingsLayouts[key]||'list';
+ // U2: an open lead form is a five-step wizard, laid out as a form page (720px) rather than the list.
+ shell.dataset.layout=key==='lead-forms'&&new URLSearchParams(location.search).get('form')?'form':settingsLayouts[key]||'list';
  shell.dataset.dirty='';
  shell.dispatchEvent(new Event('cx:navigated'));
  return shell;

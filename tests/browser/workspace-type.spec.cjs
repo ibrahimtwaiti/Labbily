@@ -22,11 +22,12 @@ for (const language of ['ar', 'en']) {
     await signIn(page, language);
     await page.evaluate(() => document.fonts.ready);
     const title = page.locator('#main .page-heading h1');
-    await expect(title).toHaveCSS('font-family', language === 'ar' ? /^"Noto Sans Arabic Variable"/ : /^"Plus Jakarta Sans Variable"/);
+    // UX reset rollout (owner-approved D3/F05): Tajawal for Arabic and Inter for Latin across the workspace.
+    await expect(title).toHaveCSS('font-family', language === 'ar' ? /^Tajawal\b/ : /^Inter\b/);
     await expect(title).toHaveCSS('font-size', '22px');
     const used = [...fonts].map(url => url.split('/').pop());
-    expect(used.some(name => name.startsWith(language === 'ar' ? 'NotoSansArabic-Variable-arabic.' : 'PlusJakartaSans-Variable-latin.'))).toBe(true);
-    expect(used.filter(name => /^(IBMPlexSansArabic|Inter)\./.test(name))).toEqual([]);
+    expect(used.some(name => name.startsWith(language === 'ar' ? 'Tajawal-' : 'Inter.'))).toBe(true);
+    expect(used.filter(name => /^IBMPlexSansArabic/.test(name))).toEqual([]);
 
     const measured = await page.evaluate(() => {
       const root = document.querySelector('#main');

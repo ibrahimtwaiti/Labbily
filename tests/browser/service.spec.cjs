@@ -24,12 +24,15 @@ for(const lang of ['ar','en']){
   const draft=lang==='ar'?'سأراجع تفاصيل المحادثة\nوأعود إليك بالخطوة التالية.':'I will review the conversation\nand follow up.';
   await composer.fill(draft);
   const toggle=page.locator('#sidebar-toggle');
+  // UX reset: the desktop icon rail has no menu toggle; narrower screens still open the menu without losing the draft.
+  if(await toggle.isVisible()){
   await toggle.click();
   await expect(composer).toHaveValue(draft);
   // Below 1200px the open rail floats over the toggle: phones close it with Escape, tablets with the rail's own close button.
   if(testInfo.project.name.includes('mobile')){await page.keyboard.press('Escape');await expect(toggle).toHaveAttribute('aria-expanded','false')}
   else if(testInfo.project.name.includes('tablet')){await page.locator('.ws-rail-close').click();await expect(toggle).toHaveAttribute('aria-expanded','false');await expect(toggle).toBeFocused()}
   else await toggle.click();
+  }
   await expect(composer).toHaveValue(draft);
   await page.locator('.service-thread-head').scrollIntoViewIfNeeded();
   await testInfo.attach('labbily-inbox-'+lang,{body:await page.screenshot(),contentType:'image/png'});

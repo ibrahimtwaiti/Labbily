@@ -131,3 +131,31 @@ test('dialog and toast layers use the approved tokens and fonts',async({page})=>
     expect(f[2][0]).toBe(lang==='ar'?'Tajawal':'Inter');
   }
 });
+
+// U2: the lead-form wizard is a form page (704-760px, centred, stepper visible); the forms list keeps the list width.
+test('lead form wizard is a centred form page and the list is not',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await signIn(page);
+  await page.goto('/app/settings?section=lead-forms');await settled(page);
+  const id=await page.evaluate(async()=>{const r=await fetch('/api/v2/lead-forms',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':me.csrf},body:JSON.stringify({name:'Parity '+Math.random()})});return (await r.json()).id});
+  await page.goto('/app/settings?section=lead-forms&form='+id+'&step=1');await settled(page);
+  await expect(page.locator('.lf-stepper')).toBeVisible();
+  let g=await geometry(page);
+  expect(g.layout).toBe('form');
+  expect(g.panel.w).toBeGreaterThanOrEqual(704);expect(g.panel.w).toBeLessThanOrEqual(760);
+  expect(Math.abs((g.panel.x-g.inner.x)-(g.inner.right-g.panel.right))).toBeLessThanOrEqual(16);
+  await page.locator('.lf-back a').click();await expect(page.locator('.lf-toolbar')).toBeVisible();
+  g=await geometry(page);expect(g.layout).toBe('list');expect(g.panel.w).toBeGreaterThan(760);
+});
+
+// U4: the WhatsApp button builder uses the content width with a 320-380px sticky preview beside the settings column.
+test('widget builder: settings column and a sticky 320-380px preview',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await signIn(page);
+  await page.goto('/app/settings?section=wa-widget&widget=new');await settled(page);
+  await expect(page.locator('.wa-builder-preview')).toBeVisible();
+  const g=await page.evaluate(()=>{const p=document.querySelector('.wa-builder-preview'),b=p.getBoundingClientRect(),f=document.querySelector('#wa-builder').getBoundingClientRect();
+    return {w:b.width,pos:getComputedStyle(p).position,form:f.width,layout:document.querySelector('.cx-shell').dataset.layout}});
+  expect(g.layout).toBe('wide');expect(g.pos).toBe('sticky');
+  expect(g.w).toBeGreaterThanOrEqual(320);expect(g.w).toBeLessThanOrEqual(380);expect(g.form).toBeGreaterThan(g.w);
+});

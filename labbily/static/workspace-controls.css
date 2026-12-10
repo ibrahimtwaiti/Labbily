@@ -48,20 +48,8 @@ html[data-surface=workspace] {
 
 /* Settings navigation and editable template previews */
 .app-main:has(.settings-shell){padding:0}
-/* P10-R R3: settings without a second sidebar. A heading area (breadcrumb, title, purpose) and the group's sections
-   as tabs that scroll sideways on a phone; the overview is the navigation. */
 .settings-content{min-width:0}
-.settings-head{display:grid;gap:4px;padding:clamp(16px,2.2vw,28px) clamp(16px,2.2vw,32px) 0;border-block-end:1px solid var(--stroke);background:var(--panel)}
-.settings-head h1{margin:0;font-size:var(--fs-2xl);line-height:1.3}
 .settings-lede{margin:0 0 12px;color:var(--secondary);font-size:var(--fs-sm)}
-.settings-crumbs{display:flex;align-items:center;gap:6px;min-height:20px;font-size:var(--fs-xs);color:var(--secondary)}
-.settings-crumbs:empty{display:none}
-.settings-crumbs a{color:var(--accent-text);text-decoration:none}.settings-crumbs a:hover{text-decoration:underline}
-.settings-tabs{display:flex;gap:2px;margin-block-start:4px;overflow-x:auto;scrollbar-width:thin;margin-inline:-4px}
-.settings-tabs a{flex:none;padding:10px 12px 12px;border-block-end:2px solid transparent;color:var(--secondary);font-size:var(--fs-sm);font-weight:600;text-decoration:none;white-space:nowrap}
-.settings-tabs a:hover{color:var(--text)}
-.settings-tabs a[aria-current]{border-block-end-color:var(--action);color:var(--accent-text)}
-.settings-tabs a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px;border-radius:6px}
 #settings-panel{padding:clamp(16px,2.2vw,32px);max-width:1500px;margin:auto}
 .settings-search{position:relative;max-width:1040px;margin:0 auto 8px}
 .settings-search .ui-icon{position:absolute;inset-inline-start:12px;inset-block-start:50%;translate:0 -50%;width:16px;height:16px;color:var(--secondary);pointer-events:none}

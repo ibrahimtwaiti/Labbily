@@ -49,5 +49,6 @@ test('reduced motion turns smooth scrolling off for the whole workspace', async 
   await signIn(page, '/app/reports');
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
   // A programmatic scroll without an explicit behaviour lands at once (no animation frames needed).
-  expect(await page.evaluate(() => { scrollTo(0, 300); return scrollY; })).toBe(300);
+  // The page is given room to scroll so the target is reachable whatever the report's height.
+  expect(await page.evaluate(() => { const room = document.createElement('div'); room.style.blockSize = '2000px'; document.querySelector('#main').append(room); scrollTo(0, 300); return scrollY; })).toBe(300);
 });

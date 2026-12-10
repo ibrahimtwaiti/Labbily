@@ -163,7 +163,7 @@ html[data-theme] body .danger-outline{color:var(--danger-text,var(--danger));bor
 .wa-widget-stats dt{font-size:var(--fs-xs);color:var(--secondary)}.wa-widget-stats dd{margin:2px 0 0;font-size:var(--fs-xl);font-weight:700;font-variant-numeric:tabular-nums}
 .wa-note{margin:0;font-size:var(--fs-sm);color:var(--secondary)}
 .wa-row{display:flex;flex-wrap:wrap;gap:8px}
-.wa-builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,440px);gap:24px;align-items:start}
+.wa-builder{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:24px;align-items:start}
 .wa-builder-form{display:grid;gap:16px;min-inline-size:0}
 .wa-builder-preview{position:sticky;inset-block-start:0;display:grid;gap:10px}
 .wa-preview-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
