@@ -102,6 +102,11 @@ test('interactive builder: reply buttons and a list inside the window, with Meta
   expect(stored.kind).toBe('interactive');
 });
 
+// Narrow screens fold the sector list behind its toggle; wide screens show it beside the cards.
+async function pickSector(page,id){
+  if(!(await page.locator('.lib-cat-list').isVisible()))await page.locator('.lib-cats-toggle').click();
+  await page.locator(`.lib-cat-list button[data-sector="${id}"]`).click();
+}
 for(const lang of ['ar','en']){
   // R05: the management page uses the shared library component: same cards and actions, every source, Meta statuses.
   test(`templates page: filters, sectors, starter to draft with buttons, reload keeps the filters (${lang})`,async({page,baseURL})=>{
@@ -119,7 +124,7 @@ for(const lang of ['ar','en']){
     await expect(cards.filter({hasText:'order_update'}).locator('.lib-preview')).toContainText('Track order');
 
     await page.locator('[data-f=kind]').selectOption('starter');
-    await page.locator('.lib-cat-list button[data-sector=property]').click();
+    await pickSector(page,'property');
     // Three Arabic starters and two scenarios in Arabic and English (owner feedback F03d).
     await expect(cards).toHaveCount(7);
     await page.locator('.lib-card[data-key="starter:viewing_confirmation"] [data-card-act=use]').click();
@@ -139,7 +144,7 @@ for(const lang of ['ar','en']){
     await editor.locator('[type=submit]').click();
     await expect(editor).toBeHidden();
     await page.locator('[data-f=kind]').selectOption('draft');
-    await page.locator('.lib-cat-list button[data-sector=""]').click();
+    await pickSector(page,'');
     const reloaded=page.waitForResponse(r=>r.url().endsWith('/api/v2/workspace/template-drafts')&&r.request().method()==='GET');
     release();await reloaded;
     await expect(page.locator('[data-f=kind]')).toHaveValue('draft');

@@ -112,3 +112,9 @@ navy previously rendered white), success/warning/error, online and connection st
 (also used in the sender now), category and sector colours, report series (`--series-1`) and workflow node kinds.
 No filter is applied, and stored colours are not touched. Regression: `monochrome.spec` (light and dark: canvas, primary,
 toast, selected rail item, focus ring, stage, tag and channel colours, no blue or teal on controls of six modules).
+Cross-engine finding: on WebKit (iPhone 13, en) the management page raised "ResizeObserver loop completed with undelivered
+notifications" (3/3). The library's `fit()` set the preview heights inside the observer callback, which resized the observed
+grid during the same delivery. Fix: `fit()` now runs in the next animation frame. After the fix: 10/10 on WebKit, and the
+library, pilot and controls specs 93 passed across Chromium, Firefox and WebKit.
+Old-code proof for `monochrome.spec`: 2 failed at `8e1248b` (canvas #F5F7F7 and #0E1416), 2 passed after. Axe
+(`qa:a11y` desktop, 28 screens × light/dark): 56 passed.

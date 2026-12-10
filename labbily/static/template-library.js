@@ -258,8 +258,10 @@ async function templateLibrary(panel,{accounts=[],keep=null,mode='library'}={}){
   const shown=list.map(height);
   list.forEach((x,i)=>{x.marks.forEach((m,j)=>{m.textContent=now[i][j]});x.pv.style.setProperty('--lib-fit',Math.ceil(Math.min(240,Math.max(rest[i],shown[i])))+'px')});
  }
- let width=0;
- const resized=new ResizeObserver(([entry])=>{if(!cards.isConnected){resized.disconnect();return}const w=Math.round(entry.contentRect.width);if(w!==width){width=w;fit()}});
+ let width=0,frame=0;
+ // fit() changes the grid's height, so it runs in the next frame, not inside the observer's delivery (that resize would
+ // otherwise be reported as a ResizeObserver loop error).
+ const resized=new ResizeObserver(([entry])=>{if(!cards.isConnected){resized.disconnect();return}const w=Math.round(entry.contentRect.width);if(w!==width){width=w;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(cards.isConnected)fit()})}});
  resized.observe(cards);
  document.fonts?.ready.then(()=>{if(cards.isConnected)fit()});
  // Text only changes inside a preview whose size is reserved for both states, so the grid, the card and the page stay put.
