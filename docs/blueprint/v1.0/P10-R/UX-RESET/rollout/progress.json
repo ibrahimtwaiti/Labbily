@@ -138,6 +138,45 @@
           ]
         }
       }
+    },
+    "u6-consolidation-gate": {
+      "sha": "53c3d5f0955644797e7a547f535781634b09a2ee",
+      "gates": {
+        "approved tokens, Tajawal/Inter and primitives across workspace pages; marketing unchanged; obsolete CSS removed": "report:qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json workspace-type (Tajawal/Inter files loaded, scale), workspace-design, settings-parity dialog/toast fonts and tokens, ux-pilot; obsolete settings tabs/crumbs/head CSS removed (no consumers); marketing files untouched; phone rail targets 44px (WebKit finding)",
+        "R01: composer gutters and bottom on the conversation canvas in light and dark (computed-style regression test)": "report:qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json inbox-canvas.spec: composer gutters, below and above on the conversation canvas, wrap transparent, light and dark, ar/en at 1440 and ar at 390, details pane and focus/long text (old code failed: white gutter)",
+        "final gate, CI green at the exact SHA, protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "report:qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json CI run 48650271919 green at candidate 84e220b (scope, acceptance, postgres, accessibility, chromium-desktop, firefox-tablet, webkit-mobile); protected Preview dpl_6Z8B5tvHF5mTayQPdyJMdXKQHZqp verified signed out (health 200 with DB, 401, asset hashes, no runtime errors); migration 037 on staging only (v36); ROLLOUT-REPORT.md and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "9f9e0e2b9ba5847c24274e776477301d021bcb62be0ef2a347aaedeef4fa3c31",
+      "task_digest": "1a01a72e2a7ecef620526f909798635e1075830ffcd2f8fff03c619bed487cb4",
+      "recorded": "2026-12-10T22:16:12+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json": {
+          "sha": "53c3d5f0955644797e7a547f535781634b09a2ee",
+          "label": "u6-consolidation-gate",
+          "suites": [
+            "browser",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 260
+            }
+          ]
+        }
+      }
     }
   }
 }
