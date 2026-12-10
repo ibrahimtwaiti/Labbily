@@ -69,6 +69,29 @@
           ]
         }
       }
+    },
+    "u3-channels": {
+      "sha": "28f5601bc29c45228af7ad5fa36f28c7451cf598",
+      "gates": {
+        "grouped responsive catalog, horizontal card header, real states, one bottom action, permissions preserved": "report:qa-reports/ltees/20261210T210044.064669Z-cp-u3-channels.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json channel-cards.spec: Messaging channels, Site tools and Integrations groups, one card shape with horizontal header and one bottom action, fit at 390/820/1440 ar/en and axe; settings-parity: /app/channels in the settings shell with wide layout; provider/role routes unchanged"
+      },
+      "evidence": "8e234348dbe274f0264f53341baeb02507af8235ea799d0898ccbb07671117a5",
+      "task_digest": "ccff60dc9b3c02aa5935785b4d2e5ccb349bbf144ff179dc153fe688d9aa2e5a",
+      "recorded": "2026-12-10T21:00:53+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210044.064669Z-cp-u3-channels.json": {
+          "sha": "28f5601bc29c45228af7ad5fa36f28c7451cf598",
+          "label": "cp-u3-channels",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   }
 }
