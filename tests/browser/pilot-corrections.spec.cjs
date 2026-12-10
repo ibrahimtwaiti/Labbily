@@ -186,6 +186,7 @@ test('F03b/d: card metadata, a white bubble with its buttons inside, no visible 
     await expect(card.locator('.lib-use')).toHaveText('استخدم النموذج');
   }
   // Use as draft keeps the starter's quick replies and footer; nothing is sent.
+  await page.locator('[data-f=kind]').selectOption('all');
   await page.locator('.lib-card[data-key="starter:results_available_private_en"] [data-card-act=use]').click();
   const editor=page.locator('dialog.v3-drawer[open]');
   await expect(editor.locator('[data-d=name]')).toHaveValue('results_available_private_en');
@@ -193,6 +194,8 @@ test('F03b/d: card metadata, a white bubble with its buttons inside, no visible 
   await editor.locator('[data-d=name]').fill('pilot_results');
   await editor.locator('[type=submit]').click();
   await expect(editor).toBeHidden();
+  // The library reloads after the save with the filters as they were; only then narrow to drafts.
+  await expect(page.locator('.lib-card[data-source=draft]').filter({hasText:'pilot_results'})).toHaveCount(1);
   await page.locator('[data-f=kind]').selectOption('draft');
   await expect(page.locator('.lib-card[data-source=draft]').filter({hasText:'pilot_results'})).toHaveCount(1);
 });

@@ -6,6 +6,8 @@ test('workspace settings, campaign pictures and two-axis workflow editing',async
  await page.goto('/app/settings?section=library&lang=en');
  // P10.8: the shared library opens on the starters (31 Arabic + 13 bilingual scenarios); a sector, then a starter becomes a draft.
  await expect(page.locator('.lib-card')).toHaveCount(57);
+ // Narrow screens keep the sectors behind a menu button.
+ if(!(await page.locator('.lib-cat-list').isVisible()))await page.locator('.lib-cats-toggle').click();
  await page.locator('.lib-cat[data-sector=property]').click();await expect(page.locator('.lib-card')).toHaveCount(7);
  await page.locator('[data-key="starter:viewing_confirmation"] [data-card-act=use]').click();
  const draftEditor=page.locator('dialog.v3-drawer[open]');await draftEditor.locator('[data-d=name]').fill('qa_viewing');await draftEditor.locator('[type=submit]').click();await expect(draftEditor).toBeHidden();
