@@ -1,11 +1,11 @@
 {
- "purpose": "UX reset pilot protected Preview deployment (owner directive 'UX RESET APPROVED', 2026-12-10: deploy the verified pilot to the existing protected Preview, then stop at the owner acceptance gate). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: P10-R R8, b0525c1.",
+ "purpose": "UX reset pilot corrections F01-F05 protected Preview deployment (owner directive 'CONSOLIDATED PILOT CORRECTIONS', 2026-12-10: deploy one protected Preview, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: UX reset pilot, e6f95d6.",
  "authorized": "2026-12-10",
- "sha": "e6f95d6455428147b3a64a5c2c35b39a430aa54a",
+ "sha": "5ae11c1336424790458e5720c7cd5e86c1e8af51",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
  "target": "preview",
- "database": "labbily_p9_preview on the wasla-v2-staging project (not production); migration 036 applied once (v35)",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production); already at v35 (migration 036), no new migration",
  "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
 }
