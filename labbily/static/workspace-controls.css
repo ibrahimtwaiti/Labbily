@@ -224,7 +224,7 @@ body:not(:has(.public-site)) {
   --soft: #F5F5F5;
   --focus-ring: #171717;
   --disabled: #F5F5F5;
-  --on-disabled: #737373;
+  --on-disabled: #6B6B6B;   /* 4.9:1 on #F5F5F5 */
   --success-text: #166534;  --success-surface: #E7F5EC;
   --warning-text: #7A4D06;  --warning-surface: #FFF3D6;
   --danger-text: #B42318;   --danger-surface: #FEF3F2; --danger-border: #F1B5AE;

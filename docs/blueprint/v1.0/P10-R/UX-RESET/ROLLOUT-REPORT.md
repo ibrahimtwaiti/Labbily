@@ -118,3 +118,6 @@ grid during the same delivery. Fix: `fit()` now runs in the next animation frame
 library, pilot and controls specs 93 passed across Chromium, Firefox and WebKit.
 Old-code proof for `monochrome.spec`: 2 failed at `8e1248b` (canvas #F5F7F7 and #0E1416), 2 passed after. Axe
 (`qa:a11y` desktop, 28 screens × light/dark): 56 passed.
+LTEES `r04-r06` at `108508f`: Chromium 267 passed (1 skipped). The node token test found disabled text at 4.35:1, so
+`--on-disabled` is now #6B6B6B (4.9:1). The primary-action check now measures `--on-action` on `--action` (white text on
+black in light, near-black on white in dark) instead of assuming white text in both themes. Node: 8 passed.

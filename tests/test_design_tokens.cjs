@@ -33,6 +33,7 @@ for (const [name,tokens] of [['light',light],['dark',dark]]) {
     }
   });
 }
+// R06 monochrome: the primary action is black with white text in light and white with near-black text in dark.
 test('primary action text is readable in both themes',()=>{
-  for (const tokens of [light,dark]) assert.ok(ratio('#ffffff',tokens.action)>=4.5);
+  for (const tokens of [light,dark]) assert.ok(ratio(tokens['on-action'],tokens.action)>=4.5,`--on-action on --action is ${ratio(tokens['on-action'],tokens.action).toFixed(2)}:1`);
 });
