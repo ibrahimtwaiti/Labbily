@@ -92,6 +92,29 @@
           ]
         }
       }
+    },
+    "u4-widget-builder": {
+      "sha": "eb5a3850bc4c249c6addf80de26b0176d09ec15a",
+      "gates": {
+        "dedicated page, settings column and sticky shared-renderer preview, persistence, phone modes and locales, a11y and no overflow": "report:qa-reports/ltees/20261210T210053.217826Z-cp-u4-widget-builder.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json wa-widget-builder.spec and wa-widget.spec (validation, persistence, phone modes, auto-open, locales, sticky preview while scrolling, visitor round trip) and settings-parity builder test: sticky preview 320-380px beside the settings column, wide layout, no overflow"
+      },
+      "evidence": "e6c3659be011625a24e24953c9621daebe47a117d3ec4308ee7823f97d792443",
+      "task_digest": "cb94539fa4987491cbc69e1f1a8c269fdc293e3a5a7a2897dac72d103cbbf94d",
+      "recorded": "2026-12-10T21:01:02+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210053.217826Z-cp-u4-widget-builder.json": {
+          "sha": "eb5a3850bc4c249c6addf80de26b0176d09ec15a",
+          "label": "cp-u4-widget-builder",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
     }
   }
 }
