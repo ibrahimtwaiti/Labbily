@@ -177,6 +177,17 @@
           ]
         }
       }
+    },
+    "r11-calendar-account-profile": {
+      "sha": "58ad5089168b065c6821153a93be7c3960744ee4",
+      "gates": {
+        "Google Calendar: admin-enabled app per organization, per-member OAuth (server-side code flow, PKCE, single-use session-bound state, encrypted tokens), bidirectional sync worker with bounded import, sync tokens, etags, backoff and reauth; mocked-provider and PostgreSQL tests": "mocked Google suite test_google_calendar (17) + PostgreSQL concurrency/import tests; CI postgres green at 687cfad",
+        "Avatar menu and My account in the settings shell; member profile (details, availability, channel access, teams, calendar status); role and tenant negative tests; browser tests ar/en, light/dark, 390/820/1440/1920; axe": "account-profile.spec ar/en, light/dark, 390/1920; test_member_profiles negative tests; axe account/member-profile; CI three engines green",
+        "final gate: CI green at the exact SHA, staging migration 038 after checks, protected Preview verified; report, STATE and Google setup checklist; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48784634663 green at 687cfad; staging labbily_p9_preview v37; Preview dpl_57xrgMDi6GhwHaBSw4jD1yhem6iS verified signed out; report 58ad508; Google live E2E blocked on owner configuration (documented)"
+      },
+      "evidence": "3466b1cc1dea34b2849fb514c30b05c81bf0059c7f0f9387045cf669a3b4b2b6",
+      "task_digest": "c953e9b9553f65d7b2da6c17d2aad7e78c1023d694b4dc6fdee8addae4892307",
+      "recorded": "2026-12-11T13:06:33+00:00"
     }
   },
   "reconciliations": [
