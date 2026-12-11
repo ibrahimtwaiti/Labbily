@@ -102,7 +102,10 @@ test('R02: a settings form keeps unsaved edits behind a confirmation and saves t
   await settled(page);
   const form=page.locator('#settings-panel form');
   await expect(form).toHaveCSS('border-radius','12px');
-  await expect(form.locator('button[type=submit]')).toHaveCSS('min-height','40px');
+  // R10: the shared control height, 40 px with a mouse and the 44 px touch target on a coarse pointer.
+  const control=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--control-default').trim());
+  expect(control).toBe(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)?'44px':'40px');
+  await expect(form.locator('button[type=submit]')).toHaveCSS('min-height',control);
   await form.locator('input[type=checkbox]').first().click();
   await page.locator('#settings-sidebar a[href*="section=teams"]').click();
   await expect(page.getByRole('alertdialog',{name:'You have unsaved changes'})).toBeVisible();
