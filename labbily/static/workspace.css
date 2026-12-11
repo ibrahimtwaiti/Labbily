@@ -389,6 +389,8 @@ html[data-theme] body .v3-trigger[aria-disabled=true] {background:var(--disabled
 .v3-chip > span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3-avatar {display:inline-grid;place-items:center;flex:none;inline-size:24px;block-size:24px;border-radius:50%;font-size:var(--fs-2xs);font-weight:700;background:hsl(var(--hue,222) 70% 92%);color:hsl(var(--hue,222) 55% 30%)}
 html[data-theme=dark] .v3-avatar {background:hsl(var(--hue,222) 35% 26%);color:hsl(var(--hue,222) 80% 86%)}
+/* R12.1: inside a trigger the avatar fits the control height (32px control -> 22px avatar; 24px at most). */
+.v3-trigger .v3-avatar {inline-size:min(24px,calc(var(--control-default,40px) - 10px));block-size:min(24px,calc(var(--control-default,40px) - 10px))}
 .v3-swatch {flex:none;inline-size:12px;block-size:12px;border-radius:4px;background:var(--swatch,var(--secondary));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 15%,transparent)}
 .v3-trigger .channel-badge,.v3-option .channel-badge,.v3-chip .channel-badge {position:static;box-shadow:none}
 

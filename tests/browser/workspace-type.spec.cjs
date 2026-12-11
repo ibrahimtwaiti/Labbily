@@ -3,7 +3,7 @@
 // real signed-in screen; font downloads prove each surface fetches only its own files.
 const {test, expect} = require('./fixture.cjs');
 
-const SCALE = [11, 12, 13, 14, 15, 17, 20, 22];  // 0 is the hidden-text idiom, not a size
+const SCALE = [11, 12, 13, 14, 16, 18, 20];  // R12.1 workspace scale (--fs-2xs … --fs-3xl); 0 is the hidden-text idiom, not a size
 
 async function signIn(page, language) {
   await page.goto('/app/contacts?lang=' + language);
