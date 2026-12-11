@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {test, expect} = require('./fixture.cjs');
-// R12 D: workspace density at 100% zoom. The same seeded data is measured at 1440x900 and 1920x1080; the numbers are
+// R12 D / R12.1: workspace density at 100% zoom. The same seeded data is measured at 1440x900 and 1920x1080; the numbers are
 // written to qa-reports/ (ignored) for the before/after table in ROLLOUT-REPORT §R12, and the compact bounds are asserted.
 const LABEL = process.env.R12_LABEL || 'current';
 
@@ -59,6 +59,8 @@ async function measure(page, width, height) {
   await page.goto('/app/tasks?lang=en');
   await page.locator('#add-task').click();
   await page.locator('dialog[open]').first().waitFor();
+  // Resting geometry: measured after the drawer's opening animation has finished.
+  await page.locator('dialog[open]').first().evaluate(d => Promise.all(d.getAnimations({subtree: true}).map(a => a.finished)));
   m.taskDrawer = (await box(page, 'dialog[open]'))?.w ?? null;
   m.drawerControl = await page.evaluate(() => Math.round(document.querySelector('dialog[open] input:not([type=checkbox]):not([type=hidden])')?.getBoundingClientRect().height || 0));
   await page.keyboard.press('Escape');
@@ -85,20 +87,22 @@ test('R12 density geometry at 1440x900 and 1920x1080 (en, light)', async ({page}
   console.log(JSON.stringify(out));
   for (const [size, m] of Object.entries(out)) {
     const px = v => parseFloat(v);
-    // Compact desktop chrome (R12 D1): rail 48, tree 192-216, form stack 620-680, controls 32-34, rows and panels tighter.
-    expect(m.rail, size).toBeLessThanOrEqual(52);
-    expect(m.tree).toBeGreaterThanOrEqual(192); expect(m.tree).toBeLessThanOrEqual(216);
-    expect(m.stack).toBeGreaterThanOrEqual(620); expect(m.stack).toBeLessThanOrEqual(680);
-    expect(m.control).toBeGreaterThanOrEqual(32); expect(m.control).toBeLessThanOrEqual(34);
-    expect(m.button).toBeLessThanOrEqual(34); expect(m.treeRow).toBeLessThanOrEqual(32);
-    expect(m.inboxList).toBeLessThanOrEqual(280); expect(m.inboxDetails).toBeLessThanOrEqual(296);
-    expect(m.convRow).toBeLessThanOrEqual(88); expect(m.tableRow).toBeLessThanOrEqual(48);
-    expect(m.taskDrawer).toBeLessThanOrEqual(520); expect(m.accountMenu).toBeLessThanOrEqual(320);
-    // Legibility floor: message and body text 13-14px, labels 13px, page title 19-22px.
-    expect(px(m.messageText)).toBeGreaterThanOrEqual(13); expect(px(m.body)).toBeGreaterThanOrEqual(13);
-    expect(px(m.label)).toBeGreaterThanOrEqual(12); expect(px(m.pageTitle)).toBeGreaterThanOrEqual(19);
+    // R12.1 compact density (owner targets): rail 44, settings menu 184-192, controls 30-32, inbox list 248 and details
+    // 264, conversation row 78-80, table row 40-42, task drawer 480, page title 18, body 12-13.
+    expect(m.rail, size).toBe(44);
+    expect(m.tree).toBeGreaterThanOrEqual(184); expect(m.tree).toBeLessThanOrEqual(192);
+    expect(m.stack).toBeGreaterThanOrEqual(600); expect(m.stack).toBeLessThanOrEqual(640);
+    expect(m.control).toBeGreaterThanOrEqual(30); expect(m.control).toBeLessThanOrEqual(32);
+    expect(m.button).toBeLessThanOrEqual(32); expect(m.treeRow).toBeLessThanOrEqual(30);
+    expect(m.inboxList).toBe(248); expect(m.inboxDetails).toBe(264);
+    expect(m.convRow).toBeGreaterThanOrEqual(78); expect(m.convRow).toBeLessThanOrEqual(80);
+    expect(m.tableRow).toBeGreaterThanOrEqual(40); expect(m.tableRow).toBeLessThanOrEqual(42);
+    expect(m.taskDrawer).toBe(480); expect(m.accountMenu).toBeLessThanOrEqual(296);
+    // Legibility floor: message text 13-14px, body 12-13px, labels 12px+, page title 18px.
+    expect(px(m.messageText)).toBeGreaterThanOrEqual(13); expect(px(m.body)).toBeGreaterThanOrEqual(12); expect(px(m.body)).toBeLessThanOrEqual(13);
+    expect(px(m.label)).toBeGreaterThanOrEqual(12); expect(px(m.pageTitle)).toBe(18);
     // The inbox still ends at the viewport bottom and nothing scrolls sideways.
     expect(m.inboxBottomGap).toBe(0); expect(m.inboxOverflow || m.settingsOverflow).toBe(false);
   }
-  expect(out['1440x900'].visibleRows).toBeGreaterThanOrEqual(7);
+  expect(out['1440x900'].visibleRows).toBeGreaterThanOrEqual(8);
 });

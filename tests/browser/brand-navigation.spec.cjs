@@ -50,7 +50,9 @@ test('the collapsed rail logo also opens the inbox', async ({page}, info) => {
   await expect(page.locator('.app-layout.sidebar-collapsed')).toHaveCount(1);
   await page.evaluate(() => { window.__sameDocument = true; });
   const logo = page.locator('.ws-rail-head .ws-home-link');
-  await expect(logo.locator('img.brand-symbol')).toBeVisible();
+  // R12.1: one mark per theme (light-ink twin on the dark rail); the light theme shows the dark-ink symbol.
+  await expect(logo.locator('img.brand-symbol.on-light')).toBeVisible();
+  await expect(logo.locator('img.brand-symbol.on-dark')).toBeHidden();
   await logo.click();
   await expect(page).toHaveURL(/\/app\/inbox/);
   expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
@@ -76,7 +78,9 @@ test('the light rail keeps readable contrast in both themes', async ({page}, inf
     const lum = rail.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
     expect(scheme === 'light' ? lum > 230 : lum < 60, `${scheme} rail ${rail}`).toBe(true);
     // The approved icon rail (UX reset) shows the brand symbol; the wordmark drawn for the other background never shows.
-    await expect(page.locator('.ws-home-link img.brand-symbol')).toBeVisible();
+    // R12.1: the symbol in the ink of the theme (the dark-ink mark vanished on the dark rail); the other twin never shows.
+    await expect(page.locator(`.ws-home-link img.brand-symbol.on-${scheme}`)).toBeVisible();
+    await expect(page.locator(`.ws-home-link img.brand-symbol.on-${scheme === 'light' ? 'dark' : 'light'}`)).toBeHidden();
     await expect(page.locator(`.ws-home-link img.wordmark.on-${scheme === 'light' ? 'dark' : 'light'}`)).toBeHidden();
   }
 });

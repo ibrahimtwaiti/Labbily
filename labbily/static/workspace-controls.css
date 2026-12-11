@@ -31,24 +31,30 @@ html[data-surface=workspace] {
   --type-body: var(--fs-md);
   --leading-ar: 1.6;
   --leading-body: 1.45;
-  --control-small: 32px;
-  --control-default: 34px;
+  --control-small: 30px;
+  --control-default: 32px;
+  /* R12.1: compact headings and titles (pages 18, sections 16, cards 14); body text stays 13-14px. */
+  --fs-lg: 14px; --fs-xl: 16px; --fs-2xl: 18px; --fs-3xl: 20px;
   --icon-control: 16px;
   --icon-default: 18px;
-  /* R12 D: compact density at 100% zoom (the owner's 80% reference), as layout tokens rather than scaling.
-     Text stays at 13-14px; widths, paddings and control heights are about 15% tighter. Coarse pointers keep 40/44. */
-  --d-rail: 48px; --d-rail-item: 36px; --d-rail-icon: 18px;
-  --d-tree: 204px; --d-tree-row: 32px;
-  --d-form: 656px; --d-list: 960px;
-  --d-drawer: 500px; --d-popover: 312px;
-  --d-pad-block: 16px; --d-pad-inline: 24px; --d-gap: 16px; --d-card-pad: 16px;
-  --d-inbox-list: 272px; --d-inbox-details: 288px; --d-table-cell: 6px 12px;
+  /* R12 D + R12.1: compact density at 100% zoom, as layout tokens rather than scaling (no zoom or transforms).
+     Text stays at 13-14px; widths, paddings, gaps and control heights carry the density. Coarse pointers keep 40/44. */
+  --d-rail: 44px; --d-rail-item: 32px; --d-rail-icon: 18px; --d-rail-gap: 2px; --d-logo: 22px; --d-avatar: 24px; --d-head: 44px;
+  --d-tree: 188px; --d-tree-row: 30px;
+  --d-form: 624px; --d-list: 920px;
+  --d-drawer: 480px; --d-popover: 288px;
+  --d-pad-block: 12px; --d-pad-inline: 20px; --d-gap: 12px; --d-card-pad: 14px;
+  --d-inbox-list: 248px; --d-inbox-details: 264px; --d-table-cell: 4px 10px;
+  /* R12.1 overlays (dialogs, drawers, menus, listboxes): one spacing set; workspace.css keeps the old values as fallbacks. */
+  --d-pane-head: 52px; /* R12.1: the inbox list, thread and details headers end on one line */
+  --d-ov-pad-block: 12px; --d-ov-pad-inline: 16px; --d-ov-gap: 12px; --d-ov-foot: 10px; --d-ov-confirm: 18px;
+  --d-item: 32px; --d-item-pad: 4px;
 }
 /* Zero specificity: any class-level size still wins; this only replaces the browser's relative default. */
 :where(html[data-surface=workspace]) small { font-size: var(--fs-xs); }
 @media (pointer: coarse) {
   /* Touch keeps comfortable targets; density applies to fine pointers. */
-  html[data-surface=workspace] { --control-small: 40px; --control-default: 44px; }
+  html[data-surface=workspace] { --control-small: 40px; --control-default: 44px; --d-item: 44px; }
 }
 
 /* Settings navigation and editable template previews */
@@ -241,7 +247,7 @@ body:not(:has(.public-site)) {
   --rail-text: #525252;
   --rail-strong: #171717;
   --rail-hover: #F5F5F5;
-  --rail-active: #F5F5F5;
+  --rail-active: #EBEBEB; /* R12.1: active is a step stronger than hover */
   --rail-active-text: #171717;
   --rail-indicator: #171717;
   --rail-rule: #E5E5E5;
@@ -301,7 +307,7 @@ body:not(:has(.public-site)) {
   --rail-text: #D4D4D4;
   --rail-strong: #FAFAFA;
   --rail-hover: #262626;
-  --rail-active: #262626;
+  --rail-active: #333333;
   --rail-active-text: #FAFAFA;
   --rail-indicator: #FAFAFA;
   --rail-rule: #404040;
@@ -644,7 +650,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .drop-menu .stage-dot
 
 /* List pane. */
 html[data-theme] body:not(:has(.public-site)) .inbox-list { display: flex; flex-direction: column; min-block-size: 0; position: relative; border-inline-end: 1px solid var(--edge-soft); background: var(--panel); padding: 0; border-block: 0; border-inline-start: 0; border-radius: 0; box-shadow: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 52px; padding: 0 10px 0 14px; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: var(--d-pane-head); box-sizing: border-box; padding: 0 10px 0 14px; border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox-title { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-list-head h1 { margin: 0; font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.01em; }
 html[data-theme] body:not(:has(.public-site)) .inbox-total { min-inline-size: 22px; padding: 0 7px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-xs); font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -698,7 +704,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox-list > #more-tickets { marg
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row {
   /* flex: none: in the scrolling list a row must never shrink below its content (the cause of overlapping rows). */
   flex: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; column-gap: 10px; inline-size: 100%;
-  padding: 9px 12px; padding-inline-start: 11px; margin: 0; text-align: start; border: 1px solid transparent; border-radius: 12px;
+  padding: 8px 10px; padding-inline-start: 9px; margin: 0; text-align: start; border: 1px solid transparent; border-radius: 10px;
   background: transparent; color: var(--text); box-shadow: none; font-weight: 400; min-block-size: 0; position: relative;
   transition: background-color 150ms cubic-bezier(.16,1,.3,1), border-color 150ms cubic-bezier(.16,1,.3,1);
 }
@@ -708,7 +714,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbo
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row.active { background: color-mix(in srgb, var(--action) 8%, var(--panel)); border-color: color-mix(in srgb, var(--action) 22%, transparent); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.active::before { content: ""; position: absolute; inset-block: 12px; inset-inline-start: -1px; inline-size: 3px; border-start-end-radius: 3px; border-end-end-radius: 3px; background: var(--action); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row[data-state~=archived] { opacity: .78; }
-html[data-theme] body:not(:has(.public-site)) .inbox-avatar { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: hsl(var(--hue, 222) 70% 92%); color: hsl(var(--hue, 222) 55% 30%); font-weight: 650; font-size: var(--fs-xl); position: relative; flex: none; box-shadow: inset 0 0 0 1.5px hsl(var(--hue, 222) 45% 70% / .55); }
+html[data-theme] body:not(:has(.public-site)) .inbox-avatar { display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%; background: hsl(var(--hue, 222) 70% 92%); color: hsl(var(--hue, 222) 55% 30%); font-weight: 650; font-size: var(--fs-xl); position: relative; flex: none; box-shadow: inset 0 0 0 1.5px hsl(var(--hue, 222) 45% 70% / .55); }
 html[data-theme=dark] body:not(:has(.public-site)) .inbox-avatar { background: hsl(var(--hue, 222) 35% 26%); color: hsl(var(--hue, 222) 80% 86%); box-shadow: inset 0 0 0 1.5px hsl(var(--hue, 222) 40% 45% / .6); }
 html[data-theme] body:not(:has(.public-site)) .inbox-avatar > .channel-badge { position: absolute; inset-block-end: -3px; inset-inline-start: -3px; inline-size: 20px; block-size: 20px; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
@@ -717,31 +723,33 @@ html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-name 
 html[data-theme] body:not(:has(.public-site)) .inbox-row-snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: var(--fs-sm); line-height: 1.45; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-snippet .row-you { color: var(--text); font-weight: 600; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-snippet { color: var(--text); }
-html[data-theme] body:not(:has(.public-site)) .inbox-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-inline-size: 0; color: var(--secondary); font-size: var(--fs-xs); margin-block-start: 2px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-inline-size: 0; color: var(--secondary); font-size: var(--fs-xs); line-height: 18px; margin-block-start: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-meta:empty { display: none; }
+/* R12.1: one 18px line per chip row: stage and flags never wrap inside themselves (a 248px list wrapped "Needs a person"). */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-row-meta .stage-pill { padding-block: 0; line-height: 18px; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-meta > * { max-inline-size: 100%; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-meta .row-flag bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 12ch; }
 /* R12: fixed rows (time, unread slot, owner) so opening a conversation, which clears its unread count, never changes the row's size. */
-html[data-theme] body:not(:has(.public-site)) .inbox-row-side { display: grid; grid-template-rows: auto 20px 24px; justify-items: center; align-content: start; row-gap: 4px; min-inline-size: 48px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-side { display: grid; grid-template-rows: auto 18px 20px; justify-items: center; align-content: start; row-gap: 2px; min-inline-size: 44px; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side > .unread-count { grid-row: 2; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side > .row-owner { grid-row: 3; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side time { color: var(--secondary); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* R12: unread time keeps its weight (colour marks it); a bolder time widened the side column, so opening a row re-wrapped its flags. */
 html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-side time { color: var(--accent-text); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner { display: inline-grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--panel-alt); color: var(--text); font-size: var(--fs-2xs); font-weight: 700; border: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--panel-alt); color: var(--text); font-size: var(--fs-2xs); font-weight: 700; border: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner.none { color: var(--secondary); border-style: dashed; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner .ui-icon { inline-size: 13px; block-size: 13px; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-2xs); line-height: 20px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner .ui-icon { inline-size: 12px; block-size: 12px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 0 6px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-2xs); line-height: 18px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag.urgent { background: var(--danger-surface); color: var(--danger-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag.human { background: var(--warning-surface); color: var(--warning-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag.ai { background: var(--ai-surface); color: var(--ai-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag .ui-icon { inline-size: 12px; block-size: 12px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .unread-count { min-inline-size: 22px; padding: 0 6px; border-radius: 999px; background: var(--danger-surface); color: var(--danger-text); font-size: var(--fs-2xs); line-height: 20px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .unread-count { min-inline-size: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger-surface); color: var(--danger-text); font-size: var(--fs-2xs); line-height: 18px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Conversation pane. */
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread { display: flex; flex-direction: column; min-inline-size: 0; min-block-size: 0; background: var(--canvas); border: 0; border-radius: 0; padding: 0; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread > .empty { margin: auto; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head { display: flex; align-items: center; gap: 10px; min-block-size: 56px; padding-block: 0; padding-inline: 16px 12px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head { display: flex; align-items: center; gap: 10px; min-block-size: var(--d-pane-head); box-sizing: border-box; padding-block: 0; padding-inline: 16px 12px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread-head > .inbox-avatar { grid-row: auto; inline-size: 38px; block-size: 38px; font-size: var(--fs-md); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-who { flex: 1; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-who h2 { margin: 0; font-size: var(--fs-lg); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -853,7 +861,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox-composer .reply-target[hidd
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > label.field { display: block; margin: 0; font-size: 0; color: transparent; }
 /* R10: the composer is a compact chat toolbar (56-76 px on a mouse-driven screen), not a form control: it keeps its own
    sizes on fine pointers and the shared touch sizes on coarse ones. */
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox { --composer-tool: 32px; --composer-line: 36px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox { --composer-tool: 30px; --composer-line: 32px; }
 @media (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox { --composer-tool: var(--control-small); --composer-line: var(--control-default); } }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-composer .field textarea { display: block; inline-size: 100%; min-block-size: var(--composer-line); max-block-size: 220px; resize: none; field-sizing: content; margin: 0; padding: 9px 14px 1px; box-sizing: border-box; border: 0; border-radius: 14px 14px 0 0; background: transparent; box-shadow: none; color: var(--text); font-size: var(--fs-md); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-composer .field textarea:focus { outline: none; box-shadow: none; }
@@ -886,8 +894,8 @@ html[data-theme] body:not(:has(.public-site)) .inbox-composer > .micro { display
 /* Details column: a "Details" header, the contact, then collapsible cards and a footer action. */
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .customer-context { inline-size: var(--inbox-profile); display: flex; flex-direction: column; min-block-size: 0; border-inline-start: 1px solid var(--edge-soft); background: var(--canvas); padding: 0; border-block: 0; border-inline-end: 0; border-radius: 0; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .customer-context[hidden] { display: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-tabs { display: flex; align-items: center; min-block-size: 64px; padding: 0 16px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-tabs h2 { margin: 0; padding-block: 20px 18px; font-size: var(--fs-md); font-weight: 650; border-block-end: 2px solid var(--action); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-tabs { display: flex; align-items: stretch; min-block-size: var(--d-pane-head); box-sizing: border-box; padding: 0 16px; background: var(--panel); border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-tabs h2 { display: flex; align-items: center; margin: 0; padding-block: 2px 0; font-size: var(--fs-md); font-weight: 650; border-block-end: 2px solid var(--action); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-scroll { flex: 1; min-block-size: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-head { display: flex; align-items: center; gap: 10px; padding-block: 2px 6px; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-head .inbox-avatar { grid-row: auto; inline-size: 36px; block-size: 36px; font-size: var(--fs-md); }
@@ -904,7 +912,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .card-action .ui-icon
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .card-body { display: grid; gap: 8px; padding: 0 14px 14px; font-size: var(--fs-sm); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .card-body > p { margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list { display: grid; gap: 0; margin: 0; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: center; min-block-size: 34px; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; align-items: center; min-block-size: var(--control-default); border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-row:last-child { border-block-end: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list dt { color: var(--secondary); font-size: var(--fs-xs); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list dd { margin: 0; overflow-wrap: anywhere; }
@@ -916,7 +924,8 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-chip { display: 
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-chip button { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; min-block-size: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; box-shadow: none; font-size: var(--fs-md); line-height: 1; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-chip button:hover { background: color-mix(in srgb, var(--action) 18%, transparent); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-add { display: flex; align-items: center; gap: 4px; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-add input { flex: 1; min-inline-size: 0; min-block-size: 34px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-add input { flex: 1 1 0; inline-size: 0; min-inline-size: 0; min-block-size: var(--control-default); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .tag-add > button { flex: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-task { display: flex; align-items: center; gap: 8px; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-task small { margin-inline-start: auto; color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .context-task .ui-icon { inline-size: 16px; block-size: 16px; color: var(--secondary); }
@@ -1198,12 +1207,12 @@ html[data-theme] body:not(:has(.public-site)) .agent-section-icon .ui-icon { inl
 html[data-theme] body:not(:has(.public-site)) .agent-section-head h3 { margin: 0; font-size: var(--fs-2xl); font-weight: 650; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .agent-section-head p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) #agent-body { display: grid; gap: 16px; }
-html[data-theme] body:not(:has(.public-site)) .agent-card { display: grid; gap: 12px; min-inline-size: 0; margin: 0; padding: 18px 20px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) .agent-card { display: grid; gap: var(--d-gap); min-inline-size: 0; margin: 0; padding: var(--d-card-pad) calc(var(--d-card-pad) + 2px); border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); }
 html[data-theme] body:not(:has(.public-site)) .agent-card-head { display: flex; align-items: center; gap: 8px; }
 html[data-theme] body:not(:has(.public-site)) .agent-card-head h4 { margin: 0; font-size: var(--fs-md); font-weight: 650; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .agent-card-hint { margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) :is(.agent-card, .agent-cards) .agent-form, html[data-theme] body:not(:has(.public-site)) .agent-cards { max-inline-size: none; padding: 0; }
-html[data-theme] body:not(:has(.public-site)) .agent-cards { display: grid; gap: 16px; }
+html[data-theme] body:not(:has(.public-site)) .agent-cards { display: grid; gap: var(--d-gap); }
 html[data-theme] body:not(:has(.public-site)) .agent-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 html[data-theme] body:not(:has(.public-site)) #agent-build textarea[name=instructions] { min-block-size: 168px; }
 html[data-theme] body:not(:has(.public-site)) .agent-form-foot { display: flex; align-items: center; gap: 12px; }
@@ -1507,7 +1516,7 @@ html[data-theme] body:not(:has(.public-site)) .flows-page.flows-page .flows-filt
 html[data-theme] body:not(:has(.public-site)) .flows-page.flows-page .flows-filter.flows-filter button[aria-pressed=true] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(13 21 48 / .12); }
 html[data-theme] body:not(:has(.public-site)) .flows-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
 html[data-theme] body:not(:has(.public-site)) .flows-grid > .empty { grid-column: 1 / -1; }
-html[data-theme] body:not(:has(.public-site)) .flow-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon text pill" "foot foot foot"; align-items: start; gap: 12px 12px; padding: 16px; border: 1px solid var(--edge-soft); border-radius: 14px; background: var(--panel); box-shadow: 0 1px 2px rgb(13 21 48 / .05); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
+html[data-theme] body:not(:has(.public-site)) .flow-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "icon text pill" "foot foot foot"; align-items: start; gap: 10px 12px; padding: var(--d-card-pad); border: 1px solid var(--edge-soft); border-radius: 12px; background: var(--panel); box-shadow: 0 1px 2px rgb(13 21 48 / .05); transition: border-color var(--ws-dur-2, 150ms), box-shadow var(--ws-dur-2, 150ms); }
 html[data-theme] body:not(:has(.public-site)) .flow-card:hover { border-color: var(--edge); box-shadow: 0 6px 18px rgb(13 21 48 / .08); }
 html[data-theme] body:not(:has(.public-site)) .flow-card-icon { grid-area: icon; display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 11px; background: var(--soft); color: var(--accent-text); }
 html[data-theme] body:not(:has(.public-site)) .flow-card-icon[data-graph="0"] { background: var(--panel-alt); color: var(--secondary); }
@@ -1524,7 +1533,7 @@ html[data-theme] body:not(:has(.public-site)) .flow-card dl div { display: flex;
 html[data-theme] body:not(:has(.public-site)) .flow-card dt { color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .flow-card dd { margin: 0; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 html[data-theme] body:not(:has(.public-site)) .flow-card-actions { display: flex; margin-inline-start: auto; flex-wrap: wrap; justify-content: end; gap: 8px; }
-html[data-theme] body:not(:has(.public-site)) .flow-card-actions > button { min-block-size: 34px; }
+html[data-theme] body:not(:has(.public-site)) .flow-card-actions > button { min-block-size: var(--control-default); }
 
 /* P8f CRM: one header, one toolbar, a people table and a stage board coloured by stage. */
 html[data-theme] body:not(:has(.public-site)) .crm { align-content: start; grid-template-columns: minmax(0, 1fr); min-inline-size: 0; --stage: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%); display: grid; gap: 14px; }
@@ -1562,7 +1571,7 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person:hover b { col
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person span { display: grid; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person small { color: var(--secondary); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-avatar { flex: none; display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; background: var(--soft); color: var(--accent-text); font-weight: 650; font-size: var(--fs-md); }
+html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-avatar { flex: none; display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 50%; background: var(--soft); color: var(--accent-text); font-weight: 650; font-size: var(--fs-sm); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; background: var(--panel-alt); border: 1px solid var(--edge-soft); color: var(--text); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-pill::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--stage); }
@@ -1643,19 +1652,37 @@ html[data-theme=dark] body:not(:has(.public-site)):has(.app-layout[data-pilot]) 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] { line-height: 1.45; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :lang(ar) { line-height: 1.6; }
 
-/* D1 shell: a 56px icon rail; the top bar is a phone-only bar on these pages. */
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail { padding: 10px 6px 8px; gap: 4px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head { padding: 0 0 8px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head .brand-logo img.brand-symbol { block-size: 28px; max-inline-size: 36px; object-fit: contain; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: var(--d-rail-item); inline-size: var(--d-rail-item); margin-inline: auto; justify-content: center; padding: 0; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link .ui-icon { inline-size: var(--d-rail-icon); block-size: var(--d-rail-icon); }
+/* R12.1 desktop rail: every control is a --d-rail-item square on one axis in the --d-rail column (44/32/18).
+   Root causes fixed here (ROLLOUT-REPORT §R12.1): the rail rule was a 1px border inside the rail width, so centred
+   items overflowed a narrower content box (half-pixel axis, 1px horizontal clip, profile on a second axis); the
+   active indicator sat outside the navigation's clip box; spacing differed per group; separators ran full width. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail { padding: 0 0 8px; gap: 0; border-inline-end: 0; box-shadow: inset -1px 0 var(--rail-rule); }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail { box-shadow: inset 1px 0 var(--rail-rule); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail-head { display: grid; place-items: center; block-size: var(--d-head); padding: 0; box-sizing: border-box; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail-head .ws-home-link { display: grid; place-items: center; inline-size: var(--d-rail-item); block-size: var(--d-rail-item); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head .brand-logo img.brand-symbol { block-size: var(--d-logo); max-inline-size: var(--d-rail-item); object-fit: contain; }
+/* R12.1: the mark has a light-ink twin for the dark rail (the dark-ink symbol disappeared there). */
+html[data-theme=dark] body:not(:has(.public-site)) .app-layout .ws-rail-head .brand-logo img.brand-symbol.on-light,
+html:not([data-theme=dark]) body:not(:has(.public-site)) .app-layout .ws-rail-head .brand-logo img.brand-symbol.on-dark { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) #workspace-nav { gap: 0; padding-block: 8px; scrollbar-width: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) #workspace-nav::-webkit-scrollbar { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-nav-group { gap: var(--d-rail-gap); justify-items: center; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-nav-more > * + * { margin-block-start: var(--d-rail-gap); }
+/* Groups are separated by a short centred rule of the icon scale, with the same space above and below. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-nav-group, .ws-nav-more) + :is(.ws-nav-group:not(.ws-nav-foot), .ws-nav-more),
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-rail-tools, .ws-rail .profile-dock) {
+  margin-block-start: 8px; padding-block: 9px 0; border: 0; background: linear-gradient(var(--rail-rule), var(--rail-rule)) center top / 20px 1px no-repeat;
+}
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail-tools { padding-block-end: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: var(--d-rail-item); block-size: var(--d-rail-item); inline-size: var(--d-rail-item); margin-inline: auto; justify-content: center; padding: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.ws-nav-link, .ws-nav-more > summary) .ui-icon { inline-size: var(--d-rail-icon); block-size: var(--d-rail-icon); }
+/* Active: a stronger fill than hover plus the indicator bar at the rail edge (inside the navigation box). */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-nav-link.active::before { inset-block: 7px; inset-inline-start: calc((var(--d-rail-item) - var(--d-rail)) / 2); }
 /* Phones and touch screens: rail items keep the 44px touch target (WCAG 2.5.8 and the workspace target size). */
-@media (max-width: 760px), (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 44px; inline-size: 44px; } }
-/* R12 N: a 44px touch row fits the 48px rail only without the 6px side padding; otherwise it overflows towards the reading start. */
-@media (pointer: coarse) and (min-width: 761px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail { padding-inline: 2px; } }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link.active::before { inset-inline-start: -6px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools { display: grid; justify-items: center; gap: 4px; padding-block: 8px 4px; border-block-start: 1px solid var(--rail-rule); }
+@media (max-width: 760px), (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) { --d-rail-item: 44px; } }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools { display: grid; justify-items: center; gap: var(--d-rail-gap); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .notification-anchor { display: grid; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button) {
   display: inline-grid; place-items: center; inline-size: var(--d-rail-item); block-size: var(--d-rail-item); min-block-size: var(--d-rail-item); padding: 0; border-radius: 8px;
   border: 0; background: transparent; color: var(--rail-text); box-shadow: none;
@@ -1665,8 +1692,17 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-t
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ws-search > :is(span, kbd) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ui-icon { inline-size: var(--d-rail-icon); block-size: var(--d-rail-icon); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .notification-panel { position: absolute; inset-block: auto 0; inset-block-start: auto; inset-inline-start: calc(100% + 8px); inset-inline-end: auto; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail .profile-dock summary { justify-content: center; padding: 4px 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail .profile-dock summary { display: grid; place-items: center; inline-size: var(--d-rail-item); block-size: var(--d-rail-item); margin-inline: auto; padding: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail .profile-dock .avatar { inline-size: var(--d-avatar); block-size: var(--d-avatar); font-size: var(--fs-xs); }
+/* Rail tooltips (app.js bindRailTips): one fixed layer beside the rail, shown on hover and keyboard focus. */
+.ws-tip { position: fixed; z-index: 90; max-inline-size: 240px; padding: 4px 8px; border-radius: 6px; background: var(--rail-strong); color: var(--rail); font: 500 var(--fs-xs)/1.4 var(--font); white-space: nowrap; box-shadow: var(--float); pointer-events: auto; }
+.ws-tip[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main { padding: 0; max-inline-size: none; }
+/* R12.1: module pages (overview, contacts, tasks, campaigns, workflows, agents, reports, support…) take the density
+   gutter; the full-bleed shells (inbox, settings, Setup Hub, agent studio, workflow builder) keep their own edges. Before,
+   every module page sat flush against the rail and the top of the window. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main:not(:has(.service-workspace, .cx-shell, .setup-hub, .agent-studio, .graph-workflow)) { padding: var(--d-pad-block) var(--d-pad-inline) 32px; }
+@media (max-width: 760px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main:not(:has(.service-workspace, .cx-shell, .setup-hub, .agent-studio, .graph-workflow)) { padding: 12px; } }
 /* R04: where the top bar is hidden it reserves no height. --topbar feeds every full-height page (inbox, agent studio,
    flows, workflow graph), so a stale 48px left an empty band under the composer. */
 @media (min-width: 761px) {
@@ -1682,8 +1718,8 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side {
   background: var(--panel); border-inline-end: 1px solid var(--stroke); scrollbar-width: thin;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed] .cx-side { display: none; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 48px; padding: 6px 6px 6px 12px; border-block-end: 1px solid var(--stroke); }
-html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { padding: 6px 12px 6px 6px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; block-size: var(--d-head); box-sizing: border-box; flex: none; padding: 0 6px 0 12px; border-block-end: 1px solid var(--stroke); }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { padding: 0 12px 0 6px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head b { font-size: var(--fs-md); font-weight: 600; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-nav { padding: 6px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-tree, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -1715,7 +1751,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-scrim 
 
 /* Content area: a compact header inside the content, then the page. */
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-content { min-inline-size: 0; padding: var(--d-pad-block) var(--d-pad-inline) 32px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-head { display: flex; align-items: center; gap: 12px; min-block-size: 36px; margin: 0 auto 16px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-head { display: flex; align-items: center; gap: 12px; min-block-size: var(--control-default); margin: 0 auto var(--d-gap); }
 /* R02: one configuration form is centred at 720px in the content width; lists of settings at up to 1040px; catalogs,
    builders, reports and the library use the content width. */
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell :is(.cx-head, #settings-panel) { margin-inline: auto; }
@@ -1828,7 +1864,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-chip[
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-chip, .lib-clear) .ui-icon { inline-size: 16px; block-size: 16px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-chip, .lib-clear):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-count { margin: 0; color: var(--secondary); font-size: 13px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(296px, 100%), calc((100% - 36px) / 3)), 1fr)); gap: 18px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(min(280px, 100%), calc((100% - 2 * var(--d-gap)) / 3)), 1fr)); gap: var(--d-gap); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card {
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-inline-size: 0; border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); overflow: hidden;
   transition: border-color 150ms;
@@ -1912,7 +1948,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot[d
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot[data-sector=store] { background: var(--sector-store); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat small { margin-inline-start: auto; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card { background: var(--panel); border-color: var(--stroke); box-shadow: 0 1px 2px rgb(16 24 40 / .05); }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-head { padding: 14px 16px 10px; row-gap: 2px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-head { padding: 12px var(--d-card-pad) 8px; row-gap: 2px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-sector { grid-column: 1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; max-inline-size: 100%; min-block-size: 24px; padding: 0 10px; border-radius: 999px;
   background: color-mix(in srgb, var(--sector, var(--secondary)) 12%, var(--panel)); color: color-mix(in srgb, var(--sector, var(--secondary)) 82%, var(--text)); font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-sector[data-sector=education] { --sector: var(--sector-education); }
@@ -1964,7 +2000,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-meani
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-meaning[aria-pressed=true] { background: var(--var-shown); color: var(--var-shown-text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-meaning:focus-visible { display: grid; outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (hover: none) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-meaning { display: grid; } }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-foot { align-self: end; padding: 12px 16px 14px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-card-foot { align-self: end; padding: 10px var(--d-card-pad) 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-use { min-block-size: 38px; border: 1px solid var(--use-bg); border-radius: 7px; background: var(--use-bg); color: var(--use-text); font-weight: 500; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-use:hover { background: var(--use-hover); border-color: var(--use-hover); }
 @media (prefers-reduced-motion: no-preference) {

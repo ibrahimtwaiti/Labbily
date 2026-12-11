@@ -1,5 +1,5 @@
 {"schema": 1, "source": "docs/blueprint/v1.0/P10-R/UX-RESET/ROLLOUT.md", "common_ranges": [[1, 3]], "on_demand_ranges": {},
- "decision": "docs/blueprint/v1.0/P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md (owner approval, R01-R03 binding); R11: docs/blueprint/v1.0/P10-R/UX-RESET/R11-FINAL-OWNER-FEEDBACK.md (owner directive, binding); R12: docs/blueprint/v1.0/P10-R/UX-RESET/R12-WORKSPACE-DENSITY-SIDEBAR-SETUP.md (owner directive, binding)",
+ "decision": "docs/blueprint/v1.0/P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md (owner approval, R01-R03 binding); R11: docs/blueprint/v1.0/P10-R/UX-RESET/R11-FINAL-OWNER-FEEDBACK.md (owner directive, binding); R12: docs/blueprint/v1.0/P10-R/UX-RESET/R12-WORKSPACE-DENSITY-SIDEBAR-SETUP.md (owner directive, binding); R12.1: docs/blueprint/v1.0/P10-R/UX-RESET/R12.1-COMPACT-DENSITY-DESKTOP-NAV.md (owner directive, binding)",
  "tasks": [
     {"id": "u1-workspace-settings", "title": "Workspace icon rail and settings parity (R02, R03)", "deps": [], "range": [4, 5],
      "gates": ["every settings destination in the contextual tree shell, no horizontal settings tabs; route coverage matrix by destination and role",
@@ -25,5 +25,10 @@
      "gates": ["Density: workspace-scoped tokens (no zoom, transform or root font hacks), before/after geometry at 1440x900 and 1920x1080 on seeded data, fine-pointer 32-34px controls, touch targets >= 44px, marketing unchanged",
                "Sidebar: root cause with a regression test that fails before the fix; phone drawer full-width rows, labels and scroll lock; Escape and route close; icon rail on tablet and desktop; matrix 320-2560 in ar/en; resize reconcile",
                "Setup Hub: real counts and percent, a separate onboarding step, one next task with Continue setup, resume and all-done states, grouped task cards; regression fails on the old structure; 390/820/1440/1920, ar/en, light/dark, keyboard, axe",
+               "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"]},
+    {"id": "r12-1-compact-density-desktop-nav", "title": "R12.1 compact density to owner targets and desktop rail refinement", "deps": ["r12-workspace-density-sidebar-setup"], "range": [25, 26],
+     "gates": ["Density: owner targets met through shared tokens and components (rail 44, menu 184-192, controls 30-32, inbox 248/264, conversation rows 78-80, table rows 40-42, drawer 480, page title 18, body 12-13), no zoom, transform or global font hacks, touch targets 44px, before/after geometry at 1440x900 and 1920x1080, marketing unchanged",
+               "Sidebar: measured root causes fixed with a regression test that fails before the fix (one icon axis, one item size, visible active indicator, uniform spacing, logo, tooltips on hover and keyboard focus with Escape), ar/en, light/dark, 1280-1920",
+               "No regressions: affected browser specs on Chromium and WebKit moved to the R12.1 contract without loosening behaviour, no clipping or overflow in inbox, settings and module pages",
                "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"]}
  ]}

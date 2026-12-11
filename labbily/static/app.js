@@ -321,10 +321,11 @@ function workspaceHomeView(menu) {
 function workspaceLogo(menu) {
   const brand = identity(), view = workspaceHomeView(menu);
   const label = view === 'inbox' ? sv('Labbily — صندوق المحادثات','Labbily — Inbox') : me.role === 'provider' ? sv('Labbily — نظرة عامة على المنصة','Labbily — Platform overview') : sv('Labbily — الصفحة الرئيسية لمساحة العمل','Labbily — Workspace home');
-  return `<a class="logo brand-logo ws-home-link" href="${workspaceHref(view)}" aria-label="${esc(label)}" title="${esc(label)}">`
+  return `<a class="logo brand-logo ws-home-link" href="${workspaceHref(view)}" aria-label="${esc(label)}">`
     + `<img class="wordmark on-light" src="${esc(brand.logo_light || '/static/labbily/logos/on-light.svg')}" alt="" width="152">`
     + `<img class="wordmark on-dark" src="${esc(brand.logo_dark || '/static/labbily/logos/on-dark.svg')}" alt="" width="152">`
-    + `<img class="brand-symbol" src="/static/labbily/logos/symbol.svg" alt="" width="42"></a>`;
+    + `<img class="brand-symbol on-light" src="/static/labbily/logos/symbol.svg" alt="" width="42">`
+    + `<img class="brand-symbol on-dark" src="/static/labbily/logos/symbol-on-dark.svg" alt="" width="42"></a>`;
 }
 function isWorkspacePath(path) {
   return /^\/(app|provider)(?:\/|$)/.test(path) && path !== '/provider/login';
@@ -405,6 +406,8 @@ function bindSidebar() {
     const parts = [layout.querySelector('#command-open'), layout.querySelector('.notification-anchor'), layout.querySelector('[data-theme-toggle]')];
     if (parts.every(part => part && part.parentElement === (inRail ? tools : topbar))) return;
     parts.forEach(part => part && (inRail ? tools : topbar).append(part));
+    // R12.1: in the rail the accessible tooltip names the control; a native title would show a second, slower one.
+    if (inRail) tools.querySelectorAll('[title]').forEach(part => part.removeAttribute('title'));
     tools.hidden = !inRail;
   };
   function paint() {
@@ -444,8 +447,41 @@ function bindSidebar() {
   overlay.addEventListener('change', () => { expanded = preferred(); paint(); });
   mobile.addEventListener('change', paint);
   paint();
+  bindRailTips(layout, rail);
   // The first paint places the rail without animating it (a wide view such as the inbox starts as icons); later toggles animate.
   requestAnimationFrame(() => requestAnimationFrame(() => { layout.dataset.railReady = '1'; }));
+}
+// R12.1: icon-rail labels. One tooltip layer beside the rail, on hover and on keyboard focus (never a second native
+// title). WCAG 1.4.13: it can be hovered, it stays while the pointer or focus is on the control, and Escape closes it.
+function bindRailTips(layout, rail) {
+  const tip = document.createElement('div');
+  tip.className = 'ws-tip'; tip.id = 'ws-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+  layout.append(tip);
+  const controls = '.ws-home-link, .ws-nav-link, .ws-nav-more > summary, .ws-rail-tools button, .profile-dock summary';
+  let owner = null, timer = 0;
+  const label = el => el.getAttribute('aria-label') || el.querySelector(':scope > span')?.textContent.trim() || '';
+  const active = () => layout.classList.contains('sidebar-collapsed') && !layout.classList.contains('drawer-open');
+  const hide = () => { clearTimeout(timer); owner = null; tip.hidden = true; };
+  const show = el => {
+    const text = label(el);
+    if (!active() || !text || el.closest('details[open] .profile-menu')) return hide();
+    clearTimeout(timer); owner = el; tip.textContent = text; tip.hidden = false;
+    const item = el.getBoundingClientRect(), edge = rail.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl';
+    const x = rtl ? edge.left - 6 - tip.offsetWidth : edge.right + 6;
+    tip.style.left = `${Math.round(Math.max(4, x))}px`;
+    tip.style.top = `${Math.round(item.top + item.height / 2 - tip.offsetHeight / 2)}px`;
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(hide, 150); };
+  rail.addEventListener('pointerover', event => { const el = event.target.closest(controls); if (el && event.pointerType !== 'touch') show(el); });
+  rail.addEventListener('pointerout', event => { if (owner && !owner.contains(event.relatedTarget) && event.relatedTarget !== tip) later(); });
+  tip.addEventListener('pointerenter', () => clearTimeout(timer));
+  tip.addEventListener('pointerleave', later);
+  rail.addEventListener('focusin', event => { const el = event.target.closest(controls); if (el && el.matches(':focus-visible')) show(el); else hide(); });
+  rail.addEventListener('focusout', event => { if (!rail.contains(event.relatedTarget)) hide(); });
+  rail.addEventListener('click', hide);
+  rail.querySelector('#workspace-nav')?.addEventListener('scroll', hide, {passive: true});
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !tip.hidden) hide(); });
+  layout.addEventListener('workspace:navigated', hide);
 }
 // Full-width tools (the workflow builder) ask for the icon rail while they are open.
 function setWideWorkspace(on) {
@@ -474,7 +510,7 @@ function navigationGroups(menu, view) {
   const link = key => {
     const title = esc(available.get(key)), current = key === view;
     available.delete(key);
-    return `<a href="${workspaceHref(key)}" class="ws-nav-link${current?' active':''}" data-nav="${esc(key)}" ${current?'aria-current="page"':''} title="${title}" aria-label="${title}">
+    return `<a href="${workspaceHref(key)}" class="ws-nav-link${current?' active':''}" data-nav="${esc(key)}" ${current?'aria-current="page"':''} aria-label="${title}">
       ${icon(workspaceIcons[key])}<span class="ws-nav-text">${title}</span></a>`;
   };
   const groups = sections.map(([label, keys]) => {
@@ -483,7 +519,7 @@ function navigationGroups(menu, view) {
     if (!links.length) return '';
     if (label === 'more') {
       const open = links.some(item => item.includes('aria-current')) || sessionStorage.getItem('labbily.nav.more') === '1';
-      return `<details class="ws-nav-more"${open?' open':''}><summary aria-label="${sv('المزيد','More')}" title="${sv('المزيد','More')}">${icon('grip')}<span class="ws-nav-text">${sv('المزيد','More')}</span></summary>${links.join('')}</details>`;
+      return `<details class="ws-nav-more"${open?' open':''}><summary aria-label="${sv('المزيد','More')}">${icon('more')}<span class="ws-nav-text">${sv('المزيد','More')}</span></summary>${links.join('')}</details>`;
     }
     return `<div class="ws-nav-group${label==='foot'?' ws-nav-foot':''}">${label && label!=='foot' ? `<p class="ws-nav-label">${label}</p>` : ''}${links.join('')}</div>`;
   });
@@ -674,7 +710,7 @@ function dashboardShell(view) {
       <div class="ws-rail-head">${workspaceLogo(menu)}<span class="ws-org-name">${esc(scope)}</span><button type="button" class="ws-icon-button ws-rail-close" aria-controls="workspace-sidebar" aria-label="${sv('إغلاق القائمة','Close menu')}" hidden>${icon('close')}</button></div>
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="ws-rail-tools" hidden></div>
-      <div class="profile-dock"><details><summary title="${sv('حسابي','My account')}" aria-label="${sv('قائمة الحساب: ','Account menu: ')+esc(me.name)}">
+      <div class="profile-dock"><details><summary aria-label="${sv('قائمة الحساب: ','Account menu: ')+esc(me.name)}">
         <span class="avatar">${esc(me.name[0])}</span><span class="ws-profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span>${icon('arrow-up')}
       </summary>${profileMenu()}</details></div>
     </aside><div class="ws-scrim" hidden></div><div class="ws-body"><header class="app-top ws-topbar">
