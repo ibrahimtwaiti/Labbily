@@ -65,13 +65,15 @@ def client():
                         config=Config(signature_version='s3v4', s3={'addressing_style': 'path'}))
 
 
-_ORIGIN = {'at': 0.0, 'value': ''}
+# 'at' is None until the first read: time.monotonic() counts from boot, so a 0.0 sentinel would hide the origin for
+# the first minute after a cold start (fresh serverless instance) and the CSP would block every upload.
+_ORIGIN = {'at': None, 'value': ''}
 
 
 def upload_origin():
     """The bucket endpoint origin for the workspace CSP connect-src, or '' when storage is not configured."""
     now = time.monotonic()
-    if now - _ORIGIN['at'] > 60:
+    if _ORIGIN['at'] is None or now - _ORIGIN['at'] > 60:
         try:
             host = urlparse(endpoint()); _ORIGIN['value'] = 'https://' + host.hostname
         except Exception:

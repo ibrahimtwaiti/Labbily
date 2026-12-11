@@ -77,3 +77,9 @@ Playwright MCP, axe-core, Lighthouse, Context7, `labbily-qa`. Superpowers: offer
   out in the correct tray order. Class: test synchronisation (an id-order assumption). Fix: each message must carry the
   upload granted for its own file (matched by MIME type). Order and content assertions are unchanged. The test passes
   8/8 on Firefox and once on Chromium and WebKit.
+- 2026-12-11 (R12.2): `test_workspace_csp_allows_only_the_configured_bucket_origin` failed in acceptance once.
+  The CSP had no R2 origin. `upload_origin()` cached with an `at=0` sentinel and refreshed only when
+  `time.monotonic()-at > 60`. Monotonic time counts from boot, so a machine up for under a minute (a fresh CI runner, or
+  a cold serverless instance) returned the empty origin, and the workspace CSP would block uploads. Class: **product
+  defect** (clock boundary). Regression test: monotonic patched to 5 s. It fails 1/1 on the old code and passes 3/3 on
+  the fix (`at=None` until the first read).

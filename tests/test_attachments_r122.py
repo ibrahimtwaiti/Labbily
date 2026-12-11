@@ -298,11 +298,13 @@ class Attachments(unittest.TestCase):
 
     def test_workspace_csp_allows_only_the_configured_bucket_origin(self):
         from labbily import service_media
-        service_media._ORIGIN['at'] = 0
-        policy = self.client.get('/app/inbox').headers['content-security-policy']
+        service_media._ORIGIN['at'] = None
+        # A machine up for under a minute (fresh CI runner, cold serverless instance) must still read the origin.
+        with patch('labbily.service_media.time.monotonic', return_value=5.0):
+            policy = self.client.get('/app/inbox').headers['content-security-policy']
         self.assertIn("connect-src 'self' https://acct.r2.cloudflarestorage.com", policy)
         self.assertNotIn('r2.cloudflarestorage.com', self.client.get('/').headers['content-security-policy'])
-        service_media._ORIGIN['at'] = 0
+        service_media._ORIGIN['at'] = None
 
     def test_signatures_cover_every_advertised_type(self):
         from labbily import media_policy as p
