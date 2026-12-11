@@ -1,11 +1,11 @@
 {
- "purpose": "R10 component system modernization protected Preview deployment (owner directive 'R10 COMPONENT SYSTEM MODERNIZATION', 2026-12-11: deploy one protected Preview of the CI-verified candidate, then stop at owner approval). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R07-R08, 44d1e16.",
+ "purpose": "R11 Google Calendar, account settings and member profiles protected Preview (owner directive 'R11 FINAL CORRECTIONS', 2026-12-11: staging migration after checks, one protected Preview of the CI-verified candidate, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R10, 2b84181.",
  "authorized": "2026-12-11",
- "sha": "2b841817036333539d7aa4c635f416e344a1b308",
+ "sha": "687cfadbf590db07d68733330e981ce02ffc0932",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
  "target": "preview",
- "database": "labbily_p9_preview on the wasla-v2-staging project (not production); unchanged at v36, no migration in R10",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production); migration 038 (v36 -> v37, additive only)",
  "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
 }
