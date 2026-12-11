@@ -192,10 +192,13 @@ test('several files go out as a queue: text first where the channel has no capti
   await page.locator('#service-composer .composer-send').click();
   await expect.poll(()=>fake.log.messages.length).toBe(3);
   // WhatsApp audio has no caption, so the text goes first on its own; every message has its own idempotency key.
+  // Both files hash and ask for their grants at once, so upload ids follow grant order; each message must carry the
+  // upload granted for its own file, sent in tray order.
+  const uploadOf=mime=>fake.log.grants.find(g=>g.mime_type===mime).id;
   expect(fake.log.messages.map(({body,kind,attachment_id})=>({body,kind,attachment_id}))).toEqual([
     {body:'Two files for you',kind:'text',attachment_id:undefined},
-    {body:'',kind:'audio',attachment_id:'up-1'},
-    {body:'',kind:'image',attachment_id:'up-2'}]);
+    {body:'',kind:'audio',attachment_id:uploadOf('audio/mpeg')},
+    {body:'',kind:'image',attachment_id:uploadOf('image/png')}]);
   expect(new Set(fake.log.messages.map(m=>m.key)).size).toBe(3);
   expect(fake.log.messages.map(m=>m.version)).toEqual([expect.any(Number),101,102]);
   await expect(page.locator('.composer-file')).toHaveCount(0);

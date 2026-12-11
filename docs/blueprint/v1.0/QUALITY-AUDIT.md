@@ -72,3 +72,8 @@ Playwright MCP, axe-core, Lighthouse, Context7, `labbily-qa`. Superpowers: offer
   in Firefox (1 before dispatch); Chromium and WebKit keep the file, and a real user paste keeps it. Class: test
   synchronisation (synthetic event). Fix: the test attaches the same DataTransfer to a plain `paste` Event on every
   engine; assertions unchanged. Old test fails 1/1 on Firefox, new passes 5/5 there and on Chromium and WebKit.
+- 2026-12-11 (R12.2): queue test on firefox-tablet received audio with `up-2` and image with `up-1`. The fake numbers uploads
+  by grant order. Both files hash and request grants concurrently, so the order is not defined, while the messages went
+  out in the correct tray order. Class: test synchronisation (an id-order assumption). Fix: each message must carry the
+  upload granted for its own file (matched by MIME type). Order and content assertions are unchanged. The test passes
+  8/8 on Firefox and once on Chromium and WebKit.
