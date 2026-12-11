@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
+  "spec_sha256": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
   "completed": {
     "u1-workspace-settings": {
       "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
@@ -215,6 +215,13 @@
       "reason": "R12 workpack added by owner directive (density, sidebar, Setup Hub)",
       "from": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
       "to": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-11T19:32:05+00:00",
+      "reason": "R12.1 workpack added (owner directive R12.1 compact density and desktop navigation)",
+      "from": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
+      "to": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
       "reopened": []
     }
   ],
