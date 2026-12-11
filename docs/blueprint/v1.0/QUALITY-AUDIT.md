@@ -66,3 +66,9 @@ on `main` (health, queue health, retention, backup) also failed in this window; 
 patched), existing review agents (code-reviewer, code-architect, silent-failure-hunter, pr-test-analyzer, code-simplifier),
 Playwright MCP, axe-core, Lighthouse, Context7, `labbily-qa`. Superpowers: offered as a plugin from the Anthropic directory
 (upstream `obra/superpowers`); enabling it is the owner's choice.
+
+- 2026-12-11 (R12.2): `r122-attachments` paste test failed on firefox-tablet only ("element(s) not found" for the tray row).
+  Probe: a script-made `ClipboardEvent('paste',{clipboardData})` reaches the handler with `clipboardData.files.length 0`
+  in Firefox (1 before dispatch); Chromium and WebKit keep the file, and a real user paste keeps it. Class: test
+  synchronisation (synthetic event). Fix: the test attaches the same DataTransfer to a plain `paste` Event on every
+  engine; assertions unchanged. Old test fails 1/1 on Firefox, new passes 5/5 there and on Chromium and WebKit.

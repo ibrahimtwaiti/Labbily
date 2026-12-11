@@ -213,10 +213,12 @@ test('a team-note file never goes to the customer; drop and paste add files',asy
   const fake=storage(page,baseURL);await fake.ready();
   await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
   await page.locator('[data-mode=note]').click();
-  // Paste a screenshot into the text box.
+  // Paste a screenshot into the text box. Firefox empties the files of a script-made ClipboardEvent's clipboardData
+  // (a real paste keeps them), so the same DataTransfer is attached to a plain paste event on every engine.
   await page.locator('#service-composer [name=body]').evaluate(box=>{
     const data=new DataTransfer();data.items.add(new File([new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,1,2])],'image.png',{type:'image/png'}));
-    box.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+    const paste=new Event('paste',{bubbles:true,cancelable:true});Object.defineProperty(paste,'clipboardData',{value:data});
+    box.dispatchEvent(paste);
   });
   const row=page.locator('.composer-file');
   await expect(row).toHaveAttribute('data-state','ready');
