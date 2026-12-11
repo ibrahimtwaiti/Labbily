@@ -159,3 +159,10 @@ black in light, near-black on white in dark) instead of assuming white text in b
 
 Results: Chromium, Firefox and WebKit, `lead-form-stepper` + `calendar-hover` 40 passed (×2 repeats); `calendar-hover` 9/9
 (×3 repeats); `lead-forms`, `studio-operations`, `org-timezone`, `settings-parity` passed on three engines.
+
+Deployment: candidate `44d1e16` (CI 48682928362: scope, acceptance, postgres, accessibility and browser chromium/firefox/
+webkit all green), authorization commit `2ec5076`, one protected Preview `dpl_BcJNVWg78xofCMqqEsM7gPSUBWcX` (READY; URL
+given in chat only). Signed-out checks: `/api/health/ready` 200 with a database round trip, `/api/v2/workspace/organization`
+401, `/app/settings` serves `workspace.4d1b35ed63dc77eb322d.css`, `studio.3b80403d973bf0e6a1b6.css` and
+`lead-forms.19545169f7ec3e3702b0.js`. No runtime errors from this deployment. Staging database unchanged at v36. The signed-in
+stepper and calendar journeys on the Preview are PENDING_OWNER_ACCEPTANCE. Status: ROLLOUT_AWAITING_OWNER_APPROVAL.

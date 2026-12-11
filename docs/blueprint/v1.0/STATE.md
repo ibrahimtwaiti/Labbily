@@ -392,7 +392,8 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
 - R07–R08 (owner directive "FINAL UI CORRECTIONS"): Lead Forms stepper rebuilt as separate number/title/badge cells
   with a "Needs review" badge; calendar add control shows only over empty time and never takes a card's click.
-  Evidence: ROLLOUT-REPORT §R07–R08.
+  Evidence: ROLLOUT-REPORT §R07–R08. Candidate `44d1e16` (CI 48682928362 green, three engines); protected Preview
+  `dpl_BcJNVWg78xofCMqqEsM7gPSUBWcX` verified signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–037.
