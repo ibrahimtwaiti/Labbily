@@ -200,6 +200,18 @@
       "evidence": "4aefe6d18023d78321ca9fbadea041a5e8f8123b9b7b37d6110194a7e38f0bc9",
       "task_digest": "8238009ba707d2d71397a9e6ae910a31109071aee0c9e93fbc9150d83db189f5",
       "recorded": "2026-12-11T18:11:38+00:00"
+    },
+    "r12-1-compact-density-desktop-nav": {
+      "sha": "6fa799123cde45351525cfa192fb4c6d3e9e5a5c",
+      "gates": {
+        "Density: owner targets met through shared tokens and components (rail 44, menu 184-192, controls 30-32, inbox 248/264, conversation rows 78-80, table rows 40-42, drawer 480, page title 18, body 12-13), no zoom, transform or global font hacks, touch targets 44px, before/after geometry at 1440x900 and 1920x1080, marketing unchanged": "r12-density green at 1440x900 and 1920x1080 on the R12.1 targets (rail 44, tree 188, control 32/compact 30, inbox 248/264, row 78, table 41, drawer 480, title 18, body 13); tokens only, no zoom/transform/root font; coarse pointer 44; marketing files untouched; geometry qa-reports/r12-geometry-r121-{before,after}.json",
+        "Sidebar: measured root causes fixed with a regression test that fails before the fix (one icon axis, one item size, visible active indicator, uniform spacing, logo, tooltips on hover and keyboard focus with Escape), ar/en, light/dark, 1280-1920": "r121-rail fails on the old code (rail 48) and passes en/ar x light/dark at 1280/1440/1920; tooltip hover/focus/Tab/Escape/open-menu guard (guard case fails without the fix); root causes in ROLLOUT-REPORT R12.1",
+        "No regressions: affected browser specs on Chromium and WebKit moved to the R12.1 contract without loosening behaviour, no clipping or overflow in inbox, settings and module pages": "Full local suite chromium+webkit triaged; stale R12 contracts moved to exact R12.1 values; product fixes (R06 selected token kept, send 32, headings 18, trigger avatar); affected specs green on both engines; QA axe 192/192",
+        "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48859238667 + visual 48859238653 green at 8c3964c; staging v37 (37) unchanged; authorization 2764cf5; Preview dpl_GkVMcBM2nbwkKRXqJ3XFMBuExZsH READY, health 200, setup API 401, asset hashes match, no runtime errors; ROLLOUT-REPORT and STATE updated; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "ffaf537efeeaec8efe4b5cd820a1caa20d6d48a70e9ff8876569a09fd1d9fa53",
+      "task_digest": "47d6d5b8e288e3ae67f63c431dce2ded8dad76ed0a737f93388fa96d06e64c28",
+      "recorded": "2026-12-11T20:00:00+00:00"
     }
   },
   "reconciliations": [
