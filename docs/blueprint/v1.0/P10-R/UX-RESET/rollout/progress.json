@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "49e12d400cf19f93bee2886ec50a33d8477d00a902b06f8da9ce37cf9ec6344d",
+  "spec_sha256": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
   "completed": {
     "u1-workspace-settings": {
       "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
@@ -178,5 +178,15 @@
         }
       }
     }
-  }
+  },
+  "reconciliations": [
+    {
+      "date": "2026-12-11T12:13:49+00:00",
+      "reason": "owner directive R11 final corrections: calendar, account, member profile",
+      "from": "49e12d400cf19f93bee2886ec50a33d8477d00a902b06f8da9ce37cf9ec6344d",
+      "to": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
+      "reopened": []
+    }
+  ],
+  "superseded": {}
 }
