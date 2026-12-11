@@ -603,14 +603,53 @@ picker's `accept`. It was checked against Meta's current developer documentation
 - Playwright's WebKit interception does not expose a Blob request body, so the byte-for-byte PUT check runs on
   Chromium/Firefox. The SHA-256 of the same bytes is checked on every engine.
 
-**Live uploads are blocked on owner infrastructure.** Nothing is simulated: without these, the grant returns a real 503
-(`private_media_storage_not_configured` / `attachment_scanner_not_configured`) and the tray shows that message.
-1. The `WASLA_MEDIA_*` R2 settings on the `docs/blueprint-v1.0` Preview. Today they exist only for two older preview
-   branches.
-2. A deployed scanner: `scripts/media_scanner.py` + clamd with `StreamMaxLength` ≥ 100 MB, and the
-   `LABBILY_MEDIA_SCANNER_*` settings.
-3. An R2 bucket CORS rule allowing `PUT` from the Preview origin with the headers `content-type` and
-   `x-amz-checksum-sha256`.
-4. Optionally, an R2 lifecycle rule that expires `quarantine/` after one day.
+**Media infrastructure (owner authorization "R12.2 MEDIA INFRASTRUCTURE", 2026-12-11).** Read-only findings:
+- Cloudflare R2 has two private media buckets: `wasla-v2-staging-media` and `wasla-v2-media-preview`. Both are WEUR,
+  Standard class, with no public access configured by this work. The backup buckets were not touched.
+- In Vercel, the staging set (`WASLA_MEDIA_ENDPOINT`/`_BUCKET` plain, `_ACCESS_KEY_ID`/`_SECRET_ACCESS_KEY` sensitive) is
+  scoped to the dormant `feat/meta-provider-readiness` branch and points at `wasla-v2-staging-media`. A second, all-sensitive
+  set is scoped to `feat/v2-social-service`. Sensitive values cannot be read or copied, and were not.
+- The code reads the `WASLA_MEDIA_*` names through its `LABBILY_*` alias, so the staging set works unchanged.
 
-None needs a new paid service. Each is an owner decision and was not applied.
+What was not changed, and why:
+- Moving the four staging variables to `docs/blueprint-v1.0` (a branch-scope edit, values untouched) was refused by the
+  repository's P10 policy guard: "edit_project_env can change or expose real infrastructure; read-only use only". The
+  guard was not bypassed or edited.
+- The available Cloudflare tools can list and read buckets but cannot set CORS or lifecycle rules, and no Cloudflare API
+  token is available in this session. R2 can also take CORS through the S3 API, but only with the bucket credentials, and
+  those are not readable by design.
+
+Owner steps, in order. Nothing else is needed for storage:
+1. Vercel → labbily → Settings → Environment Variables: change the Git branch of `WASLA_MEDIA_ENDPOINT`,
+   `WASLA_MEDIA_BUCKET`, `WASLA_MEDIA_ACCESS_KEY_ID` and `WASLA_MEDIA_SECRET_ACCESS_KEY` (the `feat/meta-provider-readiness`
+   entries) to `docs/blueprint-v1.0`.
+2. Cloudflare → R2 → `wasla-v2-staging-media` → Settings → CORS policy:
+   `[{"AllowedOrigins":["https://labbily-git-docs-blueprint-v10-ibrahim-pro.vercel.app"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type","x-amz-checksum-sha256"],"MaxAgeSeconds":3600}]`.
+   It allows one origin and one method, no GET (downloads use presigned GETs, which need no CORS), and no wildcard.
+3. Same bucket → Object lifecycle rules: prefix `quarantine/`, delete objects 1 day after creation. It only reaches
+   quarantined, unscanned uploads. Released files live under `tenants/` and backups are separate buckets.
+4. A redeploy of the Preview picks the variables up.
+
+**Scanner: none exists.** No scanner Worker, no Vercel project, no scanner settings and no host are recorded (the runbook
+in `docs/V2_OPERATIONS_AR.md` says none was deployed). Uploads stay blocked with a real 503
+`attachment_scanner_not_configured`; scanning is never skipped.
+
+ClamAV sizing: `clamd` holds the signature database in memory, about 1.2–1.6 GB resident. During a signature reload it
+briefly needs about twice that, unless `ConcurrentDatabaseReload no` is set, which pauses scans for a few seconds instead.
+Plan on 2 GB minimum, 3–4 GB comfortable. At idle it uses about 0% CPU plus a `freshclam` check every few hours. Cold start
+(loading signatures) takes about 20–60 s, which matters for scale-to-zero platforms because the `complete` request waits on
+the scan. The `complete` request runs within the project's default function duration. Prices below are approximate list
+prices as recalled on 2026-12-11; check each provider's pricing page before approving.
+
+| Option | Monthly cost (approx.) | Memory | Idle consumption | Notes |
+|---|---|---|---|---|
+| A. Small VPS, e.g. Hetzner CX22 (2 vCPU, 4 GB) | ≈ €4–6 | 4 GB | always on, ≈ 1.4 GB used, ~0% CPU | cheapest predictable option and no cold start; owner maintains OS updates and TLS (Caddy) |
+| B. Google Cloud Run, 2 GiB, min instances 1, CPU only during requests | ≈ $8–20 | 2 GiB | one warm instance billed at the idle rate | managed, HTTPS built in; with min instances 0 it costs ≈ $0 idle but every first scan pays the 20–60 s cold start |
+| C. Fly.io shared-cpu-1x, 2 GB, always on | ≈ $10–13 | 2 GB | always on | managed VM; auto-stop has the same cold-start issue |
+| D. Oracle Cloud Always Free (Ampere A1) | $0 | up to 24 GB | always on | free, but capacity availability and account terms vary; arm64 ClamAV is supported |
+| E. Cloudflare Containers (Workers Paid) | $5 base + usage | 2–4 GB instance types | sleeps when idle | same account as R2, but in beta and with cold starts |
+
+Recommendation: A for the Preview and staging (lowest cost, no cold start), or B with one warm instance if you prefer a
+managed service. Each option runs `scripts/media_scanner.py` behind HTTPS with a random 32-byte bearer token
+(`LABBILY_MEDIA_SCANNER_TOKEN`), `LABBILY_MEDIA_SCANNER_URL` set in Vercel, and clamd only on a local socket. Nothing was
+provisioned; each option needs your explicit approval.

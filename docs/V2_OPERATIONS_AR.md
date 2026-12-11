@@ -16,7 +16,7 @@
 python -m uvicorn scripts.media_scanner:app --host 127.0.0.1 --port 8010 --no-access-log
 ```
 
-ضعه على مضيف يديره المالك، مع ClamAV/clamd وتعريفات محدثة باستخدام freshclam. اضبط LocalSocket مطابقًا لـ`LABBILY_CLAMD_SOCKET`، واجعل `StreamMaxLength` أكبر من 2 MB. لا تفتح TCP الخاص بـclamd للعامة. ضع الوكيل العكسي HTTPS أمام `/scan` وحدد حجمه ووقته ومعدل طلباته. تحتاج الحاوية أو المضيف موارد كافية لمحرك ClamAV؛ لم ينشر مضيف لهذا الغرض في هذا التحديث.
+ضعه على مضيف يديره المالك، مع ClamAV/clamd وتعريفات محدثة باستخدام freshclam. اضبط LocalSocket مطابقًا لـ`LABBILY_CLAMD_SOCKET`، واجعل `StreamMaxLength` و`MaxFileSize` و`MaxScanSize` لا تقل عن 100 MB (أكبر مرفق يقبله R12.2)، واضبط `LABBILY_MEDIA_SCANNER_MAX_BYTES` على القيمة نفسها. لا تفتح TCP الخاص بـclamd للعامة. ضع الوكيل العكسي HTTPS أمام `/scan` وحدد حجمه ووقته ومعدل طلباته. تحتاج الحاوية أو المضيف موارد كافية لمحرك ClamAV؛ لم ينشر مضيف لهذا الغرض في هذا التحديث.
 
 ولّد رمزًا عشوائيًا بطول 32 بايت على الأقل واحفظه في مدير الأسرار باسم `LABBILY_MEDIA_SCANNER_TOKEN` في الفاحص وVercel؛ عيّن `LABBILY_MEDIA_SCANNER_URL` إلى HTTPS `/scan`. لا تطبع الرمز ولا ترسله عبر المحادثة.
 
