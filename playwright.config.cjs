@@ -10,9 +10,9 @@ module.exports = defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: 30000,
-  // Whole-suite budget per project (one worker). WebKit took 17-18 min on slower CI runners at 214 tests (P10-R);
-  // the 30 s per-test timeout still bounds any hang.
-  globalTimeout: 25 * 60 * 1000,
+  // Whole-suite budget per project (one worker). WebKit took 17-18 min on slower CI runners at 214 tests (P10-R) and
+  // 24.4 min of test time at 286 tests (R10, QUALITY-AUDIT row 20); the 30 s per-test timeout still bounds any hang.
+  globalTimeout: 32 * 60 * 1000,
   retries: 0,
   reporter: [['list'], ['html', {open:'never'}]],
   use: {trace:'retain-on-failure', screenshot:'only-on-failure'},
