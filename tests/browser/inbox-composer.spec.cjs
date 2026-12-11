@@ -78,7 +78,11 @@ test('emoji insert at the caret and a recorded voice note is uploaded and sent a
   });
   const {ticket}=await linkedConversation(page,baseURL);
   const sent=[];
-  await page.route('**/api/v2/tickets/*/attachments',async route=>{sent.push(['upload',route.request().postDataJSON()]);await route.fulfill({status:201,json:{id:'voice-fixture',mime_type:'audio/ogg',size_bytes:7,scan_state:'clean'}})});
+  // R12.2: the recording goes through the direct upload path: authorise, PUT to storage, scan, then the audio message.
+  await page.route('**/api/v2/tickets/*/uploads',async route=>{sent.push(['upload',route.request().postDataJSON()]);
+    await route.fulfill({status:201,json:{id:'voice-fixture',url:baseURL+'/storage-fixture/voice',method:'PUT',headers:{'Content-Type':'audio/ogg'},expires_in:300}})});
+  await page.route('**/storage-fixture/voice',async route=>{sent.push(['put',route.request().postDataBuffer()]);await route.fulfill({status:200,body:''})});
+  await page.route('**/api/v2/uploads/voice-fixture/complete',async route=>{sent.push(['scan']);await route.fulfill({json:{id:'voice-fixture',scan_state:'ready'}})});
   await page.route('**/api/v2/tickets/*/messages',async route=>{
     if(route.request().method()!=='POST')return route.continue();
     sent.push(['message',route.request().postDataJSON(),route.request().headers()['idempotency-key']]);
@@ -102,12 +106,17 @@ test('emoji insert at the caret and a recorded voice note is uploaded and sent a
   await page.waitForTimeout(300);
   await bar.locator('[data-voice-send]').click();
   await expect(bar).toHaveCount(0);
-  await expect.poll(()=>sent.length).toBe(2);
-  expect(sent[0][1].mime_type).toBe('audio/ogg');
-  expect(Buffer.from(sent[0][1].base64,'base64').subarray(0,4).toString()).toBe('OggS');
-  expect(sent[1][1]).toMatchObject({kind:'audio',attachment_id:'voice-fixture',direction:'out'});
-  expect(sent[1][1].body).toMatch(/^Voice note · 0:0\d$/);
-  expect(sent[1][2]).toBeTruthy();
+  await expect.poll(()=>sent.length).toBe(4);
+  expect(sent.map(([step])=>step)).toEqual(['upload','put','scan','message']);
+  expect(sent[0][1]).toMatchObject({mime_type:'audio/ogg',size_bytes:7,purpose:'reply'});
+  expect(sent[0][1].sha256).toMatch(/^[0-9a-f]{64}$/);
+  // Playwright's WebKit interception does not expose a Blob request body; the other engines check the Ogg bytes.
+  if(test.info().project.name!=='webkit-mobile')expect(sent[1][1].subarray(0,4).toString()).toBe('OggS');
+  expect(sent[3][1]).toMatchObject({kind:'audio',attachment_id:'voice-fixture',direction:'out'});
+  expect(sent[3][1].body).toMatch(/^Voice note · 0:0\d$/);
+  expect(sent[3][2]).toBeTruthy();
+  // The recording never shows up as a draft attachment: it was sent as its own message.
+  await expect(page.locator('.composer-file')).toHaveCount(0);
   await expect(body).toBeVisible();
 });
 
@@ -126,7 +135,7 @@ test('voice recording edge cases and the saved-reply shortcut on Enter',async({p
   });
   const {ticket}=await linkedConversation(page,baseURL);
   const uploads=[];
-  await page.route('**/api/v2/tickets/*/attachments',route=>{uploads.push(route.request().url());return route.fulfill({status:201,json:{id:'x'}})});
+  await page.route('**/api/v2/tickets/*/uploads',route=>{uploads.push(route.request().url());return route.fulfill({status:503,json:{detail:'attachment_scanner_not_configured'}})});
   await page.route('**/api/v2/replies',route=>route.fulfill({json:[{id:'thanks',title:'Thanks',body:'Thank you for your message.'}]}));
   const sent=[];
   await page.route('**/api/v2/tickets/*/messages',route=>{if(route.request().method()==='POST'){sent.push(route.request().postDataJSON());return route.fulfill({status:201,json:{id:'m'}})}return route.continue()});

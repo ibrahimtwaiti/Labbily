@@ -12,9 +12,11 @@ class Scanner(unittest.TestCase):
             self.assertEqual(client.post('/scan',content=raw).status_code,401)
             self.assertEqual(client.post('/scan',content=b'changed',headers=headers).status_code,422)
             for verdict in ['clean','infected']:
-                with patch('scripts.media_scanner.scan_bytes',return_value=verdict):self.assertEqual(client.post('/scan',content=raw,headers=headers).json()['verdict'],verdict)
-            with patch('scripts.media_scanner.scan_bytes',side_effect=OSError('offline')):self.assertEqual(client.post('/scan',content=raw,headers=headers).status_code,503)
-            self.assertEqual(client.post('/scan',content=b'x'*(2*1024*1024+1),headers=headers).status_code,413)
+                with patch('scripts.media_scanner.scan_file',return_value=verdict):self.assertEqual(client.post('/scan',content=raw,headers=headers).json()['verdict'],verdict)
+            with patch('scripts.media_scanner.scan_file',side_effect=OSError('offline')):self.assertEqual(client.post('/scan',content=raw,headers=headers).status_code,503)
+            # R12.2: the limit is configurable (default 100 MB); past it the gateway refuses before scanning.
+            with patch.dict(os.environ,{'LABBILY_MEDIA_SCANNER_MAX_BYTES':'8'}):
+                self.assertEqual(client.post('/scan',content=b'x'*9,headers=headers).status_code,413)
 
     def test_clamd_binary_framing_and_no_clean_fallback(self):
         sock=MagicMock();sock.__enter__.return_value=sock

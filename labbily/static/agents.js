@@ -34,7 +34,7 @@ function renderCustomerContext(main,t,latest=()=>t){
  if(tagForm) tagForm.onsubmit=event=>{event.preventDefault();const tag=tagForm.elements.tag.value.trim();if(!tag)return;tagForm.elements.tag.value='';changeTag('tag_add',tag)};
  const notes=panel.querySelector('[data-notes]');
  if(notes) contactNotes(notes,'/v2/crm/contacts/'+encodeURIComponent(contact.id));
- panel.querySelector('[data-add-file]').onclick=()=>{const attach=document.querySelector('#service-composer .composer-attach');if(attach){attach.open=true;attach.querySelector('input[type=file]')?.focus()}};
+ panel.querySelector('[data-add-file]').onclick=()=>document.querySelector('#service-composer #attach-file:not([hidden])')?.click();
  panel.querySelector('#context-new-conversation').onclick=()=>startConversation().catch(e=>toast(e.message));
  const history=panel.querySelector('#contact-history');
  let pending=false,loaded=false;

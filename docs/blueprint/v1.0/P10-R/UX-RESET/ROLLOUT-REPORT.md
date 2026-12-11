@@ -524,3 +524,93 @@ Deployment:
 - No production change, no merge to main, no migration, no paid resource.
 
 Status: ROLLOUT_AWAITING_OWNER_APPROVAL. Passing CI is not owner design approval.
+
+## R12.2 — inbox attachment experience (owner directive "R12.2 ATTACHMENT EXPERIENCE")
+
+Source: `R12.2-ATTACHMENT-EXPERIENCE.md`. One LTEES workpack (`r12-2-attachment-experience`). The R12.1 density, sidebar
+and Setup Hub are unchanged (owner-approved). No migration: the upload states (`pending`, `pending-note`, `scanning`,
+`ready`, `clean`, `rejected`) use the existing free-text `service_media.scan_state` (staging stays v37).
+
+**Composer.**
+- The popover is gone: the WhatsApp attachment dropdown, the visible file input, the "2 MB" label, "Scan and upload" and the
+  manual choice of an uploaded file.
+- The paperclip opens the native picker directly. Every file starts at once and gets a compact tray row (42px; three rows,
+  then the tray scrolls). Each row shows a thumbnail drawn locally or a type icon, the name and one state line:
+  - Preparing, while the SHA-256 is computed in the browser.
+  - Uploading: percent · uploaded of total · left · ETA. These come from `XMLHttpRequest.upload.onprogress`; the ETA appears
+    only after one second and 5% at the measured rate.
+  - Checking for malware, with an activity bar and no percentage.
+  - Ready, or the failure reason.
+- Cancel, Remove and Retry are available. A scan retry never uploads again.
+- Nothing is sent before Send, and text becomes optional once a file is attached.
+- Drag and drop onto the composer and pasting a screenshot add files.
+- The tray is keyed by conversation. Switching does not carry a file across, and an upload in flight finishes for its own
+  conversation. Draft text and reply context are untouched.
+- Send is a provider-compatible queue: one message per file. The text is the first file's caption where WhatsApp has
+  captions (image, video, document), otherwise it is sent first. Each message has its own idempotency key and uses the
+  version the previous one returned, and a failure keeps the unsent files.
+- A file added in Note mode is uploaded as a note file and refused for a reply, in the browser and by the server.
+- Voice notes use the same direct, scanned path.
+- In Arabic, sizes and percentages are Unicode-isolated, and file names keep their own direction but align with the page.
+
+**Limits.** One table (`media_policy.py`) feeds the API (`ticket.media_rules`), the upload grant, the send policy and the
+picker's `accept`. It was checked against Meta's current developer documentation on 2026-12-11.
+- WhatsApp:
+  - images: JPEG/PNG, 5 MB;
+  - video: MP4/3GPP, 16 MB;
+  - audio: AAC/AMR/MP3/M4A/Ogg-Opus, 16 MB;
+  - documents: TXT, PDF and Office files, 100 MB.
+- Instagram: images 8 MB; MP4, MOV and WebM 25 MB; AAC, M4A and WAV 25 MB; PDF 25 MB; no caption.
+- Messenger, Webchat and other channels offer no media, because no format or size is stated for this integration. The
+  paperclip is hidden for their replies.
+- Internal notes: up to 16 MB for images and audio, 100 MB for video and documents.
+- The universal 2 MB cap is gone. The server also checks magic bytes: Ogg must carry Opus, and MP4 excludes HEIC and
+  QuickTime brands.
+
+**Upload path.**
+1. `POST /api/v2/tickets/{id}/uploads`:
+   - checks tenant, role, ticket, channel, type and size;
+   - requires storage and scanner configuration;
+   - allows 10 open uploads per conversation and 300 per tenant per hour;
+   - returns a 5-minute presigned PUT for one `quarantine/` key, signed for the exact type, length and SHA-256.
+2. The browser PUTs straight to private R2. There is no Base64 and no Vercel request body. CSP `connect-src` adds only the
+   R2 origin, and only on `/app`.
+3. `POST /api/v2/uploads/{id}/complete`:
+   - checks size and type with HEAD;
+   - checks the 4 KB signature;
+   - streams the object in 1 MB chunks to the scanner with the declared checksum. Every read and the copy are pinned to the
+     measured ETag.
+   - A clean file is released to `tenants/<t>/attachments/` (or `notes/`). A rejected file is deleted and audited.
+4. A message claims a ready file of the same tenant and conversation exactly once.
+5. The `uploads` job sweeps abandoned uploads after 1 h and unsent ready files after 7 days.
+6. The Base64 attachment endpoint is removed. Inbound provider media is spooled and streamed to the same scanner contract.
+
+**Tests.**
+- `tests/test_attachments_r122.py` (17): grant binding, per-channel limits, missing storage or scanner (503 and no row),
+  streamed scan, rejection and deletion, scanner outage, cancel during the scan, single claim, captions, note privacy,
+  tenant/sales/other-conversation isolation, rate limit, sweep, Instagram payload, CSP and signatures.
+- Existing media, policy, completion and scanner tests were moved to the new contract. Examples: a 5 MB PDF is now valid,
+  and WhatsApp video is now supported, so the capability-mismatch check uses a kind WhatsApp lacks.
+- `tests/browser/r122-attachments.spec.cjs` (8) on Chromium and WebKit covers:
+  - picker, real progress, scanning, ready and Send;
+  - cancel and retry;
+  - limits and `accept`;
+  - the queue with text first, per-file keys, versions and attachment-only;
+  - note privacy, paste and drop;
+  - conversation switching and the hidden paperclip;
+  - axe WCAG 2.2 AA of every tray state in ar/light and en/dark.
+- The voice-note test in `inbox-composer.spec` now follows the direct path.
+- Playwright's WebKit interception does not expose a Blob request body, so the byte-for-byte PUT check runs on
+  Chromium/Firefox. The SHA-256 of the same bytes is checked on every engine.
+
+**Live uploads are blocked on owner infrastructure.** Nothing is simulated: without these, the grant returns a real 503
+(`private_media_storage_not_configured` / `attachment_scanner_not_configured`) and the tray shows that message.
+1. The `WASLA_MEDIA_*` R2 settings on the `docs/blueprint-v1.0` Preview. Today they exist only for two older preview
+   branches.
+2. A deployed scanner: `scripts/media_scanner.py` + clamd with `StreamMaxLength` ≥ 100 MB, and the
+   `LABBILY_MEDIA_SCANNER_*` settings.
+3. An R2 bucket CORS rule allowing `PUT` from the Preview origin with the headers `content-type` and
+   `x-amz-checksum-sha256`.
+4. Optionally, an R2 lifecycle rule that expires `quarantine/` after one day.
+
+None needs a new paid service. Each is an owner decision and was not applied.

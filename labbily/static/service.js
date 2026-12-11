@@ -196,7 +196,7 @@ function messageMedia(message){
 }
 // Form values and operation keys live only in the active identity's tab.
 function sameReply(left,right){
- return ['body','direction','mention_id','attachment_id','reply_to_id'].every(field=>(left[field]||'')===(right[field]||''));
+ return ['body','direction','mention_id','reply_to_id'].every(field=>(left[field]||'')===(right[field]||''));
 }
 function stopTicketUpdates() {
   serviceStream?.stop();
@@ -358,7 +358,7 @@ inboxView=async function(main){
  const moreLabel=sv('إجراءات المحادثة','Conversation actions'), detailsLabel=sv('ملف العميل','Customer details');
  const stagePicker=t.contact?`<details class="head-pick" id="stage-pick"><summary aria-label="${sv('مرحلة جهة الاتصال','Contact stage')}">${icon('chevron-down')}<span data-stage-current></span></summary><div class="drop-menu">${inboxStages.map(([k,l],i)=>`<button type="button" data-stage-choice="${esc(k)}" data-stage-n="${i}"><i class="dot stage-dot"></i>${esc(l)}</button>`).join('')}</div></details>`:'';
  const assigneePicker=canAssign?`<details class="head-pick" id="assignee-pick"><summary aria-label="${sv('المسؤول','Assignee')}"><span class="mini-avatar" data-owner-initial></span><span data-owner-name></span>${icon('chevron-down')}</summary><div class="drop-menu people-menu"><label class="drop-search">${icon('search')}<input type="search" data-keep placeholder="${sv('ابحث عن شخص','Search people')}" aria-label="${sv('ابحث عن شخص','Search people')}"></label><button type="button" data-assign="${esc(me.id)}" class="assign-me"><span class="mini-avatar">${esc(initials(me.name))}</span>${sv('تعيين لي','Assign to me')}</button><p class="drop-label">${sv('الفريق','Team')}</p>${inboxPeople.map(p=>`<button type="button" data-assign="${esc(p.id)}" data-name="${esc(p.name.toLowerCase())}"><span class="mini-avatar">${esc(initials(p.name))}</span>${esc(p.name)}</button>`).join('')}<button type="button" data-assign=""><span class="mini-avatar">${icon('user-profile')}</span>${sv('غير مسند','Unassigned')}</button><p class="drop-foot" data-ai-state></p></div></details>`:'';
- document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status" tabindex="0" role="group" aria-label="${sv('حالة المحادثة','Conversation status')}"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><button type="button" class="jump-latest" id="jump-latest" hidden>${icon('arrow-down')}<span>${sv('رسائل جديدة','New messages')}</span></button><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text')).replace('<textarea ','<textarea aria-describedby="composer-hint" rows="1" ')}<div class="composer-tools"><details class="composer-attach"><summary class="ws-icon-button" aria-label="${sv('المرفقات','Attachments')}" title="${sv('المرفقات','Attachments')}">${icon('attach')}</summary><div class="composer-pop">${select('attachment_id',sv('مرفق اختياري لواتساب','Optional WhatsApp attachment'),[['','—'],...t.attachments.map(a=>[a.id,a.mime_type+' · '+Math.ceil(a.size_bytes/1024)+' KB'])])}<label class="field">${sv('مرفق آمن حتى 2 MB','Secure attachment up to 2 MB')}<input id="attachment-file" type="file" accept="image/png,image/jpeg,application/pdf"></label><button type="button" class="light small" id="attachment-upload">${sv('فحص ورفع','Scan and upload')}</button></div></details><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><details class="composer-emoji"><summary class="ws-icon-button" aria-label="${sv('رموز تعبيرية','Emoji')}" title="${sv('رموز تعبيرية','Emoji')}">${icon('emoji')}</summary><div class="composer-pop emoji-pop"></div></details>${t.account.channel==='whatsapp'?`<button type="button" class="ws-icon-button" id="voice-record" aria-label="${sv('تسجيل رسالة صوتية','Record a voice note')}" title="${sv('تسجيل رسالة صوتية','Record a voice note')}">${icon('microphone')}</button>`:''}<span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${icon('chat')}<span class="mode-label">${sv('رد','Reply')}</span></button><button type="button" role="tab" data-mode="note">${icon('note')}<span class="mode-label">${sv('ملاحظة','Note')}</span></button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint visually-hidden" id="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
+ document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status" tabindex="0" role="group" aria-label="${sv('حالة المحادثة','Conversation status')}"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><button type="button" class="jump-latest" id="jump-latest" hidden>${icon('arrow-down')}<span>${sv('رسائل جديدة','New messages')}</span></button><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text')).replace('<textarea ','<textarea aria-describedby="composer-hint" rows="1" ')}<div class="composer-tools"><button type="button" class="ws-icon-button" id="attach-file" aria-label="${sv('إرفاق ملفات','Attach files')}" title="${sv('إرفاق ملفات','Attach files')}">${icon('attach')}</button><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><details class="composer-emoji"><summary class="ws-icon-button" aria-label="${sv('رموز تعبيرية','Emoji')}" title="${sv('رموز تعبيرية','Emoji')}">${icon('emoji')}</summary><div class="composer-pop emoji-pop"></div></details>${t.account.channel==='whatsapp'?`<button type="button" class="ws-icon-button" id="voice-record" aria-label="${sv('تسجيل رسالة صوتية','Record a voice note')}" title="${sv('تسجيل رسالة صوتية','Record a voice note')}">${icon('microphone')}</button>`:''}<span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${icon('chat')}<span class="mode-label">${sv('رد','Reply')}</span></button><button type="button" role="tab" data-mode="note">${icon('note')}<span class="mode-label">${sv('ملاحظة','Note')}</span></button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint visually-hidden" id="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
  // P8e-R: the overflow menu, details toggle, assignee control and composer modes.
  inboxTicketActions(main,t,()=>current);
  const detailsButton=thread.querySelector('#thread-details');
@@ -439,7 +439,7 @@ inboxView=async function(main){
   if(!editor.isConnected) return;
   const draft=formData(editor);
   inboxDrafts.delete(id);
-  if(draft.body || draft.attachment_id){
+  if(draft.body){
    inboxDrafts.set(id,{fields:draft,operation});
    if(inboxDrafts.size>20) inboxDrafts.delete(inboxDrafts.keys().next().value);
   }
@@ -495,11 +495,16 @@ inboxView=async function(main){
   box.addEventListener('input',grow);grow();
  }
  const modeInput=form.elements.direction, sendLabel=form.querySelector('[data-send-label]');
+ // R12.2: the paperclip opens the file picker directly; files upload, scan and wait in the draft until Send.
+ const attachments=mountAttachments(form,{ticket:id,rules:t.media_rules,direction:()=>modeInput.value});
+ const attachButton=form.querySelector('#attach-file');
+ attachButton.onclick=()=>attachments.pick();
  const setMode=()=>{
   const note=modeInput.value==='note';
   form.classList.toggle('mode-note',note);mention.hidden=!note;
   form.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.mode===modeInput.value)));
   const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note;
+  attachButton.hidden=!attachments.available();
   sendLabel.textContent=note?sv('إضافة ملاحظة','Add note'):sv('إرسال','Send');
   sendLabel.parentElement.title=sendLabel.textContent;
   form.elements.body.placeholder=note?sv('ملاحظة يراها الفريق فقط…','Note only your team can see…'):sv('اكتب رسالة','Write a message');
@@ -565,22 +570,38 @@ inboxView=async function(main){
   }).catch(()=>{});
  }
  bindForm(form,async d=>{
+  const files=attachments.items();
+  if(files.some(file=>file.state==='failed'))throw new Error(sv('أعد رفع الملفات التي تعذر رفعها أو أزلها قبل الإرسال.','Retry or remove the files that could not upload before sending.'));
+  if(files.some(file=>file.state!=='ready'))throw new Error(sv('انتظر حتى تجهز المرفقات، ثم اضغط إرسال.','Wait until the attachments are ready, then press Send.'));
+  // Files added to a team note never go to the customer.
+  if(d.direction!=='note'&&files.some(file=>file.purpose==='note'))throw new Error(sv(...serviceErrors.internal_attachment_not_sendable));
+  if(!files.length&&!d.body.trim())throw new Error(sv('اكتب رسالة أو أرفق ملفًا.','Write a message or attach a file.'));
+  attachments.lock(true);
   try{
    if(!operation || !sameReply(operation.fields,d)) operation={key:crypto.randomUUID(),fields:d};
    const submitted=operation;
-   const attachment=t.attachments.find(a=>a.id===d.attachment_id);
-   await send('/v2/tickets/'+id+'/messages','POST',{
-    body:d.body,direction:d.direction,mention_id:d.direction==='note'?d.mention_id:'',
-    version:current.version,attachment_id:d.attachment_id,reply_to_id:d.reply_to_id||'',
-    kind:attachment?(attachment.mime_type.startsWith('image/')?'image':'document'):'text'
-   },{'Idempotency-Key':submitted.key});
+   // Provider-compatible queue: one message per file, in order. The text rides as the first file's caption where the
+   // channel supports captions for that type, otherwise it goes first on its own. Each message has its own key, so a
+   // retry after a failure resumes without sending anything twice; sent files leave the tray as they go.
+   let version=current.version, body=d.body, firstExtras={mention_id:d.direction==='note'?d.mention_id:'',reply_to_id:d.reply_to_id||''};
+   const post=async(payload,key)=>{
+    const result=await send('/v2/tickets/'+id+'/messages','POST',{body:'',direction:d.direction,mention_id:'',reply_to_id:'',...firstExtras,...payload,version},{'Idempotency-Key':key});
+    version=result?.version??version+1;firstExtras={};
+    return result;
+   };
+   const clearText=()=>{if(form.isConnected&&form.elements.body.value===d.body){form.elements.body.value='';form.elements.body.dispatchEvent(new Event('input'))}};
+   const captionable=d.direction==='note'||(t.media_rules?.caption||[]).includes(files[0]?.kind);
+   if(body.trim()&&(!files.length||!captionable)){await post({body,kind:'text'},submitted.key);body='';clearText()}
+   for(const file of files){
+    await post({body,kind:file.kind,attachment_id:file.id},file.sendKey);
+    attachments.release(file);
+    if(body){body='';clearText()}
+   }
    const saved=inboxDrafts.get(id);
    if(saved?.operation===submitted && sameReply(saved.fields,d)) inboxDrafts.delete(id);
    if(!form.isConnected) return;
    operation=null;
-   if(sameReply(formData(form),d)){
-    form.elements.body.value='';
-    form.elements.attachment_id.value='';
+   if(!form.elements.body.value){
     setReply('');
     clearTimeout(draftTimer);
     storedDraft={body:'',direction:d.direction,reply_to_id:''};
@@ -589,20 +610,22 @@ inboxView=async function(main){
   }catch(e){
    if(e.status===409) refreshThread();
    e.message=serviceError(e);throw e;
-  }
+  }finally{attachments.lock(false)}
  });
  document.querySelector('#template-reply').onclick=async()=>{
   try{await loadChunk('template-sender');if(form.isConnected) await openTemplateSender({ticket:t,version:()=>current.version,onSent:refreshThread})}
   catch(e){toast(serviceError(e))}
  };
- document.querySelector('#attachment-upload').onclick=async()=>{const f=document.querySelector('#attachment-file').files[0];if(!f)return;if(f.size>2*1024*1024){toast(sv('الحد الأقصى 2 MB','Maximum 2 MB'));return}try{const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(f)});if(!form.isConnected)return;await send('/v2/tickets/'+id+'/attachments','POST',{mime_type:f.type,base64:encoded});if(form.isConnected) await open(id)}catch(e){toast(serviceError(e))}};
  mountEmoji(form);
- // Voice notes: record in the browser, upload through the scanned attachment path, then send as WhatsApp audio.
+ // Voice notes: record in the browser, upload through the same direct, scanned path, then send as WhatsApp audio.
  const voiceButton=form.querySelector('#voice-record');
  if(voiceButton) voiceButton.onclick=()=>recordVoice(form,async(blob,mime,seconds)=>{
-  const encoded=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(Error('attachment_read_failed'));reader.readAsDataURL(blob)});
-  const media=await send('/v2/tickets/'+id+'/attachments','POST',{mime_type:mime,base64:encoded});
-  await send('/v2/tickets/'+id+'/messages','POST',{body:sv('رسالة صوتية','Voice note')+' · '+clock(seconds),direction:'out',version:current.version,kind:'audio',attachment_id:media.id,reply_to_id:''},{'Idempotency-Key':crypto.randomUUID()});
+  const extension={'audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3'}[mime]||'ogg';
+  const [voice]=attachments.add([new File([blob],'voice-note.'+extension,{type:mime})],{held:true});
+  let attachment;
+  try{attachment=await attachments.ready(voice)}catch(e){attachments.discard(voice);throw e}
+  await send('/v2/tickets/'+id+'/messages','POST',{body:sv('رسالة صوتية','Voice note')+' · '+clock(seconds),direction:'out',version:current.version,kind:'audio',attachment_id:attachment,reply_to_id:''},{'Idempotency-Key':voice.sendKey});
+  attachments.release(voice);
   await refreshThread();
  });
  wireRows('data-download',async mid=>{try{const r=await api('/v2/attachments/'+mid+'/download');location.assign(r.url)}catch(e){toast(serviceError(e))}});

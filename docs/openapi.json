@@ -5279,10 +5279,11 @@
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
       }
     },
-    "/api/v2/tickets/{ident}/attachments": {
+    "/api/v2/tickets/{ident}/uploads": {
       "post": {
-        "summary": "Upload",
-        "operationId": "upload_api_v2_tickets__ident__attachments_post",
+        "summary": "Authorize Upload",
+        "description": "Authorize one direct upload: a presigned PUT for one quarantine key, exact size, type and checksum. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "authorize_upload_api_v2_tickets__ident__uploads_post",
         "parameters": [
           {
             "name": "ident",
@@ -5352,8 +5353,137 @@
             "SessionCookie": [],
             "CSRF": []
           }
+        ]
+      }
+    },
+    "/api/v2/uploads/{mid}/complete": {
+      "post": {
+        "summary": "Complete Upload",
+        "description": "Verify, scan and release an uploaded file. The response is the final state: ready, or an error code. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "complete_upload_api_v2_uploads__mid__complete_post",
+        "parameters": [
+          {
+            "name": "mid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mid"
+            }
+          }
         ],
-        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
+      }
+    },
+    "/api/v2/uploads/{mid}": {
+      "delete": {
+        "summary": "Cancel Upload",
+        "description": "Cancel or remove a draft attachment. A file a message already uses cannot be removed here. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "cancel_upload_api_v2_uploads__mid__delete",
+        "parameters": [
+          {
+            "name": "mid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Mid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
       }
     },
     "/api/v2/attachments/{ident}/download": {

@@ -28,7 +28,7 @@ const routeScripts = Object.freeze({
   setup: ['studio-tools','onboarding','workspace-operations'],
   campaigns: ['studio-tools','workspace-operations'],
   lifecycle: ['studio-tools','workspace-operations'],
-  inbox: ['studio-tools','agents','service'],
+  inbox: ['studio-tools','agents','composer-attachments','service'],
   agents: ['studio-tools','agents'],
   agentpolicy: ['studio-tools','agents'],
   workflows: ['studio-tools','workflows','studio-directory','workflow-graph'],

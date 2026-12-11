@@ -872,7 +872,36 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > :no
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details { position: relative; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-tools > details[open] > summary { background: var(--soft); color: var(--accent-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-pop { inset-block-end: calc(100% + 8px); inset-inline-start: 0; inline-size: min(320px, 80vw); gap: 10px; padding: 12px; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-pop .field { margin: 0; font-size: var(--fs-xs); }
+/* R12.2 attachment tray: one compact row per file above the text, real transfer progress, no popover. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-files { display: grid; gap: 4px; margin: 6px 6px 0; max-block-size: 136px; overflow-y: auto; overscroll-behavior: contain; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-files[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; grid-template-areas: "thumb text actions" "thumb bar actions"; align-items: center; column-gap: 8px; min-block-size: 42px; padding-block: 4px; padding-inline: 5px 3px; border: 1px solid var(--edge-soft); border-radius: 10px; background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file[data-state=failed] { border-color: color-mix(in srgb, var(--danger-text) 45%, transparent); background: var(--danger-surface); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-thumb { grid-area: thumb; display: grid; place-items: center; inline-size: 32px; block-size: 32px; overflow: hidden; border-radius: 7px; background: var(--soft); color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-thumb .ui-icon { inline-size: 17px; block-size: 17px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-text { grid-area: text; display: flex; flex-direction: column; min-inline-size: 0; line-height: 1.3; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-name { display: block; overflow: hidden; color: var(--text); font-size: var(--fs-sm); font-weight: 600; unicode-bidi: plaintext; text-overflow: ellipsis; white-space: nowrap; }
+/* A file name keeps its own reading order (plaintext) but lines up with the page, which `start` would not do. */
+html[dir=ltr][data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-name { text-align: left; }
+html[dir=rtl][data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-name { text-align: right; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-status { overflow: hidden; color: var(--secondary); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file[data-state=failed] .composer-file-status { color: var(--danger-text); white-space: normal; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file[data-state=ready] .composer-file-status { color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress { grid-area: bar; inline-size: 100%; block-size: 3px; margin-block-start: 3px; overflow: hidden; border: 0; border-radius: 2px; background: var(--edge-soft); appearance: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress[hidden] { display: none; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress::-webkit-progress-bar { background: var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress::-webkit-progress-value { background: var(--action); transition: inline-size .2s linear; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress::-moz-progress-bar { background: var(--action); }
+/* Scanning has no measurable percentage: an activity sweep, never a fake percentage. */
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress:indeterminate, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress:indeterminate::-webkit-progress-bar { background: linear-gradient(90deg, var(--edge-soft) 0 35%, var(--action) 35% 65%, var(--edge-soft) 65%) 0 0 / 300% 100%; animation: composer-file-sweep 1.2s linear infinite; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes composer-file-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress:indeterminate, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-progress:indeterminate::-webkit-progress-bar { animation: none; background: var(--action); opacity: .45; } }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-actions { grid-area: actions; display: flex; gap: 2px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-actions .ws-icon-button { inline-size: 28px; block-size: 28px; min-block-size: 28px; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-file-actions .ws-icon-button .ui-icon { inline-size: 15px; block-size: 15px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer.drag-over { border-style: dashed; border-color: var(--action); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .saved-pop { padding: 8px; gap: 4px; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .saved-list { display: flex; flex-direction: column; gap: 2px; max-block-size: 260px; overflow-y: auto; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .saved-list button { display: grid; justify-content: stretch; gap: 1px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); box-shadow: none; text-align: start; font-weight: 600; font-size: var(--fs-sm); min-block-size: 0; }

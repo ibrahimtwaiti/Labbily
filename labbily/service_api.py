@@ -218,8 +218,10 @@ def ticket(ident:str,u=Depends(user)):
         t['identity']=get(db,'service_identities',t['identity_id'],u)
         a=get(db,'service_accounts',t['identity']['account_id'],u)
         t['account']={k:a[k] for k in ('id','channel','label','state')}
+        from .media_policy import public_rules
+        t['media_rules']=public_rules(a['channel'])
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
-        t['attachments']=rows(db,'SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=?',(ident,u['tenant_id']))
+        t['attachments']=rows(db,"SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state='clean'",(ident,u['tenant_id']))
         # P10.4: a media message names its scanned attachment so the bubble can show and download it.
         media={x['id']:x for x in t['attachments']}
         by_id={m['id']:m for m in messages if m.get('kind') in MEDIA_KINDS}
@@ -281,7 +283,8 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
 
 @router.post('/api/v2/tickets/{ident}/messages',status_code=201)
 def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
-    permit(u,'inbox'); key=operation(request); direction=choice(data,'direction',{'out','note'}); body=text(data,'body',1,4000)
+    # R12.2: a message may be a file alone; its text is then empty (a caption, where the channel supports one).
+    permit(u,'inbox'); key=operation(request); direction=choice(data,'direction',{'out','note'}); body=text(data,'body',0 if data.get('attachment_id') else 1,4000)
     if '{{' in body or '}}' in body: raise HTTPException(422,'complete_saved_reply_fields')
     p={'kind':choice({**data,'kind':data.get('kind','text')},'kind',{'text','template','image','document','video','audio','interactive'}),'template':text(data,'template',0,120),'language':text(data,'language',0,20),'attachment_id':text(data,'attachment_id',0,120)}
     # Positional values are a list; named values (Meta parameter_format "named") are an object keyed by name.
@@ -309,6 +312,13 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
             return {'id':old['message_id'],'status':old['state']}
         version(data,t)
         identity=get(db,'service_identities',t['identity_id'],u); a=get(db,'service_accounts',identity['account_id'],u)
+        if p['attachment_id']:
+            # The ticket row is locked: one ready upload is claimed by exactly one message, and its kind comes from the
+            # stored file, never from the request. A file uploaded for a note is refused for a reply.
+            from .service_media import claim
+            from .media_policy import kind_of
+            p['kind']=kind_of(claim(db,p['attachment_id'],t,direction)['mime_type'])
+        elif p['kind'] in MEDIA_KINDS: raise HTTPException(422,'clean_attachment_required')
         if direction=='out':
             s.policy(db,a,t,p)
             from .saas import consume_message
@@ -338,7 +348,8 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
                 if not pref or pref['mentions']:
                     notify(db,receiver['id'],'إشارة في ملاحظة داخلية / Internal mention',ident,'mention','mention:'+mid)
         audit(db,u,'service.message.'+direction,mid)
-    return {'id':mid,'status':state}
+    # R12.2: the composer's send queue posts files one after another and needs the version this message produced.
+    return {'id':mid,'status':state,'version':t['version']+1}
 
 @router.post('/api/v2/identities/{ident}/consents')
 def consent(ident:str,data:dict,u=Depends(user)):

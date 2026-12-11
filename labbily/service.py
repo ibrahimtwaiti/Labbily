@@ -26,7 +26,8 @@ def settings(db, tid):
 
 def capabilities(channel):
     return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger','webchat'},
-            'types': ['text','template','image','document','audio','interactive'] if channel=='whatsapp' else ['text'] if channel in {'instagram','messenger','webchat'} else [],
+            # R12.2: media kinds follow the verified provider table in media_policy (Messenger and Webchat: text only).
+            'types': ['text','template','image','document','audio','video','interactive'] if channel=='whatsapp' else ['text','image','document','audio','video'] if channel=='instagram' else ['text'] if channel in {'messenger','webchat'} else [],
             'reply_window_hours': 24 if channel in {'whatsapp','instagram','messenger'} else 48 if channel=='tiktok' else None,
             'delivery_events': channel in {'whatsapp','messenger'}, 'media_download': channel in {'whatsapp','instagram'},
             'reason': 'requires_business_messaging_approval_and_provider_contract' if channel=='tiktok' else
@@ -268,14 +269,18 @@ def policy(db,a,ticket,payload):
         components(db,json.loads(template['components']),payload,ticket)
         if not one(db,'SELECT id FROM service_consents WHERE identity_id=? AND purpose=? AND revoked_at IS NULL',(ticket['identity_id'],'template_messages')):
             raise HTTPException(409,'template_consent_required')
-    if kind in {'image','document','audio'}:
+    if kind in {'image','document','audio','video'}:
         if int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
         media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state='clean'",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
         if not media: raise HTTPException(422,'clean_attachment_required')
-        if (kind=='image') != media['mime_type'].startswith('image/'):raise HTTPException(422,'attachment_kind_mismatch')
-        if (kind=='audio') != media['mime_type'].startswith('audio/'):raise HTTPException(422,'attachment_kind_mismatch')
-        # WhatsApp plays Ogg/Opus, MP4 and MPEG audio; a WebM recording can only be downloaded by the team.
-        if kind=='audio' and a['channel']=='whatsapp' and media['mime_type']=='audio/webm':raise HTTPException(422,'voice_format_unsupported_by_channel')
+        from .media_policy import kind_of,limit
+        from .service_media import sendable
+        if kind_of(media['mime_type'])!=kind:raise HTTPException(422,'attachment_kind_mismatch')
+        # R12.2: only a file released for replies, of a type and size this channel carries, reaches the provider.
+        if not sendable(media):raise HTTPException(422,'internal_attachment_not_sendable')
+        ceiling=limit(a['channel'],'reply',media['mime_type'])
+        if ceiling is None:raise HTTPException(422,'unsupported_format_for_channel')
+        if media['size_bytes']>ceiling:raise HTTPException(422,'attachment_too_large')
 
 class _Stored(Exception):
     pass
@@ -327,12 +332,22 @@ def send_outbox():
             else:
                 from .service_media import media_url
                 media=one(db,'SELECT * FROM service_media WHERE id=?',(p['attachment_id'],))
-                try:body[p['kind']]={'link':media_url(media)} if p['kind']=='audio' else {'link':media_url(media),'caption':m['body']}
+                # Captions go with image, video and document; an attachment-only message has none.
+                try:body[p['kind']]={'link':media_url(media),**({'caption':m['body']} if m['body'] and p['kind']!='audio' else {})}
                 except HTTPException as exc:
                     db.execute("UPDATE service_outbox SET state='blocked',error=? WHERE id=?",(str(exc.detail),o['id']))
                     db.execute("UPDATE service_messages SET status='blocked' WHERE id=?",(m['id'],))
                     return True
 
+        elif a['channel']=='instagram' and p['kind'] in {'image','document','audio','video'}:
+            # Instagram sends an attachment by URL without a caption; the composer sends any text as its own message.
+            from .service_media import media_url
+            media=one(db,'SELECT * FROM service_media WHERE id=?',(p['attachment_id'],))
+            try:body={'recipient':{'id':identity['provider_user_id']},'message':{'attachment':{'type':{'document':'file'}.get(p['kind'],p['kind']),'payload':{'url':media_url(media)}}}}
+            except HTTPException as exc:
+                db.execute("UPDATE service_outbox SET state='blocked',error=? WHERE id=?",(str(exc.detail),o['id']))
+                db.execute("UPDATE service_messages SET status='blocked' WHERE id=?",(m['id'],))
+                return True
         else: body={'recipient':{'id':identity['provider_user_id']},'message':{'text':m['body']}}
         if a['channel']=='whatsapp' and m.get('reply_to_id'):
             # IN-08: WhatsApp quotes the customer-visible message when the provider knows its id.

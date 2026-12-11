@@ -82,6 +82,10 @@ async def protect(request, call_next):
     response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     if request.url.path.split('/')[1] in {'app','provider'} and request.url.path.rstrip('/') != '/provider/login':
         response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://www.facebook.com https://graph.facebook.com; frame-src https://www.facebook.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        # R12.2: the browser uploads attachments straight to the private bucket, so that endpoint (only) may be reached.
+        from .service_media import upload_origin
+        if upload_origin():
+            response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("connect-src 'self'","connect-src 'self' "+upload_origin(),1)
     if request.url.path.startswith('/api/'):
         # ADR-005: show how many transactions and new database connections the request needed.
         response.headers['Server-Timing'] = (f'app;dur={(time.perf_counter() - started) * 1000:.1f}, '
