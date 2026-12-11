@@ -390,6 +390,9 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   in the body-level block, with meaning colours kept. Details and evidence: ROLLOUT-REPORT §R04–R06.
   Candidate `fe68e3f` (CI 48668229974 green, three engines); protected Preview `dpl_GcajmEENfXdYnu3K4HjfyfsGc7J7` verified
   signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
+- R07–R08 (owner directive "FINAL UI CORRECTIONS"): Lead Forms stepper rebuilt as separate number/title/badge cells
+  with a "Needs review" badge; calendar add control shows only over empty time and never takes a card's click.
+  Evidence: ROLLOUT-REPORT §R07–R08.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–037.
@@ -404,4 +407,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-10 (UX reset rollout U1–U6 + R04–R06; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-10 (UX reset rollout U1–U6 + R04–R08; ROLLOUT_AWAITING_OWNER_APPROVAL)

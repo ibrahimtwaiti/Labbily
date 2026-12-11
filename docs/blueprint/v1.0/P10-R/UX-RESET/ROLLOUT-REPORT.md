@@ -131,3 +131,31 @@ black in light, near-black on white in dark) instead of assuming white text in b
   errors in the last hour. Staging database unchanged (v36). No production change, no merge.
 - Still open: the signed-in journeys on the Preview (inbox height, the templates page with Meta sync, light and dark
   controls) are PENDING_OWNER_ACCEPTANCE.
+
+## Final UI corrections R07–R08
+**R07 — Lead Forms stepper.**
+- Cause: each step put the number, the title, a screen-reader note and a bell icon in one flex row inside a 1/5-width
+  column. The title had no `min-width:0` and could not wrap, so the row grew wider than its column. Measured on the old code
+  (three steps needing review): at 820 and 1440px the warning icons of steps 1, 3 and 4 covered the next step's number; at
+  390px step 2's number and title left their box.
+- Fix: the step is now a grid. Number and text are separate cells; the title wraps; a compact "Needs review" badge
+  (warning colours, icon and text) sits under the title. The five columns are equal. On phones the other steps show only
+  their number, with a warning ring when they need review, and keep their texts in the accessible name. Navigation,
+  validation, completion states, persistence and activation are unchanged. The other step list (`agent-steps`) already keeps
+  icon and text in separate elements, so it has no such defect. No other component uses `lf-stepper`.
+- Test: `lead-form-stepper.spec` at 390/820/1440 in Arabic and English, three steps needing review, the shipped titles and
+  long Arabic titles. It checks that no number, title or badge box overlaps another, that each stays inside its step, that
+  the badge is under the title, that the steps are equal in width, and that step links still work.
+
+**R08 — calendar add control.**
+- Cause: in week view the add control covers the whole hour (`inset:0`) and appeared on `.cal-cell:hover`. A task card is
+  inside the hour, so hovering a card also showed the "+" and its outline over the card.
+- Fix: the control appears on its own hover or keyboard focus. It sits under the cards (cards are now explicitly above it),
+  so the pointer reaches it only over empty space, and the "+" sits in the hour's end corner. A card therefore takes the
+  hover and the click. Creating, editing, views and keyboard access are unchanged.
+- Test: `calendar-hover.spec` moves the pointer card → empty hour → empty strip under the card → card, and checks which
+  element is on top and whether the control is visible. A card click opens that task; an empty-slot click creates one at
+  that hour; Tab shows the control. On the old code it failed (control visible, opacity 1, while over the card).
+
+Results: Chromium, Firefox and WebKit, `lead-form-stepper` + `calendar-hover` 40 passed (×2 repeats); `calendar-hover` 9/9
+(×3 repeats); `lead-forms`, `studio-operations`, `org-timezone`, `settings-parity` passed on three engines.

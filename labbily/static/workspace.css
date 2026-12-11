@@ -649,13 +649,21 @@ html[data-theme=dark] .tpl-phone {background:color-mix(in srgb,var(--panel-alt) 
 .lf-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .lf-head h2{margin:0;font-size:var(--fs-lg);overflow-wrap:anywhere}
 .lf-stepper{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.lf-stepper :is(a,span:first-child){display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 6px 6px;border-block-start:3px solid var(--stroke);color:var(--secondary);font-size:var(--fs-sm);font-weight:600;text-decoration:none}
-.lf-stepper a:hover{color:var(--text);border-block-start-color:var(--edge)}
-.lf-stepper b{display:inline-grid;place-items:center;flex:none;inline-size:24px;block-size:24px;border:1px solid var(--edge);border-radius:50%;font-size:var(--fs-2xs)}
-.lf-stepper [data-state=done] :is(a,span:first-child){border-block-start-color:var(--action);color:var(--text)}
-.lf-stepper [data-state=done] b{border-color:transparent;background:var(--soft);color:var(--accent-text)}
-.lf-stepper [aria-current=step] span:first-child{border-block-start-color:var(--action);color:var(--text)}
-.lf-stepper [aria-current=step] b{border-color:transparent;background:var(--action);color:var(--on-action)}
+.lf-stepper li{min-inline-size:0}
+/* R07: the number, the title and the review badge are separate cells; the title wraps and the badge sits under it, so
+   nothing in one step can cover another step or its own number. */
+.lf-stepper .lf-step{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;column-gap:8px;block-size:100%;min-block-size:44px;padding:8px 6px 6px;border-block-start:3px solid var(--stroke);color:var(--secondary);font-size:var(--fs-sm);font-weight:600;text-decoration:none}
+.lf-stepper a.lf-step:hover{color:var(--text);border-block-start-color:var(--edge)}
+.lf-stepper .lf-num{display:inline-grid;place-items:center;inline-size:24px;block-size:24px;border:1px solid var(--edge);border-radius:50%;font-size:var(--fs-2xs)}
+.lf-stepper .lf-text{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-inline-size:0;padding-block-start:2px}
+.lf-stepper .lf-label{max-inline-size:100%;overflow-wrap:anywhere;line-height:1.35}
+.lf-stepper .lf-review{display:inline-flex;align-items:center;gap:4px;max-inline-size:100%;padding:1px 8px;border:1px solid var(--warning-text);border-radius:999px;background:var(--warning-surface);color:var(--warning-text);font-size:var(--fs-2xs);font-weight:600;line-height:1.5}
+.lf-stepper .lf-review .ui-icon{flex:none;inline-size:12px;block-size:12px}
+.lf-stepper .lf-review span{min-inline-size:0;overflow-wrap:anywhere}
+.lf-stepper [data-state=done] .lf-step{border-block-start-color:var(--action);color:var(--text)}
+.lf-stepper [data-state=done] .lf-num{border-color:transparent;background:var(--soft);color:var(--accent-text)}
+.lf-stepper [aria-current=step] .lf-step{border-block-start-color:var(--action);color:var(--text)}
+.lf-stepper [aria-current=step] .lf-num{border-color:transparent;background:var(--action);color:var(--on-action)}
 .lf-flag{margin-inline-start:auto;padding:0 6px;border-radius:999px;background:var(--warning-surface);color:var(--warning-text);font-size:var(--fs-2xs)}
 .lf-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;padding:16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
 .lf-form>.error,.lf-form .full{grid-column:1/-1}
@@ -693,9 +701,11 @@ html[data-theme=dark] .tpl-phone {background:color-mix(in srgb,var(--panel-alt) 
 @media (max-width:760px){
   .lf-item{grid-template-columns:minmax(0,1fr)}
   .lf-form{grid-template-columns:minmax(0,1fr);padding:12px}
-  .lf-stepper li:not([aria-current]) .lf-label{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  .lf-stepper :is(a,span:first-child){justify-content:center}
-  .lf-stepper [aria-current] span:first-child{justify-content:flex-start}
+  /* Phones: other steps show only their number (a warning ring when they need review); the current step keeps its title
+     and badge stacked beside the number. The hidden texts stay in the accessible name. */
+  .lf-stepper li:not([aria-current]) .lf-text{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .lf-stepper li:not([aria-current]) .lf-step{grid-template-columns:24px;justify-content:center}
+  .lf-stepper li[data-review]:not([aria-current]) .lf-num{border:2px solid var(--warning-text)}
   .lf-stepper{display:flex}
   .lf-stepper li{flex:none;min-width:44px}
   .lf-stepper li[aria-current]{flex:1 1 auto;min-width:0}

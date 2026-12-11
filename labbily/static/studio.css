@@ -42,7 +42,9 @@ dialog.template-dialog{width:min(900px,95vw)}dialog.template-dialog .catalog-gri
 .cal-cell.is-today,.cal-head.is-today{background:var(--soft)}.cal-head.is-today{color:var(--accent-text)}
 .month-cell{min-height:95px}.month-cell.adjacent{color:var(--secondary);background:var(--panel-alt)}
 html[data-theme] .app-main .cal-cell .slot-add{background:transparent!important;border:0;color:var(--secondary)!important;box-shadow:none!important;min-height:24px;padding:1px 5px;align-self:flex-start}
-.week .slot-add{opacity:0;position:absolute;inset:0;width:100%}.week .cal-cell:hover .slot-add,.week .slot-add:focus-visible{opacity:1}
+/* R08: the add control fills the empty part of an hour and sits under the task cards, so the pointer reaches it only
+   over empty space: it shows on its own hover (not the cell's), never over a card, and a card always takes the click. */
+.week .slot-add{opacity:0;position:absolute;inset:0;z-index:0;width:100%;display:flex;align-items:flex-end;justify-content:flex-end}.week .slot-add:hover,.week .slot-add:focus-visible{opacity:1}html[data-theme] .app-main .week .cal-job{z-index:1}
 html[data-theme] .app-main .cal-job,.task-board .cal-job{position:relative;z-index:0;text-align:start;background:var(--soft);color:var(--text);border:0;border-inline-start:3px solid var(--edge);border-radius:5px;padding:4px 6px;min-height:25px;display:block;line-height:1.35;overflow-wrap:anywhere}
 html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-color:#d77849}.cal-job small{display:block;font-size:var(--fs-2xs);color:var(--secondary)}
 .task-board{display:grid;gap:10px;padding:12px;overflow:auto}.task-board{grid-template-columns:repeat(2,minmax(0,1fr))}
