@@ -373,7 +373,7 @@ function openDatePicker(input, trigger, sync) {
     const first = new Date(Date.UTC(view.y, view.m, 1));
     pop.querySelector('.v3-month').textContent = new Intl.DateTimeFormat(locale(), {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(first);
     const names = Array.from({length: 7}, (_, i) => new Date(Date.UTC(2024, 0, 6 + ((weekStart + i + 1) % 7))));   // 2024-01-06 is a Saturday (day 6)
-    pop.querySelector('thead').innerHTML = '<tr>' + names.map(d => `<th scope="col" abbr="${esc(new Intl.DateTimeFormat(locale(), {weekday: 'long', timeZone: 'UTC'}).format(d))}">${esc(new Intl.DateTimeFormat(locale(), {weekday: 'narrow', timeZone: 'UTC'}).format(d))}</th>`).join('') + '</tr>';
+    pop.querySelector('thead').innerHTML = '<tr>' + names.map(d => `<th scope="col" abbr="${esc(new Intl.DateTimeFormat(locale(), {weekday: 'long', timeZone: 'UTC'}).format(d))}">${esc(new Intl.DateTimeFormat(locale(), {weekday: isAr() ? 'narrow' : 'short', timeZone: 'UTC'}).format(d))}</th>`).join('') + '</tr>';
     const offset = (first.getUTCDay() - ((weekStart) % 7) + 7) % 7;
     const days = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
     if (focusDay.y !== view.y || focusDay.m !== view.m) focusDay = {y: view.y, m: view.m, d: Math.min(focusDay.d, days)};

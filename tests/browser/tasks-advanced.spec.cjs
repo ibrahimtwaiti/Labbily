@@ -13,7 +13,9 @@ test('create a recurring call with rich text, a mention and reminders, then edit
   await openTasks(page);
   await page.locator('#add-task').click();
   const drawer = page.locator('dialog.v3-drawer[open]');
-  await expect(drawer.locator('h3')).toHaveText(['Details', 'Scheduling', 'Status and assignment', 'Attachments']);
+  // R10.3: Details, Scheduling, Team and the honest Google Calendar state, in that order.
+  await expect(drawer.locator('h3')).toHaveText(['Details', 'Scheduling', 'Team', 'Google Calendar']);
+  await expect(drawer.locator('.task-section').last()).toContainText('Not connected');
   await drawer.locator('[name=title]').fill('Weekly check-in');
   await drawer.locator('[name=kind]').selectOption('call');
   const editor = drawer.locator('.rich-area');
@@ -34,6 +36,9 @@ test('create a recurring call with rich text, a mention and reminders, then edit
   await expect(editor.locator('a[href="https://example.com/pricing"]')).toHaveText('pricing');
   await drawer.locator('[name=due_at]').fill('2027-03-01T10:00');
   await drawer.locator('[name=duration_minutes]').selectOption('30');
+  // Reminders sit behind an explicit on/off switch.
+  await expect(drawer.locator('[data-reminders]')).toBeHidden();
+  await drawer.locator('[name=remind]').check();
   await drawer.locator('[name=reminders]').selectOption(['15', '1440']);
   await drawer.locator('[name=repeat]').selectOption('custom');
   await drawer.locator('[name=freq]').selectOption('weekly');
@@ -41,8 +46,8 @@ test('create a recurring call with rich text, a mention and reminders, then edit
   await drawer.locator('.chip-check', {hasText: 'Wed'}).click();
   await drawer.locator('[name=end]').selectOption('count');
   await drawer.locator('[name=end_count]').fill('4');
-  // The attachments section states plainly that uploads are not enabled here.
-  await expect(drawer.locator('.ui-alert')).toContainText('not enabled');
+  // The drawer states plainly that uploads are not enabled here.
+  await expect(drawer.locator('.task-note', {hasText: 'Attachments'})).toContainText('not enabled');
   await drawer.locator('[type=submit]').click();
   await expect(drawer).toHaveCount(0);
   await page.locator('[data-mode=list]').click();
@@ -55,6 +60,7 @@ test('create a recurring call with rich text, a mention and reminders, then edit
   const edit = page.locator('dialog.v3-drawer[open]');
   await expect(edit.locator('.rich-area b, .rich-area strong')).toHaveText('pricing');
   await expect(edit.locator('.task-scope')).toBeVisible();
+  await expect(edit.locator('[name=remind]')).toBeChecked();
   expect(await edit.locator('[name=reminders]').evaluate(s => [...s.selectedOptions].map(o => o.value))).toEqual(['15', '1440']);
   await edit.locator('[name=title]').fill('Pricing check-in');
   await edit.locator('.task-scope .chip-check', {hasText: 'This and following'}).click();

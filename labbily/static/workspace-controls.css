@@ -1,17 +1,14 @@
 /* ==========================================================================
    P10.2–3 Workspace system: typography and density tokens (one source).
-   Families match the reference product's interface (Noto Sans Arabic for Arabic,
-   Plus Jakarta Sans for Latin and digits), OFL 1.1, self-hosted variable subsets:
-   one file per script instead of four static Arabic weights and an unsubset Inter.
+   R10.1: the whole workspace document (pages, dialogs, drawers, popovers and other portaled layers) uses the
+   approved self-hosted faces: Tajawal 400/500/700 for Arabic and Inter (variable, labbily/brand-typography.css)
+   for Latin and digits. Weights: 400 content, 500 controls and labels, 700 headings.
    Only the workspace and auth surfaces use them; the marketing site keeps its fonts.
    ========================================================================== */
 /* UX reset pilot F05: Tajawal (SIL OFL 1.1, labbily/fonts/Tajawal-LICENSE.txt) for Arabic; Inter stays the Latin face. */
 @font-face { font-family: 'Tajawal'; src: url('./labbily/fonts/Tajawal-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
 @font-face { font-family: 'Tajawal'; src: url('./labbily/fonts/Tajawal-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
 @font-face { font-family: 'Tajawal'; src: url('./labbily/fonts/Tajawal-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
-@font-face { font-family: 'Noto Sans Arabic Variable'; src: url('./labbily/fonts/NotoSansArabic-Variable-arabic.woff2') format('woff2-variations'); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EC2-10EC4,U+10EFC-10EFF,U+1EE00-1EE03,U+1EE05-1EE1F,U+1EE21-1EE22,U+1EE24,U+1EE27,U+1EE29-1EE32,U+1EE34-1EE37,U+1EE39,U+1EE3B,U+1EE42,U+1EE47,U+1EE49,U+1EE4B,U+1EE4D-1EE4F,U+1EE51-1EE52,U+1EE54,U+1EE57,U+1EE59,U+1EE5B,U+1EE5D,U+1EE5F,U+1EE61-1EE62,U+1EE64,U+1EE67-1EE6A,U+1EE6C-1EE72,U+1EE74-1EE77,U+1EE79-1EE7C,U+1EE7E,U+1EE80-1EE89,U+1EE8B-1EE9B,U+1EEA1-1EEA3,U+1EEA5-1EEA9,U+1EEAB-1EEBB,U+1EEF0-1EEF1; }
-@font-face { font-family: 'Plus Jakarta Sans Variable'; src: url('./labbily/fonts/PlusJakartaSans-Variable-latin.woff2') format('woff2-variations'); font-weight: 200 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: 'Plus Jakarta Sans Variable'; src: url('./labbily/fonts/PlusJakartaSans-Variable-latin-ext.woff2') format('woff2-variations'); font-weight: 200 800; font-style: normal; font-display: swap; unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 /* Type scale. Defined at the root so a rule shared with a public page still resolves. */
 :root {
   --fs-2xs: 11px;  /* badges, counters, meta */
@@ -27,15 +24,15 @@
 /* The server marks workspace and sign-in documents (main.shell): fonts and density apply there only, so no
    marketing page fetches these files. Colour and radius tokens stay in the theme blocks below. */
 html[data-surface=workspace] {
-  --font-ar: 'Noto Sans Arabic Variable', 'Plus Jakarta Sans Variable', Tahoma, sans-serif;
-  --font-en: 'Plus Jakarta Sans Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif;
+  --font-ar: 'Tajawal', 'Inter', Tahoma, sans-serif;
+  --font-en: 'Inter', 'Tajawal', system-ui, sans-serif;
   --font: var(--font-ar);
   --type-control: var(--fs-sm);
   --type-body: var(--fs-md);
   --leading-ar: 1.6;
   --leading-body: 1.45;
-  --control-small: 32px;
-  --control-default: 36px;
+  --control-small: 36px;
+  --control-default: 40px;
   --icon-control: 16px;
   --icon-default: 18px;
 }
@@ -216,9 +213,9 @@ body:not(:has(.public-site)) {
   --secondary: #525252;
   --neutral: #A3A3A3;
   --stroke: #E5E5E5;
-  --edge: #737373;          /* interactive borders: 4.7:1 on white (WCAG 1.4.11) */
+  --edge: #8C8C8C;          /* R10.2: softer interactive borders, still 3.4:1 on white and 3.1:1 on #F5F5F5 (WCAG 1.4.11) */
   --edge-soft: #E5E5E5;
-  --input-border: #737373;
+  --input-border: #8C8C8C;
   --accent-text: #171717;
   --ai-surface: #F5F5F5; --ai-text: #404040;
   --soft: #F5F5F5;
@@ -276,9 +273,9 @@ body:not(:has(.public-site)) {
   --secondary: #D4D4D4;
   --neutral: #737373;
   --stroke: #404040;
-  --edge: #8A8A8A;          /* interactive borders: 3:1 or more on #171717 and #262626 */
+  --edge: #737373;          /* R10.2: interactive borders 3.8:1 on #171717 and 3.2:1 on #262626 */
   --edge-soft: #404040;
-  --input-border: #8A8A8A;
+  --input-border: #737373;
   --accent-text: #FAFAFA;
   --ai-surface: #262626; --ai-text: #D4D4D4;
   --soft: #262626;
@@ -348,14 +345,20 @@ body:not(:has(.public-site)) .app-main .page-heading p { color: var(--secondary)
 /* Fields: one height, white surface, visible 3:1 border, clear focus. */
 html[data-theme] body:not(:has(.public-site)) :is(.field :is(input, select, textarea), input.search, .search, .service-toolbar > :is(input, select), .studio-tools .search) {
   background: var(--panel); color: var(--text); border: 1px solid var(--edge); border-radius: var(--radius-input); box-shadow: none; min-height: var(--control-default); font-size: var(--fs-md);
+  font-weight: 400; transition: border-color .15s ease, box-shadow .15s ease;
 }
 /* Field height comes from the density token, not from padding plus font metrics (the public sheet's 12px padding used
    to make workspace fields 46px, and Arabic line-height made them taller still). */
-html[data-theme] body:not(:has(.public-site)) .field :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), select) { block-size: var(--control-default); padding-block: 0; padding-inline: 12px; line-height: 1.25; }
-html[data-theme] body:not(:has(.public-site)) .field textarea { padding: 8px 12px; }
+html[data-theme] body:not(:has(.public-site)) :is(.field :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), select), .studio-tools input.search) { block-size: var(--control-default); padding-block: 0; padding-inline: 12px; line-height: 1.25; }
+html[data-theme] body:not(:has(.public-site)) .field textarea { padding: 10px 12px; line-height: 1.5; }
 html[data-theme] body:not(:has(.public-site)) :is(.field :is(input, select, textarea), input.search, .search, .service-toolbar > :is(input, select)):hover { border-color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--focus-ring); }
-body:not(:has(.public-site)) .field { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+/* R10.2: one focus ring, drawn over the border (no gap, no second ring); 2px at the text colour stays well above 3:1. */
+html[data-theme] body:not(:has(.public-site)) :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -1px; border-color: var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .field :is(input, select, textarea):user-invalid { border-color: var(--danger-text); }
+html[data-theme] body:not(:has(.public-site)) .field :is(input, select, textarea):disabled { background: var(--disabled); color: var(--on-disabled); border-color: var(--stroke); cursor: not-allowed; }
+/* R10.1: labels and controls at 500 (Tajawal Medium, Inter 500): the marketing sheet's 600/700 read as bold in Arabic. */
+body:not(:has(.public-site)) .field { font-size: var(--fs-sm); font-weight: 500; color: var(--text); }
+html[data-surface=workspace] :where(button, .button) { font-weight: 500; }
 
 /* Surfaces: hairline structure instead of raised cards. */
 html[data-theme] body:not(:has(.public-site)) .app-main :is(.card, .catalog-card, .settings-tile, .data-sheet, .schedule, .flow-editor, .setting-block, .setup-checklist) {
@@ -628,7 +631,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox-search { display: flex; gap
 html[data-theme] body:not(:has(.public-site)) .inbox-search-field { order: 2; flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; min-block-size: var(--control-default); padding: 0 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .inbox-search-field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
 html[data-theme] body:not(:has(.public-site)) .inbox-search-field .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox-search-field input { flex: 1; inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: 36px; outline: none; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .inbox-search-field input { flex: 1; inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: calc(var(--control-default) - 2px); outline: none; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options { order: 1; position: static; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options > summary { border: 1px solid var(--edge); inline-size: var(--control-default); block-size: var(--control-default); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options[open] > summary { background: var(--soft); color: var(--accent-text); border-color: transparent; }
@@ -1502,7 +1505,7 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar { display: f
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-block-size: var(--control-default); padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--panel-alt); color: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search input { flex: 1; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: 36px; outline: none; color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search input { flex: 1; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: calc(var(--control-default) - 2px); outline: none; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar > label.field { flex: 0 1 170px; margin: 0; font-size: 0; color: transparent; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar > label.field select { font-size: var(--fs-sm); min-block-size: var(--control-default); inline-size: 100%; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar button { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--control-default); }
@@ -1593,8 +1596,6 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot],
 html[data-theme] body:not(:has(.public-site)):has(.app-layout[data-pilot]) > :is(#dialog, #toast) {
   color-scheme: light;
   --var-at-rest: #FDEFC8; --var-at-rest-text: #7A4B00; --var-shown: #DDF3E4; --var-shown-text: #146C2E;
-  --font-ar: 'Tajawal', 'Inter', Tahoma, sans-serif;
-  --font-en: 'Inter', 'Tajawal', system-ui, sans-serif;
   --leading-ar: 1.6;
   --rail-collapsed: 56px;
   font-variant-numeric: tabular-nums;
@@ -1723,12 +1724,12 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-full {
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field { display: grid; gap: 6px; min-inline-size: 0; align-content: start; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field > label, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-label { font-size: 13px; font-weight: 500; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger) {
-  inline-size: 100%; block-size: 40px; min-block-size: 40px; margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
+  inline-size: 100%; block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
   background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field .v3-select { margin: 0; min-inline-size: 0; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):hover { border-color: var(--text); }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field input:focus { outline: 2px solid var(--focus-ring); outline-offset: 1px; border-color: var(--focus-ring); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):hover { border-color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field input:focus { outline: 2px solid var(--focus-ring); outline-offset: -1px; border-color: var(--focus-ring); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field [aria-invalid=true], html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field .v3-select:has([aria-invalid=true]) .v3-trigger { border-color: var(--danger-text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-phone { display: grid; grid-template-columns: minmax(120px, 136px) minmax(0, 1fr); gap: 8px; direction: ltr; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-help { margin: 0; color: var(--secondary); font-size: 12px; }
@@ -1740,8 +1741,8 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-state 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] form[data-state=saved] .cx-state { color: var(--success-text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] form[data-state=error] .cx-state { color: var(--danger-text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: 40px; padding: 0 16px; border-radius: 8px;
-  font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: none; transition: background-color 150ms, border-color 150ms;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: var(--control-default); padding: 0 16px; border-radius: 8px;
+  font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; box-shadow: none; transition: background-color 150ms, border-color 150ms;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-primary { border: 1px solid var(--action); background: var(--action); color: var(--on-action); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
@@ -1775,11 +1776,11 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-main 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search { position: relative; flex: 1 1 240px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search > .ui-icon { position: absolute; inset-inline-start: 12px; inset-block-start: 50%; translate: 0 -50%; inline-size: 18px; block-size: 18px; color: var(--secondary); pointer-events: none; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input { inline-size: 100%; block-size: 40px; min-block-size: 40px; margin: 0; padding-inline: 38px 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input { inline-size: 100%; block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding-inline: 38px 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-select { margin: 0; min-inline-size: 132px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-trigger { block-size: 40px; min-block-size: 40px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); font-size: 14px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-trigger { block-size: var(--control-default); min-block-size: var(--control-default); border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); font-size: 14px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.lib-chip, .lib-clear) {
   display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--input-border);
   background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 500; box-shadow: none; cursor: pointer;
@@ -1836,7 +1837,6 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-none 
    UX reset pilot corrections F04/F05 (PILOT-OWNER-FEEDBACK.md): the inbox takes the approved Arabic face and, in the
    light theme, true white surfaces around a warm conversation canvas. Layout, bubbles' geometry and dark theme unchanged.
    ========================================================================== */
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox { --font-ar: 'Tajawal', 'Inter', Tahoma, sans-serif; --font-en: 'Inter', 'Tajawal', system-ui, sans-serif; }
 html[data-theme] body:not(:has(.public-site)) :is(.inbox.inbox, .app-layout[data-pilot]) :lang(ar) { line-height: 1.6; }
 html[data-theme=light] body:not(:has(.public-site)) .inbox.inbox { --chat-canvas: #EFEAE2; }
 /* R01: the canvas and its motif belong to the open conversation, so the gutters and the strip under the rounded white
@@ -1956,14 +1956,14 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 @media (max-width: 760px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .agent-form { grid-template-columns: minmax(0, 1fr); } }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field { display: grid; gap: 6px; min-inline-size: 0; font-size: 13px; font-weight: 500; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field :is(input:not([type=checkbox], [type=radio], [type=color]), .v3-trigger) {
-  block-size: 40px; min-block-size: 40px; margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
+  block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
   background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field textarea { border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; padding: 10px 12px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field :is(input, textarea, .v3-trigger):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field :is(input, textarea, .v3-trigger):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -1px; border-color: var(--focus-ring); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel :is(.check-options, fieldset) { border: 1px solid var(--stroke); border-radius: 8px; padding: 12px 16px; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel :is(button, .button):not(.cx-btn, .lib-cat, .lib-chip, .lib-clear, .lib-star, .lib-meaning, .expand-sheet, .v3-trigger, .v3-option, [role=tab], [role=option], .lib-cats-toggle) {
-  min-block-size: 40px; border-radius: 8px; padding-inline: 16px; font-weight: 600; box-shadow: none;
+  min-block-size: var(--control-default); border-radius: 8px; padding-inline: 16px; font-weight: 500; box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel :is(button, .button).small:not(.expand-sheet) { min-block-size: 32px; padding-inline: 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .data-sheet { border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); overflow: hidden; box-shadow: none; }
@@ -1973,6 +1973,6 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .service-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .service-toolbar .search-field { flex: 1 1 240px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel > .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-search input { block-size: 40px; border-radius: 8px; border: 1px solid var(--input-border); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-search input { block-size: var(--control-default); border-radius: 8px; border: 1px solid var(--input-border); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-group { display: grid; gap: 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-tile { border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); box-shadow: none; }

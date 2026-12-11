@@ -638,8 +638,10 @@ def task_detail(ident:str,u=Depends(user)):
         series=one(db,'SELECT rule FROM task_series WHERE id=? AND tenant_id=?',(d.get('series_id'),u['tenant_id'])) if d.get('series_id') else None
         rule=json.loads(series['rule']) if series else None
         if rule and rule['end']['type']=='before': rule['end']={'type':'never'}
+        # R10.3: the drawer shows the linked contact by name, from the same organization only.
+        contact=one(db,'SELECT name,phone FROM contacts WHERE id=? AND tenant_id=?',(r['contact_id'],u['tenant_id'])) if r.get('contact_id') else None
         return {'id':r['id'],'title':r['title'],'due_at':r['due_at'],'status':r['status'],'owner_id':r['owner_id'],'owner_name':(owner or {}).get('name',''),
-                'contact_id':r.get('contact_id'),'kind':t['kind'],'body':t['body'],'duration_minutes':t['duration'],'priority':t['priority'],
+                'contact_id':r.get('contact_id'),'contact_name':(contact or {}).get('name',''),'contact_phone':(contact or {}).get('phone',''),'kind':t['kind'],'body':t['body'],'duration_minutes':t['duration'],'priority':t['priority'],
                 'reminders':t['reminders'],'series_id':d.get('series_id'),'recurrence':rule}
 
 @app.post('/api/tasks')

@@ -131,25 +131,38 @@ html[data-theme] .app-main .cal-job[data-status=done]{opacity:.65}html[data-them
 html[data-theme] .app-main .cal-job[data-status=cancelled]{opacity:.5}
 html[data-theme] .app-main .cal-job[data-overdue]{border-inline-start-color:var(--danger,#c0392b);background:color-mix(in srgb,var(--danger,#c0392b) 8%,var(--panel))}
 .task-board{grid-template-columns:repeat(3,minmax(220px,1fr))}
-.task-section{display:grid;gap:10px;padding-block-end:16px;border-block-end:1px solid var(--stroke)}.task-section:last-child{border:0}
-.task-section h3{margin:0;font-size:var(--fs-md);color:var(--secondary);font-weight:650}
+/* R10.3: compact task drawer: Details, Scheduling, Team, Google Calendar; equal two-column rows, full-width fields span. */
+.task-section{display:grid;gap:12px;padding-block-end:16px;border-block-end:1px solid var(--stroke)}.task-section:last-child{border:0;padding-block-end:0}
+.task-section h3{margin:0;font-size:var(--fs-sm);color:var(--text);font-weight:700}
+.v3-drawer-body .task-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.v3-drawer-body .task-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:480px){.v3-drawer-body .task-grid.task-grid{grid-template-columns:minmax(0,1fr)}}
+.task-reminders{display:grid;gap:8px}
+.task-note{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--secondary);font-size:var(--fs-sm);line-height:1.5}
+.task-note .ui-icon{flex:none;inline-size:16px;block-size:16px;margin-block-start:2px}
+.task-note strong{color:var(--text);font-weight:500}
 .v3-drawer-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.v3-drawer-body .form-grid .full{grid-column:1/-1}
 .task-scope,.task-recurrence{border:1px solid var(--stroke);border-radius:var(--radius-input);padding:10px 12px;margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-.task-scope legend,.task-recurrence legend{padding:0 4px;font-size:var(--fs-sm);font-weight:650;color:var(--text)}
+.task-scope legend,.task-recurrence legend{padding:0 4px;font-size:var(--fs-sm);font-weight:500;color:var(--text)}
 .task-recurrence>.field{flex:1 1 180px}.task-recurrence-custom{display:flex;flex-wrap:wrap;gap:10px;flex-basis:100%;align-items:end}.task-recurrence-custom .field{flex:1 1 140px}
 .task-weekdays{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
 .chip-check{display:inline-flex;position:relative;cursor:pointer}.chip-check input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
-.chip-check span{padding:6px 12px;border:1px solid var(--edge);border-radius:999px;font-size:var(--fs-sm);background:var(--panel)}
+.chip-check span{padding:6px 12px;border:1px solid var(--edge);border-radius:999px;font-size:var(--fs-sm);background:var(--panel);transition:background-color .12s ease,border-color .12s ease}.chip-check:hover input:not(:checked)+span{background:var(--panel-alt)}
 .chip-check input:checked+span{background:var(--action);border-color:var(--action);color:var(--on-action)}
 .chip-check input:focus-visible+span{outline:2px solid var(--focus-ring);outline-offset:2px}
-.rich-field{display:grid;gap:6px}.rich-label{font-size:var(--fs-md);color:var(--text)}
-.rich-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px;border:1px solid var(--edge);border-block-end:0;border-radius:var(--radius-input) var(--radius-input) 0 0;background:var(--panel-alt)}
-html[data-theme] body .rich-tool{min-block-size:30px;min-inline-size:30px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--text);font-weight:700;transform:none}
-html[data-theme] body .rich-tool:hover{background:var(--stroke)}.rich-tool .ui-icon{inline-size:16px;block-size:16px}
-.rich-tool[data-cmd=italic]{font-style:italic}.rich-tool[data-cmd=underline]{text-decoration:underline}
+.rich-field{display:grid;gap:6px}.rich-label{font-size:var(--fs-sm);font-weight:500;color:var(--text)}
+.rich-box{border:1px solid var(--edge);border-radius:var(--radius-input);background:var(--panel);overflow:hidden;transition:border-color .15s ease}
+.rich-box:hover{border-color:var(--secondary)}
+.rich-box:has(.rich-area:focus){border-color:var(--focus-ring);outline:2px solid var(--focus-ring);outline-offset:-1px}
+.rich-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px 6px;border-block-end:1px solid var(--stroke);background:var(--panel)}
+html[data-theme] body .rich-tool{display:inline-grid;place-items:center;min-block-size:28px;min-inline-size:28px;block-size:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--secondary);font-weight:500;transform:none;transition:background-color .12s ease,color .12s ease}
+@media (pointer:coarse){html[data-theme] body .rich-tool{min-block-size:40px;min-inline-size:40px}}
+html[data-theme] body .rich-tool:hover{background:var(--panel-alt);color:var(--text)}.rich-tool .ui-icon{inline-size:16px;block-size:16px}
+.rich-sep{inline-size:1px;block-size:16px;margin-inline:4px;background:var(--stroke)}
 .rich-hint{margin-inline-start:auto;font-size:var(--fs-xs);color:var(--secondary);padding-inline:6px}
-.rich-area{min-block-size:120px;max-block-size:320px;overflow:auto;padding:10px 12px;border:1px solid var(--edge);border-radius:0 0 var(--radius-input) var(--radius-input);background:var(--panel-alt);color:var(--text);line-height:1.6;overflow-wrap:anywhere}
-.rich-area:focus{outline:2px solid var(--focus-ring);outline-offset:-1px}.rich-area ul,.rich-area ol{padding-inline-start:22px;margin:4px 0}.rich-area a{color:var(--accent-text,var(--action))}
+.rich-area{position:relative;min-block-size:88px;max-block-size:280px;overflow:auto;padding:10px 12px;background:var(--panel);color:var(--text);line-height:1.6;overflow-wrap:anywhere}
+.rich-area:focus{outline:0}
+.rich-area:empty::before{content:attr(data-placeholder);color:var(--secondary);pointer-events:none}.rich-area ul,.rich-area ol{padding-inline-start:22px;margin:4px 0}.rich-area a{color:var(--accent-text,var(--action))}
 .mention{display:inline-block;padding:0 6px;border-radius:999px;background:color-mix(in srgb,var(--action) 14%,var(--panel));color:var(--accent-text,var(--action));font-weight:600}
 html[data-theme] body .danger-outline{color:var(--danger-text,var(--danger));border-color:currentColor}
 @media(max-width:760px){.task-board{grid-template-columns:1fr}}

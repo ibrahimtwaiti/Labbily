@@ -17,14 +17,15 @@ const toOrgIso=wall=>new Date(wallInstant(wall)).toISOString();
 
 // Rich text: a small editor on contenteditable. The server keeps an allowlist; the editor only offers what it keeps.
 function richEditor(name,label,value,members){
- const tools=[['bold','B',sv('عريض','Bold')],['italic','I',sv('مائل','Italic')],['underline','U',sv('تسطير','Underline')],
-  ['insertUnorderedList','•',sv('قائمة نقطية','Bulleted list')],['insertOrderedList','1.',sv('قائمة مرقمة','Numbered list')],
-  ['createLink','🔗',sv('رابط','Link')],['undo',icon('undo'),sv('تراجع','Undo')],['redo',icon('redo'),sv('إعادة','Redo')]];
- return '<div class="rich-field full" data-rich="'+esc(name)+'"><span class="rich-label" id="'+esc(name)+'-label">'+esc(label)+'</span>'+
-  '<div class="rich-tools" role="toolbar" aria-label="'+esc(sv('تنسيق النص','Text formatting'))+'">'+tools.map(([cmd,glyph,text])=>
-   '<button type="button" class="rich-tool" data-cmd="'+cmd+'" aria-label="'+esc(text)+'" title="'+esc(text)+'">'+(glyph.startsWith('<')?glyph:'<span aria-hidden="true">'+esc(glyph)+'</span>')+'</button>').join('')+
+ // R10.5: one bordered box; icon tools in groups (inline style, lists, link, history) with soft separators.
+ const groups=[[['bold','text-bold',sv('عريض','Bold')],['italic','text-italic',sv('مائل','Italic')],['underline','text-underline',sv('تسطير','Underline')]],
+  [['insertUnorderedList','list',sv('قائمة نقطية','Bulleted list')],['insertOrderedList','list-numbered',sv('قائمة مرقمة','Numbered list')]],
+  [['createLink','link',sv('رابط','Link')]],[['undo','undo',sv('تراجع','Undo')],['redo','redo',sv('إعادة','Redo')]]];
+ return '<div class="rich-field full" data-rich="'+esc(name)+'"><span class="rich-label" id="'+esc(name)+'-label">'+esc(label)+'</span><div class="rich-box">'+
+  '<div class="rich-tools" role="toolbar" aria-label="'+esc(sv('تنسيق النص','Text formatting'))+'">'+groups.map(tools=>tools.map(([cmd,glyph,text])=>
+   '<button type="button" class="rich-tool" data-cmd="'+cmd+'" aria-label="'+esc(text)+'" title="'+esc(text)+'">'+icon(glyph)+'</button>').join('')).join('<span class="rich-sep" aria-hidden="true"></span>')+
    '<span class="rich-hint">'+esc(sv('اكتب @ للإشارة إلى زميل','Type @ to mention a teammate'))+'</span></div>'+
-  '<div class="rich-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="'+esc(name)+'-label" dir="auto">'+(value||'')+'</div>'+
+  '<div class="rich-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="'+esc(name)+'-label" dir="auto" aria-placeholder="'+esc(sv('أضف تفاصيل المهمة…','Add details for the task…'))+'" data-placeholder="'+esc(sv('أضف تفاصيل المهمة…','Add details for the task…'))+'">'+(value||'')+'</div></div>'+
   '<input type="hidden" name="'+esc(name)+'"></div>';
 }
 function bindRichEditor(root,members){
@@ -142,38 +143,52 @@ async function tasksView(main){
  views.map(([k,l])=>'<button type="button" class="light" data-mode="'+k+'">'+l+'</button>').join('')+'</div></header><div id="cal-body"></div></section>';
 
  async function edit(summary,wall){
-  const task=summary?await api('/tasks/'+summary.id):null;
+  // R10.3: contacts come from the existing contacts API (the 500 most recent, searchable in the shared select);
+  // a contact outside that list that the task already has is added from the task itself.
+  const [task,contacts]=await Promise.all([summary?api('/tasks/'+summary.id):null,api('/contacts').catch(()=>null)]);
   const series=!!task?.series_id;
   const due=task?orgWall(task.due_at):wall;
+  const reminding=!!task?.reminders?.length;
   const scope=series?'<fieldset class="task-scope full"><legend>'+esc(sv('تطبيق التعديل على','Apply changes to'))+'</legend>'+
    [['this',sv('هذه المهمة فقط','This task only')],['following',sv('هذه وما يليها','This and following')],['series',sv('كل المهام المفتوحة في السلسلة','All open tasks in the series')]]
    .map(([k,l],i)=>'<label class="chip-check"><input type="radio" name="scope" value="'+k+'"'+(i?'':' checked')+'><span>'+esc(l)+'</span></label>').join('')+'</fieldset>':'';
+  const people=contacts?[...contacts.map(c=>[c.id,c.name,c.phone||''])]:[];
+  if(task?.contact_id&&!people.some(([id])=>id===task.contact_id))people.unshift([task.contact_id,task.contact_name||sv('جهة اتصال','Contact'),task.contact_phone||'']);
+  const contactField=contacts||task?.contact_id?
+   '<label class="field full">'+esc(sv('جهة الاتصال','Contact'))+'<select name="contact_id" data-search data-clearable data-placeholder="'+esc(sv('ابحث باسم أو رقم','Search by name or number'))+'">'+
+    '<option value="">'+esc(sv('بدون جهة اتصال','No contact'))+'</option>'+
+    people.map(([id,name,phone])=>'<option value="'+esc(id)+'" data-avatar="'+esc(name)+'"'+(phone?' data-description="'+esc(phone)+'" data-keywords="'+esc(phone)+'"':'')+(id===task?.contact_id?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>':
+   '<p class="task-note full" role="status">'+icon('contacts')+'<span>'+esc(sv('تعذّر تحميل جهات الاتصال، فلن تتغير جهة الاتصال المرتبطة.','Contacts could not be loaded, so the linked contact stays as it is.'))+'</span></p>';
   const body=scope+
-   '<section class="task-section" aria-labelledby="task-s1"><h3 id="task-s1">'+esc(sv('التفاصيل','Details'))+'</h3><div class="form-grid">'+
-    field('title',sv('عنوان المهمة','Task title'),'text',task?.title||'')+
+   '<section class="task-section" aria-labelledby="task-s1"><h3 id="task-s1">'+esc(sv('التفاصيل','Details'))+'</h3><div class="form-grid task-grid'+(task?' three':'')+'">'+
     '<label class="field">'+esc(sv('نوع المهمة','Task type'))+'<select name="kind">'+opt(kinds,task?.kind||'todo')+'</select></label>'+
-    richEditor('body',sv('الوصف','Description'),task?.body||'',members)+'</div></section>'+
-   '<section class="task-section" aria-labelledby="task-s2"><h3 id="task-s2">'+esc(sv('الموعد','Scheduling'))+'</h3><div class="form-grid">'+
-    field('due_at',sv('الموعد','Due'),'datetime-local',due)+
-    '<label class="field">'+esc(sv('المدة','Duration'))+'<select name="duration_minutes">'+opt([[0,sv('بدون مدة','No duration')],[15,sv('15 دقيقة','15 min')],[30,sv('30 دقيقة','30 min')],[45,sv('45 دقيقة','45 min')],[60,sv('ساعة','1 hour')],[90,sv('ساعة ونصف','1.5 hours')],[120,sv('ساعتان','2 hours')],[240,sv('4 ساعات','4 hours')],[480,sv('يوم عمل','Working day')]],task?.duration_minutes||0)+'</select></label>'+
-    '<label class="field full">'+esc(sv('التذكيرات','Reminders'))+'<select name="reminders" multiple data-placeholder="'+esc(sv('بدون تذكير','No reminder'))+'">'+taskReminderChoices().map(([m,l])=>'<option value="'+m+'"'+(task?.reminders?.includes(m)?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'+
-    recurrenceFields(task?.recurrence)+'</div></section>'+
-   '<section class="task-section" aria-labelledby="task-s3"><h3 id="task-s3">'+esc(sv('الحالة والإسناد','Status and assignment'))+'</h3><div class="form-grid">'+
-    (task?'<label class="field">'+esc(sv('الحالة','Status'))+'<select name="status">'+opt(states,task.status)+'</select></label>':'')+
     '<label class="field">'+esc(sv('الأولوية','Priority'))+'<select name="priority">'+opt(priorities,task?.priority||'normal')+'</select></label>'+
-    (manager?'<label class="field">'+esc(sv('المسؤول','Assignee'))+'<select name="owner_id" data-search>'+
-      (task&&!owners.some(([id])=>id===task.owner_id)?[...owners,[task.owner_id,task.owner_name]]:owners).map(([id,name])=>'<option value="'+esc(id)+'" data-avatar="'+esc(name)+'"'+(id===(task?.owner_id||(s.owner&&s.owner!=='mine'?s.owner:me.id))?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>':'')+
-    '</div></section>'+
-   '<section class="task-section" aria-labelledby="task-s4"><h3 id="task-s4">'+esc(sv('المرفقات','Attachments'))+'</h3>'+
-    alertBox({tone:'info',title:sv('المرفقات غير مفعّلة','Attachments are not enabled'),body:sv('رفع الملفات يحتاج تخزينًا خاصًا وفحصًا للملفات، ولم يُفعَّل في هذه البيئة بعد.','Uploading files needs private storage and file scanning, which are not enabled in this environment yet.')})+'</section>';
+    (task?'<label class="field">'+esc(sv('الحالة','Status'))+'<select name="status">'+opt(states,task.status)+'</select></label>':'')+
+    field('title',sv('عنوان المهمة','Task title'),'text',task?.title||'').replace('class="field"','class="field full"')+
+    contactField+
+    richEditor('body',sv('الوصف','Description'),task?.body||'',members)+
+    '<p class="task-note full">'+icon('attach')+'<span>'+esc(sv('المرفقات غير مفعّلة: رفع الملفات يحتاج تخزينًا خاصًا وفحصًا للملفات.','Attachments are not enabled: uploading files needs private storage and file scanning.'))+'</span></p></div></section>'+
+   '<section class="task-section" aria-labelledby="task-s2"><h3 id="task-s2">'+esc(sv('الموعد','Scheduling'))+'</h3><div class="form-grid task-grid">'+
+    field('due_at',sv('التاريخ والوقت','Date and time'),'datetime-local',due)+
+    '<label class="field">'+esc(sv('المدة','Duration'))+'<select name="duration_minutes">'+opt([[0,sv('بدون مدة','No duration')],[15,sv('15 دقيقة','15 min')],[30,sv('30 دقيقة','30 min')],[45,sv('45 دقيقة','45 min')],[60,sv('ساعة','1 hour')],[90,sv('ساعة ونصف','1.5 hours')],[120,sv('ساعتان','2 hours')],[240,sv('4 ساعات','4 hours')],[480,sv('يوم عمل','Working day')]],task?.duration_minutes||0)+'</select></label>'+
+    '<div class="task-reminders full"><label class="v3-switch"><input type="checkbox" role="switch" name="remind"'+(reminding?' checked':'')+'><span class="v3-switch-track" aria-hidden="true"></span><span>'+esc(sv('تذكير قبل الموعد','Remind before the due time'))+'</span></label>'+
+     '<label class="field" data-reminders'+(reminding?'':' hidden')+'>'+esc(sv('التذكيرات','Reminders'))+'<select name="reminders" multiple data-placeholder="'+esc(sv('اختر وقت التذكير','Choose when to remind'))+'">'+taskReminderChoices().map(([m,l])=>'<option value="'+m+'"'+(task?.reminders?.includes(m)?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label></div>'+
+    recurrenceFields(task?.recurrence)+'</div></section>'+
+   (manager?'<section class="task-section" aria-labelledby="task-s3"><h3 id="task-s3">'+esc(sv('الفريق','Team'))+'</h3><div class="form-grid task-grid">'+
+    '<label class="field full">'+esc(sv('المسؤول','Responsible'))+'<select name="owner_id" data-search>'+
+      (task&&!owners.some(([id])=>id===task.owner_id)?[...owners,[task.owner_id,task.owner_name]]:owners).map(([id,name])=>'<option value="'+esc(id)+'" data-avatar="'+esc(name)+'"'+(id===(task?.owner_id||(s.owner&&s.owner!=='mine'?s.owner:me.id))?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>'+
+    '</div></section>':'')+
+   '<section class="task-section" aria-labelledby="task-s4"><h3 id="task-s4">'+esc(sv('تقويم Google','Google Calendar'))+'</h3>'+
+    '<p class="task-note" role="status">'+icon('calendar')+'<span><strong>'+esc(sv('غير متصل','Not connected'))+'</strong> '+esc(sv('مزامنة المهام مع تقويم Google غير متاحة في Labbily بعد، فتظهر المهام في هذا التقويم فقط.','Syncing tasks with Google Calendar is not available in Labbily yet, so tasks appear in this calendar only.'))+'</span></p></section>';
   const footer=task?'<button type="button" class="outline danger-outline" id="task-delete">'+icon('close')+' '+esc(sv('حذف','Delete'))+'</button>':'';
-  const dialog=openDrawer({title:task?sv('تعديل المهمة','Edit task'):sv('إضافة مهمة','Add task'),subtitle:task&&series?sv('مهمة متكررة','Recurring task'):'',size:'lg',body,footer,
+  const dialog=openDrawer({title:task?sv('تعديل المهمة','Edit task'):sv('إضافة مهمة','Add task'),subtitle:task&&series?sv('مهمة متكررة','Recurring task'):'',size:'md',body,footer,
    submitLabel:task?sv('حفظ التعديلات','Save changes'):sv('إضافة المهمة','Add task'),
    onSubmit:async(_,form)=>{
     const value=n=>form.querySelector('[name='+n+']')?.value;
     const wallDue=value('due_at');
     const payload={title:value('title'),kind:value('kind'),body:value('body'),due_at:toOrgIso(wallDue),duration_minutes:Number(value('duration_minutes'))||0,
-     reminders:[...form.querySelector('[name=reminders]').selectedOptions].map(o=>Number(o.value)),priority:value('priority')};
+     reminders:form.querySelector('[name=remind]').checked?[...form.querySelector('[name=reminders]').selectedOptions].map(o=>Number(o.value)):[],priority:value('priority')};
+    if(form.querySelector('[name=contact_id]'))payload.contact_id=value('contact_id')||'';
     if(manager)payload.owner_id=value('owner_id');
     if(task)payload.status=value('status');
     const rule=readRecurrence(form,wallDue);
@@ -185,6 +200,8 @@ async function tasksView(main){
     renderLocation();
    }});
   bindRichEditor(dialog,members);bindRecurrence(dialog);
+  const remind=dialog.querySelector('[name=remind]'),reminderField=dialog.querySelector('[data-reminders]');
+  remind.addEventListener('change',()=>{reminderField.hidden=!remind.checked});
   dialog.querySelector('#task-delete')?.addEventListener('click',async()=>{
    let scopeValue='this';
    if(series){

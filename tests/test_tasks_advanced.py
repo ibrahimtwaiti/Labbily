@@ -201,6 +201,21 @@ class AdvancedTasks(unittest.TestCase):
         self.login('sales-a')
         self.assertEqual(self.client.get('/api/tasks/' + ident).status_code, 200)
 
+    def test_task_detail_names_its_contact_within_the_organization(self):
+        """R10.3: the task drawer links one contact; the detail names it, another organization's contact is refused."""
+        with transaction() as db:
+            for ident, tid, name in [('contact-a', 'a', 'Mona'), ('contact-b', 'b', 'Other org')]:
+                db.execute('INSERT INTO contacts(id,tenant_id,name,phone,created_at) VALUES(?,?,?,?,?)', (ident, tid, name, '+966500000' + tid, now()))
+        self.login()
+        ident = self.create(contact_id='contact-a')['id']
+        task = self.client.get('/api/tasks/' + ident).json()
+        self.assertEqual((task['contact_id'], task['contact_name'], task['contact_phone']), ('contact-a', 'Mona', '+966500000a'))
+        self.assertEqual(self.client.post('/api/tasks', json={'title': 'X', 'due_at': at(1), 'contact_id': 'contact-b'}).status_code, 404)
+        self.assertEqual(self.client.patch('/api/tasks/' + ident, json={'contact_id': 'contact-b'}).status_code, 404)
+        self.client.patch('/api/tasks/' + ident, json={'contact_id': ''}).raise_for_status()
+        task = self.client.get('/api/tasks/' + ident).json()
+        self.assertEqual((task['contact_id'], task['contact_name']), (None, ''))
+
     def test_invalid_payloads_are_refused(self):
         self.login()
         for bad in [{'kind': 'party'}, {'duration_minutes': -5}, {'reminders': [30] * 6}, {'reminders': ['x']},
