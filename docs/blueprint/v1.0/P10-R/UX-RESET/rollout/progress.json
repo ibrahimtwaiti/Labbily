@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
+  "spec_sha256": "0022f88759a21813cac8d4fccd4881de072ddf0f3d8028cb14720ba1602111cf",
   "completed": {
     "u1-workspace-settings": {
       "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
@@ -234,6 +234,13 @@
       "reason": "R12.1 workpack added (owner directive R12.1 compact density and desktop navigation)",
       "from": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
       "to": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-11T23:34:00+00:00",
+      "reason": "R12.2 workpack gains the media infrastructure gate (owner directive R12.2 final media infrastructure)",
+      "from": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
+      "to": "0022f88759a21813cac8d4fccd4881de072ddf0f3d8028cb14720ba1602111cf",
       "reopened": []
     }
   ],

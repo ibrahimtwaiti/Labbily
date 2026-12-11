@@ -700,3 +700,21 @@ provisioned; each option needs your explicit approval.
   Nothing was changed in production.
 - **Scanner hosting.** Approval of an option from the table above is still needed. The cheapest is a Hetzner CX22 at
   about €4–6 a month. Until it is approved, uploads fail closed.
+
+**R12.2 candidate and Preview.**
+- Candidate `33a5543`: CI run 48894854578 (scope, acceptance, postgres, browser on chromium/firefox/webkit, accessibility)
+  and Visual evidence 48894854608 were all green.
+- On the way to green, CI exposed three Firefox or clock issues. Each has its root cause in `QUALITY-AUDIT.md`:
+  - a Firefox synthetic-paste test artefact;
+  - a test that assumed upload ids arrive in grant order;
+  - a **product defect**: for the first minute of machine uptime, the CSP upload-origin cache hid the bucket origin, so a
+    cold serverless instance would have blocked uploads. It is fixed, with a regression test.
+- Authorization commit `e01997a`. One protected Preview, `dpl_8xHdJ5zNBqzPvJQHVURzBUVbo5un`, is READY at exactly
+  `33a5543`:
+  - `/api/health/ready` returns 200; `/api/v2/workspace-setup` returns 401;
+  - the hashes of the five changed assets match the commit;
+  - no runtime errors;
+  - staging schema `labbily_p9_preview` is still v37 (37 migrations).
+- The Preview's workspace CSP carries no bucket origin, because this environment has no media storage configured yet.
+  Uploads therefore fail closed (503 `private_media_storage_not_configured`) until the owner steps above are done. No
+  functional media upload is claimed.

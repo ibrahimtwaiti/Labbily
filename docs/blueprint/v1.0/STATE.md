@@ -441,5 +441,6 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   encrypted runtime configuration, verified from the Provider Console (storage, CORS, scanner health, clean + EICAR);
   reusable ClamAV image `deploy/scanner/` verified locally. No migration (staging v37). Live media blocked until the
   owner configures staging storage, CORS and lifecycle and approves scanner hosting; production contract documented in
-  `P10-R/UX-RESET/R12.2-MEDIA-INFRASTRUCTURE.md`. Evidence: ROLLOUT-REPORT §R12.2.
+  `P10-R/UX-RESET/R12.2-MEDIA-INFRASTRUCTURE.md`. CI green at `33a5543` (48894854578); Preview
+  `dpl_8xHdJ5zNBqzPvJQHVURzBUVbo5un` verified. Evidence: ROLLOUT-REPORT §R12.2.
 - Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1 + R12.2; ROLLOUT_AWAITING_OWNER_APPROVAL)
