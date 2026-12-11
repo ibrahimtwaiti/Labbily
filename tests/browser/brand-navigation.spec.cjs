@@ -12,7 +12,10 @@ async function signIn(page, path, email, password) {
 // The rail is a drawer on phones and floats below 1200px; open it the way a person would.
 async function revealLogo(page) {
   const logo = page.locator('.ws-rail-head .ws-home-link');
-  if (!(await logo.isVisible())) await page.locator('#sidebar-toggle').click();
+  const toggle = page.locator('#sidebar-toggle');
+  // isVisible() is instantaneous: wait until the layout shows one of the two before choosing (CI raced the first paint).
+  await expect(logo.or(toggle).filter({visible: true}).first()).toBeVisible();
+  if (!(await logo.isVisible())) await toggle.click();
   await expect(logo).toBeVisible();
   return logo;
 }
