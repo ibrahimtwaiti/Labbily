@@ -176,6 +176,28 @@ const cardState=(page,keys)=>page.evaluate(keys=>keys.map(key=>{
   return {w:r.width,h:r.height,x:r.x,y:r.y,marks:[...card.querySelectorAll('.lib-preview mark.tpl-var')].map(m=>m.textContent)};
 }),keys);
 
+// R12 regression: with the denser grid many previews reach the 240px reservation cap; a message taller than the cap
+// scrolls inside its preview, so showing the meanings never grows a card (CI failure on d7d92a7, WebKit).
+test('regression: previews at the 240px cap keep every card still when their meanings show',async({page,baseURL})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await signIn(page,baseURL,{templates:true});
+  await page.goto('/app/settings?section=library&lang=en');
+  await ready(page);
+  await expect(page.locator('.lib-card').first()).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  const capped=await page.evaluate(()=>[...document.querySelectorAll('.lib-card')].filter(c=>c.querySelector('.lib-preview')?.style.getPropertyValue('--lib-fit')==='240px'&&c.querySelector('mark[data-meaning]')).map(c=>c.dataset.key));
+  expect(capped.length).toBeGreaterThan(0);
+  const boxes=()=>page.evaluate(()=>[...document.querySelectorAll('.lib-card')].map(c=>{const r=c.getBoundingClientRect(),p=c.querySelector('.lib-preview').getBoundingClientRect();return [Math.round(r.y+scrollY),Math.round(r.height),Math.round(p.height)]}));
+  const before=await boxes();
+  for (const key of capped) {
+    // Show the meanings through the card's own keyboard path (focus), one card at a time.
+    await page.locator(`.lib-card[data-key="${key}"] .lib-preview`).focus();
+    await expect(page.locator(`.lib-card[data-key="${key}"]`)).toHaveAttribute('data-shown','true');
+    expect(await boxes(),key).toEqual(before);
+    for (const [,,preview] of before) expect(preview).toBeLessThanOrEqual(240);
+  }
+});
+
 test('regression: the variables of one card change inside that card only, nothing moves, no preview pane',async({page,baseURL})=>{
   await page.setViewportSize({width:1440,height:900});
   await signIn(page,baseURL,{templates:true});

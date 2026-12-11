@@ -66,6 +66,27 @@ for (const language of ['ar', 'en']) {
   });
 }
 
+// R12 regression: opening a conversation marks it read and removes its unread count; no row may change size for that,
+// whichever row is opened (CI failure on d7d92a7: the side stack, not the text, set the height of most rows).
+for (const lang of ['ar', 'en']) test(`opening any conversation keeps its row size (${lang})`, async ({page}) => {
+  test.skip(page.viewportSize().width < 1024, 'tablets and phones open the thread in place of the list');
+  test.setTimeout(120000);
+  await openDenseInbox(page, lang);
+  const changed = [];
+  for (let i = 0; i < 13; i++) {
+    const row = page.locator('.service-ticket').nth(i);
+    await row.scrollIntoViewIfNeeded();
+    const before = await row.boundingBox(), unread = await row.locator('.unread-count').count();
+    await row.click();
+    await expect(page.locator('.service-ticket.active')).toHaveCount(1);
+    // The outcome of opening: the active row is read (its count is gone once the list re-renders).
+    if (unread) await expect(page.locator('.service-ticket.active .unread-count')).toHaveCount(0);
+    const after = await page.locator('.service-ticket.active').boundingBox();
+    if (Math.abs(after.height - before.height) > 1 || Math.abs(after.width - before.width) > 1) changed.push([i, Math.round(before.height), Math.round(after.height)]);
+  }
+  expect(changed).toEqual([]);
+});
+
 test('selecting a card changes its look, not its size, and states are marked', async ({page}) => {
   // Below 1024px the inbox is master-detail (P8e): selecting opens the thread in place of the list.
   test.skip(page.viewportSize().width < 1024, 'tablets and phones open the thread in place of the list');

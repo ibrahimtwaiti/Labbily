@@ -721,7 +721,10 @@ html[data-theme] body:not(:has(.public-site)) .inbox-row-meta { display: flex; f
 html[data-theme] body:not(:has(.public-site)) .inbox-row-meta:empty { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-meta > * { max-inline-size: 100%; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-meta .row-flag bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 12ch; }
-html[data-theme] body:not(:has(.public-site)) .inbox-row-side { display: flex; flex-direction: column; align-items: center; gap: 7px; min-inline-size: 48px; padding-block-start: 1px; }
+/* R12: fixed rows (time, unread slot, owner) so opening a conversation, which clears its unread count, never changes the row's size. */
+html[data-theme] body:not(:has(.public-site)) .inbox-row-side { display: grid; grid-template-rows: auto 20px 24px; justify-items: center; align-content: start; row-gap: 4px; min-inline-size: 48px; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-side > .unread-count { grid-row: 2; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-side > .row-owner { grid-row: 3; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side time { color: var(--secondary); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-side time { color: var(--accent-text); font-weight: 650; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner { display: inline-grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--panel-alt); color: var(--text); font-size: var(--fs-2xs); font-weight: 700; border: 1px solid var(--edge-soft); }
@@ -1935,7 +1938,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-activ
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-active-chip:hover { border-color: var(--edge); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-active-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* The message canvas: fixed height, internal scroll for a long message, so a card never changes size. */
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview { position: relative; display: grid; align-content: start; justify-items: stretch; gap: 8px; block-size: auto; min-block-size: var(--lib-fit, 160px); margin-inline: 12px; padding: 12px; border-radius: 10px;
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview { position: relative; display: grid; align-content: start; justify-items: stretch; gap: 8px; block-size: auto; min-block-size: var(--lib-fit, 160px); max-block-size: 240px; overflow-y: auto; overscroll-behavior: contain; margin-inline: 12px; padding: 12px; border-radius: 10px;
   overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--chat-canvas); color: var(--chat-ink); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-preview:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-day { justify-self: center; padding: 2px 10px; border-radius: 6px; background: var(--chat-bubble); color: var(--chat-meta); font-size: 11px; line-height: 1.6; box-shadow: 0 1px .5px rgb(11 20 26 / .10); }
