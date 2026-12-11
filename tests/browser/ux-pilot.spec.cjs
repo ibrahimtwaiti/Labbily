@@ -198,6 +198,32 @@ test('regression: previews at the 240px cap keep every card still when their mea
   }
 });
 
+// R12 regression: after the grid width changes, the reservations are refitted at once, not on a later animation frame
+// (headless WebKit paints no frame until something scrolls, so the refit landed mid-interaction and moved rows by 20px).
+test('regression: after the grid width changes, showing the meanings still moves nothing',async({page,baseURL})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await signIn(page,baseURL,{templates:true});
+  await page.goto('/app/settings?section=library&lang=en');
+  await ready(page);
+  await expect(page.locator('.lib-card').first()).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  const grid=page.locator('.lib-cards');
+  await expect(grid).not.toHaveAttribute('aria-busy','true');
+  const fitted=await grid.getAttribute('data-fit-width');
+  await page.setViewportSize({width:1366,height:900});
+  // The refit for the new width has run (the grid records it) and nothing is pending.
+  await expect(grid).not.toHaveAttribute('data-fit-width',fitted);
+  await expect(grid).not.toHaveAttribute('aria-busy','true');
+  const keys=await page.evaluate(()=>[...document.querySelectorAll('.lib-card')].filter(c=>c.querySelector('mark[data-meaning]')).map(c=>c.dataset.key));
+  const boxes=()=>page.evaluate(()=>[...document.querySelectorAll('.lib-card')].map(c=>{const r=c.getBoundingClientRect();return [Math.round(r.y+scrollY),Math.round(r.height)]}));
+  const before=await boxes();
+  for (const key of keys.slice(0,12)) {
+    await page.locator(`.lib-card[data-key="${key}"] .lib-preview`).focus();
+    await expect(page.locator(`.lib-card[data-key="${key}"]`)).toHaveAttribute('data-shown','true');
+    expect(await boxes(),key).toEqual(before);
+  }
+});
+
 test('regression: the variables of one card change inside that card only, nothing moves, no preview pane',async({page,baseURL})=>{
   await page.setViewportSize({width:1440,height:900});
   await signIn(page,baseURL,{templates:true});

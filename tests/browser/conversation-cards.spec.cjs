@@ -76,13 +76,16 @@ for (const lang of ['ar', 'en']) test(`opening any conversation keeps its row si
   for (let i = 0; i < 13; i++) {
     const row = page.locator('.service-ticket').nth(i);
     await row.scrollIntoViewIfNeeded();
-    const before = await row.boundingBox(), unread = await row.locator('.unread-count').count();
+    const main = () => page.locator('.service-ticket').nth(i).locator('.inbox-row-main').evaluate(el => el.getBoundingClientRect().width);
+    const before = await row.boundingBox(), unread = await row.locator('.unread-count').count(), textWidth = await main();
     await row.click();
     await expect(page.locator('.service-ticket.active')).toHaveCount(1);
     // The outcome of opening: the active row is read (its count is gone once the list re-renders).
     if (unread) await expect(page.locator('.service-ticket.active .unread-count')).toHaveCount(0);
     const after = await page.locator('.service-ticket.active').boundingBox();
-    if (Math.abs(after.height - before.height) > 1 || Math.abs(after.width - before.width) > 1) changed.push([i, Math.round(before.height), Math.round(after.height)]);
+    // The text column keeps its exact width too: a wider side column re-wraps the flags only on some data.
+    const after2 = await main();
+    if (Math.abs(after.height - before.height) > 1 || Math.abs(after.width - before.width) > 1 || Math.abs(after2 - textWidth) > 0.5) changed.push([i, Math.round(before.height), Math.round(after.height), +textWidth.toFixed(2), +after2.toFixed(2)]);
   }
   expect(changed).toEqual([]);
 });

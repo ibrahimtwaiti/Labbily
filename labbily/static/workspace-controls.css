@@ -726,7 +726,8 @@ html[data-theme] body:not(:has(.public-site)) .inbox-row-side { display: grid; g
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side > .unread-count { grid-row: 2; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side > .row-owner { grid-row: 3; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-side time { color: var(--secondary); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
-html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-side time { color: var(--accent-text); font-weight: 650; }
+/* R12: unread time keeps its weight (colour marks it); a bolder time widened the side column, so opening a row re-wrapped its flags. */
+html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-side time { color: var(--accent-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner { display: inline-grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: 50%; background: var(--panel-alt); color: var(--text); font-size: var(--fs-2xs); font-weight: 700; border: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner.none { color: var(--secondary); border-style: dashed; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner .ui-icon { inline-size: 13px; block-size: 13px; }

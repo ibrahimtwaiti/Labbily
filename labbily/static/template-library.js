@@ -259,11 +259,17 @@ async function templateLibrary(panel,{accounts=[],keep=null,mode='library'}={}){
   list.forEach((x,i)=>{x.marks.forEach((m,j)=>{m.textContent=now[i][j]});x.pv.style.setProperty('--lib-fit',Math.ceil(Math.min(240,Math.max(rest[i],shown[i])))+'px')});
  }
  let width=0,frame=0;
- // fit() changes the grid's height, so it runs in the next frame, not inside the observer's delivery (that resize would
- // otherwise be reported as a ResizeObserver loop error).
- const resized=new ResizeObserver(([entry])=>{if(!cards.isConnected){resized.disconnect();return}const w=Math.round(entry.contentRect.width);if(w!==width){width=w;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(cards.isConnected)fit()})}});
+ // fit() changes the grid's height, so it runs in a task right after the observer's delivery (inside it the resize would
+ // be reported as a ResizeObserver loop error). Not on an animation frame: a page that paints no frame (headless, hidden)
+ // would keep stale reservations until the next scroll, and the late refit would then move the cards under the pointer.
+ // The grid is aria-busy until its reservations match the current width and the loaded fonts, so nothing measures
+ // or interacts with cards that are about to be refitted; fitWidth records the width the last refit used.
+ const pending=new Set(['width','fonts']);
+ const settle=key=>{pending.delete(key);if(pending.size)cards.setAttribute('aria-busy','true');else cards.removeAttribute('aria-busy')};
+ cards.setAttribute('aria-busy','true');
+ const resized=new ResizeObserver(([entry])=>{if(!cards.isConnected){resized.disconnect();return}const w=Math.round(entry.contentRect.width);if(w!==width){width=w;pending.add('width');cards.setAttribute('aria-busy','true');clearTimeout(frame);frame=setTimeout(()=>{if(!cards.isConnected)return;fit();cards.dataset.fitWidth=String(w);settle('width')})}});
  resized.observe(cards);
- document.fonts?.ready.then(()=>{if(cards.isConnected)fit()});
+ if(document.fonts)document.fonts.ready.then(()=>{if(cards.isConnected){fit();settle('fonts')}});else settle('fonts');
  // Text only changes inside a preview whose size is reserved for both states, so the grid, the card and the page stay put.
  // One short pulse on the message as the meanings appear (none with reduced motion, see the stylesheet).
  const show=(card,on)=>{
