@@ -139,7 +139,7 @@ black in light, near-black on white in dark) instead of assuming white text in b
   (three steps needing review): at 820 and 1440px the warning icons of steps 1, 3 and 4 covered the next step's number; at
   390px step 2's number and title left their box.
 - Fix: the step is now a grid. Number and text are separate cells; the title wraps; a compact "Needs review" badge
-  (warning colours, icon and text) sits under the title. The five columns are equal. On phones the other steps show only
+  (warning colours, the notifications icon and text; the sprite has no warning triangle, and CI caught a first, unknown icon name) sits under the title. The five columns are equal. On phones the other steps show only
   their number, with a warning ring when they need review, and keep their texts in the accessible name. Navigation,
   validation, completion states, persistence and activation are unchanged. The other step list (`agent-steps`) already keeps
   icon and text in separate elements, so it has no such defect. No other component uses `lf-stepper`.
