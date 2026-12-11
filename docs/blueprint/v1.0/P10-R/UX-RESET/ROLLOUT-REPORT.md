@@ -166,3 +166,71 @@ given in chat only). Signed-out checks: `/api/health/ready` 200 with a database 
 401, `/app/settings` serves `workspace.4d1b35ed63dc77eb322d.css`, `studio.3b80403d973bf0e6a1b6.css` and
 `lead-forms.19545169f7ec3e3702b0.js`. No runtime errors from this deployment. Staging database unchanged at v36. The signed-in
 stepper and calendar journeys on the Preview are PENDING_OWNER_ACCEPTANCE. Status: ROLLOUT_AWAITING_OWNER_APPROVAL.
+
+## R10 — component system modernization
+
+Owner directive "R10 COMPONENT SYSTEM MODERNIZATION" (2026-12-11). The shared V3 components were evolved in place; no
+second component system, no page layout redesign, marketing files untouched.
+
+**R10.1 typography.**
+- Cause (CDP matched rules): the Tajawal/Inter tokens were set only on the pilot shell and `#dialog`; drawers and popovers
+  are portaled to `body` or their own `<dialog>`, so they fell back to Noto Sans Arabic / Plus Jakarta Sans. Labels and
+  triggers were weight 600; a marketing-sheet rule set buttons to 600.
+- Fix: the font tokens live on `html[data-surface=workspace]` (Tajawal for Arabic, Inter for Latin, self-hosted); Noto
+  and Plus Jakarta @font-face rules and their files were removed (no remaining references). Weights: 400 content, 500
+  controls and labels, 700 headings. Monospace and icon fonts unchanged.
+
+**R10.2 controls.** Control tokens 36 px (small) and 40 px (default) with a mouse, 40/44 px on touch; radii 8–10 px;
+idle edge #8C8C8C light / #737373 dark (≥3:1); one 2 px focus ring inside the edge (no double ring, no shadow);
+`:user-invalid`, disabled, selected and expanded states; panel surfaces instead of grey input backgrounds. Settings-shell
+controls that were hard-coded to 40 px now follow the token (44 px on touch). Inbox and contacts search fields aligned.
+The inbox composer keeps its own compact sizes on fine pointers (32 px tools, 36 px line; touch sizes unchanged), because
+it is a chat toolbar with a 56–76 px guideline, not a form control.
+
+**R10.3 task drawer.** 560 px wide (full width on phones), fixed header and footer, scrolling body; on phones the sheet
+itself no longer scrolls as a whole. Sections Details (type and priority in equal columns, full-width title, searchable
+contact select, compact rich-text description, attachments note), Scheduling (date and time, duration, a reminders switch
+that reveals the reminder field, recurrence), Team (responsible, managers only) and Google Calendar (honest "Not
+connected" with its explanation). `task_detail` returns the linked contact's name and phone, tenant-scoped.
+
+**R10.4 date/time picker.** Two-column popover (calendar on the reading-start side, independently scrolling hour and
+minute columns, localized AM/PM), round month buttons, localized weekdays (narrow Arabic, short English), black selected
+day and time in light mode, today as a dot, restrained disabled days, thin dividers, 14 px radius, soft shadow, footer
+with the value, zone, Apply and Cancel. Cancel restores, Apply commits; positioning flips and clamps, phones get a sheet.
+Serialization, organization timezone and DST behaviour unchanged.
+
+**R10.5 rich text and dropdowns.** Editor: grouped icon toolbar (bold, italic, underline, lists, link, undo, redo) with
+separators, one integrated border with hover and focus ring, placeholder. Dropdowns: 36 px rows (44 px touch), soft
+hover, a visible selected check at weight 500, a framed search field, an empty state, 12 px radius, safe positioning;
+the earlier blank-option-label fix is kept and asserted.
+
+**R10.6 consumers.** Applied through the shared components and tokens, so every consumer picks them up: settings and
+profiles, Lead Forms, inbox, contacts, tasks, calendar, campaigns, automation, AI agents, WhatsApp management and
+integrations. Monochrome identity, stage/lifecycle/tag/channel/flag colours, semantic states and the WhatsApp preview
+exceptions are unchanged.
+
+Tests:
+- `component-system.spec` (new): task drawer in ar/en × light/dark (faces, weights, heights, radii, edge contrast, focus
+  ring, width, fixed header/footer, single scroll container, section order, equal columns); picker in ar/en (in view,
+  no overlap, scrolling columns, zone, weekdays, colours, radius, start side, Cancel restores, Apply stores the wall time
+  in the organization zone); short-screen flip; contact search, reminders switch and reopen. Old code failed the drawer
+  (fonts), contact and picker-style tests.
+- `component-consistency.spec` (new): 14 routes × ar/en, faces limited to Tajawal and Inter, control heights equal to the
+  token, no overflow; shared dropdown rows, check, search, empty state, Escape.
+- `test_tasks_advanced`: the task detail names its contact only within the organization (two tenants, 404 across).
+- Updated with justification: `tasks-advanced` (new sections, reminders switch), `workspace-type` (36 px small control),
+  `settings-parity` (exact token height per pointer type), `brand-navigation` (waits for the rail layout instead of an
+  instantaneous visibility read; a CI race).
+- Python unit suite 474 OK; LTEES `r10` browser set; CI suite budget raised to 32 min (QUALITY-AUDIT row 20, 0 failures,
+  33 not run at 25 min).
+
+Limitations: participants are not offered (no backend); Google Calendar shows "Not connected" (no integration); the
+contact search lists the 500 most recent contacts; no R09 work was in the repository to integrate.
+
+Deployment: candidate `2b84181` (CI 48715497235: scope, acceptance, postgres, accessibility and browser chromium/firefox/
+webkit all green), authorization commit `ce9762a`, one protected Preview `dpl_3RoWV3bbegWJ1Xbj5yCK68iXx5D5` (READY; URL
+given in chat only). Signed-out checks: `/api/health/ready` 200 with a database round trip, `/api/v2/workspace/organization`
+401, `/app/settings` serves `workspace.4b06e4c6b615dc0777ac.css`, `studio.4f1d2afa0f8a6672be68.css`,
+`workspace-controls.426c79928f4483497b25.css`, `components.259d24e37ae934f20318.js` and `calendar.483ad4cf3169851f8ae4.js`.
+No runtime errors. Staging database unchanged at v36. The signed-in drawer, picker and dropdown journeys on the Preview are
+PENDING_OWNER_ACCEPTANCE. Status: ROLLOUT_AWAITING_OWNER_APPROVAL.

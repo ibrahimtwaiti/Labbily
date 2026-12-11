@@ -394,6 +394,11 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   with a "Needs review" badge; calendar add control shows only over empty time and never takes a card's click.
   Evidence: ROLLOUT-REPORT §R07–R08. Candidate `44d1e16` (CI 48682928362 green, three engines); protected Preview
   `dpl_BcJNVWg78xofCMqqEsM7gPSUBWcX` verified signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
+- R10 (owner directive "COMPONENT SYSTEM MODERNIZATION"): Tajawal/Inter on every portaled component, 400/500/700
+  weights, 40 px controls (44 touch) with soft edges and one focus ring, task drawer rebuilt (560 px, fixed head/foot,
+  contact search, reminders switch, honest Google Calendar state), date/time picker restyled, rich-text toolbar and
+  dropdowns modernized. Evidence: ROLLOUT-REPORT §R10, QUALITY-AUDIT row 20. Candidate `2b84181` (CI 48715497235 green,
+  three engines); protected Preview `dpl_3RoWV3bbegWJ1Xbj5yCK68iXx5D5` verified signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–037.
@@ -408,4 +413,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-10 (UX reset rollout U1–U6 + R04–R08; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10; ROLLOUT_AWAITING_OWNER_APPROVAL)
