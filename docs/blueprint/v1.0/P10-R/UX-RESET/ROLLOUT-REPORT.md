@@ -653,3 +653,50 @@ Recommendation: A for the Preview and staging (lowest cost, no cold start), or B
 managed service. Each option runs `scripts/media_scanner.py` behind HTTPS with a random 32-byte bearer token
 (`LABBILY_MEDIA_SCANNER_TOKEN`), `LABBILY_MEDIA_SCANNER_URL` set in Vercel, and clamd only on a local socket. Nothing was
 provisioned; each option needs your explicit approval.
+
+**Final media infrastructure (owner directive "R12.2 FINAL MEDIA INFRASTRUCTURE", 2026-12-11).** The permanent model is in
+`R12.2-MEDIA-INFRASTRUCTURE.md`.
+- **Configuration has one home.** Settings live in the encrypted runtime configuration of each environment's own
+  database, with environment variables as the fallback. The Provider Console already managed the endpoint, bucket, keys,
+  scanner URL and scanner token. It now also manages:
+  - the allowed upload origins (exact https origins; default `LABBILY_ORIGIN`);
+  - **Verify storage and scanning**, which runs real checks: bucket reachable; write and delete a probe under
+    `quarantine/_health/`; CORS names every origin with no wildcard; scanner `/health` with its token; a clean sample;
+    the EICAR test file. It also shows the effective limits.
+  - **Apply the upload rule**: one PUT-only rule for the exact origins. Other bucket rules are kept, and the change is
+    audited.
+
+  Both endpoints are provider-only (403 for workspace admins of any tenant) and never return a stored secret. Nothing is
+  tied to a branch, a deployment ID or a Preview URL. A setting saved in an environment survives every later deployment.
+- **Scanner.**
+  - `deploy/scanner/` is a reusable image: official `clamav/clamav:stable` pinned by digest; `clamd` on a local socket
+    only (no TCP listener); 100 MB stream and file limits; `freshclam` every 2 hours; an authenticated `/health`; a
+    Docker health check.
+  - It was verified locally against the real ClamAV 1.5.5 (signatures 28196) with the real gateway:
+    - clean text, 60 MB and exactly 100 MB files came back clean;
+    - EICAR came back infected;
+    - over 100 MB returned 413, a wrong checksum 422, and a wrong or missing token 401.
+  - Two steps could not run in this sandbox because their hosts are blocked: the image's `apk` build step and a live
+    `freshclam` update. Both are standard on any build host.
+  - Nothing was provisioned.
+- **Tests.**
+  - `tests/test_media_admin_r122.py` (6): provider-only across tenants and roles; an unconfigured environment reports
+    blocked rather than simulating; no secret in the response; CORS must name the origin, and a wildcard fails; the
+    applied rule is narrow and keeps other rules; origin validation.
+  - `tests/test_media_scanner.py`: health auth, health with a dead clamd, and the version parse.
+  - `r122-attachments.spec`: the provider verification panel, on Chromium and WebKit.
+  - Python 482 passed, 39 skipped.
+- **Remaining owner actions (storage, once).** These replace step 1 above. Choose either one:
+  - in the staging Provider Console → Storage and scanning, enter the `wasla-v2-staging-media` endpoint, bucket and keys;
+  - or, in Vercel, change the four `WASLA_MEDIA_*` entries to *Preview (all branches)*.
+
+  Then apply the upload rule (or the CORS JSON in step 2) and the `quarantine/` lifecycle rule (step 3).
+- **Production (pending authorization).** The production configuration happens once, at launch:
+  - a separate private production media bucket (owner decision);
+  - a key scoped to that one bucket, entered in the production console;
+  - upload origins `https://www.labbily.com,https://labbily.com`;
+  - its own scanner token.
+
+  Nothing was changed in production.
+- **Scanner hosting.** Approval of an option from the table above is still needed. The cheapest is a Hetzner CX22 at
+  about €4–6 a month. Until it is approved, uploads fail closed.

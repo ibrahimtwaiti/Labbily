@@ -11,7 +11,8 @@ const integrationLabels={
  LABBILY_OAUTH_ORIGIN:['عنوان المنصة المعتمد للعودة بعد التفويض','Approved platform callback origin'],
  LABBILY_MEDIA_ENDPOINT:['عنوان مخزن الملفات الخاص','Private storage endpoint'],LABBILY_MEDIA_BUCKET:['اسم مخزن الملفات','Media bucket name'],
  LABBILY_MEDIA_ACCESS_KEY_ID:['مفتاح الوصول إلى مخزن الملفات','Storage access key'],LABBILY_MEDIA_SECRET_ACCESS_KEY:['سر مخزن الملفات','Storage secret key'],
- LABBILY_MEDIA_SCANNER_URL:['عنوان خدمة فحص الملفات','File scanner URL'],LABBILY_MEDIA_SCANNER_TOKEN:['رمز خدمة فحص الملفات','Scanner token']};
+ LABBILY_MEDIA_SCANNER_URL:['عنوان خدمة فحص الملفات','File scanner URL'],LABBILY_MEDIA_SCANNER_TOKEN:['رمز خدمة فحص الملفات','Scanner token'],
+ LABBILY_MEDIA_UPLOAD_ORIGINS:['عناوين المنصة المسموح لها بالرفع، مفصولة بفاصلة','Origins allowed to upload, comma separated']};
 const providerLaunchFields=new Set(['LABBILY_SELF_SIGNUP_MODE','LABBILY_SIGNUP_APPROVAL_REFERENCE','LABBILY_SIGNUP_TERMS_VERSION','META_SIGNUP_MODE','META_TEST_TENANTS','META_APPROVAL_REFERENCE','META_APPROVED_SERVICES']);
 const providerConfigGroups={
  launch:[sv('إعدادات الإطلاق وإتاحة الميزات','Launch settings and feature flags'),key=>providerLaunchFields.has(key)],
@@ -37,7 +38,7 @@ function renderProviderIntegrations(main,r,tenants){
  main.innerHTML=heading(sv('مركز الربط والمنصات','Integrations center'),sv('أضف الحسابات، اربطها بالشركات، واختبر اتصالها من مكان واحد.','Add accounts, assign workspaces and check connections in one place.'),button('integration-add',sv('إضافة حساب منصة','Add platform account')))+
  `<div class="service-kpis"><div><strong>${r.accounts.length}</strong><span>${sv('الحسابات المسجلة','Registered accounts')}</span></div><div><strong>${verified}</strong><span>${sv('اجتازت فحص الوصول','Access verified')}</span></div><div><strong>${r.accounts.length-verified}</strong><span>${sv('تحتاج إعدادًا أو مراجعة','Need setup or review')}</span></div></div>
  ${!r.vault_ready?alertBox({tone:'warning',body:sv('خزنة الأسرار لم تُهيأ بعد. لن تُحفظ أي مفاتيح دون تشفير.','Secret vault is not initialized. Credentials will not be stored without encryption.')}):''}
- <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',providerConfigGroups.storage[0],'light')}${button('integration-ai',providerConfigGroups.ai[0],'light')}${button('integration-email',providerConfigGroups.email[0],'light')}${button('integration-launch',providerConfigGroups.launch[0],'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
+ <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',providerConfigGroups.storage[0],'light')}${button('integration-media-verify',sv('فحص الملفات والتخزين','Verify storage and scanning'),'light')}${button('integration-ai',providerConfigGroups.ai[0],'light')}${button('integration-email',providerConfigGroups.email[0],'light')}${button('integration-launch',providerConfigGroups.launch[0],'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
  <div class="service-accounts">${['whatsapp','instagram','messenger','tiktok','snapchat'].map(c=>`<article class="card"><span class="service-channel">${c}</span><h2>${r.accounts.filter(a=>a.channel===c).length} ${sv('حساب','accounts')}</h2><p>${c==='tiktok'?sv('التفعيل مشروط باعتماد Business Messaging.','Requires Business Messaging approval.'):c==='snapchat'?sv('ملف عام وإحصاءات؛ لا رسائل دعم خاصة.','Public profile and metrics; no customer DMs.'):sv('بيانات اعتماد، فحص وصول، ثم اختبار حي.','Credentials, access check, then live verification.')}</p></article>`).join('')}</div>
  ${list.length?table([sv('الحساب والشركة','Account and workspace'),sv('الحالة','Status'),sv('بيانات الاعتماد','Credentials'),sv('آخر نشاط','Last activity'),sv('الإدارة','Manage')],list.map(a=>`<tr><td><b>${esc(a.label)}</b><small>${esc(a.workspace_name)} · ${esc(a.channel)}</small></td><td>${ss(a.state)}</td><td>${a.credentials_configured?sv('محفوظة ومشفرة','Stored encrypted'):sv('تحتاج ربطًا','Setup required')}</td><td><small>${sv('وارد','Inbound')}: ${a.last_inbound_at?date(a.last_inbound_at):'—'}</small><small>${sv('صادر','Outbound')}: ${a.last_outbound_at?date(a.last_outbound_at):'—'}</small></td><td><button class="light small" data-integration="${a.id}">${sv('إدارة الربط','Manage connection')}</button></td></tr>`)):empty(sv('لا توجد حسابات في هذا العرض','No accounts in this view'),sv('أنشئ مساحة الشركة ثم أضف حساب المنصة واربطه بها.','Create a workspace, then add its platform account.'))}
  <section class="card"><h2>${sv('كيف يعمل الربط؟','Connection steps')}</h2><ol><li>${sv('اضبط تطبيقات المنصات مرة واحدة، واحفظ أسرارها داخل اللوحة.','Configure platform applications once and save their credentials here.')}</li><li>${sv('أضف حسابًا وحدد الشركة المالكة له.','Add an account and choose its owning workspace.')}</li><li>${sv('احفظ رمز الوصول أو ابدأ تفويض إنستغرام، ثم افحص الاتصال.','Save an access token or authorize Instagram, then check access.')}</li><li>${sv('أكمل موافقة المنصة واشتراك الأحداث، ثم تحقق من الوارد والصادر.','Complete platform approval and event subscriptions, then verify inbound and outbound traffic.')}</li></ol><p class="micro">${sv('حفظ الإعدادات يطبقها على الخادم مباشرة. تبقى موافقات Meta وTikTok وSnap في بواباتها الرسمية.','Saved settings apply on the server immediately. Platform approvals remain in the official Meta, TikTok and Snap portals.')}</p></section>
@@ -55,6 +56,7 @@ function renderProviderIntegrations(main,r,tenants){
  main.querySelector('#integration-refresh').onclick=()=>withLoading(()=>providerIntegrationsView(main));
  main.querySelector('#integration-workspace').onclick=()=>providerWorkspaceSettings();
  main.querySelector('#integration-diagnostics').onclick=()=>providerDiagnostics();
+ main.querySelector('#integration-media-verify').onclick=e=>providerMediaVerify(e.currentTarget);
  for(const [group,[title,include]] of Object.entries(providerConfigGroups)){
   main.querySelector('#integration-'+group).onclick=()=>editProviderConfiguration(title,r.configuration.filter(f=>include(f.key)),group);
  }
@@ -117,6 +119,45 @@ async function providerWorkspaceSettings(){
  });
  }catch(e){toast(e.message)}
 }
+// R12.2: live check of this environment's private bucket and scanner. Nothing here is simulated: each row is a real call.
+async function providerMediaVerify(trigger){
+ const panel=document.querySelector('#integration-diagnostics-panel');
+ if(!panel)return;
+ trigger.disabled=true;trigger.setAttribute('aria-busy','true');
+ try{
+  const r=await send('/admin/integrations/media/verify','POST',{});
+  if(!panel.isConnected)return;
+  const st=r.storage,sc=r.scanner;
+  const state=(ok,label)=>`<span class="media-check" data-ok="${ok?'yes':'no'}">${label}</span>`;
+  const code=c=>c?`<small class="service-code">${esc(c)}</small>`:'';
+  const corsLabel={ok:sv('يسمح بالرفع من العناوين المحددة فقط','Allows uploads from the listed origins only'),missing:sv('ينقصه عنوان أو أكثر','Missing one or more origins'),wildcard:sv('يحتوي قاعدة مفتوحة لكل العناوين','Contains an open wildcard rule'),unreadable:sv('لا تسمح المفاتيح بقراءة الإعداد','The keys cannot read this setting'),not_run:sv('لم يُفحص','Not checked')}[st.cors.status]||st.cors.status;
+  const test=v=>({clean:sv('نظيف كما هو متوقع','Clean, as expected'),rejected:sv('رُفض كما هو متوقع','Rejected, as expected'),not_run:sv('لم يُفحص','Not run')})[v]||v;
+  const mb=n=>Math.round(n/1048576)+' MB';
+  const rows=[
+   [sv('مخزن الملفات','Storage'),state(st.configured,st.configured?esc(st.bucket)+' · '+esc(st.endpoint_host):sv('غير مُعد','Not configured')),code(st.error)],
+   [sv('الوصول والكتابة','Access and write test'),state(st.write_probe==='ok',st.write_probe==='ok'?sv('نجحت الكتابة ثم الحذف','Wrote and deleted a test object'):sv('لم ينجح','Did not succeed')),''],
+   [sv('قاعدة الرفع من المتصفح (CORS)','Browser upload rule (CORS)'),state(st.cors.status==='ok',corsLabel),code(st.cors.code)+(st.cors.missing?.length?`<small>${esc(st.cors.missing.join(', '))}</small>`:'')],
+   [sv('خدمة الفحص','Scanner'),state(sc.healthy,sc.healthy?esc(sc.engine||'')+' · '+sv('التواقيع','signatures')+' '+esc(sc.signatures||'')+' · '+mb(sc.max_bytes||0):sc.configured?sv('لا تستجيب','Not responding'):sv('غير مُعدة','Not configured')),code(sc.error)],
+   [sv('ملف نظيف','Clean file'),state(sc.clean_test==='clean',test(sc.clean_test)),''],
+   [sv('ملف اختبار EICAR','EICAR test file'),state(sc.eicar_test==='rejected',test(sc.eicar_test)),'']
+  ];
+  const limits=Object.entries(r.limits.channels).map(([c,kinds])=>`<tr><td>${esc(c)}</td><td>${Object.entries(kinds).map(([k,m])=>esc(k)+' '+mb(Math.max(...Object.values(m)))).join(' · ')}</td></tr>`);
+  panel.innerHTML=`<h2>${sv('الملفات والفحص','Storage and scanning')}</h2>`+
+   alertBox({tone:r.ready?'success':'warning',title:r.ready?sv('جاهز لرفع المرفقات','Ready for attachments'):sv('الرفع غير متاح بعد','Uploads are not available yet'),body:r.ready?sv('اجتاز التخزين والفاحص كل الفحوص الحية.','Storage and scanner passed every live check.'):sv('أكمل البنود غير المكتملة أدناه. لا تُرسل أي ملفات قبل فحصها.','Complete the items below. No file is sent before it is scanned.')})+
+   table([sv('الفحص','Check'),sv('النتيجة','Result'),sv('التفاصيل','Details')],rows.map(([a,b,c])=>`<tr><td>${a}</td><td>${b}</td><td>${c||'—'}</td></tr>`))+
+   `<h3>${sv('عناوين الرفع المسموحة','Allowed upload origins')}</h3><p>${r.upload_origins.length?esc(r.upload_origins.join(', ')):sv('لا يوجد عنوان صالح.','No valid origin.')}</p>`+
+   (st.write_probe==='ok'&&st.cors.status!=='ok'&&r.upload_origins.length?`<p>${button('integration-media-cors',sv('تطبيق قاعدة الرفع لهذه العناوين','Apply the upload rule for these origins'),'light')}</p>`:'')+
+   `<h3>${sv('حدود الإرسال حسب القناة','Sending limits by channel')}</h3>`+table([sv('القناة','Channel'),sv('الحد الأقصى','Maximum')],limits);
+  panel.querySelector('#integration-media-cors')?.addEventListener('click',async e=>{
+   e.currentTarget.disabled=true;
+   try{await send('/admin/integrations/media/cors','POST',{});toast(sv('طُبقت قاعدة الرفع.','Upload rule applied.'));await providerMediaVerify(trigger)}
+   catch(error){toast(serviceError(error));e.currentTarget.disabled=false}
+  });
+  panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+ }catch(error){if(error.name!=='AbortError')toast(serviceError(error))}
+ finally{trigger.disabled=false;trigger.removeAttribute('aria-busy')}
+}
+
 async function providerDiagnostics(){
  const path=providerScope();
  const panel=document.querySelector('#integration-diagnostics-panel');

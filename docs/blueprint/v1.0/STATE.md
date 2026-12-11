@@ -435,4 +435,11 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- R12.2 (owner directives "R12.2 ATTACHMENT EXPERIENCE", "R12.2 MEDIA INFRASTRUCTURE", "R12.2 FINAL MEDIA
+  INFRASTRUCTURE"): composer tray with direct presigned uploads to private R2 quarantine, streamed malware scan before
+  release, channel/type limits (`media_policy.py`), Base64 endpoint removed; media settings live in each environment's
+  encrypted runtime configuration, verified from the Provider Console (storage, CORS, scanner health, clean + EICAR);
+  reusable ClamAV image `deploy/scanner/` verified locally. No migration (staging v37). Live media blocked until the
+  owner configures staging storage, CORS and lifecycle and approves scanner hosting; production contract documented in
+  `P10-R/UX-RESET/R12.2-MEDIA-INFRASTRUCTURE.md`. Evidence: ROLLOUT-REPORT §R12.2.
+- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1 + R12.2; ROLLOUT_AWAITING_OWNER_APPROVAL)

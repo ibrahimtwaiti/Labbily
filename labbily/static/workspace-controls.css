@@ -2227,3 +2227,9 @@ html[data-theme] body:not(:has(.public-site)) .setup-task-action:focus-visible {
 @media (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .setup-task-action { min-block-size: 44px; } }
 @media (max-width: 1100px) { html[data-theme] body:not(:has(.public-site)) .setup-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { html[data-theme] body:not(:has(.public-site)) .setup-hub { padding: 16px 12px 32px; } }
+
+/* R12.2: provider media verification — one dot per live check, text carries the result (colour is not the only cue). */
+html[data-theme] body:not(:has(.public-site)) .media-check { display: inline-flex; align-items: center; gap: 6px; min-inline-size: 0; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .media-check::before { content: ""; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--warning-text); }
+html[data-theme] body:not(:has(.public-site)) .media-check[data-ok="yes"] { color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .media-check[data-ok="yes"]::before { background: currentColor; }

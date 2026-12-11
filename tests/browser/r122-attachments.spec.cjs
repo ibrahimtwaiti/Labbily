@@ -298,3 +298,28 @@ test(`the attachment tray passes WCAG 2.2 AA (${lang}, ${theme})`,async({page,ba
   expect(files.x).toBeGreaterThanOrEqual(box.x);expect(files.x+files.width).toBeLessThanOrEqual(box.x+box.width+0.5);
   put();scan();
 });
+
+// R12.2 final: the provider verifies this environment's bucket and scanner from the console. The response is routed
+// here (the test server has no bucket); the server contract itself is covered in tests/test_media_admin_r122.py.
+test('provider media verification shows each live check and offers the narrow upload rule', async ({page}) => {
+  const verify = {ready: false, upload_origins: ['https://staging.example.test'],
+    storage: {configured: true, bucket: 'staging-media', endpoint_host: 'acct.r2.cloudflarestorage.com', reachable: true, write_probe: 'ok', cors: {status: 'missing', missing: ['https://staging.example.test']}},
+    scanner: {configured: true, healthy: true, engine: 'ClamAV 1.5.5', signatures: '28196', max_bytes: 104857600, clean_test: 'clean', eicar_test: 'rejected'},
+    limits: {ceiling: 104857600, channels: {whatsapp: {image: {'image/png': 5242880}}}, internal_notes: {}}};
+  let corsCalls = 0;
+  await page.route('**/api/admin/integrations/media/verify', route => route.fulfill({json: verify}));
+  await page.route('**/api/admin/integrations/media/cors', route => { corsCalls++; verify.ready = true; verify.storage.cors = {status: 'ok', missing: []}; return route.fulfill({json: {ok: true}}); });
+  await page.goto('/provider/integrations?lang=en');
+  await page.locator('[name=email]').fill('ui@example.test');
+  await page.locator('[name=password]').fill('ui-only-long-password');
+  await page.locator('#login-form [type=submit]').click();
+  await page.getByRole('button', {name: 'Verify storage and scanning'}).click();
+  const panel = page.locator('#integration-diagnostics-panel');
+  await expect(panel.getByText('Uploads are not available yet')).toBeVisible();
+  await expect(panel.getByRole('row', {name: /EICAR test file/})).toContainText('Rejected, as expected');
+  await expect(panel.getByRole('row', {name: /Browser upload rule/})).toContainText('Missing one or more origins');
+  await panel.getByRole('button', {name: 'Apply the upload rule for these origins'}).click();
+  await expect(panel.getByText('Ready for attachments')).toBeVisible();
+  expect(corsCalls).toBe(1);
+  await expect(panel.getByRole('button', {name: 'Apply the upload rule for these origins'})).toHaveCount(0);
+});
