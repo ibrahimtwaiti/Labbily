@@ -188,6 +188,18 @@
       "evidence": "3466b1cc1dea34b2849fb514c30b05c81bf0059c7f0f9387045cf669a3b4b2b6",
       "task_digest": "c953e9b9553f65d7b2da6c17d2aad7e78c1023d694b4dc6fdee8addae4892307",
       "recorded": "2026-12-11T13:06:33+00:00"
+    },
+    "r12-workspace-density-sidebar-setup": {
+      "sha": "cc4a39adb41731b76ed19936ab026148fcac041f",
+      "gates": {
+        "Density: workspace-scoped tokens (no zoom, transform or root font hacks), before/after geometry at 1440x900 and 1920x1080 on seeded data, fine-pointer 32-34px controls, touch targets >= 44px, marketing unchanged": "ROLLOUT-REPORT §R12 D table; tests/browser/r12-density.spec.cjs; workspace-controls.css D tokens; CI 48838128023",
+        "Sidebar: root cause with a regression test that fails before the fix; phone drawer full-width rows, labels and scroll lock; Escape and route close; icon rail on tablet and desktop; matrix 320-2560 in ar/en; resize reconcile": "ROLLOUT-REPORT §R12 N; tests/browser/r12-navigation.spec.cjs (fails on old CSS); CI 48838128023 three engines",
+        "Setup Hub: real counts and percent, a separate onboarding step, one next task with Continue setup, resume and all-done states, grouped task cards; regression fails on the old structure; 390/820/1440/1920, ar/en, light/dark, keyboard, axe": "ROLLOUT-REPORT §R12 S; tests/browser/r12-setup-hub.spec.cjs (fails on old workspace-operations.js); qa:a11y 192/192",
+        "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48838128023 green at 14bcfce; staging-authorization 5ea28c9; staging v37 unchanged; Preview dpl_DujqbV2Zg5FVBgPwA2UGYWZ1jfWH verified; STATE + ROLLOUT-REPORT cc4a39a"
+      },
+      "evidence": "4aefe6d18023d78321ca9fbadea041a5e8f8123b9b7b37d6110194a7e38f0bc9",
+      "task_digest": "8238009ba707d2d71397a9e6ae910a31109071aee0c9e93fbc9150d83db189f5",
+      "recorded": "2026-12-11T18:11:38+00:00"
     }
   },
   "reconciliations": [
