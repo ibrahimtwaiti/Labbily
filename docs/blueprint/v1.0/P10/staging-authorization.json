@@ -1,11 +1,11 @@
 {
- "purpose": "UX reset final UI corrections R07-R08 protected Preview deployment (owner directive 'FINAL UI CORRECTIONS (R07-R08)', 2026-12-10: deploy one protected Preview of the CI-verified candidate, then stop at owner approval). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R04-R06, fe68e3f.",
+ "purpose": "R10 component system modernization protected Preview deployment (owner directive 'R10 COMPONENT SYSTEM MODERNIZATION', 2026-12-11: deploy one protected Preview of the CI-verified candidate, then stop at owner approval). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R07-R08, 44d1e16.",
  "authorized": "2026-12-11",
- "sha": "44d1e16c4d6825b9b1de3967d99a0aeaa14e410e",
+ "sha": "2b841817036333539d7aa4c635f416e344a1b308",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
  "target": "preview",
- "database": "labbily_p9_preview on the wasla-v2-staging project (not production); unchanged at v36, no migration in R07-R08",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production); unchanged at v36, no migration in R10",
  "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
 }
