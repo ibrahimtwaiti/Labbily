@@ -1,5 +1,5 @@
 {"schema": 1, "source": "docs/blueprint/v1.0/P10-R/UX-RESET/ROLLOUT.md", "common_ranges": [[1, 3]], "on_demand_ranges": {},
- "decision": "docs/blueprint/v1.0/P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md (owner approval, R01-R03 binding)",
+ "decision": "docs/blueprint/v1.0/P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md (owner approval, R01-R03 binding); R11: docs/blueprint/v1.0/P10-R/UX-RESET/R11-FINAL-OWNER-FEEDBACK.md (owner directive, binding)",
  "tasks": [
     {"id": "u1-workspace-settings", "title": "Workspace icon rail and settings parity (R02, R03)", "deps": [], "range": [4, 5],
      "gates": ["every settings destination in the contextual tree shell, no horizontal settings tabs; route coverage matrix by destination and role",
@@ -16,5 +16,9 @@
     {"id": "u6-consolidation-gate", "title": "System-wide consolidation, R01 and final gate", "deps": ["u5-workflow-agent-cards"], "range": [21, 22],
      "gates": ["approved tokens, Tajawal/Inter and primitives across workspace pages; marketing unchanged; obsolete CSS removed",
                "R01: composer gutters and bottom on the conversation canvas in light and dark (computed-style regression test)",
-               "final gate, CI green at the exact SHA, protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"]}
+               "final gate, CI green at the exact SHA, protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"]},
+    {"id": "r11-calendar-account-profile", "title": "R11 final corrections: Google Calendar integration, avatar menu and account page, member profile", "deps": ["u6-consolidation-gate"], "range": [21, 22],
+     "gates": ["Google Calendar: admin-enabled app per organization, per-member OAuth (server-side code flow, PKCE, single-use session-bound state, encrypted tokens), bidirectional sync worker with bounded import, sync tokens, etags, backoff and reauth; mocked-provider and PostgreSQL tests",
+               "Avatar menu and My account in the settings shell; member profile (details, availability, channel access, teams, calendar status); role and tenant negative tests; browser tests ar/en, light/dark, 390/820/1440/1920; axe",
+               "final gate: CI green at the exact SHA, staging migration 038 after checks, protected Preview verified; report, STATE and Google setup checklist; ROLLOUT_AWAITING_OWNER_APPROVAL"]}
  ]}
