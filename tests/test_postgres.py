@@ -662,3 +662,86 @@ class PostgreSQLRefinement(unittest.TestCase):
             outcomes = [r['outcome'] for r in rows(db, 'SELECT outcome FROM lead_form_submissions WHERE form_id=?', (ident,))]
         self.assertEqual(sorted(outcomes).count('created'), 1)
         self.assertEqual(len(outcomes), 3)
+
+
+@unittest.skipUnless(TEST_URL, 'Needs disposable PostgreSQL LABBILY_TEST_DATABASE_URL')
+class PostgreSQLCalendarAndProfiles(unittest.TestCase):
+    """R11 on PostgreSQL: one export per task under concurrent workers, private import, profile and routing queries."""
+
+    @classmethod
+    def setUpClass(cls):
+        import time
+        from cryptography.fernet import Fernet
+        from labbily import google_calendar
+        cls.old = dict(os.environ)
+        os.environ.update(DATABASE_URL=TEST_URL, LABBILY_ENV='development', LABBILY_ORIGIN='http://localhost:8000',
+                          GOOGLE_CALENDAR_CLIENT_ID='pg-client', GOOGLE_CALENDAR_CLIENT_SECRET='pg-client-value',
+                          LABBILY_OAUTH_ORIGIN='https://staging.example.test', LABBILY_TOKEN_ENCRYPTION_KEY=Fernet.generate_key().decode())
+        initialize()
+        cls.tenant, cls.member, cls.connection = uid(), uid(), uid()
+        clock = int(time.time())
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)', (cls.tenant, 'calendar-' + cls.tenant, now()))
+            create_account(db, *(cls.member, cls.tenant, 'cal-' + cls.member + '@example.test', 'Calendar Member', hash_password('pg-calendar-password'), 'sales', now()))
+            db.execute('INSERT INTO tenant_apps(tenant_id,app,enabled,updated_by,updated_at) VALUES(?,?,1,?,?)', (cls.tenant, 'google_calendar', cls.member, clock))
+            db.execute("INSERT INTO calendar_connections(id,tenant_id,user_id,subject_hash,account_hint,calendar_id,ciphertext,scopes,status,next_sync_at,created_at,updated_at) "
+                       "VALUES(?,?,?,?,?,'primary',?,?,'connected',?,?,?)",
+                       (cls.connection, cls.tenant, cls.member, 'h-' + cls.member, 'c•••l@example.test',
+                        google_calendar.seal({'refresh_token': 'r', 'access_token': 'a', 'access_expires': clock + 3600}),
+                        google_calendar.EVENTS_SCOPE, clock + 86400, clock, clock))
+
+    @classmethod
+    def tearDownClass(cls):
+        from labbily import google_calendar
+        google_calendar.TRANSPORT = None
+        os.environ.clear(); os.environ.update(cls.old)
+
+    def test_export_is_claimed_once_by_concurrent_workers(self):
+        import time
+        import httpx
+        from test_google_calendar import FakeGoogle
+        from labbily import google_calendar
+        fake = FakeGoogle()
+        google_calendar.TRANSPORT = httpx.MockTransport(fake)
+        task, link, clock = uid(), uid(), int(time.time())
+        with transaction() as db:
+            db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,created_at) VALUES(?,?,?,?,?,?)',
+                       (task, self.tenant, self.member, 'PG export', '2030-01-02T09:00:00+00:00', now()))
+            db.execute("INSERT INTO task_details(task_id,tenant_id,kind,body,duration_minutes) VALUES(?,?,'meeting','',30)", (task, self.tenant))
+            db.execute("INSERT INTO calendar_links(id,tenant_id,connection_id,task_id,event_id,origin,op,state,version,next_attempt_at,created_at,updated_at) "
+                       "VALUES(?,?,?,?,?,'labbily','upsert','pending',1,0,?,?)", (link, self.tenant, self.connection, task, 'lb' + link, clock, clock))
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda _: google_calendar.process_calendar(), range(4)))
+        posts = [c for c in fake.calls if c[0] == 'POST']
+        self.assertEqual(len(posts), 1)
+        with transaction() as db:
+            row = one(db, 'SELECT state,etag,synced_version FROM calendar_links WHERE id=?', (link,))
+        self.assertEqual((row['state'], row['synced_version']), ('synced', 1))
+
+    def test_import_creates_private_tasks_and_profile_routing_queries_run(self):
+        import httpx
+        from test_google_calendar import FakeGoogle, at
+        from labbily import google_calendar, member_profiles
+        from labbily.access_policy import member_limit
+        fake = FakeGoogle()
+        fake.add(summary='PG imported', start={'dateTime': at(1)}, end={'dateTime': at(1, 1)})
+        fake.add(summary='PG series', recurrence=['RRULE:FREQ=WEEKLY'], start={'dateTime': at(2)}, end={'dateTime': at(2, 1)})
+        google_calendar.TRANSPORT = httpx.MockTransport(fake)
+        with transaction() as db:
+            db.execute('UPDATE calendar_connections SET import_enabled=1,next_sync_at=0 WHERE id=?', (self.connection,))
+        for _ in range(10):
+            if not google_calendar.process_calendar():
+                break
+        with transaction() as db:
+            imported = rows(db, "SELECT t.title,t.visibility,l.state FROM calendar_links l JOIN tasks t ON t.id=l.task_id WHERE l.connection_id=? AND l.origin='google'", (self.connection,))
+            series = one(db, "SELECT count(*) n FROM calendar_links WHERE connection_id=? AND state='read_only'", (self.connection,))['n']
+            member = one(db, 'SELECT * FROM users WHERE id=?', (self.member,))
+            view = member_profiles.profile(db, self.tenant, member, member)
+            db.execute('UPDATE users SET conversation_limit=2,accepting=0 WHERE id=?', (self.member,))
+            paused = one(db, 'SELECT count(*) n FROM users WHERE tenant_id=? AND accepting=1', (self.tenant,))['n']
+        self.assertEqual([(r['title'], r['visibility'], r['state']) for r in imported], [('PG imported', 'private', 'synced')])
+        self.assertEqual(series, 1)
+        self.assertTrue(view['calendar']['connected'])
+        self.assertEqual(view['calendar']['account'], 'c•••l@example.test')
+        self.assertEqual(paused, 0)
+        self.assertEqual(member_limit({'conversation_limit': 2}, 5), 2)

@@ -38,6 +38,8 @@ FIELDS={
  'META_VERIFY_TOKEN':('Webhook verification token','secret'),
  'INSTAGRAM_APP_ID':('Instagram app ID','text'),
  'INSTAGRAM_APP_SECRET':('Instagram app secret','secret'),
+ 'GOOGLE_CALENDAR_CLIENT_ID':('Google Calendar OAuth client ID','text'),
+ 'GOOGLE_CALENDAR_CLIENT_SECRET':('Google Calendar OAuth client secret','secret'),
  'LABBILY_OAUTH_ORIGIN':('OAuth callback origin','url'),
  'LABBILY_MEDIA_ENDPOINT':('Private R2 endpoint','url'),
  'LABBILY_MEDIA_BUCKET':('Private media bucket','text'),

@@ -269,7 +269,9 @@ def open_occurrences(db, series_id, tenant_id, after=None):
 
 
 def delete_tasks(db, ids):
+    from .google_calendar import task_deleted
     for ident in ids:
+        task_deleted(db, ident)
         db.execute('DELETE FROM task_priorities WHERE task_id=?', (ident,))
         db.execute('DELETE FROM tasks WHERE id=?', (ident,))
 

@@ -138,13 +138,15 @@ def choose_agent(db, tid, config, account_id=None, team=None):
         return route_to_team(db,tid,routing,account_id,config['max_active'])
     available=config['available_agents']
     if not available: return None
-    agents=rows(db,"SELECT u.id,u.role,COUNT(t.id) load FROM users u LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved') WHERE u.tenant_id=? AND u.active=1 AND u.role IN ('sales','admin','supervisor') GROUP BY u.id,u.role ORDER BY load,u.id",(tid,))
+    # R11: members who stopped accepting conversations are skipped; a member's own limit caps their load.
+    agents=rows(db,"SELECT u.id,u.role,u.conversation_limit,COUNT(t.id) load FROM users u LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved') WHERE u.tenant_id=? AND u.active=1 AND u.accepting=1 AND u.role IN ('sales','admin','supervisor') GROUP BY u.id,u.role,u.conversation_limit ORDER BY load,u.id",(tid,))
     for a in agents:
         if a['id'] not in available:continue
         if account_id and not can_use_account(db,a['id'],a['role'],account_id):continue
         if postgres():db.execute('SELECT id FROM users WHERE id=? FOR UPDATE',(a['id'],))
         load=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(a['id'],)).fetchone()[0]
-        if load<config['max_active']:return a['id']
+        from .access_policy import member_limit
+        if load<member_limit(a,config['max_active']):return a['id']
     return None
 
 def apply_status(db, aid, pid, status, stamp):

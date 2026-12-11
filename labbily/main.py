@@ -327,6 +327,9 @@ def login(data:dict,request:Request,response:Response):
         ok=verify_password(password,encoded)
         u=login_membership(db,person) if ok and person else None
         if not ok or not u: raise HTTPException(401,'بيانات الدخول غير صحيحة')
+        # R11: a member's default availability at login ('keep' leaves the current state as it is).
+        if u.get('accept_on_login') in ('on','off') and u.get('role') in ('admin','supervisor','sales'):
+            db.execute('UPDATE users SET accepting=? WHERE id=?',(int(u['accept_on_login']=='on'),u['id']))
         token=secrets.token_urlsafe(32); csrf=secrets.token_urlsafe(24)
         timestamp=int(time.time())
         db.execute('DELETE FROM sessions WHERE expires_at<?',(timestamp,))
@@ -339,6 +342,10 @@ def login(data:dict,request:Request,response:Response):
 @app.get('/api/me')
 def me(u=Depends(user)):
     body={k:u[k] for k in ['id','tenant_id','name','email','role','csrf']}
+    # R11: the account menu shows the member's real availability, and only to roles that receive conversations.
+    body['assignable']=u['role'] in {'admin','supervisor','sales'}
+    body['accepting']=bool(u.get('accepting',1))
+    body['locale']=u.get('locale','')
     # P9-R4: date and time pickers show "today" and wall-clock times in the organization's timezone.
     if u['tenant_id']:
         with transaction() as db:
@@ -504,7 +511,11 @@ def release_responsibilities(db,tenant_id,ident,successor=None):
         if owner: notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ticket['id'],'assignment','handover:'+ticket['id']+':'+ident)
         moved+=1
     if successor:
-        moved+=db.execute("UPDATE tasks SET owner_id=? WHERE tenant_id=? AND owner_id=? AND status='open'",(successor['id'],tenant_id,ident)).rowcount
+        # Private tasks imported from the member's own calendar are not handed to anyone.
+        for task in rows(db,"SELECT id FROM tasks WHERE tenant_id=? AND owner_id=? AND status='open' AND visibility='shared'",(tenant_id,ident)):
+            google_calendar.task_changed(db,task['id'],True)
+        moved+=db.execute("UPDATE tasks SET owner_id=? WHERE tenant_id=? AND owner_id=? AND status='open' AND visibility='shared'",(successor['id'],tenant_id,ident)).rowcount
+    google_calendar.forget_member(db,tenant_id,ident)
     return moved
 
 @app.get('/api/contacts')
@@ -588,6 +599,10 @@ def tasks(scope:str='mine',contact_id:str='',u=Depends(user)):
     if scope=='mine':
         query += ' AND t.owner_id=?'
         params.append(u['id'])
+    else:
+        # R11: tasks imported from a member's own Google calendar are visible to that member only.
+        query += " AND (t.visibility='shared' OR t.owner_id=?)"
+        params.append(u['id'])
     if contact_id:
         query += ' AND t.contact_id=?'
         params.append(contact_id[:120])
@@ -615,6 +630,8 @@ def task_priority(db,data,ident):
 
 def task_access(db,ident,u):
     r=scoped(db,'tasks',ident,u)
+    # R11: a private (imported) task does not exist for anyone but its member, managers included.
+    if r.get('visibility')=='private' and r['owner_id']!=u['id']: raise HTTPException(404,'السجل غير موجود')
     if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
     return r
 
@@ -642,7 +659,8 @@ def task_detail(ident:str,u=Depends(user)):
         contact=one(db,'SELECT name,phone FROM contacts WHERE id=? AND tenant_id=?',(r['contact_id'],u['tenant_id'])) if r.get('contact_id') else None
         return {'id':r['id'],'title':r['title'],'due_at':r['due_at'],'status':r['status'],'owner_id':r['owner_id'],'owner_name':(owner or {}).get('name',''),
                 'contact_id':r.get('contact_id'),'contact_name':(contact or {}).get('name',''),'contact_phone':(contact or {}).get('phone',''),'kind':t['kind'],'body':t['body'],'duration_minutes':t['duration'],'priority':t['priority'],
-                'reminders':t['reminders'],'series_id':d.get('series_id'),'recurrence':rule}
+                'reminders':t['reminders'],'series_id':d.get('series_id'),'recurrence':rule,'visibility':r.get('visibility','shared'),
+                'calendar':google_calendar.task_state(db,r,u)}
 
 @app.post('/api/tasks')
 def task_create(data:dict,u=Depends(user)):
@@ -737,6 +755,8 @@ def task_update(ident:str,data:dict,u=Depends(user)):
         if values.get('owner_id',r['owner_id'])!=r['owner_id']:
             task_engine.notify_assignment(db,ident,values['owner_id'],u['id'],values.get('title',r['title']),now())
         task_engine.notify_mentions(db,ident,extra.get('mentions',()),u['id'],values.get('title',r['title']))
+        if values.keys() & {'title','due_at','owner_id'} or 'duration' in extra or 'body' in extra:
+            google_calendar.task_changed(db,ident,values.get('owner_id',r['owner_id'])!=r['owner_id'])
         audit(db,u,'task.updated',ident,values.get('status',''))
     return {'ok':True}
 
@@ -905,7 +925,7 @@ def sitemap(request:Request):
 
 from .service_api import router as service_router
 from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
-from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset, support, developer, campaign_delivery, webchat, wa_widget, lead_forms
+from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset, support, developer, campaign_delivery, webchat, wa_widget, lead_forms, google_calendar, member_profiles
 app.include_router(service_router)
 
 static_assets = ApplicationAssets(STATIC)

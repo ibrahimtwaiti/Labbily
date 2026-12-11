@@ -79,6 +79,12 @@ def open_load(db, user_id):
     return db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')", (user_id,)).fetchone()[0]
 
 
+def member_limit(member, max_active):
+    """R11: a member's own conversation limit lowers the organization's maximum, never raises it."""
+    own = member.get('conversation_limit') or 0
+    return min(max_active, own) if own > 0 else max_active
+
+
 def route_to_team(db, tenant_id, team, account_id, max_active):
     """Pick an eligible member of a routing team, or None (ticket stays unassigned).
 
@@ -90,10 +96,10 @@ def route_to_team(db, tenant_id, team, account_id, max_active):
         team = one(db, 'SELECT * FROM workspace_teams WHERE id=?', (team['id'],))
     if not team['accepts_chats'] or team['routing'] not in {'round_robin', 'least_loaded'}:
         return None
-    members = rows(db, """SELECT u.id,u.role,COUNT(t.id) load FROM workspace_team_members m
-        JOIN users u ON u.id=m.user_id AND u.tenant_id=? AND u.active=1 AND u.role IN ('admin','supervisor','sales')
+    members = rows(db, """SELECT u.id,u.role,u.conversation_limit,COUNT(t.id) load FROM workspace_team_members m
+        JOIN users u ON u.id=m.user_id AND u.tenant_id=? AND u.active=1 AND u.accepting=1 AND u.role IN ('admin','supervisor','sales')
         LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved')
-        WHERE m.team_id=? AND m.available=1 GROUP BY u.id,u.role ORDER BY u.id""", (tenant_id, team['id']))
+        WHERE m.team_id=? AND m.available=1 GROUP BY u.id,u.role,u.conversation_limit ORDER BY u.id""", (tenant_id, team['id']))
     if team['routing'] == 'least_loaded':
         members.sort(key=lambda m: (m['load'], m['id']))
     else:
@@ -102,7 +108,7 @@ def route_to_team(db, tenant_id, team, account_id, max_active):
     for member in members:
         if not can_use_account(db, member['id'], member['role'], account_id):
             continue
-        if open_load(db, member['id']) >= max_active:
+        if open_load(db, member['id']) >= member_limit(member, max_active):
             continue
         if team['routing'] == 'round_robin':
             db.execute('UPDATE workspace_teams SET rr_cursor=? WHERE id=?', (member['id'], team['id']))
