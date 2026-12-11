@@ -1,7 +1,7 @@
 {
- "purpose": "R12.1 compact density and desktop navigation protected Preview (owner directive 'R12.1 COMPACT DENSITY & DESKTOP NAVIGATION REFINEMENT', 2026-12-11: one protected Preview of the CI-verified candidate, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R12, 14bcfce.",
+ "purpose": "R12.2 attachment experience and media infrastructure protected Preview (owner directives 'R12.2 ATTACHMENT EXPERIENCE', 'R12.2 MEDIA INFRASTRUCTURE' and 'R12.2 FINAL MEDIA INFRASTRUCTURE', 2026-12-11: one protected Preview at the exact CI-green SHA, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R12.1, 8c3964c.",
  "authorized": "2026-12-11",
- "sha": "8c3964c141cd58dfd2d3fde8402a775131dcc7e1",
+ "sha": "33a55431c1488e2afd4ac0fde004870f8a21d421",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
