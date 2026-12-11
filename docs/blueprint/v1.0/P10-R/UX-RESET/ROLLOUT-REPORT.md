@@ -234,3 +234,105 @@ given in chat only). Signed-out checks: `/api/health/ready` 200 with a database 
 `workspace-controls.426c79928f4483497b25.css`, `components.259d24e37ae934f20318.js` and `calendar.483ad4cf3169851f8ae4.js`.
 No runtime errors. Staging database unchanged at v36. The signed-in drawer, picker and dropdown journeys on the Preview are
 PENDING_OWNER_ACCEPTANCE. Status: ROLLOUT_AWAITING_OWNER_APPROVAL.
+
+## R11 — Google Calendar, account settings and member profiles (owner directive "R11 FINAL CORRECTIONS")
+
+Source: `R11-FINAL-OWNER-FEEDBACK.md`. One LTEES workpack (`r11-calendar-account-profile`), migration 038 (schema v37,
+additive only: new columns default to today's behaviour).
+
+**R11.1 Google Calendar (real integration).**
+- Apps: a Google Calendar card with honest states: waiting for provider setup (no Google client configured),
+  not turned on, or on with the number of connected members. Only an organization admin turns it on or off for that
+  organization. Turning it on authorizes nobody, and turning it off stops sync jobs without deleting events or tasks.
+- OAuth: server-side authorization code flow with PKCE (S256). The state is single-use, expires after 10 minutes and is
+  bound to the session, member and organization. Scopes are `calendar.events.owned`, `openid` and `email`. Refresh
+  and access tokens are sealed with the platform key. No secret or token reaches the browser, an address, a log or the
+  repository. The callback page completes through a CSRF-protected POST and redirects only to `/app/...`. The
+  callback origin must be HTTPS (plain loopback only outside production).
+- Per member: each member connects only their own calendar from My account, which shows the masked account, last sync,
+  preferences (import, export by default, share details), Sync now, Reconnect and Disconnect. An admin sees safe status
+  only, never another member's account, events or tokens.
+- Sync worker (`jobs.tick`):
+  - bounded import (30 days back, 90 ahead) with `syncToken`, a 410 full reset and etags;
+  - exponential backoff, access-token refresh, and `invalid_grant` turns into a "reconnect" state;
+  - imported events become tasks private to that member, and recurring series are kept read-only;
+  - export writes a task to its assignee's own calendar only; the outbox is claimed once across concurrent workers
+    (PostgreSQL test).
+- Task drawer: a per-task switch, off by default, available to the assignee with a connected calendar. It shows
+  pending, synced, error or reconnect states, with retry and a link to the event. Otherwise it explains why: save the
+  task first, provider setup missing, app turned off, assigned to someone else, or calendar not connected. A
+  duration is required to export. Turning the switch off removes only the event that Labbily created, and completing a
+  task keeps its event.
+
+**R11.2 Avatar menu and My account.**
+- Avatar menu: a 336 px popover that flips and clamps to the viewport and becomes a bottom sheet on phones. It holds:
+  - identity and presence, a profile link, and the "Accept conversations" switch (inbox roles only);
+  - the organization row with the switcher, plus a gear to organization settings for admins;
+  - Light / Dark / System appearance, language, Log out, and "Visit site" as a secondary link.
+  It supports the keyboard, closes on Escape and on an outside click, returns focus to its button, and works in RTL
+  and LTR.
+- My account (`/app/account`) sits inside the settings shell as a centred 736 px stack with these cards:
+  - personal details: email read-only, phone with the v36 country picker;
+  - availability: accept conversations, and the state to apply at login;
+  - Google Calendar;
+  - notifications and quiet hours;
+  - security: password change with accessible Show/Hide buttons.
+  A provider account without an organization sees only the security card.
+
+**R11.3 Member profile.** Settings › Members › a member's name opens their profile in the same components:
+- details;
+- channel permissions with a primary channel;
+- teams;
+- calendar status (safe status only);
+- agent availability: conversation limit, and accepting state at login.
+Only an admin changes organizational fields. A member cannot raise their own role, channels or limits (negative
+tests, including two tenants). Ownership transfer does not exist in Labbily: admins jointly own an organization. It
+was not created.
+
+Tests:
+- Python: `test_google_calendar` (17: PKCE, state binding/expiry/reuse, callback origin, token sealing, refresh,
+  invalid_grant, 410 reset, bounded import, recurrence read-only, export/delete, tenant isolation);
+  `test_member_profiles` (self vs admin fields, cross-tenant 404, no escalation); full suite 497 OK.
+- PostgreSQL: export claimed once by four concurrent workers; import creates private tasks; routing queries run on v37.
+- Browser: `account-profile.spec` (new): avatar menu in ar/en, My account, the Google Calendar journey (Apps → My account
+  → Connect reaches Google's consent with S256, offline and the events.owned scope and no secret; task drawer and API
+  refuse sync without a connection; "Connected" never shown), member profile, and 1920/390 fit. Axe on `account` and
+  `member-profile`.
+- Updated with justification: `tasks-advanced` (new-task drawer now explains "Save the task first"), `ux-pilot` (seven
+  settings groups: "My account" added), `test_memberships` (explicit column list for the legacy insert).
+
+Google live verification: **GOOGLE_CALENDAR_LIVE_VERIFICATION_BLOCKED**. No Google OAuth client exists for Labbily, and the
+Preview has no stable HTTPS callback registered with Google. Background sync on a Preview also needs the owner's
+decision to set `LABBILY_PREVIEW_WORKER=1` (the worker endpoint answers 403 on previews by default). The implementation,
+the mocked Google suite, the PostgreSQL concurrency test and the browser journey up to Google's consent screen are
+complete. Owner actions are in `R11-GOOGLE-CALENDAR-SETUP.md`:
+1. create a Google Cloud project with the Calendar API;
+2. configure the consent screen as External/Testing with test users and the three scopes;
+3. create a Web client whose redirect is `https://<stable staging origin>/api/v2/oauth/google-calendar/callback`;
+4. enter `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET` and `LABBILY_OAUTH_ORIGIN` in the provider
+   console Integrations center (or as Preview environment variables);
+5. optionally allow the Preview worker;
+6. run the §6 journey.
+Refresh tokens of an app in Testing expire after 7 days.
+
+Limitations: Firefox ran in CI only (not installed locally); recurring Google series are imported read-only; export
+needs a task duration; ownership transfer is not offered (it does not exist).
+
+Deployment:
+- Candidate `687cfad`. CI 48784634663 is green: scope, acceptance, postgres, accessibility, and browser
+  chromium/firefox/webkit. The visual run is green too. The first run, 48780424057 on `ba18457`, failed only
+  `workspace-design` (the new My account tile had no symbol); this was fixed in `687cfad`.
+- Authorization commit `914ee6d`.
+- Staging migration: 038 was applied in one transaction to `labbily_p9_preview` only (v36 → v37: 4 tables, 8 user
+  columns, 1 task column).
+- One protected Preview, `dpl_57xrgMDi6GhwHaBSw4jD1yhem6iS` (READY; the URL is given in chat only).
+- Signed-out checks:
+  - `/api/health/ready` returns 200 with a database round trip;
+  - `/api/v2/workspace/organization` and `/api/v2/apps` return 401;
+  - `/app/account` serves `app.2ab3f7b641bea4af8ed7.js`, `account-center.7d86f0e38862f1a33cdd.js`,
+    `calendar.cf9c69cde4d8b042fd2b.js`, `calendar-oauth.42eff739dc9203a6dd1b.js` and
+    `workspace-controls.4d237acaefb11ba73841.css`, all equal to the candidate's sha256 prefixes;
+  - no runtime errors.
+- The signed-in avatar menu, My account and member profile journeys on the Preview are PENDING_OWNER_ACCEPTANCE.
+  Google live sync is GOOGLE_CALENDAR_LIVE_VERIFICATION_BLOCKED (above).
+- Status: ROLLOUT_AWAITING_OWNER_APPROVAL. Passing CI is not owner design approval.

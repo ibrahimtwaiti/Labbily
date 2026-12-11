@@ -399,9 +399,15 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   contact search, reminders switch, honest Google Calendar state), date/time picker restyled, rich-text toolbar and
   dropdowns modernized. Evidence: ROLLOUT-REPORT §R10, QUALITY-AUDIT row 20. Candidate `2b84181` (CI 48715497235 green,
   three engines); protected Preview `dpl_3RoWV3bbegWJ1Xbj5yCK68iXx5D5` verified signed out. ROLLOUT_AWAITING_OWNER_APPROVAL.
+- R11 (owner directive "R11 FINAL CORRECTIONS"): real Google Calendar integration (admin-enabled app per organization,
+  per-member OAuth with PKCE and single-use bound state, sealed tokens, bounded bidirectional sync worker, task drawer
+  switch), avatar menu, My account page and member profile under Members. Migration 038 (v37) applied to staging
+  `labbily_p9_preview` only. Evidence: ROLLOUT-REPORT §R11. Candidate `687cfad` (CI 48784634663 green, three engines);
+  protected Preview `dpl_57xrgMDi6GhwHaBSw4jD1yhem6iS` verified signed out. GOOGLE_CALENDAR_LIVE_VERIFICATION_BLOCKED
+  (owner checklist `P10-R/UX-RESET/R11-GOOGLE-CALENDAR-SETUP.md`). ROLLOUT_AWAITING_OWNER_APPROVAL.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
-  Production migrations are now 022–037.
+  Production migrations are now 022–038.
 - P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–037 (D3).
 - P10 is complete on the branch (report `P10/COMPLETION-REPORT.md`). Owner: run the signed-in staging journeys (§21 of the report), then decide merge of PR #51, production migrations 022–034 (D3) and production deployment. Production database endpoint is disabled (see `OPERATIONS-OBSERVATIONS.md`, 2026-12-09). P11 not started.
   - Remaining functional backlog: `P10/GAP-MATRIX.md`.
@@ -413,4 +419,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11; ROLLOUT_AWAITING_OWNER_APPROVAL)
