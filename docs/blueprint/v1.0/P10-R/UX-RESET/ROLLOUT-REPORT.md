@@ -336,3 +336,95 @@ Deployment:
 - The signed-in avatar menu, My account and member profile journeys on the Preview are PENDING_OWNER_ACCEPTANCE.
   Google live sync is GOOGLE_CALENDAR_LIVE_VERIFICATION_BLOCKED (above).
 - Status: ROLLOUT_AWAITING_OWNER_APPROVAL. Passing CI is not owner design approval.
+
+## R12 — workspace density, responsive sidebar and Setup Hub (owner directive "R12 WORKSPACE OPTIMIZATION")
+
+Source: `R12-WORKSPACE-DENSITY-SIDEBAR-SETUP.md`. One LTEES workpack (`r12-workspace-density-sidebar-setup`). No backend,
+API or migration change (staging stays v37).
+
+**D. Density.** Workspace-scoped tokens in `html[data-surface=workspace]` (`--d-rail`, `--d-tree`, `--d-form`,
+`--d-drawer`, `--d-popover`, `--d-inbox-list`, `--d-inbox-details`, `--d-pad-*`, `--control-small/default` 32/34px) replace
+fixed sizes. No CSS zoom, transform or root font change; `--fs-*` in `:root` and the marketing sheets are unchanged.
+Coarse pointers keep 44px targets. The inbox column ranges no longer write 320/340px inline unless a width was saved.
+Measured on the same seeded data (`r12-density.spec`, service@ with the dense inbox fixture):
+
+| Measure | 1440×900 before → after | 1920×1080 before → after |
+|---|---|---|
+| Icon rail | 56 → 48 | 56 → 48 |
+| Inbox list / details | 320 / 340 → 272 / 288 | 320 / 340 → 272 / 288 |
+| Conversation thread | 724 → 832 | 1204 → 1312 |
+| Conversation row / visible rows | 96 / 6 → 88 / 7 | 96 / 8 → 88 / 9 |
+| Composer | 121 → 115 | 121 → 115 |
+| Settings menu / form stack | 232 / 720 → 204 / 656 | same |
+| Content padding / card padding | 24 / 24 → 16 / 16 | same |
+| Control / button / menu row | 40 / 40 / 36 → 34 / 34 / 32 | same |
+| Table row | 53 → 47 | 53 → 47 |
+| Task drawer / its controls | 575 / 39 → 513 / 33 | 578 / 39 → 516 / 33 |
+| Account menu | 329 → 306 | 329 → 306 |
+| Page title / card title / body / message | 22 / 16 / 14 / 14 → 20 / 15 / 13 / 14 px | same |
+
+Inbox bottom gap 0 and no overflow at both sizes. Also checked at 1366×768, 820 and 390 (navigation, setup, axe).
+
+**N. Sidebar root cause.** The desktop icon-rail rules (links 44px wide and centred) also matched while the phone
+drawer was open, so the drawer showed icon-only squares; `r12-navigation.spec` failed on the old code ("Overview at
+320: expected ≥256, received 44"). The rail rules now apply only while the drawer is closed. The phone drawer
+(≤760px) is `min(336px, 100vw − 40px)` with full-width 44px rows, the icon at the reading start, full labels, the active
+marker across the row, More-group icons shown, one scroller, a reachable footer and a scroll lock only while open;
+Escape and outside click close it and return focus to the toggle, a route click closes it. Desktop and tablet keep the
+48px icon rail with accessible names; a 44px touch row is centred in it on coarse pointers (a regression the narrower
+rail introduced, caught by the same spec). Matrix: 320/360/390/430 phone, 768/820/1024 tablet, 1280/1366/1440/1920/2560,
+ar and en, and a 390 → 1280 resize that leaves no drawer, scrim or lock.
+
+**S. Setup Hub.** `/app/setup` is a centred hub (max 1120px) built on the existing `/v2/workspace-setup` and onboarding
+draft APIs:
+- overview: percent and "N of 7 tasks complete" from the seven real tasks, a progress bar, the setup-profile step
+  ("step 3 of 6" or complete) as its own indicator;
+- the recommended next task (goal-aware order) with "متابعة الإعداد / Continue setup", plus "Resume setup profile" while
+  the profile is incomplete; when every task is done, an all-done state with "Review settings";
+- the existing onboarding wizard (draft, save, previous, continue, reload persistence) in the Setup profile card;
+- task cards grouped by Channels and conversations, Team and customers, AI and automation (3/2/1 columns), each with a
+  Complete / Next / Not started chip and one action; the next task is highlighted once, completed tasks are quieter and
+  listed after the open ones. Arabic uses Latin digits as elsewhere in the workspace.
+`r12-setup-hub.spec` fails on the old checklist and covers counts, percent, next/resume/all-done, goals, 390/820/1440/1920,
+ar/en, light/dark, keyboard focus and axe (it found a card link whose accessible name lacked its visible text; fixed).
+
+**CI blocker (owner authorization "R12 CI BLOCKER RESOLUTION").** The first candidate `d7d92a7` failed two stability
+tests only in CI; one authorized diagnostic rerun (run 48815802298, attempt 2) reproduced both, so they were
+deterministic. Root causes, each with a regression test that fails on the old code:
+1. Template library (WebKit, cards moved 20px): the per-preview reservation was capped at 240px in `fit()` but not in CSS,
+   so in the denser three-column grid a taller message grew its card; and the refit after a grid width change ran on a
+   later frame, so a card measured in between moved when it landed. Fix: the cap is enforced (the focusable preview
+   scrolls), the refit runs on a task, and the grid is `aria-busy` until its reservations match the current width and
+   loaded fonts (`data-fit-width` records the width used).
+2. Inbox rows (Chromium, a row 130 → 112px on opening): R12's tighter text let the side stack (time, unread count, owner)
+   set most rows' height, and unread rows showed the time at weight 650, ~3px wider than when read. Opening a
+   conversation removed the count and the weight, so rows shrank, and on some data a line of flags unwrapped. Fix: the
+   side column has fixed rows with a reserved unread slot, and the unread time keeps its weight (colour and the badge
+   mark it). Rows stay 88px.
+Second candidate `6684a47` fixed part of this; the remaining causes were found from the CI diff and fixed in `14bcfce`.
+
+Tests:
+- New: `r12-navigation`, `r12-density`, `r12-setup-hub`; regressions in `ux-pilot` (capped previews, width change) and
+  `conversation-cards` (opening any row keeps its size and text width).
+- Updated to the R12 contract (owner-specified sizes, not loosened): `ux-pilot` (rail 48–52, menu 192–216, stack
+  620–680, library 3 columns at 1440), `settings-parity`, `component-system` (34px controls, drawer 480–520),
+  `workspace-type` (32px compact), `onboarding` and `studio-operations` (Setup Hub structure). No visual baselines are
+  committed (CI builds them from the merge base).
+- Local: affected Chromium and WebKit specs green; QA axe 192/192; Python 458 passed; repeats 5× for each new
+  regression.
+
+Limitations: Firefox ran in CI only; the local Chromium (158) differs from CI's (141), so CI-only layout effects were
+diagnosed from CI output; the Setup Hub tasks are the seven existing setup checks (no new tasks were invented).
+
+Deployment:
+- Candidate `14bcfce`. CI 48838128023 is green: scope, acceptance, postgres, accessibility, browser
+  chromium/firefox/webkit; Visual evidence green.
+- Authorization commit `5ea28c9`. No migration; staging `labbily_p9_preview` verified at v37 (37 applied) before deploy.
+- One protected Preview built from Git (`docs/blueprint-v1.0` at `14bcfce`), state READY. Signed out:
+  `/api/health/ready` 200 (one DB transaction); `/api/v2/workspace-setup` 401; `/app/setup` and `/` serve the
+  `14bcfce` asset hashes (`app.b2ce7aeb…`, `workspace-controls.4dac6d56…`, `template-library.b7a72766…`,
+  `workspace-operations.ad7411d9…`), CSP and noindex headers unchanged; no runtime errors from this deployment.
+  The Preview URL is shared in chat only.
+- No production change, no merge to main, no migration, no paid resource.
+
+Status: ROLLOUT_AWAITING_OWNER_APPROVAL. Passing CI is not owner design approval.

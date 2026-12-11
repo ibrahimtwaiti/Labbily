@@ -405,6 +405,13 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   `labbily_p9_preview` only. Evidence: ROLLOUT-REPORT §R11. Candidate `687cfad` (CI 48784634663 green, three engines);
   protected Preview `dpl_57xrgMDi6GhwHaBSw4jD1yhem6iS` verified signed out. GOOGLE_CALENDAR_LIVE_VERIFICATION_BLOCKED
   (owner checklist `P10-R/UX-RESET/R11-GOOGLE-CALENDAR-SETUP.md`). ROLLOUT_AWAITING_OWNER_APPROVAL.
+- R12 (owner directive "R12 WORKSPACE OPTIMIZATION" + "R12 CI BLOCKER RESOLUTION"): workspace density at 100% zoom
+  through tokens (rail 48, tree 204, controls 34, compact 32, conversation row 88, 7 rows visible at 1440×900), the
+  phone drawer root cause (rail rules applied while the drawer was open; coarse-pointer rail overflow), and the Setup
+  Hub replacing the setup checklist. CI blockers fixed at the cause (preview cap, reserved unread slot, settled library
+  refit, constant unread time weight). Candidate `14bcfce` (CI 48838128023 green, three engines); authorization
+  `5ea28c9`; one protected Preview, staging v37 unchanged. Evidence: ROLLOUT-REPORT §R12.
+  ROLLOUT_AWAITING_OWNER_APPROVAL.
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–038.
@@ -419,4 +426,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12; ROLLOUT_AWAITING_OWNER_APPROVAL)
