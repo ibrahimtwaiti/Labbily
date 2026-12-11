@@ -428,3 +428,99 @@ Deployment:
 - No production change, no merge to main, no migration, no paid resource.
 
 Status: ROLLOUT_AWAITING_OWNER_APPROVAL. Passing CI is not owner design approval.
+
+## R12.1 — compact density and desktop navigation (owner directive "R12.1 COMPACT DENSITY & DESKTOP NAVIGATION REFINEMENT")
+
+Source: `R12.1-COMPACT-DENSITY-DESKTOP-NAV.md`. One LTEES workpack (`r12-1-compact-density-desktop-nav`). The Setup Hub
+is unchanged (owner-approved). No backend, API or migration change (staging stays v37). The directive text ended at
+"Validate desktop"; the remainder was taken to follow R12 (desktop, tablet and phone validation, CI at the exact SHA, one
+protected Preview, report, stop at owner acceptance).
+
+**Density.** Only the workspace tokens in `html[data-surface=workspace]` changed, and the shared components read them:
+`--d-rail` 44, `--d-tree` 188, `--control-small/default` 30/32, `--d-inbox-list/details` 248/264, `--d-drawer` 480,
+`--d-table-cell`, `--d-card-pad` 14, `--d-pad-*`, `--d-gap`, overlay paddings (`--d-ov-*`), dropdown rows (`--d-item` 32,
+44 on coarse pointers) and the compact heading scale (`--fs-lg/xl/2xl/3xl` 14/16/18/20). Old values stay as `var()`
+fallbacks for public pages. Body text stays 13px and message text 14px; spacing and oversized containers took the
+reduction, not text. No zoom, transform or root font change; the marketing site is untouched. Coarse pointers keep 44px
+targets. Same seeded data as R12 (`r12-density.spec`):
+
+| Measure | Owner target | 1440×900 R12 → R12.1 | 1920×1080 |
+|---|---|---|---|
+| Icon rail | 44 | 48 → 44 | 44 |
+| Settings menu / form stack | 184–192 | 204 / 656 → 188 / 624 | same |
+| Controls / buttons / menu rows | 30–32 | 34 / 34 / 32 → 32 / 32 / 32 (compact 30) | same |
+| Inbox list / details | 248 / 264 | 272 / 288 → 248 / 264 | same |
+| Conversation thread | — | 832 → 884 | 1312 → 1364 |
+| Conversation row / visible rows | 78–80 | 88 / 7 → 78 / 8 | 88 / 9 → 78 / 10 |
+| Table row | 40–42 | 47 → 41 | same |
+| Task drawer / its controls | 480 | 500 at rest / 33 → 480 / 32 | same |
+| Composer / account menu | — | 115 / 306 → 109 / 282 | same |
+| Content padding / card padding | — | 16 / 16 → 12 / 14 | same |
+| Page title / card title / body / message | 18 / – / 12–13 / – | 20 / 15 / 13 / 14 → 18 / 14 / 13 / 14 px | same |
+
+The inbox bottom gap is 0 and there is no overflow. Fixed while getting there:
+- A row with many flags was 128px: the stage pill (22px) and a wrapping "Needs a person" flag. The meta line is now 18px and
+  flags do not wrap.
+- Table rows were 43px from a 34px avatar (now 32).
+- The details panel at 264px wrapped the phone number and pushed the tag "+" out: the label column is 72px and the tag
+  input shrinks.
+- The three pane headers ended at 52/56/64px; they now all end at 52.
+- Module pages sat flush against the rail and top, a pre-existing gap: the pilot shell set `.app-main` padding to 0. They now
+  get the token gutter, and full-bleed shells keep 0.
+- The people-picker trigger was 34px: its 24px avatar did not follow the control height. The avatar now does (22px at 32).
+- Page headings are 18px on every workspace page. Module titles and three in-page h2s had stayed at 20–22; KPI figures
+  keep `--fs-3xl`.
+- The composer's send button stays at the 32px control height (tools 30).
+
+**Desktop sidebar (root-cause audit, measured before the fix).**
+1. The 1px border sat inside the 48px width, leaving a 35px content box for 36px items: a 1px horizontal clip in
+   `#workspace-nav` and the profile control off-axis (23.5 vs 24). The rule is now an inset shadow; every control is a
+   32px square centred on one axis (centres within 0.5px).
+2. The active indicator sat at −6px, outside the nav's overflow clip, so it was never visible. It now sits inside, and the
+   active item has indicator, weight and the R06 selected surface. An earlier R12.1 draft darkened the shared
+   `--rail-active` token; `monochrome.spec` caught that it also recoloured settings and library selection (owner-approved
+   R06 values), so it was reverted.
+3. Spacing was 1/4/0px between items and separators ran full width: now one 2px item gap and 20px centred separators with
+   8px above and 9px below between groups, tools and profile.
+4. Icons were 18–19px with a `grip` glyph for More: now 18px throughout, with the `more` icon. The logo was 36×28: now 22px
+   high in a 44px head that ends on the same line as the settings menu head (48 vs 49 before).
+5. In dark theme the logo was dark ink on a dark rail: a light symbol is shown in dark theme.
+6. The nav showed a scrollbar: now hidden, and it still scrolls.
+7. Labels relied on native `title` tooltips (delayed, not on focus): now one accessible tooltip (`role=tooltip`). It appears
+   beside the rail on the reading-end side on hover and keyboard focus, can be hovered (WCAG 1.4.13), and closes with
+   Escape, click, scroll and navigation. It never covers an open profile or More menu. The visible `title`s were removed.
+8. A coarse-pointer rule from R12 (2px inline padding) is replaced by a 44px item size on touch.
+
+Tests:
+- New: `r121-rail` (en/ar × light/dark at 1280×640, 1440×900 and 1920×1080 on the inbox and settings). It checks one axis,
+  32px items and 18px icons, no clip or scrollbar, the visible indicator, the logo size, a theme-correct symbol, no visible
+  `title`, aligned heads, and the tooltip on hover, focus, Tab, Escape and over an open menu. It fails on the old code
+  (rail 48), and the open-menu case fails without its guard.
+- `r12-density` moved to the R12.1 owner targets and now measures the drawer after its animation.
+- Moved to the R12.1 contract (exact owner values, not loosened): `ux-pilot` and `settings-parity` (rail 44, menu
+  184–192, 32px control); `component-system` (32px drawer controls); `component-consistency` (32px option rows, 44 in a
+  touch sheet); `workspace-type` (30px compact and the R12.1 type scale); `route-placeholder` (18px title);
+  `brand-navigation` (light/dark symbol).
+- Local: a full browser suite on Chromium and WebKit, then the affected specs until green on both engines. QA axe 192/192.
+  Phone and tablet are covered by `r12-navigation` (320–1024 matrix) on both engines.
+
+Observations:
+- `channel-cards` failed once on WebKit during the full local run ("Messaging channels" heading not found). It passed on
+  every later run, including CI; the cause is not explained.
+- Firefox ran in CI only. The local Chromium (158) differs from CI's (141).
+
+Deployment:
+- Candidate `8c3964c`. CI 48859238667 is green: scope, acceptance, postgres, accessibility, browser
+  chromium/firefox/webkit; Visual evidence 48859238653 green.
+- Authorization commit `2764cf5`. No migration; staging `labbily_p9_preview` verified at v37 (37 applied) before deploy.
+- One protected Preview built from Git (`docs/blueprint-v1.0` at `8c3964c`), `dpl_GkVMcBM2nbwkKRXqJ3XFMBuExZsH`, state
+  READY. Signed out:
+  - `/api/health/ready` 200 (one DB transaction);
+  - `/api/v2/workspace-setup` 401;
+  - `/app/setup` serves the `8c3964c` asset hashes (`app.f5c4ab29…`, `workspace-controls.ce8821b5…`, `workspace.3f582b85…`,
+    `studio.85f48e91…`);
+  - CSP and noindex headers unchanged; no runtime errors in the last hour.
+  The Preview URL is shared in chat only.
+- No production change, no merge to main, no migration, no paid resource.
+
+Status: ROLLOUT_AWAITING_OWNER_APPROVAL. Passing CI is not owner design approval.

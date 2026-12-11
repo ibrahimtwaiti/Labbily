@@ -412,6 +412,15 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   refit, constant unread time weight). Candidate `14bcfce` (CI 48838128023 green, three engines); authorization
   `5ea28c9`; one protected Preview, staging v37 unchanged. Evidence: ROLLOUT-REPORT §R12.
   ROLLOUT_AWAITING_OWNER_APPROVAL.
+- R12.1 (owner directive "R12.1 COMPACT DENSITY & DESKTOP NAVIGATION REFINEMENT"): compact density to the owner targets
+  through workspace tokens (rail 44, settings menu 188, controls 32/compact 30, inbox list/details 248/264, conversation
+  row 78 with 8 rows visible at 1440×900, table row 41, task drawer 480, page headings 18, body 13) and a root-cause
+  refinement of the desktop rail (border inside the width clipped items, indicator outside the nav clip, uneven spacing,
+  dark-theme logo, native title tooltips replaced by one accessible tooltip). Setup Hub unchanged. Candidate `8c3964c`
+  (CI 48859238667 green, three engines); authorization `2764cf5`; one protected Preview
+  `dpl_GkVMcBM2nbwkKRXqJ3XFMBuExZsH`, staging v37 unchanged. Evidence: ROLLOUT-REPORT §R12.1.
+  ROLLOUT_AWAITING_OWNER_APPROVAL.
+
 ## Next
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–038.
@@ -426,4 +435,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - test voice notes on real WhatsApp devices;
   - add the rail logo height in `brand.js` if the owner allows that file to change;
   - delete the temporary branch `claude/diag-gallery-webkit` (agent deletion was refused).
-- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1; ROLLOUT_AWAITING_OWNER_APPROVAL)
