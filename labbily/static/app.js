@@ -412,6 +412,8 @@ function bindSidebar() {
     const floating = overlay.matches && expanded;
     layout.classList.toggle('sidebar-collapsed', !expanded);
     layout.classList.toggle('drawer-open', floating);
+    // R12 N: the page behind the open phone drawer does not scroll; the lock goes with the drawer (resize, route, close).
+    document.documentElement.classList.toggle('ws-nav-locked', floating && mobile.matches);
     scrim.hidden = !floating;
     // A floating rail covers the topbar toggle, so it carries its own close button (touch has no Escape).
     railClose.hidden = !floating;

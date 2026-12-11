@@ -1,5 +1,5 @@
 {"schema": 1, "source": "docs/blueprint/v1.0/P10-R/UX-RESET/ROLLOUT.md", "common_ranges": [[1, 3]], "on_demand_ranges": {},
- "decision": "docs/blueprint/v1.0/P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md (owner approval, R01-R03 binding); R11: docs/blueprint/v1.0/P10-R/UX-RESET/R11-FINAL-OWNER-FEEDBACK.md (owner directive, binding)",
+ "decision": "docs/blueprint/v1.0/P10-R/UX-RESET/OWNER-ROLLOUT-APPROVAL.md (owner approval, R01-R03 binding); R11: docs/blueprint/v1.0/P10-R/UX-RESET/R11-FINAL-OWNER-FEEDBACK.md (owner directive, binding); R12: docs/blueprint/v1.0/P10-R/UX-RESET/R12-WORKSPACE-DENSITY-SIDEBAR-SETUP.md (owner directive, binding)",
  "tasks": [
     {"id": "u1-workspace-settings", "title": "Workspace icon rail and settings parity (R02, R03)", "deps": [], "range": [4, 5],
      "gates": ["every settings destination in the contextual tree shell, no horizontal settings tabs; route coverage matrix by destination and role",
@@ -20,5 +20,10 @@
     {"id": "r11-calendar-account-profile", "title": "R11 final corrections: Google Calendar integration, avatar menu and account page, member profile", "deps": ["u6-consolidation-gate"], "range": [21, 22],
      "gates": ["Google Calendar: admin-enabled app per organization, per-member OAuth (server-side code flow, PKCE, single-use session-bound state, encrypted tokens), bidirectional sync worker with bounded import, sync tokens, etags, backoff and reauth; mocked-provider and PostgreSQL tests",
                "Avatar menu and My account in the settings shell; member profile (details, availability, channel access, teams, calendar status); role and tenant negative tests; browser tests ar/en, light/dark, 390/820/1440/1920; axe",
-               "final gate: CI green at the exact SHA, staging migration 038 after checks, protected Preview verified; report, STATE and Google setup checklist; ROLLOUT_AWAITING_OWNER_APPROVAL"]}
+               "final gate: CI green at the exact SHA, staging migration 038 after checks, protected Preview verified; report, STATE and Google setup checklist; ROLLOUT_AWAITING_OWNER_APPROVAL"]},
+    {"id": "r12-workspace-density-sidebar-setup", "title": "R12 workspace optimization: density tokens, responsive sidebar root cause, Setup Hub", "deps": ["r11-calendar-account-profile"], "range": [23, 24],
+     "gates": ["Density: workspace-scoped tokens (no zoom, transform or root font hacks), before/after geometry at 1440x900 and 1920x1080 on seeded data, fine-pointer 32-34px controls, touch targets >= 44px, marketing unchanged",
+               "Sidebar: root cause with a regression test that fails before the fix; phone drawer full-width rows, labels and scroll lock; Escape and route close; icon rail on tablet and desktop; matrix 320-2560 in ar/en; resize reconcile",
+               "Setup Hub: real counts and percent, a separate onboarding step, one next task with Continue setup, resume and all-done states, grouped task cards; regression fails on the old structure; 390/820/1440/1920, ar/en, light/dark, keyboard, axe",
+               "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"]}
  ]}

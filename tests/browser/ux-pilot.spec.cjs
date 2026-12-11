@@ -2,7 +2,7 @@ const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
 
 // UX reset pilot (docs/blueprint/v1.0/P10-R/UX-RESET): Settings > Organization > General and the template library
-// use a 56px icon rail beside a contextual settings menu. These tests prove geometry and behaviour, not taste.
+// use a 48px icon rail (R12 D) beside a contextual settings menu. These tests prove geometry and behaviour, not taste.
 async function signIn(page,baseURL,{templates=false}={}){
   expect((await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email:'service@example.test',password:'service-test-password'}})).ok()).toBe(true);
   if(templates){
@@ -26,12 +26,12 @@ for (const lang of ['ar','en']) test(`General: rail, settings menu and a centred
     const g=await shell(page);
     expect(g.pilot).toBe(true);
     expect(g.overflow).toBeLessThanOrEqual(1);
-    expect(g.rail.w).toBeGreaterThanOrEqual(56);expect(g.rail.w).toBeLessThanOrEqual(64);
-    expect(g.side.w).toBeGreaterThanOrEqual(224);expect(g.side.w).toBeLessThanOrEqual(248);
+    expect(g.rail.w).toBeGreaterThanOrEqual(48);expect(g.rail.w).toBeLessThanOrEqual(52);
+    expect(g.side.w).toBeGreaterThanOrEqual(192);expect(g.side.w).toBeLessThanOrEqual(216);
     expect(g.topbar).toBeNull();
     expect(g.tabs).toBe(0);
-    // The stack is 704-760px and centred in the content beside the menu (free space differs by at most 16px).
-    expect(g.stack.w).toBeGreaterThanOrEqual(704);expect(g.stack.w).toBeLessThanOrEqual(760);
+    // R12 D: the stack is 620-680px and centred in the content beside the menu (free space differs by at most 16px).
+    expect(g.stack.w).toBeGreaterThanOrEqual(620);expect(g.stack.w).toBeLessThanOrEqual(680);
     expect(Math.abs((g.stack.x-g.content.x)-(g.content.right-g.stack.right))).toBeLessThanOrEqual(16);
     // Reading order: rail at the reading start, then the menu, then the content.
     if(lang==='ar'){expect(g.rail.x).toBeGreaterThan(g.side.x);expect(g.side.x).toBeGreaterThan(g.content.x)}
@@ -164,8 +164,8 @@ test('rollout (R02): every other settings page uses the same rail and settings m
   expect(g.pilot).toBe(true);
   expect(g.tabs).toBe(0);
   expect(g.topbar).toBeNull();
-  expect(g.rail.w).toBeGreaterThanOrEqual(56);expect(g.rail.w).toBeLessThanOrEqual(64);
-  expect(g.side.w).toBeGreaterThanOrEqual(224);expect(g.side.w).toBeLessThanOrEqual(248);
+  expect(g.rail.w).toBeGreaterThanOrEqual(48);expect(g.rail.w).toBeLessThanOrEqual(52);
+  expect(g.side.w).toBeGreaterThanOrEqual(192);expect(g.side.w).toBeLessThanOrEqual(216);
   await expect(page.locator('.ws-rail-tools #command-open')).toBeVisible();
   await expect(page.locator('#settings-sidebar [aria-current=page]')).toHaveText('Members');
 });
@@ -264,7 +264,7 @@ test('library: sectors with real counts, filters, favorites and a draft from a c
 
 for (const lang of ['ar','en']) test(`library layout at 390, 768, 1440 and 1920 (${lang})`,async({page,baseURL})=>{
   await signIn(page,baseURL,{templates:true});
-  for (const [width,columns] of [[390,1],[768,null],[1440,2],[1920,3]]) {
+  for (const [width,columns] of [[390,1],[768,null],[1440,3],[1920,3]]) {
     await page.setViewportSize({width,height:900});
     await page.goto(`/app/settings?section=library&lang=${lang}`);
     await ready(page);

@@ -59,8 +59,8 @@ for (const lang of ['ar', 'en']) for (const theme of ['light', 'dark']) {
     expect(m.loaded.filter(f => /Noto|Jakarta|IBM Plex/.test(f))).toEqual([]);
     expect(m.faces).toEqual(Array(8).fill(face));
     expect(m.weights).toEqual({input: '400', trigger: '400', label: '500', submit: '500', h2: '700', h3: '700', body: '400'});
-    // R10.2: one control height (40px desktop, 44px touch), 8-10px corners, theme surface, a boundary of 3:1 or more.
-    for (const h of m.heights) touch ? expect(h).toBeGreaterThanOrEqual(44) : expect(h).toBe(40);
+    // R12 D: one control height (34px desktop, 44px touch), 8-10px corners, theme surface, a boundary of 3:1 or more.
+    for (const h of m.heights) touch ? expect(h).toBeGreaterThanOrEqual(44) : expect(h).toBe(34);
     for (const r of m.radii) { expect(r).toBeGreaterThanOrEqual(8); expect(r).toBeLessThanOrEqual(10); }
     for (const c of m.edges) expect(c).toBeGreaterThanOrEqual(3);
     expect(m.surfaces).toEqual([m.surface]);
@@ -84,9 +84,9 @@ for (const lang of ['ar', 'en']) for (const theme of ['light', 'dark']) {
       expect(r.contrast).toBeGreaterThanOrEqual(3);
     }
 
-    // R10.3: 520-600px beside the page on wide screens, full width on phones; header and footer stay put while the body scrolls.
+    // R12 D: 480-520px beside the page on wide screens, full width on phones; header and footer stay put while the body scrolls.
     const vw = page.viewportSize().width;
-    if (vw > 760) { expect(m.width).toBeGreaterThanOrEqual(520); expect(m.width).toBeLessThanOrEqual(600); } else expect(Math.round(m.width)).toBe(vw);
+    if (vw > 760) { expect(m.width).toBeGreaterThanOrEqual(480); expect(m.width).toBeLessThanOrEqual(520); } else expect(Math.round(m.width)).toBe(vw);
     const head = await drawer.locator('.v3-drawer-head').boundingBox(), foot = await drawer.locator('.v3-drawer-foot').boundingBox();
     // Only the body scrolls: the dialog itself never does (on phones the sheet is capped at 92% of the screen).
     const scroll = await drawer.evaluate(d => { const body = d.querySelector('.v3-drawer-body'); const r = {dialog: d.scrollHeight - d.clientHeight, body: body.scrollHeight - body.clientHeight}; body.scrollTop = body.scrollHeight; return r; });

@@ -14,25 +14,54 @@ async function workspaceSetup(main){
    support:['channel','team','conversation'], crm:['stages','team'],
    ai:['knowledge','agent'], automation:['workflow','channel']
  };
- main.innerHTML=heading(sv('قائمة الإعداد','Getting started'),sv('إعداد مساحة العمل','Workspace setup'))+
-  '<div id="onboarding-wizard" class="card"></div><section class="setup-checklist" aria-labelledby="checklist-title"></section>';
- const checklist=main.querySelector('.setup-checklist');
+ // R12 S: tasks grouped by area. Only the seven real tasks of /v2/workspace-setup appear, each once.
+ const groups=[
+  ['channels',sv('القنوات والمحادثات','Channels and conversations'),['channel','conversation']],
+  ['team',sv('الفريق والعملاء','Team and customers'),['team','stages']],
+  ['automation',sv('الذكاء الاصطناعي والأتمتة','AI and automation'),['agent','knowledge','workflow']]
+ ];
+ const n=new Intl.NumberFormat(LANG==='en'?'en':'ar-SA-u-nu-latn');   // Latin digits in Arabic, as elsewhere in the workspace
+ main.innerHTML='<div class="setup-hub">'+heading(sv('قائمة الإعداد','Setup'),sv('أكمل تهيئة مساحة العمل خطوة بخطوة.','Finish setting up your workspace step by step.'))+
+  '<div class="setup-top"><section class="setup-overview" aria-labelledby="setup-overview-title"></section>'+
+  '<section class="setup-profile" aria-labelledby="setup-profile-title"><h2 id="setup-profile-title" class="setup-section-title">'+icon('user-profile')+sv('ملف الإعداد','Setup profile')+'</h2><div id="onboarding-wizard"></div></section></div>'+
+  '<section class="setup-checklist" aria-labelledby="checklist-title"><h2 id="checklist-title" class="visually-hidden">'+sv('مهام الإعداد','Setup tasks')+'</h2><div class="setup-groups"></div></section></div>';
+ const overview=main.querySelector('.setup-overview'),checklist=main.querySelector('.setup-groups'),wizard=main.querySelector('#onboarding-wizard');
  function renderChecklist(draft) {
-   const priorities=[...new Set(draft.goals.flatMap(key=>goals[key]))];
-   const ordered=[...priorities.map(key=>steps.find(step=>step[0]===key)),
-     ...steps.filter(([key])=>!priorities.includes(key))];
-   const next=ordered.find(([key])=>!state[key])?.[0];
-   const done=steps.filter(([key])=>state[key]).length;
-   checklist.innerHTML=`<h2 id="checklist-title">${sv('مهام البدء','Setup tasks')}</h2>
-     <label class="field">${sv('المهام المكتملة','Completed tasks')}
-       <bdi>${done} / ${steps.length}</bdi><progress max="${steps.length}" value="${done}"></progress></label>`+
-     ordered.map(([key,route,label,title,desc])=>`<details ${key===next?'open':''}><summary>
-       <span class="tile-icon">${icon(state[key]?'check':workspaceIcons[route.split('?')[0]])}</span>
-       <strong>${title}</strong><small>${state[key]?sv('مكتملة','Complete'):key===next?sv('الخطوة التالية','Next step'):''}</small></summary>
-       <p>${desc}</p><a class="button light" href="/app/${route}">${sv('فتح','Open')} ${label}</a></details>`).join('');
+   const priorities=[...new Set((draft.goals||[]).flatMap(key=>goals[key]||[]))];
+   const ordered=[...priorities.map(key=>steps.find(step=>step[0]===key)),...steps.filter(([key])=>!priorities.includes(key))];
+   const nextStep=ordered.find(([key])=>!state[key]),next=nextStep?.[0];
+   const done=steps.filter(([key])=>state[key]).length,total=steps.length,percent=Math.round(done/total*100);
+   const profileStep=Math.min(Number(draft.step)||0,onboardingStages.length),profileDone=profileStep>=onboardingStages.length;
+   // Progress overview: task count and percent from one dataset; the setup profile is a separate dimension.
+   overview.innerHTML='<h2 id="setup-overview-title" class="setup-section-title">'+icon('setup-checklist')+sv('نظرة عامة على الإعداد','Setup overview')+'</h2>'+
+    '<div class="setup-meter"><strong><bdi>'+n.format(percent)+'%</bdi></strong><span id="setup-count">'+sv(n.format(done)+' من '+n.format(total)+' مهام مكتملة',n.format(done)+' of '+n.format(total)+' tasks complete')+'</span></div>'+
+    '<progress class="setup-progress" max="'+total+'" value="'+done+'" aria-labelledby="setup-overview-title setup-count"></progress>'+
+    '<p class="setup-profile-state" data-profile="'+(profileDone?'done':'open')+'">'+icon(profileDone?'check':'note')+
+     (profileDone?sv('ملف الإعداد مكتمل','Setup profile complete'):sv('ملف الإعداد: الخطوة '+n.format(profileStep+1)+' من '+n.format(onboardingStages.length),'Setup profile: step '+n.format(profileStep+1)+' of '+n.format(onboardingStages.length)))+'</p>'+
+    (nextStep?'<div class="setup-next"><small>'+sv('المهمة التالية المقترحة','Recommended next task')+'</small><strong>'+nextStep[3]+'</strong><p>'+nextStep[4]+'</p>'+
+      '<div class="setup-next-actions"><a class="button" id="setup-continue" href="/app/'+nextStep[1]+'">'+sv('متابعة الإعداد','Continue setup')+'</a>'+
+      (profileDone?'':'<button type="button" class="outline" id="setup-resume">'+sv('متابعة ملف الإعداد','Resume setup profile')+'</button>')+'</div></div>'
+     :'<div class="setup-next setup-all-done" role="status"><strong>'+icon('check')+sv('اكتملت كل مهام الإعداد','All setup tasks are complete')+'</strong><p>'+sv('يمكنك مراجعة الإعدادات في أي وقت.','You can review your settings at any time.')+'</p>'+
+      '<div class="setup-next-actions"><a class="button outline" id="setup-review" href="/app/settings">'+sv('مراجعة الإعدادات','Review settings')+'</a></div></div>');
+   overview.querySelector('#setup-resume')?.addEventListener('click',()=>{wizard.scrollIntoView({block:'nearest'});(wizard.querySelector('input:not([type=hidden]),button')||wizard).focus()});
+   // Task cards by group: unfinished first in the recommended order, completed ones quieter at the end of their group.
+   const rank=key=>ordered.findIndex(step=>step[0]===key)+(state[key]?100:0);
+   checklist.innerHTML=groups.map(([id,title,keys])=>{
+     const items=keys.map(key=>steps.find(step=>step[0]===key)).sort((a,b)=>rank(a[0])-rank(b[0]));
+     const finished=items.filter(([key])=>state[key]).length;
+     return '<section class="setup-group" data-group="'+id+'" aria-labelledby="setup-group-'+id+'"><h3 id="setup-group-'+id+'">'+esc(title)+' <span class="setup-group-count"><bdi>'+n.format(finished)+' / '+n.format(items.length)+'</bdi></span></h3><div class="setup-cards">'+
+      items.map(([key,route,label,title,desc])=>{
+        const status=state[key]?'done':key===next?'next':'pending';
+        const chip=status==='done'?sv('مكتملة','Complete'):status==='next'?sv('التالية','Next'):sv('لم تبدأ','Not started');
+        const action=status==='done'?sv('مراجعة','Review'):status==='next'?sv('متابعة','Continue'):sv('فتح','Open');
+        return '<article class="setup-task" data-task="'+key+'" data-status="'+status+'"><span class="setup-task-icon">'+icon(state[key]?'check':workspaceIcons[route.split('?')[0]])+'</span>'+
+         '<div class="setup-task-body"><div class="setup-task-head"><strong>'+title+'</strong><span class="setup-chip" data-status="'+status+'">'+chip+'</span></div><p>'+desc+'</p>'+
+         '<a class="setup-task-action" href="/app/'+route+'" aria-label="'+esc(action+' '+label+': '+title)+'">'+action+' '+label+'</a></div></article>';
+      }).join('')+'</div></section>';
+   }).join('');
  }
  renderChecklist(account.draft);
- mountOnboarding(main.querySelector('#onboarding-wizard'),account,renderChecklist);
+ mountOnboarding(wizard,account,renderChecklist);
 }
 
 async function lifecycleReport(main){

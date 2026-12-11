@@ -54,9 +54,9 @@ test('R02: every settings destination is in the settings menu with its layout, n
     expect.soft(g.tabs,key).toBe(0);
     expect.soft(g.alert,key).toEqual([]);
     expect.soft(g.overflow,key).toBeLessThanOrEqual(1);
-    expect.soft(g.rail.w,key).toBeLessThanOrEqual(64);
-    expect.soft(g.side&&g.side.w,key).toBeGreaterThanOrEqual(224);
-    expect.soft(g.side&&g.side.w,key).toBeLessThanOrEqual(248);
+    expect.soft(g.rail.w,key).toBeLessThanOrEqual(52);   // R12 D: rail 48-52, menu 192-216
+    expect.soft(g.side&&g.side.w,key).toBeGreaterThanOrEqual(192);
+    expect.soft(g.side&&g.side.w,key).toBeLessThanOrEqual(216);
     if (key!=='home') expect.soft(g.current,key).toContain(key==='privacy'||key==='audit'||key==='billing'||key==='channels'||key==='metadata'?'/app/'+key:'section='+key);
     const left=g.panel.x-g.inner.x,right=g.inner.right-g.panel.right;
     if (layout==='wide') expect.soft(g.panel.w,key).toBeGreaterThanOrEqual(g.inner.right-g.inner.x-2);
@@ -102,9 +102,9 @@ test('R02: a settings form keeps unsaved edits behind a confirmation and saves t
   await settled(page);
   const form=page.locator('#settings-panel form');
   await expect(form).toHaveCSS('border-radius','12px');
-  // R10: the shared control height, 40 px with a mouse and the 44 px touch target on a coarse pointer.
+  // R12 D: the shared control height, 34 px with a mouse and the 44 px touch target on a coarse pointer.
   const control=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--control-default').trim());
-  expect(control).toBe(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)?'44px':'40px');
+  expect(control).toBe(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)?'44px':'34px');
   await expect(form.locator('button[type=submit]')).toHaveCSS('min-height',control);
   await form.locator('input[type=checkbox]').first().click();
   await page.locator('#settings-sidebar a[href*="section=teams"]').click();
@@ -135,7 +135,7 @@ test('dialog and toast layers use the approved tokens and fonts',async({page})=>
   }
 });
 
-// U2: the lead-form wizard is a form page (704-760px, centred, stepper visible); the forms list keeps the list width.
+// U2: the lead-form wizard is a form page (R12: 620-680px, centred, stepper visible); the forms list keeps the list width.
 test('lead form wizard is a centred form page and the list is not',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await signIn(page);
@@ -145,7 +145,7 @@ test('lead form wizard is a centred form page and the list is not',async({page})
   await expect(page.locator('.lf-stepper')).toBeVisible();
   let g=await geometry(page);
   expect(g.layout).toBe('form');
-  expect(g.panel.w).toBeGreaterThanOrEqual(704);expect(g.panel.w).toBeLessThanOrEqual(760);
+  expect(g.panel.w).toBeGreaterThanOrEqual(620);expect(g.panel.w).toBeLessThanOrEqual(680);   // R12 D form stack
   expect(Math.abs((g.panel.x-g.inner.x)-(g.inner.right-g.panel.right))).toBeLessThanOrEqual(16);
   await page.locator('.lf-back a').click();await expect(page.locator('.lf-toolbar')).toBeVisible();
   g=await geometry(page);expect(g.layout).toBe('list');expect(g.panel.w).toBeGreaterThan(760);

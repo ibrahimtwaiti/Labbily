@@ -31,10 +31,18 @@ html[data-surface=workspace] {
   --type-body: var(--fs-md);
   --leading-ar: 1.6;
   --leading-body: 1.45;
-  --control-small: 36px;
-  --control-default: 40px;
+  --control-small: 32px;
+  --control-default: 34px;
   --icon-control: 16px;
   --icon-default: 18px;
+  /* R12 D: compact density at 100% zoom (the owner's 80% reference), as layout tokens rather than scaling.
+     Text stays at 13-14px; widths, paddings and control heights are about 15% tighter. Coarse pointers keep 40/44. */
+  --d-rail: 48px; --d-rail-item: 36px; --d-rail-icon: 18px;
+  --d-tree: 204px; --d-tree-row: 32px;
+  --d-form: 656px; --d-list: 960px;
+  --d-drawer: 500px; --d-popover: 312px;
+  --d-pad-block: 16px; --d-pad-inline: 24px; --d-gap: 16px; --d-card-pad: 16px;
+  --d-inbox-list: 272px; --d-inbox-details: 288px; --d-table-cell: 6px 12px;
 }
 /* Zero specificity: any class-level size still wins; this only replaces the browser's relative default. */
 :where(html[data-surface=workspace]) small { font-size: var(--fs-xs); }
@@ -361,7 +369,7 @@ body:not(:has(.public-site)) .field { font-size: var(--fs-sm); font-weight: 500;
 html[data-surface=workspace] :where(button, .button) { font-weight: 500; }
 
 /* Surfaces: hairline structure instead of raised cards. */
-html[data-theme] body:not(:has(.public-site)) .app-main :is(.card, .catalog-card, .settings-tile, .data-sheet, .schedule, .flow-editor, .setting-block, .setup-checklist) {
+html[data-theme] body:not(:has(.public-site)) .app-main :is(.card, .catalog-card, .settings-tile, .data-sheet, .schedule, .flow-editor, .setting-block) {
   background: var(--panel); border: 1px solid var(--stroke); box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-main :is(.catalog-card, .settings-tile):is(:hover, :focus-within) { border-color: var(--edge-soft); background: var(--panel); }
@@ -563,6 +571,25 @@ html[data-theme] body:not(:has(.public-site)) .app-main { padding: 24px clamp(16
   .notification-panel { inset-inline: 8px; inline-size: auto; inset-block-start: calc(100% + 6px); max-block-size: 70dvh; }
   html[data-theme] body:not(:has(.public-site)) .app-main { padding: 16px 12px 32px; }
 }
+/* R12 N: the phone drawer is the expanded navigation. Rows span the drawer body with the icon at the reading start and
+   the full label beside it (long labels wrap); the desktop icon-rail sizing above applies only while the drawer is
+   closed. The drawer is at most 336px and leaves a 40px gutter on narrow phones. */
+@media (max-width: 760px) {
+  html[data-theme] body:not(:has(.public-site)) .ws-rail { inline-size: min(336px, calc(100vw - 40px)); padding: max(12px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)); transition-duration: 160ms; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-rail { box-shadow: var(--float); }
+  html.ws-nav-locked, html.ws-nav-locked body { overflow: hidden; overscroll-behavior: none; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open #workspace-nav { gap: 10px; padding-block: 4px; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open :is(.ws-nav-link, .ws-nav-more > summary) {
+    inline-size: auto; margin-inline: 0; justify-content: flex-start; gap: 12px; min-block-size: 44px; padding: 6px 12px; white-space: normal; line-height: 1.35;
+  }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-nav-more > .ws-nav-link { padding-inline-start: 12px; font-size: inherit; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-nav-more > .ws-nav-link .ui-icon { display: block; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-nav-text { overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-nav-link.active::before { inset-inline-start: 0; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-nav-label { margin: 0 0 2px; padding-inline: 12px; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-nav-group + .ws-nav-group { border: 0; padding-block-start: 0; }
+  html[data-theme] body:not(:has(.public-site)) .app-layout.drawer-open .ws-rail .profile-dock summary { justify-content: flex-start; min-block-size: 44px; padding: 6px 12px; }
+}
 @media (prefers-reduced-motion: reduce) { .ws-rail, html[data-theme] body:not(:has(.public-site)) .app-layout { transition: none; } }
 
 /* Text links styled as links everywhere in the workspace, never as filled buttons. */
@@ -575,7 +602,7 @@ html[data-theme] body:not(:has(.public-site)) :is(a, button).link-button.link-bu
 /* P8e-R unified inbox, reference layout: list of card rows (320px), conversation, details column of collapsible cards (340px). */
 html[data-theme] body:not(:has(.public-site)) .app-main:has(> .inbox) { padding: 0; max-inline-size: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox {
-  --inbox-list: 320px; --inbox-profile: 340px; --stage-color: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%);
+  --inbox-list: var(--d-inbox-list); --inbox-profile: var(--d-inbox-details); --stage-color: hsl(calc(var(--stage-n, 0) * 57 + 222) 62% 52%);
   display: grid; grid-template-columns: var(--inbox-list) minmax(0, 1fr) auto; block-size: calc(100dvh - var(--topbar, 56px));
   background: var(--panel); border: 0; border-radius: 0; box-shadow: none; padding: 0; gap: 0; overflow: hidden;
 }
@@ -617,7 +644,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .drop-menu .stage-dot
 
 /* List pane. */
 html[data-theme] body:not(:has(.public-site)) .inbox-list { display: flex; flex-direction: column; min-block-size: 0; position: relative; border-inline-end: 1px solid var(--edge-soft); background: var(--panel); padding: 0; border-block: 0; border-inline-start: 0; border-radius: 0; box-shadow: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 60px; padding: 0 12px 0 16px; border-block-end: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox-list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 52px; padding: 0 10px 0 14px; border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox-title { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-list-head h1 { margin: 0; font-size: var(--fs-xl); font-weight: 650; letter-spacing: -.01em; }
 html[data-theme] body:not(:has(.public-site)) .inbox-total { min-inline-size: 22px; padding: 0 7px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-xs); font-weight: 600; line-height: 22px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -670,8 +697,8 @@ html[data-theme] body:not(:has(.public-site)) .inbox-list > #more-tickets { marg
 /* P9-R2 conversation card: three independent zones (avatar · content · secondary). Height follows the content. */
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row.inbox-row {
   /* flex: none: in the scrolling list a row must never shrink below its content (the cause of overlapping rows). */
-  flex: none; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; column-gap: 12px; inline-size: 100%;
-  padding: 12px 14px; padding-inline-start: 13px; margin: 0; text-align: start; border: 1px solid transparent; border-radius: 12px;
+  flex: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; column-gap: 10px; inline-size: 100%;
+  padding: 9px 12px; padding-inline-start: 11px; margin: 0; text-align: start; border: 1px solid transparent; border-radius: 12px;
   background: transparent; color: var(--text); box-shadow: none; font-weight: 400; min-block-size: 0; position: relative;
   transition: background-color 150ms cubic-bezier(.16,1,.3,1), border-color 150ms cubic-bezier(.16,1,.3,1);
 }
@@ -684,7 +711,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox button.inbox-row[data
 html[data-theme] body:not(:has(.public-site)) .inbox-avatar { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: hsl(var(--hue, 222) 70% 92%); color: hsl(var(--hue, 222) 55% 30%); font-weight: 650; font-size: var(--fs-xl); position: relative; flex: none; box-shadow: inset 0 0 0 1.5px hsl(var(--hue, 222) 45% 70% / .55); }
 html[data-theme=dark] body:not(:has(.public-site)) .inbox-avatar { background: hsl(var(--hue, 222) 35% 26%); color: hsl(var(--hue, 222) 80% 86%); box-shadow: inset 0 0 0 1.5px hsl(var(--hue, 222) 40% 45% / .6); }
 html[data-theme] body:not(:has(.public-site)) .inbox-avatar > .channel-badge { position: absolute; inset-block-end: -3px; inset-inline-start: -3px; inline-size: 20px; block-size: 20px; }
-html[data-theme] body:not(:has(.public-site)) .inbox-row-main { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .inbox-row-main { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-name { font-weight: 750; }
 html[data-theme] body:not(:has(.public-site)) .inbox-row-snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: var(--fs-sm); line-height: 1.45; }
@@ -1523,7 +1550,7 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm .data-sheet { border: 1px
 html[data-theme] body:not(:has(.public-site)) .crm.crm .sheet-tools { display: none; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm table { inline-size: 100%; border-collapse: collapse; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm thead th { position: sticky; inset-block-start: 0; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-xs); font-weight: 600; text-align: start; padding: 10px 14px; border-block-end: 1px solid var(--edge-soft); }
-html[data-theme] body:not(:has(.public-site)) .crm.crm tbody td { padding: 8px 14px; border-block-end: 1px solid var(--edge-soft); vertical-align: middle; font-size: var(--fs-sm); color: var(--text); background: transparent; }
+html[data-theme] body:not(:has(.public-site)) .crm.crm tbody td { padding: var(--d-table-cell); border-block-end: 1px solid var(--edge-soft); vertical-align: middle; font-size: var(--fs-sm); color: var(--text); background: transparent; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm tbody tr:last-child td { border-block-end: 0; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm tbody tr:hover td { background: var(--panel-alt); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person { display: flex; align-items: center; gap: 10px; padding: 4px; margin: -4px; border: 0; border-radius: 8px; background: transparent; color: var(--text); box-shadow: none; text-align: start; font-weight: 400; min-block-size: var(--control-default); }
@@ -1569,7 +1596,7 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm .stage-empty { margin: 8p
   html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-row-actions { grid-column: 2; grid-row: 2; }
 }
 /* Record drawer: the profile slides in from the inline end and keeps the list visible. */
-html[data-theme] body:not(:has(.public-site)) dialog.drawer[open] { position: fixed; margin: 0; inset-block: 0; inset-inline-end: 0; inset-inline-start: auto; transform: none; block-size: 100dvh; max-block-size: 100dvh; inline-size: min(520px, 100vw); max-inline-size: 100vw; border-radius: 0; border: 0; border-inline-start: 1px solid var(--edge-soft); overflow-y: auto; animation: drawer-in 280ms cubic-bezier(.16,1,.3,1); }
+html[data-theme] body:not(:has(.public-site)) dialog.drawer[open] { position: fixed; margin: 0; inset-block: 0; inset-inline-end: 0; inset-inline-start: auto; transform: none; block-size: 100dvh; max-block-size: 100dvh; inline-size: min(var(--d-drawer), 100vw); max-inline-size: 100vw; border-radius: 0; border: 0; border-inline-start: 1px solid var(--edge-soft); overflow-y: auto; animation: drawer-in 280ms cubic-bezier(.16,1,.3,1); }
 html[data-theme] body:not(:has(.public-site)) dialog.drawer form { grid-template-columns: minmax(0, 1fr); }
 html[data-theme] body:not(:has(.public-site)) dialog.drawer .contact-profile-summary { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--secondary); }
 @keyframes drawer-in { from { transform: translateX(var(--drawer-from, 24px)); opacity: 0; } }
@@ -1601,7 +1628,7 @@ html[data-theme] body:not(:has(.public-site)):has(.app-layout[data-pilot]) > :is
   color-scheme: light;
   --var-at-rest: #FDEFC8; --var-at-rest-text: #7A4B00; --var-shown: #DDF3E4; --var-shown-text: #146C2E;
   --leading-ar: 1.6;
-  --rail-collapsed: 56px;
+  --rail-collapsed: var(--d-rail, 48px);
   font-variant-numeric: tabular-nums;
 }
 html[data-theme=dark] body:not(:has(.public-site)) .app-layout[data-pilot],
@@ -1613,26 +1640,28 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] { line-hei
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :lang(ar) { line-height: 1.6; }
 
 /* D1 shell: a 56px icon rail; the top bar is a phone-only bar on these pages. */
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail { padding: 12px 8px 8px; gap: 4px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail { padding: 10px 6px 8px; gap: 4px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head { padding: 0 0 8px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-head .brand-logo img.brand-symbol { block-size: 28px; max-inline-size: 36px; object-fit: contain; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 40px; inline-size: 40px; margin-inline: auto; justify-content: center; padding: 0; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: var(--d-rail-item); inline-size: var(--d-rail-item); margin-inline: auto; justify-content: center; padding: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link .ui-icon { inline-size: var(--d-rail-icon); block-size: var(--d-rail-icon); }
 /* Phones and touch screens: rail items keep the 44px touch target (WCAG 2.5.8 and the workspace target size). */
-@media (max-width: 760px), (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 44px; inline-size: 44px; } }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link.active::before { inset-inline-start: -8px; }
+@media (max-width: 760px), (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) :is(.ws-nav-link, .ws-nav-more > summary) { min-block-size: 44px; inline-size: 44px; } }
+/* R12 N: a 44px touch row fits the 48px rail only without the 6px side padding; otherwise it overflows towards the reading start. */
+@media (pointer: coarse) and (min-width: 761px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail { padding-inline: 2px; } }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-nav-link.active::before { inset-inline-start: -6px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools { display: grid; justify-items: center; gap: 4px; padding-block: 8px 4px; border-block-start: 1px solid var(--rail-rule); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button) {
-  display: inline-grid; place-items: center; inline-size: 40px; block-size: 40px; min-block-size: 40px; padding: 0; border-radius: 8px;
+  display: inline-grid; place-items: center; inline-size: var(--d-rail-item); block-size: var(--d-rail-item); min-block-size: var(--d-rail-item); padding: 0; border-radius: 8px;
   border: 0; background: transparent; color: var(--rail-text); box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button):hover { background: var(--rail-hover); color: var(--rail-strong); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools :is(.ws-search, .theme-control, .ws-icon-button):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ws-search > :is(span, kbd) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ui-icon { inline-size: 20px; block-size: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .ui-icon { inline-size: var(--d-rail-icon); block-size: var(--d-rail-icon); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail-tools .notification-panel { position: absolute; inset-block: auto 0; inset-block-start: auto; inset-inline-start: calc(100% + 8px); inset-inline-end: auto; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail .profile-dock summary { justify-content: center; padding: 4px 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot]:not(.drawer-open) .ws-rail .profile-dock summary { justify-content: center; padding: 4px 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main { padding: 0; max-inline-size: none; }
 /* R04: where the top bar is hidden it reserves no height. --topbar feeds every full-height page (inbox, agent studio,
    flows, workflow graph), so a stale 48px left an empty band under the composer. */
@@ -1642,28 +1671,28 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .app-main 
 }
 
 /* Contextual settings navigation: a tree beside the rail, never tabs. */
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-block-size: 100dvh; background: var(--canvas); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell { display: grid; grid-template-columns: var(--d-tree) minmax(0, 1fr); min-block-size: 100dvh; background: var(--canvas); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed]:not([data-overlay="1"]) { grid-template-columns: minmax(0, 1fr); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side {
   position: sticky; inset-block-start: 0; block-size: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
   background: var(--panel); border-inline-end: 1px solid var(--stroke); scrollbar-width: thin;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed] .cx-side { display: none; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 56px; padding: 8px 8px 8px 16px; border-block-end: 1px solid var(--stroke); }
-html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { padding: 8px 16px 8px 8px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head b { font-size: 15px; font-weight: 600; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-nav { padding: 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 48px; padding: 6px 6px 6px 12px; border-block-end: 1px solid var(--stroke); }
+html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head { padding: 6px 12px 6px 6px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-side-head b { font-size: var(--fs-md); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-nav { padding: 6px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-tree, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub { padding-inline-start: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub { padding-inline-start: 16px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-sub[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row {
-  position: relative; display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 36px; padding: 0 10px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--secondary); font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: start; text-decoration: none; box-shadow: none; cursor: pointer;
+  position: relative; display: flex; align-items: center; gap: 8px; inline-size: 100%; min-block-size: var(--d-tree-row); padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--secondary); font: inherit; font-size: var(--fs-sm); font-weight: 500; line-height: 1.3; text-align: start; text-decoration: none; box-shadow: none; cursor: pointer;
   transition: background-color 150ms, color 150ms;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row .ui-icon { inline-size: 16px; block-size: 16px; flex: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle { color: var(--text); font-weight: 600; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle > .ui-icon[data-icon=chevron-down] { inline-size: 16px; block-size: 16px; color: var(--secondary); transition: transform 150ms; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-toggle[aria-expanded=false] > .ui-icon[data-icon=chevron-down] { transform: rotate(90deg); }
@@ -1673,7 +1702,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row[ar
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row[aria-current=page]::before { content: ""; position: absolute; inset-block: 8px; inset-inline-start: 0; inline-size: 3px; border-radius: 3px; background: var(--rail-indicator); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-row:focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon:focus-visible, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon {
-  display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; min-block-size: 36px; padding: 0; border-radius: 8px; border: 0;
+  display: inline-grid; place-items: center; inline-size: 32px; block-size: 32px; min-block-size: 32px; padding: 0; border-radius: 8px; border: 0;
   background: transparent; color: var(--secondary); box-shadow: none; cursor: pointer;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon:hover { background: var(--panel-alt); color: var(--text); }
@@ -1681,22 +1710,22 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-icon .
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-scrim { display: none; }
 
 /* Content area: a compact header inside the content, then the page. */
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-content { min-inline-size: 0; padding: 24px 32px 40px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-head { display: flex; align-items: center; gap: 12px; min-block-size: 40px; margin: 0 auto 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-content { min-inline-size: 0; padding: var(--d-pad-block) var(--d-pad-inline) 32px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-head { display: flex; align-items: center; gap: 12px; min-block-size: 36px; margin: 0 auto 16px; }
 /* R02: one configuration form is centred at 720px in the content width; lists of settings at up to 1040px; catalogs,
    builders, reports and the library use the content width. */
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell :is(.cx-head, #settings-panel) { margin-inline: auto; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-layout=form] :is(.cx-head, #settings-panel) { max-inline-size: 720px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-layout=list] :is(.cx-head, #settings-panel) { max-inline-size: 1040px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-layout=form] :is(.cx-head, #settings-panel) { max-inline-size: var(--d-form); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-layout=list] :is(.cx-head, #settings-panel) { max-inline-size: var(--d-list); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-open { display: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-menu=closed] .cx-open, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-overlay="1"] .cx-open { display: inline-grid; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back { display: inline-flex; align-items: center; gap: 6px; min-block-size: 36px; padding: 0 10px 0 6px; border-radius: 8px; color: var(--secondary); font-size: 13px; font-weight: 500; text-decoration: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 8px 0 4px; border-radius: 8px; color: var(--secondary); font-size: var(--fs-sm); font-weight: 500; text-decoration: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back:hover { background: var(--panel-alt); color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back .ui-icon { inline-size: 16px; block-size: 16px; transform: none; }
 html[dir=rtl] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-back .ui-icon { transform: scaleX(-1); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-title { display: flex; align-items: center; gap: 10px; min-inline-size: 0; padding-inline-start: 12px; border-inline-start: 1px solid var(--stroke); }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-title h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: 0; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-title h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 600; line-height: 1.3; letter-spacing: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-role { display: inline-flex; align-items: center; block-size: 24px; padding: 0 8px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-role[hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] #settings-panel { padding: 0; max-inline-size: none; margin: 0; }
@@ -1718,18 +1747,18 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] #settings-
 }
 
 /* Organization / General: a centred stack of cards, one save. */
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-stack { display: grid; gap: 20px; container-type: inline-size; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card { display: grid; gap: 4px; padding: 24px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-stack { display: grid; gap: var(--d-gap); container-type: inline-size; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card { display: grid; gap: 4px; padding: var(--d-card-pad) calc(var(--d-card-pad) + 4px); border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card h2 { margin: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card-lede, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-card > p { margin: 0; color: var(--secondary); font-size: 13px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-block-start: 16px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin-block-start: 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-full { grid-column: 1 / -1; }
-@container (max-width: 639px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-grid { grid-template-columns: minmax(0, 1fr); } }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field { display: grid; gap: 6px; min-inline-size: 0; align-content: start; }
+@container (max-width: 559px) { html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-grid { grid-template-columns: minmax(0, 1fr); } }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field { display: grid; gap: 4px; min-inline-size: 0; align-content: start; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field > label, html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-label { font-size: 13px; font-weight: 500; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger) {
   inline-size: 100%; block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
-  background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none;
+  background: var(--panel); color: var(--text); font: inherit; font-size: var(--type-control); box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field .v3-select { margin: 0; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-field :is(input, .v3-trigger):hover { border-color: var(--secondary); }
@@ -1745,8 +1774,8 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-state 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] form[data-state=saved] .cx-state { color: var(--success-text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] form[data-state=error] .cx-state { color: var(--danger-text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-block-size: var(--control-default); padding: 0 16px; border-radius: 8px;
-  font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; box-shadow: none; transition: background-color 150ms, border-color 150ms;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-block-size: var(--control-default); padding: 0 14px; border-radius: 8px;
+  font: inherit; font-size: var(--type-control); font-weight: 500; text-decoration: none; cursor: pointer; box-shadow: none; transition: background-color 150ms, border-color 150ms;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-primary { border: 1px solid var(--action); background: var(--action); color: var(--on-action); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-primary:hover:not(:disabled) { background: var(--action-hover); border-color: var(--action-hover); }
@@ -1780,7 +1809,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-main 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search { position: relative; flex: 1 1 240px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search > .ui-icon { position: absolute; inset-inline-start: 12px; inset-block-start: 50%; translate: 0 -50%; inline-size: 18px; block-size: 18px; color: var(--secondary); pointer-events: none; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input { inline-size: 100%; block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding-inline: 38px 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input { inline-size: 100%; block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding-inline: 38px 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: var(--type-control); box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-select { margin: 0; min-inline-size: 132px; }
@@ -1961,7 +1990,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field { display: grid; gap: 6px; min-inline-size: 0; font-size: 13px; font-weight: 500; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field :is(input:not([type=checkbox], [type=radio], [type=color]), .v3-trigger) {
   block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding: 0 12px; border: 1px solid var(--input-border); border-radius: 8px;
-  background: var(--panel); color: var(--text); font: inherit; font-size: 14px; box-shadow: none;
+  background: var(--panel); color: var(--text); font: inherit; font-size: var(--type-control); box-shadow: none;
 }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field textarea { border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; padding: 10px 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .field :is(input, textarea, .v3-trigger):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -1px; border-color: var(--focus-ring); }
@@ -1973,7 +2002,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .data-sheet { border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); overflow: hidden; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .data-sheet :is(th, td) { padding-block: 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .data-sheet th { font-size: 13px; font-weight: 600; color: var(--secondary); background: var(--panel); }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel :is(h2, h3):not(.lib-card *) { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel :is(h2, h3):not(.lib-card *) { margin: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .service-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .service-toolbar .search-field { flex: 1 1 240px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel > .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1983,9 +2012,9 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 
 /* R11: account and member profile stack (same cards for both), the avatar menu and the task drawer's calendar section. */
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=account] :is(.cx-head, #settings-panel),
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=members][data-layout=form] :is(.cx-head, #settings-panel) { max-inline-size: 736px; }
-.pf-stack { display: grid; gap: 20px; }
-.pf-stack > form.cx-stack { display: grid; gap: 20px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=members][data-layout=form] :is(.cx-head, #settings-panel) { max-inline-size: calc(var(--d-form) + 16px); }
+.pf-stack { display: grid; gap: var(--d-gap); }
+.pf-stack > form.cx-stack { display: grid; gap: var(--d-gap); }
 .pf-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; color: var(--secondary); font-size: var(--fs-sm); text-decoration: none; }
 .pf-back:hover { color: var(--text); }
 .pf-back .ui-icon { inline-size: 16px; block-size: 16px; transform: scaleX(-1); }
@@ -2025,7 +2054,7 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[
 .pf-stack .chip-check { display: inline-flex; align-items: center; gap: 10px; min-block-size: 32px; cursor: pointer; }
 
 /* Avatar menu: anchored to the rail avatar, opening beside the rail; flips and clamps; a bottom sheet on phones. */
-html[data-theme] body:not(:has(.public-site)) .app-layout .profile-menu { inline-size: min(336px, calc(100vw - 16px)); max-block-size: calc(100vh - 16px); overflow: auto; gap: 4px; padding: 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout .profile-menu { inline-size: min(var(--d-popover), calc(100vw - 16px)); max-block-size: calc(100vh - 16px); overflow: auto; gap: 4px; padding: 8px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail .profile-menu { inset-block-end: 0; inset-inline-start: calc(100% + 8px); }
 html[data-theme] body:not(:has(.public-site)) .app-layout .profile-menu[data-flip] { inset-inline-start: auto; inset-inline-end: calc(100% + 8px); }
 .profile-menu .pm-head { display: flex; align-items: center; gap: 12px; padding: 8px 8px 12px; border-block-end: 1px solid var(--stroke); }
@@ -2066,3 +2095,67 @@ html[data-theme] body:not(:has(.public-site)) .app-layout .profile-menu[data-fli
 .task-calendar { display: grid; gap: 8px; }
 .task-calendar-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--secondary); }
 .task-calendar .error:empty, .task-calendar .error[hidden] { display: none; }
+
+/* ==========================================================================
+   R12 S: Setup Hub. A centred hub (max 1120px): progress overview and the setup profile side by side when there is
+   room, then the real setup tasks as compact cards grouped by area (3/2/1 columns). Uses the R12 density tokens.
+   ========================================================================== */
+html[data-theme] body:not(:has(.public-site)) .setup-hub { display: grid; gap: var(--d-gap); inline-size: 100%; max-inline-size: 1120px; margin-inline: auto; padding: var(--d-pad-block) var(--d-pad-inline) 32px; box-sizing: border-box; }
+html[data-theme] body:not(:has(.public-site)) .setup-hub > .page-heading { margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .setup-hub .page-heading h1 { font-size: var(--fs-2xl); }
+html[data-theme] body:not(:has(.public-site)) .setup-hub .page-heading p { margin: 4px 0 0; font-size: var(--fs-sm); }
+html[data-theme] body:not(:has(.public-site)) .setup-top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--d-gap); align-items: start; }
+html[data-theme] body:not(:has(.public-site)) :is(.setup-overview, .setup-profile, .setup-task) { border: 1px solid var(--stroke); border-radius: var(--radius-card, 12px); background: var(--panel); }
+html[data-theme] body:not(:has(.public-site)) :is(.setup-overview, .setup-profile) { display: grid; gap: 12px; align-content: start; padding: var(--d-card-pad); min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .setup-section-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .setup-section-title .ui-icon { inline-size: 18px; block-size: 18px; color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .setup-meter { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+html[data-theme] body:not(:has(.public-site)) .setup-meter strong { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+html[data-theme] body:not(:has(.public-site)) .setup-meter span { color: var(--secondary); font-size: var(--fs-sm); }
+html[data-theme] body:not(:has(.public-site)) .setup-progress { inline-size: 100%; block-size: 8px; accent-color: var(--success-text, #146C2E); }
+html[data-theme] body:not(:has(.public-site)) .setup-profile-state { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--secondary); font-size: var(--fs-sm); }
+html[data-theme] body:not(:has(.public-site)) .setup-profile-state .ui-icon { inline-size: 16px; block-size: 16px; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile-state[data-profile=done] { color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .setup-next { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .setup-next small { color: var(--secondary); font-size: var(--fs-xs); font-weight: 500; }
+html[data-theme] body:not(:has(.public-site)) .setup-next strong { display: flex; align-items: center; gap: 6px; font-size: var(--fs-md); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .setup-next p { margin: 0; color: var(--secondary); font-size: var(--fs-sm); }
+html[data-theme] body:not(:has(.public-site)) .setup-all-done strong { color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .setup-next-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; }
+html[data-theme] body:not(:has(.public-site)) .setup-next-actions :is(.button, button) { min-block-size: var(--control-default); margin: 0; }
+/* The setup profile wizard: compact progress, fields and actions; finished, it is a short summary with Review. */
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-wizard { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; max-inline-size: none; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-wizard > .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; margin: 0; color: var(--secondary); font-size: var(--fs-xs); font-weight: 500; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-wizard > .field progress { grid-column: 1 / -1; block-size: 6px; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-wizard h2 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-form { display: grid; gap: 12px; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-form p { margin: 0; font-size: var(--fs-sm); }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-form .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile #onboarding-form .actions button { min-block-size: var(--control-default); margin: 0; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile .onboarding-options > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .setup-profile .onboarding-options .onboarding-choice { min-block-size: var(--control-default); padding: 8px 12px; margin: 0; box-shadow: none; }
+/* Grouped task cards: icon, title and status, one line of help, one real action. The next task is marked once. */
+html[data-theme] body:not(:has(.public-site)) .setup-checklist { display: grid; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+html[data-theme] body:not(:has(.public-site)) .setup-groups { display: grid; gap: 20px; }
+html[data-theme] body:not(:has(.public-site)) .setup-group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: var(--fs-md); font-weight: 600; }
+html[data-theme] body:not(:has(.public-site)) .setup-group-count { color: var(--secondary); font-size: var(--fs-xs); font-weight: 500; }
+html[data-theme] body:not(:has(.public-site)) .setup-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+html[data-theme] body:not(:has(.public-site)) .setup-task { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 12px 14px; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .setup-task[data-status=next] { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+html[data-theme] body:not(:has(.public-site)) .setup-task[data-status=done] { background: var(--panel-alt); }
+html[data-theme] body:not(:has(.public-site)) .setup-task[data-status=done] .setup-task-body > strong, html[data-theme] body:not(:has(.public-site)) .setup-task[data-status=done] p { color: var(--secondary); }
+html[data-theme] body:not(:has(.public-site)) .setup-task-icon { display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: 8px; background: var(--panel-alt); color: var(--text); }
+html[data-theme] body:not(:has(.public-site)) .setup-task[data-status=done] .setup-task-icon { background: var(--success-surface, #DDF3E4); color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .setup-task-icon .ui-icon { inline-size: 18px; block-size: 18px; }
+html[data-theme] body:not(:has(.public-site)) .setup-task-body { display: grid; gap: 4px; min-inline-size: 0; align-content: start; }
+html[data-theme] body:not(:has(.public-site)) .setup-task-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+html[data-theme] body:not(:has(.public-site)) .setup-task-head strong { font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; min-inline-size: 0; }
+html[data-theme] body:not(:has(.public-site)) .setup-task p { margin: 0; color: var(--secondary); font-size: var(--fs-xs); line-height: 1.5; }
+html[data-theme] body:not(:has(.public-site)) .setup-chip { flex: none; display: inline-flex; align-items: center; block-size: 20px; padding: 0 8px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-2xs); font-weight: 600; white-space: nowrap; }
+html[data-theme] body:not(:has(.public-site)) .setup-chip[data-status=done] { background: var(--success-surface, #DDF3E4); color: var(--success-text); }
+html[data-theme] body:not(:has(.public-site)) .setup-chip[data-status=next] { background: var(--action); color: var(--on-action); }
+html[data-theme] body:not(:has(.public-site)) .setup-task-action { justify-self: start; display: inline-flex; align-items: center; min-block-size: 28px; margin-block-start: 4px; color: var(--text); font-size: var(--fs-sm); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+html[data-theme] body:not(:has(.public-site)) .setup-task-action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
+@media (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .setup-task-action { min-block-size: 44px; } }
+@media (max-width: 1100px) { html[data-theme] body:not(:has(.public-site)) .setup-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { html[data-theme] body:not(:has(.public-site)) .setup-hub { padding: 16px 12px 32px; } }

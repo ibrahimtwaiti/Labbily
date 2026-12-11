@@ -73,7 +73,6 @@ html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-colo
 @media(prefers-reduced-motion:reduce){.app-layout *{scroll-behavior:auto}}
 
 .settings-group,.setup-wrap{max-width:1040px;margin:24px auto}.settings-group h2{font-size:var(--fs-xl);margin:14px 0}.settings-tile{display:flex;align-items:center;gap:12px;padding:18px;border:1px solid var(--stroke);border-radius:var(--radius-card);color:var(--text);background:var(--panel)}.settings-tile>svg{width:16px;margin-inline-start:auto}.settings-tile:hover{border-color:var(--edge)}
-.setup-wrap{max-width:960px}.setup-checklist{margin-top:18px;border:1px solid var(--stroke);border-radius:var(--radius-card);box-shadow:var(--lift)}.setup-checklist details{padding:15px 18px}.setup-checklist details+details{border-top:1px solid var(--stroke)}.setup-checklist summary{display:flex;align-items:center;gap:12px;cursor:pointer}.setup-checklist summary small{margin-inline-start:auto;color:var(--secondary)}
 .stage-report{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-block:16px}.stage-report strong{font-size:25px}.stage-report progress{width:100%;height:8px;accent-color:var(--action)}
 
 

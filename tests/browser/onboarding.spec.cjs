@@ -43,9 +43,11 @@ for (const lang of ['ar','en']) {
     await page.locator('[name=job_title]').fill('Owner');
     await next.click();
     await expect(page.locator('#edit-onboarding')).toBeVisible();
-    const first=page.locator('.setup-checklist details').first();
-    await expect(first).toContainText(arabic?'خصّص مراحل جهات الاتصال':'Approve your first knowledge source');
-    await expect(page.locator('.setup-checklist details summary strong').filter({hasText:arabic?'اربط أول قناة تواصل':'Connect your first channel'}).locator('..')).toContainText(arabic?'مكتملة':'Complete');
+    // R12 S: the recommended task follows the chosen goal; the completed channel task stays listed as complete.
+    await expect(page.locator('.setup-task[data-status=next]')).toHaveCount(1);
+    await expect(page.locator('.setup-task[data-status=next]')).toContainText(arabic?'خصّص مراحل جهات الاتصال':'Approve your first knowledge source');
+    await expect(page.locator('.setup-task[data-task=channel] .setup-chip')).toHaveText(arabic?'مكتملة':'Complete');
+    await expect(page.locator('.setup-profile-state')).toHaveAttribute('data-profile','done');
     await page.reload();
     await expect(page.locator('#edit-onboarding')).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

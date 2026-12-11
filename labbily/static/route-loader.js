@@ -15,7 +15,7 @@ for (const role of ['admin','supervisor']) {
   menus[role].splice(3,0,['workflows',sv('مسارات الأتمتة','Workflows')]);
 }
 menus.provider.push(['agentpolicy',sv('إتاحة الوكلاء','Agent access')]);
-menus.admin.splice(1,0,['setup',sv('قائمة الإعداد','Getting started')]);
+menus.admin.splice(1,0,['setup',sv('قائمة الإعداد','Setup')]);
 menus.admin.push(['campaigns',sv('الحملات','Campaigns')],['settings',sv('الإعدادات','Settings')]);
 for (const role of ['admin','supervisor','reader']) menus[role].push(['lifecycle',sv('دورة حياة العميل','Contact lifecycle')]);
 

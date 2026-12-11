@@ -46,8 +46,8 @@ for (const language of ['ar', 'en']) {
     expect(measured.sizes.filter(size => size > 0 && size < 24 && !SCALE.includes(size))).toEqual([]);
     expect(measured.topbar).toBe('48px');
     const touch = info.project.name.includes('mobile');
-    expect(measured.control).toBe(touch ? '40px' : '36px');   // R10.2: 36px compact, 40px default on desktop
-    for (const height of measured.buttons) expect(height).toBeGreaterThanOrEqual(touch ? 40 : 36);
+    expect(measured.control).toBe(touch ? '40px' : '32px');   // R12 D: 32px compact, 34px default on desktop
+    for (const height of measured.buttons) expect(height).toBeGreaterThanOrEqual(touch ? 40 : 32);
     expect(measured.overflow).toBe(false);
   });
 }

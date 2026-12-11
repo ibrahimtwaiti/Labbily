@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
+  "spec_sha256": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
   "completed": {
     "u1-workspace-settings": {
       "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
@@ -196,6 +196,13 @@
       "reason": "owner directive R11 final corrections: calendar, account, member profile",
       "from": "49e12d400cf19f93bee2886ec50a33d8477d00a902b06f8da9ce37cf9ec6344d",
       "to": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-11T15:35:27+00:00",
+      "reason": "R12 workpack added by owner directive (density, sidebar, Setup Hub)",
+      "from": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
+      "to": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
       "reopened": []
     }
   ],
