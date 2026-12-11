@@ -119,6 +119,60 @@ function readRecurrence(form,dueWall){
  return rule;
 }
 
+// R11: the drawer's Google Calendar section shows the real per-task sync state. Sync is off until the assignee turns
+// it on with their own connection; the switch saves at once and is not part of the task form.
+const calendarLink=url=>{try{const u=new URL(url);return u.protocol==='https:'&&/(^|\.)google\.com$/.test(u.hostname)?u.href:''}catch{return ''}};
+function taskCalendarStatus(c){
+ const states={pending:[sv('بانتظار المزامنة','Waiting to sync'),''],synced:[sv('متزامنة','Synced'),'success'],error:[sv('تعذّرت المزامنة','Sync failed'),'warning'],
+  read_only:[sv('سلسلة متكررة من Google للقراءة فقط','Recurring Google series, read-only'),''],removed:[sv('أُزيلت من التقويم','Removed from the calendar'),'']};
+ const state=c.target_status==='reauth'?[sv('يلزم إعادة الربط','Reconnect needed'),'warning']:states[c.state];
+ return state?'<span class="status'+(state[1]?' '+state[1]:'')+'" data-calendar-state="'+esc(c.target_status==='reauth'?'reauth':c.state)+'">'+esc(state[0])+'</span>':'';
+}
+function taskCalendarSection(task){
+ const c=task?.calendar, account='/app/account?lang='+LANG+'#calendar', apps='/app/channels?app=google_calendar&lang='+LANG;
+ const note=(text,link='')=>'<p class="task-note" data-calendar-note>'+icon('calendar')+'<span>'+esc(text)+(link?' '+link:'')+'</span></p>';
+ const go=(href,label)=>'<a href="'+esc(href)+'">'+esc(label)+'</a>';
+ let inner;
+ if(!task)inner=note(sv('احفظ المهمة أولًا، ثم اختر إن كنت تريد إضافتها إلى تقويم Google.','Save the task first, then choose whether to add it to your Google Calendar.'));
+ else if(!c)inner=note(sv('تعذّر قراءة حالة تقويم Google.','Google Calendar status could not be read.'));
+ else if(c.platform!=='available')inner=note(sv('تقويم Google غير متاح بعد: لم يُكمل مقدم الخدمة إعداد الربط مع Google.','Google Calendar is not available yet: the service provider has not finished the Google setup.'));
+ else if(!c.enabled)inner=note(sv('لم تفعّل مؤسستك تطبيق تقويم Google.','Your organization has not turned on Google Calendar.'),me.role==='admin'?go(apps,sv('تفعيله من التطبيقات','Turn it on in Apps')):esc(sv('اطلب ذلك من مدير المؤسسة.','Ask an organization admin.')));
+ else if(!c.target_is_me)inner=note(sv('يضيف المسؤول عن المهمة مهامه إلى تقويمه بنفسه، باتصاله وموافقته.','Only the assignee can add this task, to their own calendar.'))+(c.sync?'<p class="task-calendar-state">'+taskCalendarStatus(c)+'</p>':'');
+ else if(!c.target_connected||c.target_status!=='connected')inner=note(c.target_status==='reauth'?sv('انتهى إذن Google. أعد ربط تقويمك لاستئناف المزامنة.','Google access ended. Reconnect your calendar to resume syncing.'):sv('اربط تقويم Google من حسابك أولًا.','Connect your Google Calendar from your account first.'),go(account,c.target_status==='reauth'?sv('إعادة الربط','Reconnect'):sv('ربط التقويم','Connect calendar')));
+ else{
+  const link=calendarLink(c.link);
+  inner='<div class="task-calendar" data-calendar-sync-box>'
+   +'<label class="v3-switch"><input type="checkbox" role="switch" data-calendar-sync'+(c.sync?' checked':'')+'><span class="v3-switch-track" aria-hidden="true"></span><span>'+esc(sv('إضافة هذه المهمة إلى تقويم Google','Add this task to my Google Calendar'))+'</span></label>'
+   +'<p class="task-calendar-state" role="status">'+taskCalendarStatus(c)
+   +(c.origin==='google'?' <small>'+esc(sv('مستوردة من تقويمك','Imported from your calendar'))+'</small>':'')
+   +(c.state==='error'?' <button type="button" class="light small" data-calendar-retry>'+esc(sv('إعادة المحاولة','Retry'))+'</button>':'')
+   +(link&&c.sync?' <a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(sv('فتح في تقويم Google','Open in Google Calendar'))+'</a>':'')+'</p>'
+   +'<p class="cx-help">'+esc(sv('يُرسل العنوان والموعد فقط، دون مدعوين. إلغاء المزامنة يزيل الحدث الذي أنشأه Labbily، وإكمال المهمة لا يحذفه.','Only the title and time are sent, with no guests. Turning sync off removes the event Labbily created; completing the task keeps it.'))+'</p>'
+   +'<p class="error" data-calendar-error hidden></p></div>';
+ }
+ return '<section class="task-section" aria-labelledby="task-s4"><h3 id="task-s4">'+esc(sv('تقويم Google','Google Calendar'))+'</h3>'+inner+'</section>';
+}
+function bindTaskCalendar(dialog,task){
+ const box=dialog.querySelector('[data-calendar-sync-box]');
+ if(!box)return;
+ const toggle=box.querySelector('[data-calendar-sync]'),error=box.querySelector('[data-calendar-error]');
+ const reasons={calendar_export_needs_duration:sv('اختر مدة للمهمة واحفظها قبل إضافتها إلى التقويم.','Choose a duration and save the task before adding it to the calendar.'),
+  calendar_not_connected:sv('اربط تقويم Google من حسابك أولًا.','Connect your Google Calendar from your account first.'),google_calendar_disabled:sv('أوقفت مؤسستك تطبيق تقويم Google.','Your organization turned Google Calendar off.')};
+ const save=async sync=>{
+  toggle.disabled=true;error.hidden=true;
+  try{
+   const state=await send('/v2/tasks/'+task.id+'/calendar','PUT',{sync});
+   task.calendar={...task.calendar,...state};
+   box.closest('.task-section').outerHTML=taskCalendarSection(task);
+   bindTaskCalendar(dialog,task);
+   dialog.querySelector('[data-calendar-sync]')?.focus();
+  }catch(e){toggle.checked=!sync;toggle.disabled=false;error.textContent=reasons[e.code||e.message]||serviceError(e);error.hidden=false}
+ };
+ // The switch saves on its own: it must not mark the task form as having unsaved changes.
+ for(const type of ['input','change'])toggle.addEventListener(type,e=>e.stopPropagation());
+ toggle.addEventListener('change',()=>save(toggle.checked));
+ box.querySelector('[data-calendar-retry]')?.addEventListener('click',()=>save(true));
+}
 async function tasksView(main){
  const manager=['admin','supervisor'].includes(me.role);
  const s=calendarPrefs.get(me.id)||{view:'week',anchor:orgWall(Date.now()).slice(0,10),q:'',priority:'',status:'',kind:'',owner:manager?'':'mine'};
@@ -178,8 +232,7 @@ async function tasksView(main){
     '<label class="field full">'+esc(sv('المسؤول','Responsible'))+'<select name="owner_id" data-search>'+
       (task&&!owners.some(([id])=>id===task.owner_id)?[...owners,[task.owner_id,task.owner_name]]:owners).map(([id,name])=>'<option value="'+esc(id)+'" data-avatar="'+esc(name)+'"'+(id===(task?.owner_id||(s.owner&&s.owner!=='mine'?s.owner:me.id))?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>'+
     '</div></section>':'')+
-   '<section class="task-section" aria-labelledby="task-s4"><h3 id="task-s4">'+esc(sv('تقويم Google','Google Calendar'))+'</h3>'+
-    '<p class="task-note" role="status">'+icon('calendar')+'<span><strong>'+esc(sv('غير متصل','Not connected'))+'</strong> '+esc(sv('مزامنة المهام مع تقويم Google غير متاحة في Labbily بعد، فتظهر المهام في هذا التقويم فقط.','Syncing tasks with Google Calendar is not available in Labbily yet, so tasks appear in this calendar only.'))+'</span></p></section>';
+   taskCalendarSection(task);
   const footer=task?'<button type="button" class="outline danger-outline" id="task-delete">'+icon('close')+' '+esc(sv('حذف','Delete'))+'</button>':'';
   const dialog=openDrawer({title:task?sv('تعديل المهمة','Edit task'):sv('إضافة مهمة','Add task'),subtitle:task&&series?sv('مهمة متكررة','Recurring task'):'',size:'md',body,footer,
    submitLabel:task?sv('حفظ التعديلات','Save changes'):sv('إضافة المهمة','Add task'),
@@ -199,7 +252,7 @@ async function tasksView(main){
     toast(task?sv('حُفظت المهمة','Task saved'):sv('أُضيفت المهمة','Task added'),'success');
     renderLocation();
    }});
-  bindRichEditor(dialog,members);bindRecurrence(dialog);
+  bindRichEditor(dialog,members);bindRecurrence(dialog);bindTaskCalendar(dialog,task);
   const remind=dialog.querySelector('[name=remind]'),reminderField=dialog.querySelector('[data-reminders]');
   remind.addEventListener('change',()=>{reminderField.hidden=!remind.checked});
   dialog.querySelector('#task-delete')?.addEventListener('click',async()=>{

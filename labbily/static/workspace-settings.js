@@ -1,5 +1,7 @@
 'use strict';
 const settingsGroups=[
+ [sv('حسابي','My account'),'user-profile',[
+  ['account',sv('الملف الشخصي والتفضيلات','Profile and preferences'),sv('بياناتك وتوفرك وتقويم Google والإشعارات وكلمة المرور','Your details, availability, Google Calendar, notifications and password'),'account']]],
  [sv('المؤسسة','Organization'),'team',[
   ['organization',sv('عام','General'),sv('اسم المؤسسة والمنطقة الزمنية','Organization name and time zone')],
   ['members',sv('الأعضاء','Members'),sv('الحسابات والأدوار وحالة الوصول','Accounts, roles and access')],
@@ -33,8 +35,9 @@ const settingsGroups=[
 ];
 // An item with a fourth value is a page outside settings: it is listed only when the person's menu has that page,
 // so the overview never offers what the role cannot open.
-const routeAllowed=route=>(menus[me.role]||[]).some(m=>m[0]===route);
-const settingsItemVisible=item=>!item[3]||routeAllowed(item[3]);
+// Everyone has their own account page; organization settings without a page of their own need the settings menu.
+const routeAllowed=route=>route==='account'||(menus[me.role]||[]).some(m=>m[0]===route);
+const settingsItemVisible=item=>item[3]?routeAllowed(item[3]):routeAllowed('settings');
 const visibleSettingsGroups=()=>settingsGroups.filter(g=>!g[3]||me.role===g[3]).map(([g,sym,items,role])=>[g,sym,items.filter(settingsItemVisible),role]).filter(g=>g[2].length);
 function settingsHref(key){const route=settingsGroups.flatMap(g=>g[2]).find(i=>i[0]===key)?.[3];if(route)return '/app/'+route+'?lang='+LANG;const url=new URL('/app/settings',location.origin);url.searchParams.set('section',key);url.searchParams.set('lang',LANG);return url.pathname+url.search}
 const settingLink=(key,label)=>'<a href="'+settingsHref(key)+'">'+esc(label)+'</a>';
@@ -54,7 +57,7 @@ async function workspaceSettings(main){
   if(panel.isConnected) await templateLibrary(panel,{accounts});
   return;
  }
- if(key==='members'){await teamView(panel);return}
+ if(key==='members'){const member=new URLSearchParams(location.search).get('member');if(member)await memberProfilePage(panel,member);else await teamView(panel);return}
  if(key==='lead-forms'){await loadChunk('lead-forms');if(panel.isConnected)await leadFormsSettings(panel);return}
  const save=sv('حفظ التغييرات','Save changes');
  function action(id,fn){panel.querySelector('#'+id).onclick=studioActions(panel,fn)}
@@ -321,13 +324,13 @@ function guardUnsavedSettings(shell){
 // ---------------------------------------------------------------------------------------------------------------
 // UX reset pilot (P10-R/UX-RESET): contextual settings navigation beside the icon rail, used by the pilot pages only.
 // The tree is the same registry as the overview (visibleSettingsGroups), so roles see only what they can open.
-const pilotTitles={organization:sv('إعدادات المؤسسة','Organization settings')};
+const pilotTitles={organization:sv('إعدادات المؤسسة','Organization settings'),account:sv('حسابي','My account')};
 const pilotGroupState=()=>{try{return JSON.parse(sessionStorage.getItem('labbily.settings.open')||'{}')}catch{return {}}};
 function pilotTree(key,group){
  const open=pilotGroupState();
  const row=(href,label,sym,current)=>'<a class="cx-row" href="'+href+'"'+(current?' aria-current="page"':'')+'>'+icon(sym)+'<span>'+esc(label)+'</span></a>';
  return '<ul class="cx-tree">'
-  +'<li>'+row(settingsHref('home'),sv('الرئيسية','Home'),'dashboard',key==='home')+'</li>'
+  +(routeAllowed('settings')?'<li>'+row(settingsHref('home'),sv('الرئيسية','Home'),'dashboard',key==='home')+'</li>':'')
   +visibleSettingsGroups().map(([name,sym,items],n)=>{
    const id='cx-group-'+n, expanded=open[name]??(group?.[0]===name);
    return '<li class="cx-group"><button type="button" class="cx-row cx-toggle" aria-expanded="'+Boolean(expanded)+'" aria-controls="'+id+'" data-group="'+esc(name)+'">'
@@ -337,7 +340,7 @@ function pilotTree(key,group){
 }
 // Pages that are one configuration form are centred at 720px; lists of settings at up to 1040px; catalogs, builders,
 // reports and the library use the content width (R02).
-const settingsLayouts={organization:'form',hours:'form',notifications:'form',webchat:'list',stages:'list',fields:'list',tags:'list',replies:'list',
+const settingsLayouts={organization:'form',account:'form',hours:'form',notifications:'form',webchat:'list',stages:'list',fields:'list',tags:'list',replies:'list',
  teams:'list',access:'list','api-keys':'list',webhooks:'list',costs:'list','ai-costs':'list',home:'list','lead-forms':'list',
  members:'wide',templates:'wide',library:'wide','wa-widget':'wide',billing:'list',audit:'wide',channels:'wide',metadata:'wide'};
 // A page outside /app/settings that the settings tree lists (audit, billing, channels, Meta data, privacy).
@@ -376,7 +379,7 @@ async function settingsFrame(main,shell,key,match,group){
  }
  shell.querySelector('.cx-nav').innerHTML=pilotTree(key,group);
  shell.querySelector('.cx-head h1').textContent=match?(pilotTitles[key]||match[1]):sv('إعدادات مساحة العمل','Workspace settings');
- shell.querySelector('.cx-back').hidden=!match;
+ shell.querySelector('.cx-back').hidden=!match||!routeAllowed('settings');
  const role=shell.querySelector('.cx-role');
  role.hidden=key!=='organization';
  role.textContent=sv('للمدير فقط','Admins only');

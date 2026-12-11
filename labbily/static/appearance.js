@@ -13,6 +13,14 @@
     });
   }
   apply(saved());
+  // R11: the account menu offers light, dark or the device setting ("system" clears the saved choice).
+  window.labbilyAppearance = {
+    choice: () => ['light', 'dark'].includes(saved()) ? saved() : 'system',
+    set(choice) {
+      try { if (choice === 'system') localStorage.removeItem(key); else localStorage.setItem(key, choice); } catch { /* This page only. */ }
+      apply(choice);
+    }
+  };
   system.addEventListener('change', () => { if (!saved()) apply(null); });
   addEventListener('storage', event => { if (event.key === key || event.key === null) apply(saved()); });
   document.addEventListener('click', event => {

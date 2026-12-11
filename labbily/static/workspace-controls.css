@@ -1980,3 +1980,89 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-search input { block-size: var(--control-default); border-radius: 8px; border: 1px solid var(--input-border); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-group { display: grid; gap: 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-tile { border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); box-shadow: none; }
+
+/* R11: account and member profile stack (same cards for both), the avatar menu and the task drawer's calendar section. */
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=account] :is(.cx-head, #settings-panel),
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell[data-section=members][data-layout=form] :is(.cx-head, #settings-panel) { max-inline-size: 736px; }
+.pf-stack { display: grid; gap: 20px; }
+.pf-stack > form.cx-stack { display: grid; gap: 20px; }
+.pf-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; color: var(--secondary); font-size: var(--fs-sm); text-decoration: none; }
+.pf-back:hover { color: var(--text); }
+.pf-back .ui-icon { inline-size: 16px; block-size: 16px; transform: scaleX(-1); }
+[dir=rtl] .pf-back .ui-icon { transform: none; }
+.pf-identity { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); min-inline-size: 0; }
+.pf-avatar { display: grid; place-items: center; flex: none; inline-size: 56px; block-size: 56px; border-radius: 50%; background: var(--action); color: var(--on-action, #fff); font-size: 22px; font-weight: 600; }
+.pf-identity-text { display: grid; gap: 2px; min-inline-size: 0; }
+.pf-identity-text h2 { margin: 0; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-identity-text p { margin: 0; color: var(--secondary); font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.pf-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block-start: 4px !important; }
+.pf-presence { display: inline-flex; align-items: center; gap: 6px; color: var(--secondary); font-size: 12px; font-weight: 500; }
+.pf-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--secondary); }
+.pf-presence[data-presence=on] { color: var(--success-text); }
+.pf-presence[data-presence=on] .pf-dot { background: var(--success-text); }
+.pf-switch-row { display: grid; gap: 2px; margin-block-start: 12px; }
+.pf-switch-row .cx-help { padding-inline-start: 50px; }
+.pf-readout { margin: 12px 0 0; }
+.pf-count { margin-inline-start: 6px; color: var(--secondary); font-size: 13px; font-weight: 500; }
+.pf-checks { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; border: 1px solid var(--stroke); border-radius: 10px; }
+.pf-check-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 44px; padding: 6px 12px; min-inline-size: 0; }
+.pf-check-row + .pf-check-row { border-block-start: 1px solid var(--stroke); }
+.pf-check-row > :first-child { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+.pf-check-row small { color: var(--secondary); }
+.pf-meta { flex: none; color: var(--secondary); font-size: 12px; }
+.pf-calendar-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; color: var(--secondary); font-size: 13px; }
+.pf-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0 0; }
+.pf-facts div { display: grid; gap: 2px; min-inline-size: 0; }
+.pf-facts dt { color: var(--secondary); font-size: 12px; }
+.pf-facts dd { margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-prefs { display: grid; gap: 4px; margin-block-start: 8px; }
+.pf-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 16px; }
+.pf-password { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pf-reveal { min-block-size: var(--control-default, 40px); padding: 0 12px; border: 1px solid var(--input-border, var(--stroke)); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.pf-reveal:hover { background: var(--panel-alt); }
+.pf-reveal:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.pf-footnote { margin: 0; }
+.pf-stack .chip-check { display: inline-flex; align-items: center; gap: 10px; min-block-size: 32px; cursor: pointer; }
+
+/* Avatar menu: anchored to the rail avatar, opening beside the rail; flips and clamps; a bottom sheet on phones. */
+html[data-theme] body:not(:has(.public-site)) .app-layout .profile-menu { inline-size: min(336px, calc(100vw - 16px)); max-block-size: calc(100vh - 16px); overflow: auto; gap: 4px; padding: 8px; }
+html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .ws-rail .profile-menu { inset-block-end: 0; inset-inline-start: calc(100% + 8px); }
+html[data-theme] body:not(:has(.public-site)) .app-layout .profile-menu[data-flip] { inset-inline-start: auto; inset-inline-end: calc(100% + 8px); }
+.profile-menu .pm-head { display: flex; align-items: center; gap: 12px; padding: 8px 8px 12px; border-block-end: 1px solid var(--stroke); }
+.profile-menu .pm-head .avatar { inline-size: 40px; block-size: 40px; font-size: 16px; }
+.profile-menu .pm-who { display: grid; gap: 2px; min-inline-size: 0; }
+.profile-menu .pm-who b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-menu .pm-who small { color: var(--secondary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-menu .pm-item { display: flex; align-items: center; gap: 10px; min-block-size: 40px; padding: 0 10px; border-radius: 8px; color: var(--text); font-size: 14px; text-decoration: none; }
+.profile-menu a.pm-item:hover, .profile-menu .pm-accept:hover { background: var(--panel-alt); }
+.profile-menu .pm-item .ui-icon { inline-size: 18px; block-size: 18px; color: var(--secondary); }
+.profile-menu .pm-org { display: grid; gap: 2px; padding: 8px 0; border-block: 1px solid var(--stroke); }
+.profile-menu .pm-org > small, .profile-menu .pm-theme legend { padding: 0 10px; color: var(--secondary); font-size: 12px; }
+.profile-menu .pm-org-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 36px; padding-inline: 10px 4px; }
+.profile-menu .pm-org-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 14px; }
+.profile-menu .workspace-switcher { border: 0; margin: 0; padding: 0; }
+.profile-menu .pm-theme { margin: 0; padding: 4px 0; border: 0; min-inline-size: 0; }
+.profile-menu .pm-segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 4px 6px 0; padding: 3px; border-radius: 10px; background: var(--panel-alt); }
+.profile-menu .pm-segments label { position: relative; display: block; cursor: pointer; }
+.profile-menu .pm-segments input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.profile-menu .pm-segments span { display: flex; align-items: center; justify-content: center; gap: 6px; min-block-size: 32px; padding: 0 6px; border-radius: 8px; color: var(--secondary); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.profile-menu .pm-segments .ui-icon { inline-size: 14px; block-size: 14px; }
+.profile-menu .pm-segments input:checked + span { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.profile-menu .pm-segments input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.profile-menu .pm-lang { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-block-size: 40px; padding: 0 10px; font-size: 14px; border-block-start: 1px solid var(--stroke); }
+.profile-menu .pm-lang .language-link { color: var(--text); font-weight: 500; }
+.profile-menu > #logout { display: flex; gap: 10px; margin: 0; }
+.profile-menu > #logout .ui-icon { inline-size: 18px; block-size: 18px; transform: scaleX(-1); }
+[dir=rtl] .profile-menu > #logout .ui-icon { transform: none; }
+.profile-menu .pm-site { display: block; padding: 6px 10px 2px; color: var(--secondary); font-size: 12px; text-decoration: none; }
+.profile-menu .pm-site:hover { color: var(--text); text-decoration: underline; }
+@media (max-width: 760px) {
+  html[data-theme] body:not(:has(.public-site)) .app-layout .profile-dock details[open] .profile-menu {
+    position: fixed; inset: auto 0 0 0; inline-size: 100%; max-block-size: 85vh; z-index: 90; border-radius: 16px 16px 0 0; padding-block-end: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Task drawer: Google Calendar sync for this task. */
+.task-calendar { display: grid; gap: 8px; }
+.task-calendar-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--secondary); }
+.task-calendar .error:empty, .task-calendar .error[hidden] { display: none; }

@@ -13,6 +13,8 @@ const screens = [
   {name: 'channels', path: '/app/channels', user: tenant},
   {name: 'reports', path: '/app/reports', user: tenant},
   {name: 'settings', path: '/app/settings', user: tenant},
+  {name: 'account', path: '/app/account', user: tenant},
+  {name: 'member-profile', path: '/app/settings?section=members&member=ui-meta', user: tenant},
   {name: 'billing', path: '/app/billing', user: tenant},
   {name: 'support', path: '/app/support', user: tenant},
   {name: 'provider-tenants', path: '/app/tenants', user: provider},

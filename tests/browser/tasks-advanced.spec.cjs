@@ -13,9 +13,11 @@ test('create a recurring call with rich text, a mention and reminders, then edit
   await openTasks(page);
   await page.locator('#add-task').click();
   const drawer = page.locator('dialog.v3-drawer[open]');
-  // R10.3: Details, Scheduling, Team and the honest Google Calendar state, in that order.
+  // R10.3: Details, Scheduling, Team and the honest Google Calendar state, in that order. R11: a new task has no sync
+  // switch yet (sync is per saved task and off by default), and nothing claims a connection.
   await expect(drawer.locator('h3')).toHaveText(['Details', 'Scheduling', 'Team', 'Google Calendar']);
-  await expect(drawer.locator('.task-section').last()).toContainText('Not connected');
+  await expect(drawer.locator('.task-section').last()).toContainText('Save the task first');
+  await expect(drawer.locator('[data-calendar-sync]')).toHaveCount(0);
   await drawer.locator('[name=title]').fill('Weekly check-in');
   await drawer.locator('[name=kind]').selectOption('call');
   const editor = drawer.locator('.rich-area');

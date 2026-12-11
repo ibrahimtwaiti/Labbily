@@ -543,7 +543,7 @@ function bindCommandPalette() {
 async function paintWorkspaceName() {
   const slot = app.querySelector('.ws-org-name');
   if (!slot || !me.tenant_id) return;
-  try { const current = (await requestJson('/v2/workspace/memberships', {})).find(m => m.current); if (current) slot.textContent = current.workspace; } catch {}
+  try { const current = (await requestJson('/v2/workspace/memberships', {})).find(m => m.current); if (current) { slot.textContent = current.workspace; app.querySelectorAll('.pm-org-name').forEach(el => { el.textContent = current.workspace; }); } } catch {}
 }
 async function refreshNotificationCount() {
   const badge = app.querySelector('.notification-count');
@@ -595,6 +595,53 @@ function bindNotifications() {
 const SETTINGS_ROUTES = ['audit','billing','channels','metadata','privacy'];
 function pilotRoute() { return true; }
 const settingsRoute = view => SETTINGS_ROUTES.includes(view) && me.role !== 'provider' && menus[me.role].some(([key]) => key === 'settings');
+// R11: the avatar menu. Identity and presence, your availability switch, the organization (switcher and its settings
+// for admins), appearance, language, sign out, then the public site as a secondary link.
+function profileMenu() {
+  const inbox = ['admin','supervisor','sales'].includes(me.role);
+  const choice = window.labbilyAppearance?.choice() || 'system';
+  const themes = [['light',sv('فاتح','Light'),'sun'],['dark',sv('داكن','Dark'),'moon'],['system',sv('حسب الجهاز','System'),'sliders']];
+  const other = LANG==='ar' ? 'English' : 'العربية';
+  return `<div class="profile-menu" role="group" aria-label="${sv('قائمة الحساب','Account menu')}">
+    <header class="pm-head"><span class="avatar" aria-hidden="true">${esc(me.name[0])}</span><div class="pm-who"><b>${esc(me.name)}</b><small><bdi dir="ltr">${esc(me.email||'')}</bdi></small>
+      ${inbox?`<span class="pf-presence" data-presence="${me.accepting===false?'off':'on'}"><span class="pf-dot" aria-hidden="true"></span><span data-presence-text>${me.accepting===false?sv('متوقف عن الاستقبال','Not accepting'):sv('متاح للمحادثات','Available for conversations')}</span></span>`:''}</div></header>
+    <a href="${workspaceHref('account')}?lang=${LANG}" class="pm-item">${icon('user-profile')}${sv('ملفي الشخصي والإعدادات','My profile and settings')}</a>
+    ${inbox?`<label class="v3-switch pm-item pm-accept"><input type="checkbox" role="switch" id="pm-accepting"${me.accepting===false?'':' checked'}><span class="v3-switch-track" aria-hidden="true"></span><span>${sv('استقبال المحادثات','Accept conversations')}</span></label>`:''}
+    ${me.tenant_id?`<section class="pm-org" aria-label="${sv('المؤسسة','Organization')}"><small>${sv('المؤسسة','Organization')}</small><div class="pm-org-row"><span class="pm-org-name">—</span>${me.role==='admin'?`<a class="ws-icon-button" href="/app/settings?section=organization&lang=${LANG}" aria-label="${sv('إعدادات المؤسسة','Organization settings')}" title="${sv('إعدادات المؤسسة','Organization settings')}">${icon('settings')}</a>`:''}</div><section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section></section>`:''}
+    <fieldset class="pm-theme"><legend>${sv('المظهر','Appearance')}</legend><div class="pm-segments">${themes.map(([v,l,ic])=>`<label><input type="radio" name="pm-theme" value="${v}"${v===choice?' checked':''}><span>${icon(ic)}${l}</span></label>`).join('')}</div></fieldset>
+    <div class="pm-lang"><span>${sv('اللغة','Language')}: <b>${LANG==='ar'?'العربية':'English'}</b></span>${languageLink()}</div>
+    <button id="logout" type="button" class="light small">${icon('arrow')}${tr("خروج")}</button>
+    <a href="/" class="pm-site">${tr("زيارة الموقع")}</a></div>`;
+}
+function paintPresence() {
+  const off = me.accepting === false;
+  app.querySelectorAll('.pf-presence').forEach(el => { if (el.closest('.profile-menu')) { el.dataset.presence = off ? 'off' : 'on'; el.querySelector('[data-presence-text]').textContent = off ? sv('متوقف عن الاستقبال','Not accepting') : sv('متاح للمحادثات','Available for conversations'); } });
+  const toggle = app.querySelector('#pm-accepting');
+  if (toggle) toggle.checked = !off;
+}
+function bindProfileMenu(profile) {
+  const menu = profile.querySelector('.profile-menu');
+  const summary = profile.querySelector('summary');
+  // Flip and clamp: the menu stays inside the viewport whichever side of the rail it opens on.
+  const place = () => {
+    menu.removeAttribute('data-flip');
+    if (matchMedia('(max-width: 760px)').matches) return;
+    const box = menu.getBoundingClientRect();
+    if (box.right > innerWidth - 8 || box.left < 8) menu.setAttribute('data-flip', '');
+  };
+  profile.addEventListener('toggle', () => { if (profile.open) requestAnimationFrame(place); });
+  document.addEventListener('click', event => { if (profile.open && !profile.contains(event.target)) profile.open = false; });
+  // Escape closes the menu wherever focus is (a phone sheet may leave focus on the page behind it).
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && profile.open && profile.isConnected) { event.stopPropagation(); profile.open = false; summary.focus(); } }, true);
+  menu.querySelectorAll('[name=pm-theme]').forEach(radio => radio.addEventListener('change', () => window.labbilyAppearance?.set(radio.value)));
+  const accept = menu.querySelector('#pm-accepting');
+  accept?.addEventListener('change', async () => {
+    accept.disabled = true;
+    try { const r = await send('/v2/me/availability', 'PUT', {accepting: accept.checked}); me.accepting = r.accepting; paintPresence(); }
+    catch (error) { accept.checked = !accept.checked; toast(error.message, 'error'); }
+    finally { accept.disabled = false; }
+  });
+}
 function dashboardShell(view) {
   const menu = menus[me.role];
   const title = menu.find(item => item[0]===view)?.[1] || (view==='account' ? tr("الحساب") : tr("الصفحة غير موجودة"));
@@ -625,9 +672,9 @@ function dashboardShell(view) {
       <div class="ws-rail-head">${workspaceLogo(menu)}<span class="ws-org-name">${esc(scope)}</span><button type="button" class="ws-icon-button ws-rail-close" aria-controls="workspace-sidebar" aria-label="${sv('إغلاق القائمة','Close menu')}" hidden>${icon('close')}</button></div>
       <nav id="workspace-nav" aria-label="${tr("تنقل مساحة العمل")}">${navigationGroups(menu, view)}</nav>
       <div class="ws-rail-tools" hidden></div>
-      <div class="profile-dock"><details><summary title="${tr("إعدادات حسابي")}">
+      <div class="profile-dock"><details><summary title="${sv('حسابي','My account')}" aria-label="${sv('قائمة الحساب: ','Account menu: ')+esc(me.name)}">
         <span class="avatar">${esc(me.name[0])}</span><span class="ws-profile-name"><b>${esc(me.name)}</b><small>${esc(labels[me.role])}</small></span>${icon('arrow-up')}
-      </summary><div class="profile-menu">${me.tenant_id?`<section class="workspace-switcher" aria-label="${sv('المؤسسات','Organizations')}" hidden></section>`:''}<a href="${workspaceHref('account')}">${icon('user-profile')}${tr("إعدادات حسابي")}</a>${languageLink()}<a href="/">${icon('arrow')}${tr("زيارة الموقع")}</a><button id="logout" type="button" class="light small">${tr("خروج")}</button></div></details></div>
+      </summary>${profileMenu()}</details></div>
     </aside><div class="ws-scrim" hidden></div><div class="ws-body"><header class="app-top ws-topbar">
       <button id="sidebar-toggle" type="button" class="ws-icon-button" aria-controls="workspace-sidebar">${icon('sidebar')}</button>
       <div class="ws-title"><span>${esc(scope)}</span><b class="ws-page-title">${esc(title)}</b></div>
@@ -643,6 +690,7 @@ function dashboardShell(view) {
   if (more) more.addEventListener('toggle', () => sessionStorage.setItem('labbily.nav.more', more.open ? '1' : '0'));
   const profile = app.querySelector('.profile-dock details');
   bindWorkspaceSwitcher(profile);
+  bindProfileMenu(profile);
   profile.addEventListener('keydown', event => {
     if (event.key === 'Escape') { profile.open = false; profile.querySelector('summary').focus(); }
   });
@@ -756,13 +804,16 @@ async function projectsView(main){const data=await api('/projects');let tenants=
 let freshInvitation='';
 const roleOptions=['sales','supervisor','marketing','services','reader','admin'];
 async function teamView(main){
- const admin=me.role==='admin';
+ const admin=me.role==='admin',manager=admin||me.role==='supervisor';
+ const profileId=new URLSearchParams(location.search).get('member');
+ if(profileId&&typeof memberProfilePage==='function'){await memberProfilePage(main,profileId);return}
+ const profileHref=id=>{const url=new URL(location.href);url.searchParams.set('member',id);return url.pathname+url.search};
  const [data,invites]=await Promise.all([api('/team'),admin?api('/v2/workspace/invitations'):[]]);
  const link=freshInvitation;freshInvitation='';
  const inviteState=s=>s==='expired'?sv('منتهية','Expired'):sv('بانتظار القبول','Pending');
  main.innerHTML=heading(tr("فريق العمل"),sv('ادعُ الأعضاء واضبط أدوارهم وأوقف الوصول عند الحاجة.','Invite members, set their roles and suspend access when needed.'),admin?`<div class="actions">${button('invite-member',sv('+ دعوة عضو','+ Invite member'))}</div>`:'')
   +(link?`<section class="invite-link-box">${alertBox({tone:'success',title:sv('أُنشئت الدعوة','Invitation created'),body:sv('انسخ رابط الدعوة وأرسله للعضو بنفسك. يظهر مرة واحدة، ويُستخدم مرة واحدة، وتنتهي صلاحيته بعد 7 أيام.','Copy this invitation link and send it to the member yourself. It is shown once, works once and expires after 7 days.'),action:button('copy-invite',sv('نسخ الرابط','Copy link'),'small')})}<input id="invite-link" readonly dir="ltr" value="${esc(link)}" aria-label="${sv('رابط الدعوة','Invitation link')}"></section>`:'')
-  +table([tr("الاسم"),tr("البريد"),tr("الدور"),tr("الحالة"),''],data.map(t=>`<tr><td>${esc(t.name)}</td><td dir="ltr">${esc(t.email)}</td><td>${esc(labels[t.role])}</td><td>${t.active?tr("نشط"):tr("موقوف")}</td><td>${t.id!==me.id?(admin?`<button class="light small" data-member="${t.id}">${tr("تعديل")}</button>`:''):tr("أنت")}</td></tr>`))
+  +table([tr("الاسم"),tr("البريد"),tr("الدور"),tr("الحالة"),''],data.map(t=>`<tr><td>${manager||t.id===me.id?`<a href="${esc(profileHref(t.id))}" data-member-profile>${esc(t.name)}</a>`:esc(t.name)}</td><td dir="ltr">${esc(t.email)}</td><td>${esc(labels[t.role])}</td><td>${t.active?tr("نشط"):tr("موقوف")}</td><td>${t.id!==me.id?(admin?`<button class="light small" data-member="${t.id}">${tr("تعديل")}</button>`:''):tr("أنت")}</td></tr>`))
   +(admin?`<h2>${sv('الدعوات المعلقة','Pending invitations')}</h2>`+(invites.length?table([tr("البريد"),tr("الدور"),tr("الحالة"),sv('تنتهي','Expires'),''],invites.map(i=>`<tr><td dir="ltr">${esc(i.email)}</td><td>${esc(labels[i.role])}</td><td>${inviteState(i.status)}</td><td>${date(i.expires_at*1000)}</td><td><button class="light small" data-invite-resend="${esc(i.id)}">${sv('رابط جديد','New link')}</button> <button class="light small" data-invite-revoke="${esc(i.id)}">${sv('إلغاء','Revoke')}</button></td></tr>`)):empty(sv('لا توجد دعوات معلقة','No pending invitations'),sv('ادعُ أعضاء الفريق ليختاروا كلمات مرورهم بأنفسهم.','Invite teammates so they set their own passwords.'))):'');
  if(!admin)return;
  const copy=main.querySelector('#copy-invite');
@@ -793,7 +844,6 @@ async function auditView(main,filters={},cursor=null,previous=[]){
 }
 async function contentView(main){catalog=await api('/catalog?lang='+LANG);main.innerHTML=heading(tr("محتوى الموقع"),tr("أضف المعلومات المعتمدة فقط. الهوية البصرية ستضاف لاحقًا."))+`<div class="stack">${[['about',tr("عن Labbily")],['contact_email',tr("بريد التواصل")],['contact_phone',tr("رقم التواصل")],['working_hours',tr("ساعات العمل")],['about_en','About (English)'],['working_hours_en','Working hours (English)'],['legal_entity',LANG==='en'?'Legal operating entity':'الجهة المشغلة'],['privacy',LANG==='en'?'Privacy policy (Arabic)':'نص سياسة الخصوصية'],['privacy_en','Privacy policy (English)'],['terms',LANG==='en'?'Terms (Arabic)':'نص شروط الاستخدام'],['terms_en','Terms (English)']].map(([k,t])=>`<form class="card content-form" data-key="${k}">${errorBox}${area('value',t,(catalog.content_original||catalog.content)[k]||'',false)}<div class="actions"><button type="submit">${tr("حفظ")}</button></div></form>`).join('')}</div>`;document.querySelectorAll('.content-form').forEach(f=>bindForm(f,async d=>{await send('/admin/content','PUT',{key:f.dataset.key,value:d.value});toast(tr("تم تحديث المحتوى"))}))}
 async function inboxView(main){const data=await api('/conversations');const team=await api('/team');main.innerHTML=heading(tr("صندوق المحادثات"),tr("سجل العميل والإسناد والملاحظات الداخلية في مكان واحد."))+`${alertBox({tone:'info',body:tr("الرسائل الواردة تحتاج ربطًا فعليًا. الرد الخارجي غير مفعل؛ الملاحظات الداخلية لا تصل إلى العميل.")})}<div class="inbox"><div class="conversation-list">${data.length?data.map(c=>`<button class="conversation-item" data-conversation="${c.id}"><b>${esc(c.contact_name)}</b><small>${esc(c.phone)} · ${esc(labels[c.status])}</small></button>`).join(''):empty(tr("لا توجد محادثات"),tr("ستظهر الرسائل بعد إعداد الاستقبال."))}</div><div class="chat" id="chat">${empty(tr("اختر محادثة"),tr("لعرض سجل الرسائل ومتابعة العميل."))}</div></div>`;async function open(id){selectedConversation=id;const c=data.find(x=>x.id===id),messages=await api('/conversations/'+id+'/messages');document.querySelectorAll('[data-conversation]').forEach(b=>b.classList.toggle('active',b.dataset.conversation===id));document.querySelector('#chat').innerHTML=`<div class="chat-header"><b>${esc(c.contact_name)}</b><button id="manage-conversation" class="light small">${tr("الحالة والإسناد")}</button></div><div class="messages">${messages.map(m=>`<div class="message ${esc(m.direction)}">${esc(m.body)}<small>${esc(labels[m.status]||m.status)} · ${date(m.created_at)}</small></div>`).join('')}</div><form class="composer" id="note-form">${errorBox}<label for="note-body" class="small-text">${tr("ملاحظة داخلية للفريق")}</label><textarea id="note-body" name="body" required maxlength="4000" placeholder="${tr("اكتب ملاحظة… لا تُرسل إلى العميل")}"></textarea><div class="actions"><button type="submit">${tr("حفظ الملاحظة")}</button><span class="micro">${tr("الإرسال الخارجي غير مفعل")}</span></div></form>`;document.querySelector('#manage-conversation').onclick=()=>modal(tr("إدارة المحادثة"),select('status',tr("الحالة"),['open','waiting','closed'],c.status)+select('owner_id',tr("المسؤول"),[['',tr("غير مسند")],...team.filter(t=>t.active).map(t=>[t.id,t.name])],c.owner_id||'')+area('close_reason',tr("سبب الإغلاق"),c.close_reason,false),d=>send('/conversations/'+id,'PATCH',d));let key=crypto.randomUUID();const form=document.querySelector('#note-form');const draftKey='labbily.note.'+id;form.elements.body.value=sessionStorage.getItem(draftKey)||'';form.elements.body.oninput=e=>sessionStorage.setItem(draftKey,e.target.value);bindForm(form,async d=>{await send('/conversations/'+id+'/messages','POST',{body:d.body,direction:'note'},{'Idempotency-Key':key});sessionStorage.removeItem(draftKey);await open(id)})}wireRows('data-conversation',open);if(selectedConversation&&data.some(c=>c.id===selectedConversation))await open(selectedConversation)}
-async function accountView(main){main.innerHTML=heading(tr("إعدادات الحساب"),tr("تغيير كلمة المرور يلغي جميع الجلسات، بما فيها هذه الجلسة."))+`<form id="password-form" class="card login">${errorBox}${field('current_password',tr("كلمة المرور الحالية"),'password')}${field('new_password',tr("كلمة المرور الجديدة"),'password')}<button type="submit">${tr("تحديث كلمة المرور")}</button></form>`;bindForm(document.querySelector('#password-form'),async d=>{await send('/auth/password','POST',d);location.replace(workspaceLoginPath())});if(['admin','supervisor','sales'].includes(me.role)){const prefs=document.createElement('section');main.append(prefs);await notificationSettings(prefs)}}
 // Each renderer receives a route-owned main element. A superseded request cannot
 // overwrite the current screen, even if its response arrives after navigation.
 let routeVersion = 0;
@@ -810,7 +860,7 @@ const workspaceRenderers = {
   tasks: main => tasksView(main), team: main => teamView(main), reports: main => reportsView(main),
   channels: main => channelsView(main), audit: main => auditView(main),
   content: main => contentView(main), operations: main => providerOperationsView(main),
-  inbox: main => inboxView(main), account: main => accountView(main)
+  inbox: main => inboxView(main), account: main => accountPage(main)
 };
 
 function redirectToWorkspaceLogin() {

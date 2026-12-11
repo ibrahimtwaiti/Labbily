@@ -9,7 +9,8 @@ channelsView=async function(target){
  const outlet=target.composeTarget||target;
  let main=document.createElement('div');main.hidden=true;main.composeTarget=outlet;outlet.append(main);
  const reveal=()=>{const staging=main;main=outlet;outlet.replaceChildren(...staging.childNodes)};
- try{await connectedChannelDetails(main)}catch(error){main.remove();throw error}
+ let apps=[];
+ try{[,apps]=await Promise.all([connectedChannelDetails(main),api('/v2/apps').catch(()=>[])])}catch(error){main.remove();throw error}
  const grid=main.querySelector('.service-accounts');
  if(!grid){reveal();return}
  const headingEl=main.querySelector('.page-heading'),directory=document.createElement('div');
@@ -64,7 +65,19 @@ channelsView=async function(target){
    text:sv('استقبل العملاء من نماذج موقعك وZapier وMake دون تكرار.','Receive leads from your site forms, Zapier and Make without duplicates.'),state:['tool',sv('أداة موقع','Site tool')],
    actions:'<a class="button outline" href="'+sectionHref('lead-forms')+'">'+sv('إدارة النماذج','Manage forms')+'</a>'})
  ].join('');
+ // R11: Google Calendar. Its state is the platform's (Google credentials) and this organization's switch; installing it
+ // connects nobody: each member connects their own calendar from their account.
+ const gcal=apps.find(a=>a.app==='google_calendar');
+ const gcalState=!gcal?null:gcal.platform!=='available'?['unavailable',sv('بانتظار إعداد مقدم الخدمة','Waiting for provider setup'),'warning']
+  :gcal.enabled?['installed',sv('مفعّل','On')+(gcal.connected_members!=null?' · '+gcal.connected_members+' '+sv('متصل','connected'):''),'success']:['available',sv('غير مفعّل','Not turned on')];
+ const gcalCard=gcal?card({app:'google_calendar',mark:appMark('calendar'),title:sv('تقويم Google','Google Calendar'),
+  text:gcal.platform!=='available'?sv('يحتاج مقدم الخدمة إلى إعداد عميل Google OAuth قبل التفعيل.','The service provider must set up the Google OAuth client before it can be turned on.')
+   :sv('يضيف كل عضو مهامه إلى تقويمه ويستورد مواعيده كمهام خاصة، باتصاله وموافقته. التفعيل لا يربط أحدًا.','Each member adds their tasks to their own calendar and imports events as private tasks, with their own connection and consent. Turning it on connects nobody.'),
+  state:gcalState,
+  actions:gcal.platform!=='available'?'':(gcal.can_manage?'<button type="button"'+(gcal.enabled?' class="outline"':'')+' data-gcal-toggle="'+(gcal.enabled?'off':'on')+'">'+(gcal.enabled?sv('إيقاف للمؤسسة','Turn off for organization'):sv('تفعيل للمؤسسة','Turn on for organization'))+'</button>':'')
+   +(gcal.enabled?'<a class="button outline" href="/app/account?lang='+esc(LANG)+'#calendar">'+sv('ربط تقويمي','Connect my calendar')+'</a>':'')}):'';
  const integrationCards=[
+  gcalCard,
   card({app:'meta-data',mark:appMark('pulse'),title:sv('كتالوج Meta والإعلانات','Meta catalogue and ads'),
    text:sv('كتالوجات المنتجات وإعلانات العملاء المحتملين وتقارير الإعلانات من Meta.','Product catalogues, lead ads and ad reports from Meta.'),state:['tool',sv('تكامل','Integration')],
    actions:'<a class="button outline" href="/app/metadata?lang='+esc(LANG)+'">'+sv('فتح','Open')+'</a>'}),
@@ -78,6 +91,13 @@ channelsView=async function(target){
  grid.replaceWith(groups);catalog.append(detail);
  const cards=[...groups.querySelectorAll('.app-card')];
  groups.querySelectorAll('[data-connect]').forEach(b=>b.onclick=()=>openConnector(b.dataset.connect));
+ groups.querySelector('[data-gcal-toggle]')?.addEventListener('click',async e=>{
+  const button=e.currentTarget,on=button.dataset.gcalToggle==='on';
+  if(!on&&!await confirmDialog({title:sv('إيقاف تقويم Google للمؤسسة؟','Turn off Google Calendar for the organization?'),body:sv('تتوقف كل المزامنة لأعضاء هذه المؤسسة. لا تُحذف أحداث Google ولا المهام، وتبقى اتصالات الأعضاء حتى يفصلوها.','All syncing stops for this organization’s members. Google events and tasks are not deleted, and members’ connections stay until they disconnect.'),confirm:sv('إيقاف','Turn off'),danger:true}))return;
+  button.disabled=true;
+  try{await send('/v2/apps/google_calendar','PUT',{enabled:on});toast(on?sv('فُعّل تقويم Google للمؤسسة','Google Calendar turned on for the organization'):sv('أُوقف تقويم Google للمؤسسة','Google Calendar turned off for the organization'),'success');await renderDashboard(currentView)}
+  catch(error){button.disabled=false;toast(serviceError(error),'error')}
+ });
  groups.querySelectorAll('[data-linked]').forEach(b=>b.onclick=()=>{showApps(false);const input=main.querySelector('#account-search');if(input){input.value=b.dataset.linked;input.dispatchEvent(new Event('input'));input.focus()}});
  const guides={
   messenger:[[sv('صلاحية إدارة الصفحة','Page access'),sv('استخدم حساب فيسبوك الذي يدير الصفحة المطلوبة.','Use the Facebook account that manages the Page.')],[sv('اختيار الصفحة','Choose a Page'),sv('وافق على التفويض ثم حدّد صفحة العمل من الحسابات المتاحة.','Authorize access and choose your business Page.')],[sv('التحقق من الأحداث','Check events'),sv('فعّل الاشتراك ثم أرسل رسالة إلى الصفحة من حساب اختبار.','Subscribe to events and message the Page from a test account.')]],
@@ -126,4 +146,5 @@ channelsView=async function(target){
  showApps(true);
  reveal();
  const requested=new URLSearchParams(location.search).get('app');if(selectors[requested])openConnector(requested);
+ else if(requested==='google_calendar')groups.querySelector('[data-app=google_calendar]')?.scrollIntoView({block:'center'});
 };

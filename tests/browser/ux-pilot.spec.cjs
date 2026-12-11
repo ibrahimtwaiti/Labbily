@@ -45,7 +45,8 @@ for (const lang of ['ar','en']) test(`General: rail, settings menu and a centred
   // The settings menu is a tree from the real registry, General current; search, notifications and theme live in the rail.
   const menu=page.locator('#settings-sidebar');
   await expect(menu.locator('[aria-current=page]')).toHaveAttribute('href',/section=organization/);
-  await expect(menu.locator('.cx-toggle')).toHaveCount(6);
+  // Seven groups: R11 added "My account" (profile and preferences) ahead of the six organization groups.
+  await expect(menu.locator('.cx-toggle')).toHaveCount(7);
   await expect(page.locator('.ws-rail-tools #command-open')).toBeVisible();
   await expect(page.locator('.ws-rail-tools #notification-bell')).toBeVisible();
   await expect(page.locator('.ws-rail-tools [data-theme-toggle]')).toBeVisible();

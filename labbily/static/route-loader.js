@@ -20,8 +20,9 @@ menus.admin.push(['campaigns',sv('الحملات','Campaigns')],['settings',sv('
 for (const role of ['admin','supervisor','reader']) menus[role].push(['lifecycle',sv('دورة حياة العميل','Contact lifecycle')]);
 
 const routeScripts = Object.freeze({
-  account: ['studio-tools','workspace-settings'],
-  settings: ['studio-tools','workspace-settings'],
+  account: ['studio-tools','workspace-settings','account-center'],
+  settings: ['studio-tools','workspace-settings','account-center'],
+  team: ['studio-tools','workspace-settings','account-center'],
   contacts: ['studio-tools','customers'],
   tasks: ['calendar'],
   setup: ['studio-tools','onboarding','workspace-operations'],
