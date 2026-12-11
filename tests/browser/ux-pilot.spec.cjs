@@ -26,8 +26,8 @@ for (const lang of ['ar','en']) test(`General: rail, settings menu and a centred
     const g=await shell(page);
     expect(g.pilot).toBe(true);
     expect(g.overflow).toBeLessThanOrEqual(1);
-    expect(g.rail.w).toBeGreaterThanOrEqual(48);expect(g.rail.w).toBeLessThanOrEqual(52);
-    expect(g.side.w).toBeGreaterThanOrEqual(192);expect(g.side.w).toBeLessThanOrEqual(216);
+    expect(g.rail.w).toBe(44);   // R12.1 owner target
+    expect(g.side.w).toBeGreaterThanOrEqual(184);expect(g.side.w).toBeLessThanOrEqual(192);
     expect(g.topbar).toBeNull();
     expect(g.tabs).toBe(0);
     // R12 D: the stack is 620-680px and centred in the content beside the menu (free space differs by at most 16px).
@@ -164,8 +164,8 @@ test('rollout (R02): every other settings page uses the same rail and settings m
   expect(g.pilot).toBe(true);
   expect(g.tabs).toBe(0);
   expect(g.topbar).toBeNull();
-  expect(g.rail.w).toBeGreaterThanOrEqual(48);expect(g.rail.w).toBeLessThanOrEqual(52);
-  expect(g.side.w).toBeGreaterThanOrEqual(192);expect(g.side.w).toBeLessThanOrEqual(216);
+  expect(g.rail.w).toBe(44);
+  expect(g.side.w).toBeGreaterThanOrEqual(184);expect(g.side.w).toBeLessThanOrEqual(192);
   await expect(page.locator('.ws-rail-tools #command-open')).toBeVisible();
   await expect(page.locator('#settings-sidebar [aria-current=page]')).toHaveText('Members');
 });

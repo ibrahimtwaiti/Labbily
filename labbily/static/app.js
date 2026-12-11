@@ -464,7 +464,8 @@ function bindRailTips(layout, rail) {
   const hide = () => { clearTimeout(timer); owner = null; tip.hidden = true; };
   const show = el => {
     const text = label(el);
-    if (!active() || !text || el.closest('details[open] .profile-menu')) return hide();
+    // No tip over an open menu: the summary that opened it, or an item inside the profile menu.
+    if (!active() || !text || el.matches('details[open] > summary') || el.closest('details[open] .profile-menu')) return hide();
     clearTimeout(timer); owner = el; tip.textContent = text; tip.hidden = false;
     const item = el.getBoundingClientRect(), edge = rail.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl';
     const x = rtl ? edge.left - 6 - tip.offsetWidth : edge.right + 6;

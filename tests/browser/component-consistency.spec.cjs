@@ -59,7 +59,8 @@ test('shared dropdown: rows, selected check, search, empty state and labelled op
   expect(rows.blank).toBe(0);
   expect(rows.check).toBe('visible');
   expect(rows.weight).toBe('500');
-  expect(Math.min(...rows.heights)).toBeGreaterThanOrEqual(rows.sheet ? 44 : 36);
+  // R12.1: option rows take the 32px default control height (44px in a touch sheet).
+  expect(Math.min(...rows.heights)).toBeGreaterThanOrEqual(rows.sheet ? 44 : 32);
   expect(rows.radius).toBe(rows.sheet ? 14 : 12);   // a phone shows the list as a bottom sheet with the overlay radius
   expect(rows.inView).toBe(true);
   const search = pop.locator('.v3-search input');

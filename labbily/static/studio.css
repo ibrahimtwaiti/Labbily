@@ -79,7 +79,7 @@ html[data-theme] .app-main .cal-job[data-priority=high]{border-inline-start-colo
 
 
 @media(min-width:1100px){.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.template-dialog .catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.channel-apps .catalog-card{min-height:170px}.channel-apps .catalog-card h2,.app-main .catalog-card h3{font-size:var(--fs-xl)}.app-main .channel-apps>.studio-tools h2,.app-main .directory-shell #agent-body>h2{font-size:var(--fs-3xl);line-height:1.5}.flow-scroll{min-height:clamp(420px,calc(100dvh - 250px),860px)}#wa-link-output{overflow-wrap:anywhere}
+.channel-apps .catalog-card{min-height:170px}.channel-apps .catalog-card h2,.app-main .catalog-card h3{font-size:var(--fs-xl)}.app-main .channel-apps>.studio-tools h2,.app-main .directory-shell #agent-body>h2{font-size:var(--fs-2xl);line-height:1.5}.flow-scroll{min-height:clamp(420px,calc(100dvh - 250px),860px)}#wa-link-output{overflow-wrap:anywhere}
 html[data-theme] .app-main .flow-bar #publish-flow{margin-inline-start:0}
 @media(max-width:760px){
  

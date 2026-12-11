@@ -121,5 +121,13 @@ test('rail tooltips show on hover and keyboard focus, beside the rail, and close
     await expect(tip).not.toHaveText(name);
     await page.keyboard.press('Escape');
     await expect(tip).toBeHidden();
+    // An open menu is not covered: hovering the summary that opened it shows no tooltip.
+    const profile = page.locator('.ws-rail .profile-dock summary');
+    await profile.click();
+    await expect(page.locator('.ws-rail .profile-dock details')).toHaveAttribute('open', '');
+    await page.mouse.move(700, 450);
+    await profile.hover();
+    await expect(tip).toBeHidden();
+    await page.keyboard.press('Escape');
   }
 });

@@ -24,7 +24,7 @@ for (const language of ['ar', 'en']) {
     const title = page.locator('#main .page-heading h1');
     // UX reset rollout (owner-approved D3/F05): Tajawal for Arabic and Inter for Latin across the workspace.
     await expect(title).toHaveCSS('font-family', language === 'ar' ? /^"?Tajawal\b/ : /^"?Inter\b/);
-    await expect(title).toHaveCSS('font-size', '22px');
+    await expect(title).toHaveCSS('font-size', '18px');
     const used = [...fonts].map(url => url.split('/').pop());
     expect(used.some(name => name.startsWith(language === 'ar' ? 'Tajawal-' : 'Inter.'))).toBe(true);
     expect(used.filter(name => /^IBMPlexSansArabic/.test(name))).toEqual([]);
@@ -46,8 +46,8 @@ for (const language of ['ar', 'en']) {
     expect(measured.sizes.filter(size => size > 0 && size < 24 && !SCALE.includes(size))).toEqual([]);
     expect(measured.topbar).toBe('48px');
     const touch = info.project.name.includes('mobile');
-    expect(measured.control).toBe(touch ? '40px' : '32px');   // R12 D: 32px compact, 34px default on desktop
-    for (const height of measured.buttons) expect(height).toBeGreaterThanOrEqual(touch ? 40 : 32);
+    expect(measured.control).toBe(touch ? '40px' : '30px');   // R12.1: 30px compact, 32px default on desktop
+    for (const height of measured.buttons) expect(height).toBeGreaterThanOrEqual(touch ? 40 : 30);
     expect(measured.overflow).toBe(false);
   });
 }

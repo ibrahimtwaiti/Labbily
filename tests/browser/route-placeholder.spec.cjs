@@ -21,7 +21,7 @@ for (const lang of ['ar', 'en']) {
     await requested;
     const title = page.locator('#main h1');
     await expect(title).toHaveText(lang === 'ar' ? 'جهات الاتصال' : 'Contacts');
-    await expect(title).toHaveCSS('font-size', '22px');
+    await expect(title).toHaveCSS('font-size', '18px');
     const skeleton = page.locator('#main .route-pending');
     await expect(skeleton).toBeVisible();
     await expect(skeleton).toHaveAttribute('role', 'status');

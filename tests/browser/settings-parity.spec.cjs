@@ -54,8 +54,8 @@ test('R02: every settings destination is in the settings menu with its layout, n
     expect.soft(g.tabs,key).toBe(0);
     expect.soft(g.alert,key).toEqual([]);
     expect.soft(g.overflow,key).toBeLessThanOrEqual(1);
-    expect.soft(g.rail.w,key).toBeLessThanOrEqual(52);   // R12 D: rail 48-52, menu 192-216
-    expect.soft(g.side&&g.side.w,key).toBeGreaterThanOrEqual(192);
+    expect.soft(g.rail.w,key).toBe(44);   // R12.1: rail 44, menu 184-192
+    expect.soft(g.side&&g.side.w,key).toBeGreaterThanOrEqual(184);expect.soft(g.side&&g.side.w,key).toBeLessThanOrEqual(192);
     expect.soft(g.side&&g.side.w,key).toBeLessThanOrEqual(216);
     if (key!=='home') expect.soft(g.current,key).toContain(key==='privacy'||key==='audit'||key==='billing'||key==='channels'||key==='metadata'?'/app/'+key:'section='+key);
     const left=g.panel.x-g.inner.x,right=g.inner.right-g.panel.right;
@@ -104,7 +104,7 @@ test('R02: a settings form keeps unsaved edits behind a confirmation and saves t
   await expect(form).toHaveCSS('border-radius','12px');
   // R12 D: the shared control height, 34 px with a mouse and the 44 px touch target on a coarse pointer.
   const control=await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--control-default').trim());
-  expect(control).toBe(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)?'44px':'34px');
+  expect(control).toBe(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)?'44px':'32px');
   await expect(form.locator('button[type=submit]')).toHaveCSS('min-height',control);
   await form.locator('input[type=checkbox]').first().click();
   await page.locator('#settings-sidebar a[href*="section=teams"]').click();

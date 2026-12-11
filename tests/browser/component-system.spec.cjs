@@ -59,8 +59,8 @@ for (const lang of ['ar', 'en']) for (const theme of ['light', 'dark']) {
     expect(m.loaded.filter(f => /Noto|Jakarta|IBM Plex/.test(f))).toEqual([]);
     expect(m.faces).toEqual(Array(8).fill(face));
     expect(m.weights).toEqual({input: '400', trigger: '400', label: '500', submit: '500', h2: '700', h3: '700', body: '400'});
-    // R12 D: one control height (34px desktop, 44px touch), 8-10px corners, theme surface, a boundary of 3:1 or more.
-    for (const h of m.heights) touch ? expect(h).toBeGreaterThanOrEqual(44) : expect(h).toBe(34);
+    // R12.1: one control height (32px desktop, 44px touch), 8-10px corners, theme surface, a boundary of 3:1 or more.
+    for (const h of m.heights) touch ? expect(h).toBeGreaterThanOrEqual(44) : expect(h).toBe(32);
     for (const r of m.radii) { expect(r).toBeGreaterThanOrEqual(8); expect(r).toBeLessThanOrEqual(10); }
     for (const c of m.edges) expect(c).toBeGreaterThanOrEqual(3);
     expect(m.surfaces).toEqual([m.surface]);
