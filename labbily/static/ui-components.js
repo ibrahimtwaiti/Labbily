@@ -32,6 +32,7 @@ const workspaceIcons = Object.freeze({
   support: 'help-center',
 });
 const settingIcons = Object.freeze({
+  account: 'contacts',
   organization: 'organization',
   members: 'user-profile',
   teams: 'team',
