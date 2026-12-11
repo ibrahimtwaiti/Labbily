@@ -1,7 +1,7 @@
 {
- "purpose": "R12 workspace density, responsive sidebar and Setup Hub protected Preview (owner directive 'R12 WORKSPACE OPTIMIZATION' and 'R12 CI BLOCKER RESOLUTION', 2026-12-11: one protected Preview of the CI-verified candidate, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R11, 687cfad.",
+ "purpose": "R12.1 compact density and desktop navigation protected Preview (owner directive 'R12.1 COMPACT DENSITY & DESKTOP NAVIGATION REFINEMENT', 2026-12-11: one protected Preview of the CI-verified candidate, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R12, 14bcfce.",
  "authorized": "2026-12-11",
- "sha": "14bcfce69f8d46c2d17243d95881008c019e03c4",
+ "sha": "8c3964c141cd58dfd2d3fde8402a775131dcc7e1",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
