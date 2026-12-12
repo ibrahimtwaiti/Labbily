@@ -426,11 +426,15 @@ class GoogleCalendarTests(unittest.TestCase):
         self.drain()  # our own write comes back with the same etag: nothing changes, nothing is written
         self.assertEqual(sum(1 for c in self.google.calls if c[0] == 'PUT'), puts)
         event = next(iter(self.google.events.values()))
-        event.update(start={'dateTime': at(5)}, end={'dateTime': at(5, 1)}, etag=self.google.etag(), updated_rev=self.google.revision)
+        # Use one instant for the exact event interval and the expected synced task.
+        start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=5)
+        due_at = start.strftime('%Y-%m-%dT%H:%M:%SZ')
+        end_at = (start + timedelta(hours=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        event.update(start={'dateTime': due_at}, end={'dateTime': end_at}, etag=self.google.etag(), updated_rev=self.google.revision)
         self.due_now()
         self.drain()
         task = self.client.get(f'/api/tasks/{ident}').json()
-        self.assertEqual((task['due_at'], task['duration_minutes']), (at(5), 60))
+        self.assertEqual((task['due_at'], task['duration_minutes']), (due_at, 60))
         self.assertEqual(len(self.client.get('/api/tasks?scope=mine').json()), 1)
 
     # ---- switch off, disconnect, removal ------------------------------------------------------------------
