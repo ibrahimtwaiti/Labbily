@@ -212,6 +212,19 @@
       "evidence": "ffaf537efeeaec8efe4b5cd820a1caa20d6d48a70e9ff8876569a09fd1d9fa53",
       "task_digest": "47d6d5b8e288e3ae67f63c431dce2ded8dad76ed0a737f93388fa96d06e64c28",
       "recorded": "2026-12-11T20:00:00+00:00"
+    },
+    "r12-2-attachment-experience": {
+      "sha": "4263e960289da67dde791ca48898bd97db0de0c9",
+      "gates": {
+        "Composer: popover, dropdown, visible file input, 2 MB label and scan button removed; paperclip opens the picker; tray shows real preparing, upload (percent, bytes, remaining, measured ETA), checking, ready and failed states with cancel, remove and retry; never auto-sends; attachment-only, captions, multiple files as a queue, drag and drop and paste; files stay with their conversation; note files never sent to customers": "Composer unchanged except honest labels: state 'checking' and copy 'Checking the file…'; r122-attachments + inbox-composer 13/13 on chromium, firefox and webkit locally and in CI 48904674619",
+        "Limits: one channel and media-type table (WhatsApp 5/16/16/100 MB, Instagram, internal notes) verified against current provider documentation, applied identically by browser and server; Messenger and Webchat offer no media": "Limits unchanged (media_policy.py); browser and server share the table; tests/test_attachments_r122.py passes",
+        "Security: direct presigned PUT to private R2 quarantine bound to size, type and checksum; server-side size, type, signature, executable, runnable-content and SHA-256 checks before release; tenant, role and conversation isolation; single claim; cleanup sweep; rate limits; safe download headers; Base64 upload endpoint removed; missing storage is a real 503": "Validation without a scanner: executables, scripts, runnable PDFs and Office macros refused; SHA-256 recomputed; download headers attachment + private,no-store; negative tests in test_attachments_r122, test_service_completion, test_service_v2; full Python suite 481 passed",
+        "Media infrastructure: existing staging bucket and encrypted runtime configuration reused (no new bucket, key or paid service); provider-only live verification of storage, CORS and the validation self-test without exposing secrets; owner decision 2026-12-12: no malware scanner (ClamAV dependency, scanner settings and console blockers removed), validation never labelled as malware scanning; permanent staging and production contract documented": "Owner decision 2026-12-12 applied: scanner gateway, image, settings and console blockers removed; Verify file storage runs storage, CORS and a validation self-test and reports malware_scan not_performed (test_media_admin_r122 + browser panel test); no secret in the response",
+        "final gate: Python suite, affected browser specs on Chromium and WebKit, axe; CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; infra blocker reported; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48904674619 + Visual 48904674669 green at df96b19; authorization 046f410; Preview dpl_99kXSv66arE4DXcuR6j5ZJoNW34e READY with health 200, setup 401, 7 asset hashes matched; staging v37; owner configuration blocker reported; ROLLOUT-REPORT and STATE updated; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "3800155376d3d9cc983bf1da6f489369a6ad12260b486f7cd9527e9227a012f0",
+      "task_digest": "c4220771a6e7402b5681f510c669a29c5c04eeb5f2bd24123cc7da481a590e55",
+      "recorded": "2026-12-12T01:01:51+00:00"
     }
   },
   "reconciliations": [
