@@ -20,6 +20,7 @@ function mountOperationalDashboard(main){
  for(const key of ['view','start','end','channel_id','team_id','user_id'])if(params.get(key))filters[key]=params.get(key);
  const root=document.createElement('div');
  root.className='ar-root ar-board';
+ root.classList.add('ar-initial');
  main.querySelector('.overview-header').after(root);
  events(root);
  const valid=signal=>!signal.aborted&&root.isConnected&&me&&workspaceScope(me)===scope;
@@ -135,9 +136,10 @@ function mountOperationalDashboard(main){
   try{
    const answer=await requestJson('/v2/dashboard/summary',{method:'POST',body:JSON.stringify(filters),signal});
    if(!valid(signal))return;
-   data=answer;paint();
+   data=answer;paint();root.classList.remove('ar-initial');
    if(push)root.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   }catch(e){
+   root.classList.remove('ar-initial');
    if(valid(signal))root.innerHTML=`<div role="alert">${t('تعذّر تحميل اللوحة. اختر فترة حتى ٩٠ يومًا.','Could not load dashboard. Select up to 90 days.')}
     <button data-retry>${t('إعادة المحاولة','Retry')}</button><button data-reset>${t('مسح الكل','Clear all')}</button></div>`;
   }finally{if(valid(signal))root.removeAttribute('aria-busy');}

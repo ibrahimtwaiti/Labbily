@@ -134,3 +134,7 @@
 #main .ar-board td[data-level="3"]{background:var(--blue);color:var(--panel)}
 #main .ar-board .ar-dialog input[type=checkbox]{appearance:auto;inline-size:20px;min-block-size:20px}
 @media(max-width:720px){.ar-board .ar-filter{flex-wrap:wrap}}
+/* Reserve the first fold while the authorized dashboard snapshot is in flight. */
+#main .ar-board.ar-initial{min-block-size:100vh}
+#main .ar-root .ar-panel>label:has([data-grouping]){display:flex;gap:10px;align-items:center;width:fit-content}
+#main .ar-root .ar-panel [data-grouping]{inline-size:auto}

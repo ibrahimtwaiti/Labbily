@@ -155,3 +155,17 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.summary('messages')['tables']['templates']['rows'][0]['template'],'offer')
         self.login('admin-b')
         self.assertEqual(self.summary('campaigns')['tables']['recipients']['total'],0)
+
+    def test_contact_creation_uses_linked_account_and_historical_assignment(self):
+        aid,t,*_ = self.incoming()
+        path='/api/v2/identities/'+t['identity_id']+'/crm'
+        contact=self.client.post(path,json={'name':'Demo','phone':'+966500000555',
+            'evidence':'Synthetic verified customer identity'}).json()['customer_id']
+        self.client.put('/api/v2/crm/contacts/'+contact+'/stage',json={'stage':'customer','revision':0}).raise_for_status()
+        cohort=self.summary('lifecycle',source='channel',channel_id=aid)
+        self.assertEqual(cohort['metrics']['conversion']['denominator'],1)
+        self.assertEqual(cohort['metrics']['conversion']['value'],100)
+        self.assertEqual(self.summary('conversations',source='channel')['metrics']['opened']['value'],1)
+        self.assertEqual(self.summary('conversations',source='manual')['metrics']['opened']['value'],0)
+        self.login('admin-b')
+        self.assertEqual(self.read('lifecycle',channel_id=aid).status_code,404)

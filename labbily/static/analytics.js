@@ -325,11 +325,11 @@ const iso=dt=>dt.toISOString().slice(0,10);
   return `<header class="ar-top"><div class="ar-row"><h1>${views[id]}</h1><small>${esc(d.timezone)} · ${stamp(d.as_of,d.timezone)}</small>
    <button data-refresh>${t('تحديث','Refresh')}</button>${id==='lifecycle'&&opts.export?download('stages'):''}</div>
    <div class="ar-filter"><button data-dates aria-haspopup="dialog">${icon('calendar')}${calendarDate(d.range.from)} – ${calendarDate(d.range.to,{dateStyle:'medium'})}</button>
-   ${filterKeys(id).map(k=>{
+   ${(id==='campaigns'?['channel_type','channel_id','name','sent_by']:filterKeys(id)).map(k=>{
+     if(k==='name')return `<form><input type="search" maxlength="100" aria-label="${t('اسم الحملة','Campaign name')}" placeholder="${t('اسم الحملة','Campaign name')}" value="${esc(f.campaign_name||'')}"><button>${t('بحث','Search')}</button></form>`;
      const label=choices(opts,k,f).find(([v])=>v===f[k])?.[1];
      return `<button data-filter="${k}" aria-haspopup="dialog" aria-pressed="${!!label}">${filterNames[k]} · <bdi>${esc(label||t('الكل','All'))}</bdi> ⌄</button>`;
    }).join('')}
-   ${id==='campaigns'?`<form><input type="search" maxlength="100" aria-label="${t('اسم الحملة','Campaign name')}" placeholder="${t('اسم الحملة','Campaign name')}" value="${esc(f.campaign_name||'')}"><button>${t('بحث','Search')}</button></form>`:''}
    <button data-clear>${t('مسح الكل','Clear all')}</button></div></header>`;
  }
  function coverage(d){

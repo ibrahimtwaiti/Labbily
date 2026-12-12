@@ -68,3 +68,45 @@ for(const lang of ['ar','en'])test('Analytics journeys '+lang,async({page},info)
  await expect(root.locator('[data-table=campaigns]')).toBeVisible();
  expect(errors).toEqual([]);
 });
+
+test('Custom interval, retries, dependent account reset and idle reads',async({page})=>{
+ let requests=0;
+ page.on('request',request=>{if(request.url().includes('/analytics/'))requests++;});
+ await login(page,'en');
+ const root=page.locator('.ar-root'),popup=root.locator('dialog');
+ const ready=()=>expect(root.locator('.ar-body')).not.toHaveAttribute('aria-busy','true');
+ for(const preset of ['7','30','quarter']){
+  await root.locator('[data-dates]').click();
+  await popup.locator('[data-preset="'+preset+'"]').click();
+  await popup.locator('[data-apply]').click();
+  await ready();
+ }
+ await root.locator('[data-dates]').click();
+ await popup.locator('[name=start]').fill('2025-04-07');
+ await popup.locator('[name=end]').fill('2025-04-03');
+ await expect(popup.locator('[data-apply]')).toBeDisabled();
+ await popup.locator('[name=end]').fill('2025-04-17');
+ await popup.locator('[data-apply]').click();
+ await ready();
+ await expect(page).toHaveURL(/start=2025-04-07/);
+ await root.locator('[data-filter=channel_id]').click();
+ await popup.locator('[type=search]').fill('QA WhatsApp');
+ await popup.locator('[data-value]:not([data-value=""])').first().click();
+ await ready();
+ await expect(page).toHaveURL(/channel_id=/);
+ await root.locator('[data-filter=channel_type]').click();
+ const other=popup.locator('[data-value]:not([data-value=""]):not([data-value=whatsapp])');
+ if(await other.count()){
+  await other.first().click();
+  await ready();
+  await expect(page).not.toHaveURL(/channel_id=/);
+ }else await popup.locator('[data-close]').click();
+ await page.route('**/analytics/lifecycle/summary',route=>route.fulfill({status:503,json:{detail:'synthetic failure'}}),{times:1});
+ await root.locator('[data-clear]').click();
+ await expect(root.locator('[role=alert]')).toBeVisible();
+ await root.locator('[data-refresh]').click();
+ await expect(root.locator('[data-table=stages]')).toBeVisible();
+ const count=requests;
+ await page.waitForTimeout(1000);
+ expect(requests).toBe(count);
+});
