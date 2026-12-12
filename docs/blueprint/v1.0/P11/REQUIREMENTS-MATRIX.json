@@ -1,0 +1,707 @@
+{
+  "requirements": [
+    {
+      "id": "R01",
+      "description": "Actual inventory, baseline, current P10 closure, branch authority",
+      "source": "ENG",
+      "workpack": "P11.0",
+      "gates": [
+        "Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R02",
+      "description": "Phase-aware LTEES migration, resume, preserved P10 evidence",
+      "source": "ENG",
+      "workpack": "P11.0",
+      "gates": [
+        "Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R03",
+      "description": "Lifecycle, stage history, win/loss/archival and attribution",
+      "source": "V01 + ENG",
+      "workpack": "P11.1",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R04",
+      "description": "Conversation episode and assignment/closure history",
+      "source": "V04 + ENG",
+      "workpack": "P11.1",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R05",
+      "description": "Message metadata, logical send, status and failure telemetry",
+      "source": "V03 + ENG",
+      "workpack": "P11.1",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R06",
+      "description": "Response turn matching and historical responder attribution",
+      "source": "V05 + ENG",
+      "workpack": "P11.1",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R07",
+      "description": "Campaign runs, recipient and response attribution",
+      "source": "V06 + ENG",
+      "workpack": "P11.1",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R08",
+      "description": "Scoped report aggregation registry and contract",
+      "source": "ENG",
+      "workpack": "P11.2",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R09",
+      "description": "Filter options, table pagination and scoped export",
+      "source": "V01–V06 + ENG",
+      "workpack": "P11.2",
+      "gates": [
+        "Q02",
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R10",
+      "description": "Coverage, cache isolation and bounded queries",
+      "source": "ENG",
+      "workpack": "P11.2",
+      "gates": [
+        "Q03",
+        "Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R11",
+      "description": "Report shell, six contextual destinations and sticky header",
+      "source": "V01–V06",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R12",
+      "description": "Date presets/custom, dependent searchable filters",
+      "source": "V02 00:07–00:35; V04 00:24",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R13",
+      "description": "Shared charts/tooltips, segmented control, empty/partial/error, pagination",
+      "source": "V03–V06 + ENG",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R14",
+      "description": "Four lifecycle KPIs, user performance, win/loss overview",
+      "source": "V01 00:00–00:55",
+      "workpack": "P11.4",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R15",
+      "description": "Stage journey, loss detail, stage table",
+      "source": "V01 00:55–01:15",
+      "workpack": "P11.4",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R16",
+      "description": "Archive comparison/distribution and export",
+      "source": "V01 01:10–01:27; 00:00",
+      "workpack": "P11.4",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R17",
+      "description": "Most converting and fastest response ranking",
+      "source": "V02 00:00–00:50",
+      "workpack": "P11.5",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R18",
+      "description": "User performance details and filters",
+      "source": "V02 00:28–01:01",
+      "workpack": "P11.5",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R19",
+      "description": "Inbound/outbound count and four breakdown tabs",
+      "source": "V03 00:00–00:40",
+      "workpack": "P11.6",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R20",
+      "description": "Template performance and outbound delivery",
+      "source": "V03 00:40–01:05",
+      "workpack": "P11.6",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R21",
+      "description": "Failed messages table, all observed columns",
+      "source": "V03 01:05–01:56",
+      "workpack": "P11.6",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R22",
+      "description": "Open/closed count, daily hover chart, channel/user breakdown",
+      "source": "V04 00:00–00:56",
+      "workpack": "P11.7",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R23",
+      "description": "Conversation list, all observed fields",
+      "source": "V04 00:56–01:13",
+      "workpack": "P11.7",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R24",
+      "description": "First and average response comparison and distributions",
+      "source": "V05 00:00–00:55",
+      "workpack": "P11.8",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R25",
+      "description": "Response details list, all observed fields",
+      "source": "V05 00:56–01:21",
+      "workpack": "P11.8",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R26",
+      "description": "Five message totals, run totals, daily chart and grouping tabs",
+      "source": "V06 00:00–01:15",
+      "workpack": "P11.9",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R27",
+      "description": "Campaign messages, recipients, delivery rates and linear/cumulative",
+      "source": "V06 01:15–01:50",
+      "workpack": "P11.9",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R28",
+      "description": "Campaign performance and recipient detail tables",
+      "source": "V06 01:50–02:31",
+      "workpack": "P11.9",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R29",
+      "description": "Executive and Operations overview with original KPI/action features",
+      "source": "previous-overview/MASTER.md",
+      "workpack": "P11.10",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R30",
+      "description": "CRM & Sales and AI & Automation overview, deterministic insights",
+      "source": "previous-overview/MASTER.md",
+      "workpack": "P11.10",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R31",
+      "description": "Overview widget preferences, filters, permissions, navigation",
+      "source": "previous-overview/MASTER.md",
+      "workpack": "P11.10",
+      "gates": [
+        "Q03",
+        "Q04",
+        "Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R32",
+      "description": "Measured performance, idle/cost discipline and query budgets",
+      "source": "ENG",
+      "workpack": "P11.11",
+      "gates": [
+        "Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R33",
+      "description": "Security, retention, migration and resilience final proof",
+      "source": "ENG",
+      "workpack": "P11.11",
+      "gates": [
+        "Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R34",
+      "description": "Full regressions, visual reference evidence, accessibility",
+      "source": "ENG",
+      "workpack": "P11.12",
+      "gates": [
+        "Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R35",
+      "description": "Release matrix, rollback, handover and owner gate",
+      "source": "ENG",
+      "workpack": "P11.12",
+      "gates": [
+        "Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R36",
+      "description": "Reference evidence register: exact readable tooltip texts, per-screen colors/spacing/hover/motion and all controls; unresolved reference evidence is explicitly blocked, never guessed.",
+      "source": "OWNER V01–V06",
+      "workpack": "P11.0",
+      "gates": [
+        "Q01",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R37",
+      "description": "Functional channel type and actual connected channel filters, capability-aware results and authorized options; distinguish source from channel, user from sender.",
+      "source": "OWNER V02–V06",
+      "workpack": "P11.2",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R38",
+      "description": "Reports landing opens Contact Lifecycle by default; six ordered destinations; direct links and navigation preserved.",
+      "source": "OWNER V01",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R39",
+      "description": "Reference two-calendar range selector, 7/30/90 days and custom/presets, searchable dependent filters and Clear all restoring defaults across report and tables.",
+      "source": "OWNER V02",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R40",
+      "description": "Info tooltip exact readable reference semantics, localized copy register, hover/focus/tap, chart cursor/date/count/rate/legend and text-color transitions; reduced-motion alternative.",
+      "source": "OWNER V01,V04,V05,V06",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R41",
+      "description": "Reference table density, header and pagination row-size choices, totals and independent table state; every table backed by server-filtered data.",
+      "source": "OWNER V03–V06",
+      "workpack": "P11.3",
+      "gates": [
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R42",
+      "description": "Lifecycle date, users/employees, source/channel mapping; totals and info icon for each evidenced KPI; loss-stage breakdown and grouping controls.",
+      "source": "OWNER V01",
+      "workpack": "P11.4",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R43",
+      "description": "Contact stage breakdown and average time to archive contacts archived within selected period; include archive count, coverage and source-backed time origin.",
+      "source": "OWNER V01",
+      "workpack": "P11.4",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R44",
+      "description": "Users ranking by contacts converted for assigned conversations, rank by mean reply time during selected period; per-user performance; true channel filter and Clear all.",
+      "source": "OWNER V02",
+      "workpack": "P11.5",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R45",
+      "description": "Messages volume by channel type; outbound grouping channel/source/type/subtype including template subtype; date/channel type/channel/users filters; WhatsApp template performance.",
+      "source": "OWNER V03",
+      "workpack": "P11.6",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R46",
+      "description": "Sent/delivery/read/failure counts and rates with reference status colors; failure ledger for each failed outgoing logical message, safe details and row-size pagination.",
+      "source": "OWNER V03",
+      "workpack": "P11.6",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R47",
+      "description": "Opened/closed overview, openings grouped by channel, closures by user; date/type/channel/user/source filters; exact reference hover color, motion and date/value tooltip; conversation table and row sizes.",
+      "source": "OWNER V04",
+      "workpack": "P11.7",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R48",
+      "description": "First reply interval from first contact message to first qualifying reply, first-reply distribution, mean reply and distribution of per-conversation means; period/type/channel/users/source filters.",
+      "source": "OWNER V05",
+      "workpack": "P11.8",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R49",
+      "description": "Response table with per-conversation metrics and independent row-size pagination, reference interaction/color and accessible equivalents.",
+      "source": "OWNER V05",
+      "workpack": "P11.8",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R50",
+      "description": "Campaign search by name, sent-by team member and date/channel filters; message totals with status colors, completed/failed campaign chart with cursor date/count/rates when applicable.",
+      "source": "OWNER V06",
+      "workpack": "P11.9",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R51",
+      "description": "Completed campaigns grouped by channel/sender, recipients, campaign messages by channel, delivery path switch daily totals/cumulative with valid aggregation and hover values.",
+      "source": "OWNER V06",
+      "workpack": "P11.9",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R52",
+      "description": "Separate campaign performance and campaign conversations tables; per-campaign reply and delivery, distinct independent page size/pagination, real linked data.",
+      "source": "OWNER V06",
+      "workpack": "P11.9",
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "R53",
+      "description": "Final parity matrix and evidence for each narrated feature, readable tooltip and motion; no visual-only mock, no approval with unresolved owner requirements; owner acceptance separate from automated pass.",
+      "source": "OWNER V01–V06",
+      "workpack": "P11.12",
+      "gates": [
+        "Q07",
+        "Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    }
+  ]
+}

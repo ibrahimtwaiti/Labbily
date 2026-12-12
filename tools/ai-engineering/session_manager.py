@@ -108,8 +108,7 @@ def run():
         parser.error("Invalid session or turn limit")
     root = Path(ltees.git(Path.cwd(), "rev-parse", "--show-toplevel"))
     ltees.PHASE = ltees.active_phase(root)
-    plan = ltees.load(root / ltees.PHASE / "workpacks.json")
-    lines = (root / plan["source"]).read_text(encoding="utf-8").splitlines()
+    plan, lines = ltees.read_plan(root, ltees.PHASE)
     ltees.validate(plan, lines)
     state = ltees.status(root, plan, lines, fetch=args.execute)
     if not state["ok"]:

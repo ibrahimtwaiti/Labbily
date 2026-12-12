@@ -157,8 +157,8 @@ class PlanTest(unittest.TestCase):
     def test_active_phase_pointer(self):
         """The committed pointer selects the active plan; P10 without one; unsafe pointers are refused."""
         active = engine.active_phase(ROOT)
-        plan = engine.load(ROOT / active / "workpacks.json")
-        engine.validate(plan, (ROOT / plan["source"]).read_text(encoding="utf-8").splitlines())
+        plan, lines = engine.read_plan(ROOT, active)
+        engine.validate(plan, lines)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual(engine.active_phase(root), engine.P10)
@@ -170,6 +170,26 @@ class PlanTest(unittest.TestCase):
                 pointer.write_text(json.dumps({"phase": bad}))
                 with self.assertRaises(ValueError):
                     engine.active_phase(root)
+
+    def test_p11_authored_graph_and_phase_isolation(self):
+        plan, lines = engine.read_plan(ROOT, engine.P11)
+        engine.validate(plan, lines)
+        self.assertEqual(len(plan["tasks"]), 13)
+        self.assertEqual(sum(len(t["criteria"]) for t in plan["tasks"]), 53)
+        self.assertEqual(plan["tasks"][-1]["gates"], ["Q07", "Q08"])
+        self.assertIn("R36", engine.context(plan, lines, plan["tasks"][0], []))
+        self.assertNotIn("R37", engine.context(plan, lines, plan["tasks"][0], []))
+        for task in plan["tasks"]:
+            original = (ROOT / engine.P11 / task["file"]).read_text().splitlines()
+            self.assertEqual(engine.section(lines, task["range"]), "\n".join(original))
+        with tempfile.TemporaryDirectory() as tmp, patch.object(engine, "PHASE", engine.P11):
+            path, data = engine.get_progress(Path(tmp), plan, lines)
+            self.assertEqual(path.parent, Path(tmp) / engine.P11)
+            engine.atomic_json(path, data)
+            with self.assertRaisesRegex(ValueError, "Specification changed"):
+                engine.get_progress(Path(tmp), self.plan, self.lines)
+            with self.assertRaisesRegex(ValueError, "Specification changed"):
+                engine.get_progress(Path(tmp), plan, lines + ["edit"])
 
     def test_approved_branch_only(self):
         with patch.object(engine, "git", return_value="docs/blueprint-v1.0"):
