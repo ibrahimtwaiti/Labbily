@@ -10,11 +10,13 @@ test('Operational dashboards honor date scope and membership layout',async({page
  await page.locator('button[type=submit]').click();
  const board=page.locator('.ar-board');
  await expect(board.locator('[data-view-key]')).toHaveCount(4);
+ await expect(board).not.toHaveAttribute('aria-busy','true');
  await board.locator('[data-period="7"]').click();
  await expect(page).toHaveURL(/start=/);
  for(const [view,key] of [['operations','peak'],['crm','followups'],['automation','usage'],['executive','volume']]){
   await board.locator('[data-view-key='+view+']').click();
   await expect(board.locator('[data-widget='+key+']')).toBeVisible();
+  await expect(board).not.toHaveAttribute('aria-busy','true');
   await expect(page).toHaveURL(/start=/);
   if(view==='operations')await expect(board.locator('[data-widget=latency]')).toBeVisible();
   if(view==='crm')await expect(board.locator('[data-widget=growth] .ar-chart')).toHaveCount(1);

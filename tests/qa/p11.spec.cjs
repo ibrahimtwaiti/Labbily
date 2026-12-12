@@ -16,6 +16,16 @@ for(const theme of ['light','dark'])for(const lang of ['ar','en']){
   await page.emulateMedia({colorScheme:theme,reducedMotion:'reduce'});
   await open(page,screens.find(s=>s.name==='reports'),lang);
   async function capture(name){
+   await expect(page.locator('.ar-root')).not.toHaveAttribute('aria-busy','true');
+   await page.evaluate(async()=>{
+    // Warm skipped layout at every section before capturing the entire document.
+    for(const el of document.querySelectorAll('.ar-root [data-widget],.ar-root [data-table]')){
+     el.scrollIntoView({behavior:'instant',block:'center'});
+     await new Promise(resolve=>requestAnimationFrame(resolve));
+    }
+    scrollTo({top:0,behavior:'instant'});
+    await document.fonts.ready;
+   });
    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
    await page.screenshot({fullPage:true,animations:'disabled',path:path.join(directory,name+'.png')});
    const audit=await new AxeBuilder({page}).include('.ar-root')

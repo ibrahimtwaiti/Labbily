@@ -3,6 +3,8 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from statistics import mean
 
+from fastapi import HTTPException
+
 from .db import rows
 from .report_facts import turns
 
@@ -63,14 +65,72 @@ def delivery(items):
     eligible = [m for m in items if m['channel'] in ('whatsapp','messenger')
                 and (m['accepted'] or m['status'] in FAILURES)]
     finished = [m for m in items if m['accepted'] or m['status'] in FAILURES]
-    delivered = sum(m['status'] in ('read','delivered') for m in eligible)
-    read = sum(m['status']=='read' for m in eligible)
-    failed = sum(m['status'] in FAILURES for m in finished)
-    replied = sum(bool(m['replied']) for m in sent)
-    return {'sent':metric(len(sent)), 'delivered':metric(delivered if eligible else None),
+    count=lambda group: sum(m.get('weight',1) for m in group)
+    delivered = count(m for m in eligible if m['status'] in ('read','delivered'))
+    read = count(m for m in eligible if m['status']=='read')
+    failed = count(m for m in finished if m['status'] in FAILURES)
+    replied = count(m for m in sent if m['replied'])
+    sent_n,eligible_n,finished_n=count(sent),count(eligible),count(finished)
+    return {'sent':metric(sent_n), 'delivered':metric(delivered if eligible else None),
             'read':metric(read if eligible else None), 'failed':metric(failed), 'replied':metric(replied),
-            'delivery_rate':rate(delivered,len(eligible)), 'read_rate':rate(read,len(eligible)),
-            'failure_rate':rate(failed,len(finished)), 'reply_rate':rate(replied,len(sent))}
+            'delivery_rate':rate(delivered,eligible_n), 'read_rate':rate(read,eligible_n),
+            'failure_rate':rate(failed,finished_n), 'reply_rate':rate(replied,sent_n)}
+
+
+def failure_row(report,m):
+    return dict(time=m['occurred_at'],origin=m['origin'],user=report.person(m['author_id']),
+                contact='•••'+m['customer_id'][-4:] if m['customer_id'] else None,account=report.account(m['account_id']),
+                kind=m['kind'],content='•••',error=m['status'],ticket=m['ticket_id'])
+
+
+class FailureRows:
+    """Keep the numbered API. Seek by (time,id) for the default descending order.
+    For arbitrary jumps derive the pivot in the same authorized statement.
+    User-selected sorts use only the masked display values, never raw contacts.
+    """
+    def __init__(self,report,total):
+        self.report,self.total=report,total
+
+    def __len__(self):
+        return self.total
+
+    def __iter__(self):
+        if self.total>5000:
+            raise HTTPException(422,'report_export_empty_or_too_large')
+        data=self.fetch(0,5001)
+        if len(data)>5000:
+            raise HTTPException(422,'report_export_empty_or_too_large')
+        return iter(data)
+
+    def fetch(self,offset,size,sort='',descending=False):
+        s=self.report.s
+        base,args=s.logical_source(outgoing=True)
+        order='occurred_at DESC,id DESC'
+        columns={'time':'occurred_at','origin':'origin','kind':'kind','error':'status',
+                 'ticket':'ticket_id','content':None,
+                 'contact':"CASE WHEN customer_id<>'' THEN right(customer_id,4) END"}
+        if sort and (not self.total or sort not in (*columns,'account','user')):
+            raise HTTPException(422,'invalid_report_sort')
+        if offset>=self.total:
+            return []
+        source=base+""", failures AS (
+            SELECT id,occurred_at,origin,author_id,customer_id,account_id,kind,status,ticket_id
+            FROM logical WHERE direction='out' AND status IN ('failed','blocked','dead'))
+            SELECT * FROM failures """
+        if sort in ('user','account'):
+            import json
+            names=s.people if sort=='user' else {k:v['label'] for k,v in s.accounts.items()}
+            key='author_id' if sort=='user' else 'account_id'
+            columns[sort]="coalesce(?::jsonb ->> "+key+",'—')"
+            args=(*args,json.dumps(names))
+        if columns.get(sort):
+            order=columns[sort]+(' DESC NULLS FIRST,' if descending else ' ASC NULLS LAST,')+order
+        elif offset:
+            source+='WHERE (occurred_at,id)<(SELECT occurred_at,id FROM failures ORDER BY occurred_at DESC,id DESC OFFSET ? LIMIT 1) '
+            args=(*args,offset-1)
+            offset=0
+        data=rows(s.db,source+'ORDER BY '+order+' LIMIT ? OFFSET ?',(*args,size,offset))
+        return [failure_row(self.report,m) for m in data]
 
 
 def episodes(events, messages):
@@ -229,7 +289,10 @@ class Report:
 
     def activity(self, report):
         s = self.s
-        spans = episodes(s.ticket_events(),logical_messages(s.messages(history=True)))
+        messages=s.activity_messages()
+        if messages is None:
+            messages=logical_messages(s.messages(history=True))
+        spans = episodes(s.ticket_events(),messages)
         series = self.series_for('trend',('opened','closed'))
         opened, closed, wins = Counter(), Counter(), defaultdict(set)
         opened_by, closed_by = Counter(), Counter()
@@ -266,7 +329,9 @@ class Report:
             if report=='users' or (not samples if report=='responses' else not (started or ended)):
                 continue
             initial = ep['turns'][0] if ep['turns'] else None
-            counts = Counter(m['direction'] for m in ep['messages'])
+            counts = Counter()
+            for m in ep['messages']:
+                counts[m['direction']] += m.get('weight',1)
             item = dict(contact='•••'+ep['contact'][-4:] if ep['contact'] else None,
                         account=self.account(ep['account']),opened_at=op,inbound=counts['in'],outbound=counts['out'],
                         first_seconds=initial[2] if initial else None,ticket=ep['ticket'])
@@ -304,28 +369,32 @@ class Report:
             self.tables['conversations'] = details
 
     def messages(self):
-        items = logical_messages(self.s.messages())
-        outbound = [m for m in items if m['direction']=='out']
-        inbound = [m for m in items if m['direction']=='in']
-        self.metrics.update(inbound=metric(len(inbound)),outbound=metric(len(outbound)),**delivery(outbound))
-        self.groups.update(inbound=Counter(m['channel'] for m in inbound),
-                           channel=Counter(self.account(m['account_id']) for m in outbound),
-                           origin=Counter(m['origin'] or 'unknown' for m in outbound),
-                           kind=Counter(m['kind'] for m in outbound),
-                           subtype=Counter(m['category'] or m['template_name'] or m['kind'] for m in outbound))
-        templates = defaultdict(list)
-        failures = []
+        buckets=self.s.message_buckets()
+        items=logical_messages(self.s.messages()) if buckets is None else buckets
+        outbound=[m for m in items if m['direction']=='out']
+        inbound=[m for m in items if m['direction']=='in']
+        def counts(group,label):
+            result=Counter()
+            for m in group:
+                result[label(m)]+=m.get('weight',1)
+            return result
+        self.metrics.update(inbound=metric(sum(m.get('weight',1) for m in inbound)),
+                            outbound=metric(sum(m.get('weight',1) for m in outbound)),**delivery(outbound))
+        self.groups.update(inbound=counts(inbound,lambda m:m['channel']),
+                           channel=counts(outbound,lambda m:self.account(m['account_id'])),
+                           origin=counts(outbound,lambda m:m['origin'] or 'unknown'),
+                           kind=counts(outbound,lambda m:m['kind']),
+                           subtype=counts(outbound,lambda m:m['category'] or m['template_name'] or m['kind']))
+        templates=defaultdict(list)
         for m in outbound:
             if m['kind']=='template' and m['channel']=='whatsapp':
                 templates[(m['template_name'],m['category'])].append(m)
-            if m['status'] in FAILURES:
-                failures.append(dict(time=m['occurred_at'],origin=m['origin'],user=self.person(m['author_id']),
-                    contact='•••'+m['customer_id'][-4:] if m['customer_id'] else None, account=self.account(m['account_id']),
-                    kind=m['kind'],content='•••',error=m['status'],ticket=m['ticket_id']))
-        self.groups['template_categories'] = Counter(m['category'] or 'unknown' for ms in templates.values() for m in ms)
-        self.tables['failures'] = failures[::-1]
-        self.tables['templates'] = [dict(template=k[0],category=k[1],sent=sum(m['accepted'] for m in ms),
-                                         failed=sum(m['status'] in FAILURES for m in ms)) for k,ms in templates.items()]
+        self.groups['template_categories']=counts((m for ms in templates.values() for m in ms),lambda m:m['category'] or 'unknown')
+        self.tables['failures']=(FailureRows(self,self.metrics['failed']['value']) if buckets is not None else
+                                  [failure_row(self,m) for m in reversed(outbound) if m['status'] in FAILURES])
+        self.tables['templates']=[dict(template=k[0],category=k[1],
+            sent=sum(m.get('weight',1)*m['accepted'] for m in ms),
+            failed=sum(m.get('weight',1) for m in ms if m['status'] in FAILURES)) for k,ms in templates.items()]
         self.delivery_series(outbound)
 
     def delivery_series(self, messages):

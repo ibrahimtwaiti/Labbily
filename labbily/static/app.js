@@ -387,13 +387,9 @@ function notFound(){publicShell(intro('404',tr("لم نجد هذه الصفحة.
 const menus={provider:[['overview',tr("نظرة عامة")],['integrations',LANG==='en'?'Integrations center':'مركز الربط والمنصات'],['requests',tr("طلبات الخدمات")],['projects',tr("المشروعات")],['tenants',tr("الشركات")],['content',tr("محتوى الموقع")],['operations',tr("صحة التشغيل")],['audit',tr("سجل التدقيق")]],admin:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['projects',tr("مشروعات الخدمات")],['reports',tr("التقارير")],['team',tr("الفريق")],['channels',tr("القنوات")],['audit',tr("سجل التدقيق")]],supervisor:[['overview',tr("نظرة عامة")],['inbox',tr("المحادثات")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")],['reports',tr("التقارير")]],sales:[['overview',tr("نظرة عامة")],['inbox',tr("محادثاتي")],['contacts',sv('جهات الاتصال','Contacts')],['tasks',tr("مهامي")]],marketing:[['contacts',sv('جهات الاتصال','Contacts')]],services:[['projects',tr("مشروعات الخدمات")]],reader:[['reports',tr("التقارير")]]};
 // Desktop: the rail is labelled and can collapse to icons (remembered for the session; tablets start collapsed).
 // Phones: the rail is an off-canvas drawer with a scrim; Escape, the scrim or a link closes it.
-function bindSidebar() {
+function bindSidebar(mobile,overlay) {
   const layout = document.querySelector('.app-layout'), toggle = document.querySelector('#sidebar-toggle');
   const rail = layout.querySelector('.ws-rail'), scrim = layout.querySelector('.ws-scrim'), railClose = rail.querySelector('.ws-rail-close');
-  const breakpoint = getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mobile').trim();
-  const mobile = matchMedia(`(max-width:${breakpoint || '760px'})`);
-  // Below 1200px an expanded rail floats over the content, so it closes like a drawer.
-  const overlay = matchMedia('(max-width:1199px)');
   // The inbox and the workflow builder need their width, so the rail starts as icons there (not remembered).
   // UX reset pilot: the two pilot settings pages use the icon rail beside their own settings navigation.
   const wide = () => layout.dataset.view === 'inbox' || layout.dataset.wide === '1' || layout.hasAttribute('data-pilot');
@@ -699,6 +695,11 @@ function dashboardShell(view) {
     refreshNotificationCount();
     return;
   }
+  // Read styles before inserting the workspace tree, avoiding a synchronous
+  // layout of the entire shell immediately before switching rail state.
+  const breakpoint=getComputedStyle(document.documentElement).getPropertyValue('--breakpoint-mobile').trim();
+  const mobile=matchMedia(`(max-width:${breakpoint||'760px'})`);
+  const overlay=matchMedia('(max-width:1199px)');
   const scope = me.role==='provider' ? sv('إدارة المنصة','Provider console') : tr("مساحة العمل");
   app.innerHTML = `<div class="app-layout" data-view="${esc(view)}"${pilot?' data-pilot':''}>
     <aside id="workspace-sidebar" class="ws-rail" aria-label="${tr("تنقل مساحة العمل")}">
@@ -715,7 +716,7 @@ function dashboardShell(view) {
       <div class="notification-anchor"><button id="notification-bell" type="button" class="ws-icon-button" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel" aria-label="${sv('الإشعارات','Notifications')}">${icon('notifications')}<span class="notification-count" hidden></span></button><section id="notification-panel" class="notification-panel" hidden aria-label="${sv('الإشعارات','Notifications')}"></section></div>
       ${themeControl()}
     </header><main id="main" class="app-main"><div class="loading" role="status">${tr("جارٍ تحميل البيانات…")}</div></main></div></div>`;
-  bindSidebar();
+  bindSidebar(mobile,overlay);
   bindNotifications();
   bindCommandPalette();
   paintWorkspaceName();
@@ -882,7 +883,10 @@ async function renderDashboard(view, {focus=false}={}) {
         !Object.hasOwn(workspaceRenderers, view)) {
       throw new Error(tr("هذه الصفحة غير متاحة لدورك"));
     }
-    await loadRouteAssets(view);
+    const assets=loadRouteAssets(view);
+    if(initial&&['overview','reports'].includes(view)&&globalThis.scheduler?.yield){
+      await Promise.all([assets,scheduler.yield()]);
+    }else await assets;
     if (version !== routeVersion) return;
     if (settingsRoute(view)) await settingsPage(activeRoot, view, workspaceRenderers[view]);
     else await workspaceRenderers[view](activeRoot);

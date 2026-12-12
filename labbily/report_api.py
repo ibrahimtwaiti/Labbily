@@ -12,7 +12,7 @@ from .agent_api import Input
 from .db import audit, transaction
 from .main import user
 from .report_facts import archive_contact
-from .report_metrics import Report
+from .report_metrics import FailureRows, Report
 from .report_reader import REPORTS, Snapshot, registry
 from .security import permit
 from .service_api import get, router
@@ -75,6 +75,9 @@ def generate(db,u,report,data):
 
 
 def paginate(items, page=1, size=10, sort='', descending=False):
+    if isinstance(items,FailureRows):
+        return dict(rows=items.fetch((page-1)*size,size,sort,descending),page=page,page_size=size,
+                    total=len(items),sort=sort,descending=descending)
     if sort:
         if not items or sort not in items[0]:
             raise HTTPException(422,'invalid_report_sort')
@@ -125,6 +128,10 @@ def export(report: str, table: str, data: Filters, u=Depends(user)):
         items = table_items(db,u,report,table,data)
         if not items or len(items)>5000:
             raise HTTPException(422,'report_export_empty_or_too_large')
+        if isinstance(items,FailureRows):
+            items=list(items)
+            if not items:
+                raise HTTPException(422,'report_export_empty_or_too_large')
         output = io.StringIO()
         writer = csv.writer(output)
         writer.writerow(items[0].keys())

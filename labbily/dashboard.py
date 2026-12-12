@@ -11,7 +11,7 @@ from pydantic import Field
 
 from . import agent_engine, service
 from .agent_api import Input
-from .db import one, rows, transaction
+from .db import one, rows, transaction, postgres
 from .main import user
 from .report_metrics import Report, distribution, pct
 from .report_reader import Snapshot, bounded
@@ -153,13 +153,21 @@ def queue(s,clock,view):
                       if s.user['role']=='admin' else None)
         result['aging']=distribution([clock-r['created_at'] for r in pending])
         result['peak']=[[0]*24 for _ in range(7)]
-        events=bounded(s.db,"""SELECT m.occurred_at FROM service_messages m JOIN service_tickets t
+        source=""" FROM service_messages m JOIN service_tickets t
             ON t.id=m.ticket_id AND t.tenant_id=m.tenant_id"""+s.joins+"""
-            WHERE m.tenant_id=? AND m.direction='in' AND m.account_id=a.id AND m.occurred_at>=? AND m.occurred_at<?"""+
-            s.scope,(s.tid,s.start,s.end,*s.scope_args))
-        for event in events:
-            local=datetime.fromtimestamp(event['occurred_at'],s.tz)
-            result['peak'][local.weekday()][local.hour]+=1
+            WHERE m.tenant_id=? AND m.direction='in' AND m.account_id=a.id AND m.occurred_at>=? AND m.occurred_at<?"""+s.scope
+        params=(s.tid,s.start,s.end,*s.scope_args)
+        if postgres():
+            buckets=rows(s.db,"""SELECT extract(isodow FROM local_time)::int-1 AS weekday,
+                extract(hour FROM local_time)::int AS hour,count(*) AS n
+                FROM (SELECT to_timestamp(m.occurred_at) AT TIME ZONE ? AS local_time"""+source+
+                ") scoped GROUP BY 1,2",(s.zone,*params))
+            for bucket in buckets:
+                result['peak'][bucket['weekday']][bucket['hour']]=bucket['n']
+        else:
+            for event in bounded(s.db,'SELECT m.occurred_at'+source,params):
+                local=datetime.fromtimestamp(event['occurred_at'],s.tz)
+                result['peak'][local.weekday()][local.hour]+=1
     return result
 
 

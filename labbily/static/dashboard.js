@@ -108,7 +108,7 @@ function mountOperationalDashboard(main){
   return `<label>${name}<select name="${key}"><option value="">${t('الكل','All')}</option>
   ${values.map(v=>`<option value="${esc(v.id)}" ${filters[key]===v.id?'selected':''}>${esc(v.name||v.label)}</option>`).join('')}</select></label>`;
  }
- function paint(){
+ async function paint(signal){
   const d=data;
   root.innerHTML=`<div class="ar-stack"><div class="ar-tabs">${d.views.map(view=>`<button data-view-key="${view}" aria-pressed="${d.view===view}">${title[view]}</button>`).join('')}</div>
    <form class="ar-filter"><label>${t('من','From')}<input name="start" type="date" required value="${d.start}"></label>
@@ -122,8 +122,26 @@ function mountOperationalDashboard(main){
    <button data-edit>${t('تخصيص','Customize')}</button></div>
    ${filters.compare!=='off'&&!d.comparable?`<small>${t('تحتاج المقارنة إلى فترتين مكتملتين','Comparison requires two complete periods')}</small>`:''}
    ${filters.user_id||filters.team_id?`<small>${t('روابط التقارير تستخدم الموظف المسجّل عند الحدث ولا تنقل فلتر الفريق','Report links use event attribution and omit the team filter')}</small>`:''}
-   <div class="ar-grid ar-layout">${d.widgets.filter(w=>!w.hidden).map(w=>`<div data-widget="${w.key}" data-span="${w.size}">${widget(w.key)}</div>`).join('')}</div>
+   <div class="ar-grid ar-layout">${d.widgets.filter(w=>!w.hidden).map(w=>`<div data-widget="${w.key}" data-span="${w.size}">${signal?'':widget(w.key)}</div>`).join('')}</div>
    <dialog class="ar-dialog" aria-label="${t('تخصيص اللوحة','Customize dashboard')}"></dialog></div>`;
+  if(signal){
+   root.querySelector('form').inert=true;
+   const actions=root.querySelectorAll('[data-view-key],[data-period],[data-edit]');
+   actions.forEach(button=>button.disabled=true);
+   const panels=[...root.querySelectorAll('[data-widget]')];
+   for(const [index,panel] of panels.entries()){
+    // Yield between the critical widget and secondary panels. Never paint an
+    // old response into a different workspace after navigation or refresh.
+    if(index===1||index===4){
+     if(globalThis.scheduler?.yield)await scheduler.yield();
+     else await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    if(!valid(signal))return;
+    panel.innerHTML=widget(panel.dataset.widget);
+   }
+   root.querySelector('form').inert=false;
+   actions.forEach(button=>button.disabled=false);
+  }
   root.querySelector('form').onsubmit=e=>{e.preventDefault();refresh({view:d.view,...Object.fromEntries(new FormData(e.target))});};
  }
  function edit(){
@@ -165,7 +183,7 @@ function mountOperationalDashboard(main){
    try{
     const result=await api('/v2/dashboard/preferences',{method:'PUT',signal,body:JSON.stringify({view:data.view,revision:data.revision,widgets:b.hasAttribute('data-default')?[]:draft})});
     if(!valid(signal))return;
-    Object.assign(data,result);modal.close();paint();root.querySelector('[data-edit]').focus();
+    Object.assign(data,result);modal.close();await paint();root.querySelector('[data-edit]').focus();
    }catch(e){if(valid(signal))modal.insertAdjacentHTML('beforeend',`<p role="alert">${t('تعذّر الحفظ. حدّث اللوحة ثم أعد المحاولة.','Could not save. Refresh the dashboard and retry.')}</p>`);}
    finally{modal.removeAttribute('aria-busy');}
   };
@@ -182,7 +200,10 @@ function mountOperationalDashboard(main){
   try{
    const answer=await requestJson('/v2/dashboard/summary',{method:'POST',body:JSON.stringify({...filters,compare:undefined}),signal});
    if(!valid(signal))return;
-   data=answer;paint();root.classList.remove('ar-initial');
+   data=answer;
+   await paint(signal);
+   if(!valid(signal))return;
+   root.classList.remove('ar-initial');
    if(push)root.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
   }catch(e){
    root.classList.remove('ar-initial');

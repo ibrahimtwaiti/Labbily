@@ -157,3 +157,11 @@ html[dir=rtl] .ar-reading{direction:rtl}
 #main .ar-board.ar-initial{min-block-size:100vh}
 #main .ar-root .ar-panel>label:has([data-grouping]){display:flex;gap:10px;align-items:center;width:fit-content}
 #main .ar-root .ar-panel [data-grouping]{inline-size:auto}
+
+/* Defer offscreen layout without removing content from find or the accessibility tree. */
+@supports (content-visibility:auto){
+ .ar-body > [data-table],.ar-board .ar-layout>[data-widget]:nth-child(n+4){
+  content-visibility:auto;contain-intrinsic-block-size:auto 360px;
+ }
+}
+@media print{.ar-body > [data-table],.ar-board .ar-layout>[data-widget]:nth-child(n+4){content-visibility:visible}}

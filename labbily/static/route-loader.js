@@ -129,6 +129,14 @@ async function loadScripts(files) {
 
 // P9-R4: Shared Components V3 (selects, pickers, date and time, dialogs, drawers) load before any workspace screen.
 function loadRouteAssets(view) {
+  if(['overview','reports'].includes(view)&&menus[me.role].some(([key])=>key==='reports')&&!document.querySelector('link[data-analytics]')){
+    const link=document.createElement('link');
+    link.rel='stylesheet';
+    link.dataset.analytics='';
+    link.href=analyticsStyleURL;
+    link.onerror=()=>link.remove();
+    document.head.append(link);
+  }
   if(view==='overview'&&me.role==='provider')return loadScripts(['components','provider-console']);
   if(view==='overview'&&menus[me.role].some(([key])=>key==='reports'))return loadScripts(['components','analytics','dashboard']);
   return loadScripts(['components',...(Object.hasOwn(routeScripts,view) ? routeScripts[view] : [])]);

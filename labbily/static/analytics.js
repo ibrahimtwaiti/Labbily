@@ -1,7 +1,6 @@
 'use strict';
 // Shared bilingual definitions, report contract v1. User-provided labels are always escaped.
 const analyticsUI = (() => {
- const style=document.createElement("link");style.rel="stylesheet";style.href=analyticsStyleURL;document.head.append(style);
  const reportNumber=new Intl.NumberFormat(LANG,{maximumFractionDigits:2});
  const reportPercent=v=>v==null?"—":reportNumber.format(v)+"%";
  const t=sv, n=v=>reportNumber.format(v), no='—', locale=LANG==='ar'?'ar-EG':'en-GB';
@@ -450,7 +449,8 @@ const iso=dt=>dt.toISOString().slice(0,10);
   function move(e){
    if(!e.target.matches('.ar-plot input'))return;
    const box=e.target.getBoundingClientRect();
-   show(e.target,Math.round((e.clientX-box.left)*e.target.max/box.width));
+   const index=Math.round((e.clientX-box.left)*e.target.max/box.width);
+   if(active?.control!==e.target||Number(e.target.value)!==index)show(e.target,index);
   }
   root.addEventListener('pointerdown',move);
   root.addEventListener('pointermove',move);

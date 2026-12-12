@@ -128,6 +128,42 @@ class Reports(unittest.TestCase):
         self.login('reader-a')
         self.assertEqual(self.read('lifecycle','export/stages').status_code,403)
 
+    def test_aggregate_oracle_bursts_keyset_and_masked_export(self):
+        clock=int(time.time())-120
+        aid,t,*_=self.incoming(stamp=clock)
+        with transaction() as db:
+            for i in range(32):
+                direction='in' if i<10 else 'out'
+                db.execute("""INSERT INTO service_messages
+                    (id,tenant_id,ticket_id,account_id,direction,kind,body,status,occurred_at,created_at)
+                    VALUES(?,?,?,?,?,'text','private body',?,?,?)""",
+                    (f"m-{i:03}",'a',t['id'],aid,direction,'received' if i<10 else 'failed',clock+2,clock+2))
+        self.enqueue(t).raise_for_status()
+        with patch.object(service,'provider_request',return_value=httpx.Response(200,json={'messages':[{'id':'reply'}]})):
+            service.send_outbox()
+        for name in ['users','responses','messages','conversations']:
+            actual=self.summary(name)
+            with patch('labbily.report_reader.postgres',return_value=False):
+                oracle=self.summary(name)
+            for key in ['metrics','groups','series','tables','coverage']:
+                self.assertEqual(actual[key],oracle[key],(name,key))
+        self.assertEqual(actual['tables']['conversations']['rows'][0]['inbound'],11)
+        for sort in ['','user','account','contact','time','content','origin']:
+            def page():
+                return self.read('messages','tables/failures',page=3,page_size=10,sort=sort).json()
+            result=page()
+            with patch('labbily.report_reader.postgres',return_value=False):
+                expected=page()
+            self.assertEqual(result['rows'],expected['rows'])
+            self.assertEqual((result['total'],len(result['rows'])),(22,2))
+        export=self.read('messages','export/failures')
+        self.assertEqual(export.status_code,200)
+        self.assertNotIn('private body',export.text)
+        self.assertEqual(len(export.text.splitlines()),23)
+        self.login('admin-b')
+        self.assertEqual(self.read('messages','tables/failures').json()['total'],0)
+        self.assertEqual(self.read('messages','export/failures').status_code,422)
+
     def test_denominators_and_retries(self):
         data = [dict(id=str(i),accepted=int(i!=3),channel='whatsapp',recipient_id=str(i),step=0,
                      status=status,attempt=1,occurred_at=i,replied=0)

@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 
 from .access_policy import channel_scope, ticket_scope
-from .db import one, rows, tenant_zone
+from .db import one, rows, tenant_zone, postgres
 from .report_facts import period
 from .service import capabilities
 
@@ -131,12 +131,12 @@ class Snapshot:
         return bounded(self.db,sql+self.scope+' ORDER BY e.ticket_id,e.revision',
                        (self.tid,self.end,self.previous,self.previous,self.end,self.previous,self.end,*self.scope_args))
 
-    def messages(self, history=False, campaigns=False):
+    def message_source(self, history=False, campaigns=False):
         sql = """SELECT m.id,m.ticket_id,m.account_id,m.author_id,m.direction,m.kind,m.status,m.occurred_at,
                  a.channel,CASE WHEN r.id IS NULL THEN i.customer_id ELSE r.contact_id END customer_id,d.origin,d.template_name,d.category,d.accepted_at,
                  s.recipient_id,s.step,s.attempt,c.id campaign_id,c.name campaign,c.launched_by,
                  CASE WHEN m.provider_id IS NOT NULL AND m.provider_id<>'' THEN 1 ELSE 0 END accepted,
-                 CASE WHEN EXISTS (SELECT 1 FROM service_messages b WHERE b.tenant_id=m.tenant_id
+                 CASE WHEN m.direction='out' AND EXISTS (SELECT 1 FROM service_messages b WHERE b.tenant_id=m.tenant_id
                     AND b.account_id=m.account_id AND b.reply_to_id=m.id AND b.direction='in'
                     AND b.occurred_at>=m.occurred_at AND b.ticket_id=m.ticket_id) THEN 1 ELSE 0 END replied
                  FROM service_messages m JOIN service_tickets t ON t.id=m.ticket_id AND t.tenant_id=m.tenant_id"""
@@ -164,7 +164,84 @@ class Snapshot:
         if self.actor and not history:
             sql += ' AND m.author_id=?'
             params.append(self.actor)
-        data = bounded(self.db, sql+self.scope+' ORDER BY m.occurred_at,m.id', (*params,*self.scope_args))
+        return sql+self.scope, (*params,*self.scope_args)
+
+    def logical_source(self, history=False, outgoing=False):
+        base, args = self.message_source(history)
+        if outgoing:
+            base+=" AND m.direction='out'"
+        # Preserve the oracle's stable first attempt on equal ranks. Recipient-less
+        # rows remain singleton partitions. Apply grants and time bounds first.
+        return """WITH ranked AS (
+            SELECT src.*,row_number() OVER (
+                PARTITION BY CASE WHEN recipient_id IS NULL OR recipient_id='' THEN id END,
+                recipient_id,step ORDER BY (status IN ('failed','blocked','dead')),
+                coalesce(attempt,0) DESC, occurred_at,id) AS preference
+            FROM (""" + base + """) src
+        ), logical AS (SELECT * FROM ranked WHERE preference=1) """, args
+
+    def message_buckets(self):
+        if not postgres():
+            return None
+        source,args=self.logical_source(outgoing=True)
+        # Incoming messages have no campaign send attempts. Their only grouping
+        # dimension is the authorized channel, so avoid sorting inbound payloads.
+        sql=source+"""SELECT (to_timestamp(occurred_at) AT TIME ZONE ?)::date AS day,
+            direction,channel,account_id,origin,kind,template_name,category,status,accepted,replied,
+            count(*) AS weight,min(occurred_at) AS occurred_at,min(id) AS first_id
+            FROM logical GROUP BY 1,2,3,4,5,6,7,8,9,10,11
+            UNION ALL
+            SELECT NULL,'in',a.channel,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,count(*),NULL,NULL
+            FROM service_messages m JOIN service_tickets t ON t.id=m.ticket_id AND t.tenant_id=m.tenant_id""" + self.joins + """
+            WHERE m.tenant_id=? AND m.account_id=a.id AND m.direction='in'
+            AND m.occurred_at>=? AND m.occurred_at<?""" + self.scope
+        params=(*args,self.zone,self.tid,self.start,self.end,*self.scope_args)
+        if self.actor:
+            sql+=' AND m.author_id=?'
+            params+= (self.actor,)
+        return bounded(self.db,sql+' GROUP BY a.channel ORDER BY occurred_at,first_id',params)
+
+    def activity_messages(self):
+        if not postgres():
+            return None
+        base,args=self.logical_source(True,outgoing=True)
+        # Incoming messages are never send attempts. Read only their timestamps.
+        # Split pending runs on a public human acceptance and on episode edges.
+        # At equal instants ordering is open, inbound, acceptance, close. Retain
+        # all outbound observations so turns() still checks overtaken replies.
+        sql = base + """, timeline AS (
+            SELECT m.ticket_id,m.occurred_at,1 AS edge
+            FROM service_messages m JOIN service_tickets t
+                ON t.id=m.ticket_id AND t.tenant_id=m.tenant_id""" + self.joins + """
+            WHERE m.tenant_id=? AND m.account_id=a.id AND m.direction='in' AND m.occurred_at<?
+            AND (m.occurred_at>=? OR EXISTS (SELECT 1 FROM service_messages z
+                WHERE z.tenant_id=m.tenant_id AND z.ticket_id=m.ticket_id AND z.occurred_at>=? AND z.occurred_at<?)
+                OR EXISTS (SELECT 1 FROM report_ticket_events e WHERE e.tenant_id=m.tenant_id AND e.ticket_id=m.ticket_id
+                AND e.occurred_at>=? AND e.occurred_at<?))""" + self.scope + """
+            UNION ALL
+            SELECT ticket_id,accepted_at,2 FROM logical
+                WHERE origin='human' AND accepted_at IS NOT NULL AND author_id IS NOT NULL
+            UNION ALL
+            SELECT e.ticket_id,e.occurred_at,CASE WHEN e.kind='closed' THEN 3 ELSE 0 END
+            FROM report_ticket_events e JOIN service_tickets t
+             ON t.id=e.ticket_id AND t.tenant_id=e.tenant_id""" + self.joins + """
+            WHERE e.tenant_id=? AND e.occurred_at<? AND e.kind IN ('opened','reopened','closed')""" + self.scope + """
+        ), bursts AS (
+            SELECT *,count(*) FILTER (WHERE edge<>1) OVER (
+                PARTITION BY ticket_id ORDER BY occurred_at,edge ROWS UNBOUNDED PRECEDING) burst
+            FROM timeline
+        )
+        SELECT id,ticket_id,direction,author_id,origin,occurred_at,accepted_at,1 AS weight FROM logical
+        UNION ALL
+        SELECT NULL,ticket_id,'in',NULL,NULL,min(occurred_at),NULL,count(*)
+            FROM bursts WHERE edge=1 GROUP BY ticket_id,burst
+        ORDER BY occurred_at,id"""
+        window=(self.tid,self.end,self.previous,self.previous,self.end,self.previous,self.end)
+        return bounded(self.db,sql,(*args,*window,*self.scope_args,self.tid,self.end,*self.scope_args))
+
+    def messages(self, history=False, campaigns=False):
+        sql, args = self.message_source(history,campaigns)
+        data = bounded(self.db, sql+' ORDER BY m.occurred_at,m.id',args)
         return [m for m in data if not self.name or self.name in (m['campaign'] or '').casefold()]
 
     def runs(self):
