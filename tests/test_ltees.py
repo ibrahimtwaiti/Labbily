@@ -668,6 +668,8 @@ class PolicyGuardTest(unittest.TestCase):
             def run(args, timeout=7):
                 if fail and fail in args[0:2] + args[-1:]:
                     raise RuntimeError("unavailable")
+                if args[-1].endswith("ltees-phase.json"):
+                    return json.dumps({"phase": str(engine.P10)})
                 if args[:2] == ["git", "show"]:
                     return json.dumps(record)
                 if "compare/" in args[-1]:
@@ -759,9 +761,6 @@ class SessionRunnerTest(unittest.TestCase):
         self.assertFalse(any("dangerously" in part or part == "bypassPermissions" for part in command))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 class CorrectionsTest(unittest.TestCase):
     def test_scope_and_resume(self):
         phase = engine.CORRECTIONS
@@ -790,3 +789,102 @@ class CorrectionsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'dependency-ready'):
                     engine.checkpoint(root,plan,lines,'P11-C01',report)
             self.assertEqual(engine.next_task(plan,{'P11-C00'})['id'],'P11-C01')
+
+
+class P12Tests(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.tmp.cleanup)
+        self.root = self.repo.root
+        self.phase = engine.P10.with_name("P12")
+        self.directory = self.root / self.phase
+        for name in ("workpacks.json", "context-map.json", "REQUIREMENTS-MATRIX.json"):
+            shutil.copyfile(ROOT / self.phase / name, self._target(name))
+        for spec in engine.load(self.directory / "context-map.json")["tasks"].values():
+            for name in spec["read"]:
+                shutil.copyfile(ROOT / self.phase / name, self._target(name))
+        self.sha = self.repo.commit("activate", engine.PHASE_POINTER, json.dumps({"phase": str(self.phase)}))
+
+    def _target(self, name):
+        path = self.directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+
+    def cli(self, *args, error=None):
+        proc = subprocess.run([sys.executable, TOOLS / "ltees.py", *args], cwd=self.root,
+                              capture_output=True, text=True)
+        if error:
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn(error, proc.stderr)
+        else:
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+        return proc.stdout.strip()
+
+    def test_plan_constraints_and_fingerprints(self):
+        plan, lines = engine.read_plan(self.root, self.phase)
+        engine.validate(plan, lines)
+        self.assertEqual(len(plan["tasks"]), 14)
+        for task in plan["tasks"]:
+            self.assertEqual(engine.section(lines, task["range"]).splitlines(),
+                             (self.directory / task["file"]).read_text().splitlines())
+        for name, key, field, value in [
+            ("workpacks", "tasks", "deps", []), ("workpacks", "tasks", "gates", []),
+            ("workpacks", "tasks", "file", "../P11/CLOSURE.md"),
+            ("REQUIREMENTS-MATRIX", "requirements", "gates", []),
+        ]:
+            path = self.directory / (name + ".json")
+            original = path.read_text()
+            data = json.loads(original)
+            data[key][1][field] = value
+            path.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                engine.read_plan(self.root, self.phase)
+            path.write_text(original)
+        (self.directory / "QUALITY-GATES.md").write_text("changed")
+        self.assertNotEqual(engine.fingerprint(plan, lines), engine.fingerprint(*engine.read_plan(self.root, self.phase)))
+
+    def test_gate_and_resume(self):
+        freeze = ("candidate", "--base", self.sha, "--add", "validate::python -c 'print(1)'")
+        gate = ("test", "--candidate", "--label", "P12.0-gate")
+        self.cli(*freeze)
+        path = self.root / ".ltees/p12.json"
+        frozen = engine.load(path)
+        for field, msg in [("phase", "different phase"), ("plan", "specification"), ("sha", "HEAD")]:
+            engine.atomic_json(path, {**frozen, field: "invalid"})
+            self.cli(*gate, error=msg)
+        engine.atomic_json(path, frozen)
+        self.cli(*gate[:-1], "P11.0-gate", error="label")
+        (self.root / "work.txt").write_text("dirty")
+        self.cli(*gate, error="working tree")
+        sh(self.root, "git", "restore", "work.txt")
+        sh(self.root, "git", "switch", "--detach")
+        self.cli(*freeze, error="requires docs")
+        sh(self.root, "git", "switch", engine.APPROVED_BRANCH)
+        self.cli(*gate)
+        evidence = self.cli("evidence", "P12.0", "--gate", "E-Q01={report}")
+        args = ("checkpoint", "P12.0", evidence)
+        ref = next((self.root / report.REPORT_DIR).glob("*-P12.0-gate.json"))
+        data = engine.load(ref)
+        for field, msg in [("label", "Wrong workpack"), ("plan", "specification"), ("candidate", "candidate")]:
+            engine.atomic_json(ref, {**data, field: "invalid"})
+            self.cli(*args, error=msg)
+        engine.atomic_json(ref, data)
+        self.cli(*args)
+        self.repo.commit("checkpoint")
+        self.cli(*args, error="dependency-ready")
+        self.assertEqual(json.loads(self.cli("next"))["id"], "P12.1")
+        (self.directory / "QUALITY-GATES.md").write_text("changed")
+        self.cli("next", error="Specification changed")
+
+    def test_preview_cannot_inherit_p10_consent(self):
+        def read(args):
+            if args[-1].endswith("ltees-phase.json"):
+                return json.dumps({"phase": str(self.phase)})
+            self.assertIn("/P12/", args[-1])
+            raise RuntimeError("no approval")
+        with patch.object(guard, "_run", read), self.assertRaises(RuntimeError):
+            guard._authorized_sha()
+
+
+if __name__ == "__main__":
+    unittest.main()

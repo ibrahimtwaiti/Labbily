@@ -49,15 +49,28 @@ def atomic_json(path, data):
 
 P11 = P10.with_name("P11")
 CORRECTIONS = P11 / "CORRECTIONS"
+P12 = P10.with_name("P12")
+AUTHORED_PHASES = (P11, CORRECTIONS, P12)
 
 
 def read_plan(root, phase):
     """Keep the authored graph intact. Map each workpack file into one virtual source."""
     directory = root / phase
     plan = load(directory / "workpacks.json")
-    if phase not in (P11, CORRECTIONS):
+    if phase not in AUTHORED_PHASES:
         return plan, (root / plan["source"]).read_text(encoding="utf-8").splitlines()
-    if phase == CORRECTIONS:
+    if phase == P12:
+        names = [f"P12.{i}" for i in range(14)]
+        expected = {f"A{i:02}" for i in range(1, 43)}
+        shared = {"QUALITY-GATES.md", "EXECUTION-POLICY.md", "SKILL-ROUTING.md"}
+        if plan["schema"] != "p12-engineering-ux-authoring-v1" or [t["id"] for t in plan["tasks"]] != names:
+            raise ValueError("Invalid P12 graph")
+        for i, task in enumerate(plan["tasks"]):
+            if (task["deps"] != names[max(0, i-1):i] or task["gates"] != [f"E-Q{i+1:02}"]
+                    or task["file"] != f"workpacks/{names[i]}.md"
+                    or task["requirements"] != [f"A{j:02}" for j in range(i*3+1, i*3+4)]):
+                raise ValueError("P12 source, dependency, requirement or gate mismatch")
+    elif phase == CORRECTIONS:
         names = [f"P11-C{i:02}" for i in range(8)]
         expected = {"F00","F01","F02","F03","F05","F06","F07", *("F04"+x for x in "ABCDE")}
         shared = {"QUALITY-GATES.md","OWNER-GATE-AMENDMENT.md","EXECUTION-POLICY.md","OWNER-FEEDBACK.md"}
@@ -76,8 +89,10 @@ def read_plan(root, phase):
     by_id = {r["id"]: r for r in requirements}
     ids = [rid for task in plan["tasks"] for rid in task["requirements"]]
     if len(requirements) != len(expected) or len(ids) != len(expected) or set(ids) != set(by_id) or set(ids) != expected:
-        raise ValueError("Expected each P11 requirement exactly once")
+        raise ValueError("Expected each authored requirement exactly once")
     routing = load(directory / "context-map.json")["tasks"]
+    if phase == P12 and set(routing) != set(names):
+        raise ValueError("P12 routing mismatch")
     lines = []
     plan.update(common_ranges=[], on_demand_ranges={}, phase=str(phase))
     for task in plan["tasks"]:
@@ -87,8 +102,14 @@ def read_plan(root, phase):
         task["criteria"] = [by_id[rid] for rid in task["requirements"]]
         if any(r["workpack"] != task["id"] or not set(r["gates"]) <= set(task["gates"])
                for r in task["criteria"]):
-            raise ValueError("P11 requirement or gate mismatch")
+            raise ValueError("Workpack requirement or gate mismatch")
         spec = routing[task["id"]]
+        if phase == P12:
+            if task["file"] not in spec["read"] or any(r["gates"] != task["gates"] for r in task["criteria"]):
+                raise ValueError("P12 routing or gate mismatch")
+            for name in spec["read"]:
+                if not (directory / name).resolve().is_relative_to(directory.parent.resolve()):
+                    raise ValueError("Reference outside blueprint")
         task["routing"] = spec
         task["references"] = {name: hashlib.sha256((directory / name).read_bytes()).hexdigest()
                               for name in set(spec["read"]) | shared}
@@ -150,7 +171,11 @@ def context(plan, lines, task, include, working_set=None):
     if "criteria" in task:
         chunks.append("\n".join(r["id"] + " " + r["description"] for r in task["criteria"]))
     for name in dict.fromkeys(include):
-        chunks.append(section(lines, plan["on_demand_ranges"][name]))
+        if name in plan["on_demand_ranges"]:
+            chunks.append(section(lines, plan["on_demand_ranges"][name]))
+        elif "routing" in task:
+            chunks.append(", ".join(task["routing"]["skills"]) if name == "skills" else
+                          ", ".join(p for p in task["references"] if "GATES" in p))
     chunks.append("## Workpack acceptance gates\n" + "\n".join("- " + g for g in task["gates"]))
     if working_set:
         chunks.append(working_set)
@@ -168,7 +193,7 @@ def working_set(root, task_id):
     files = index["files"]
     tracked = sorted(ltees_index.blob_ids(root))  # tracked plus untracked, unignored work
     patterns = cmap.get("always", []) + spec.get("paths", [])
-    patterns += [str(PHASE / name) for name in spec.get("read", [])]
+    patterns += [os.path.normpath(PHASE / name) for name in spec.get("read", [])]
     matched = [p for p in tracked if any(Path(p).match(pat) or p == pat for pat in patterns)]
     routes = load(root / PHASE / "plugin-routing.json")["routes"].get(task_id, []) if (
         root / PHASE / "plugin-routing.json").is_file() else []
@@ -246,6 +271,12 @@ def get_progress(root, plan, lines):
             raise ValueError("Missing checkpoint dependency")
         if set(record["gates"]) != set(task["gates"]) or not record["evidence"]:
             raise ValueError("Incomplete checkpoint evidence")
+        if PHASE == P12:
+            reports = record.get("verified_reports", {})
+            if (record.get("task_digest") != task_digest(task, lines) or not reports
+                    or any(r["label"] != task["id"] + "-gate" or r["sha"] != record["sha"]
+                           or r["plan"] != digest for r in reports.values())):
+                raise ValueError("Invalid P12 checkpoint report")
         sha = record["sha"]
         if not re.fullmatch(r"[a-f0-9]{40}", sha):
             raise ValueError("Invalid checkpoint SHA")
@@ -264,7 +295,7 @@ def checkpoint(root, plan, lines, task_id, evidence):
     if task is None or task["id"] != task_id:
         raise ValueError("Only the next dependency-ready workpack can be checkpointed")
     report = load(evidence)
-    if PHASE in (P11, CORRECTIONS) and report.get("plan") != fingerprint(plan, lines):
+    if PHASE in AUTHORED_PHASES and report.get("plan") != fingerprint(plan, lines):
         raise ValueError("Evidence belongs to a different phase or specification")
     if report.get("task") != task_id or report.get("sha") != git(root, "rev-parse", "HEAD"):
         raise ValueError("Evidence must identify this task and the actual committed HEAD")
@@ -281,8 +312,16 @@ def checkpoint(root, plan, lines, task_id, evidence):
     for gate, ref in gates.items():
         for token in re.findall(r"report:(\S+\.json)", ref):
             info = ltees_report.verify_report(root, token, report["sha"])
-            if PHASE in (P11, CORRECTIONS) and info["label"] != task_id + "-gate":
+            if PHASE in AUTHORED_PHASES and info["label"] != task_id + "-gate":
                 raise ValueError("Wrong workpack report")
+            if PHASE == P12:
+                run = load(root / token)
+                if run.get("plan") != report["plan"]:
+                    raise ValueError("Wrong report specification")
+                if (run.get("candidate") != report["sha"] or info["sha"] != report["sha"]
+                        or not info["suites"] or any(r["exit"] for r in run["results"])):
+                    raise ValueError("Expected a passing frozen P12 candidate at HEAD")
+                info["plan"] = run["plan"]
             validity = evidence_status(root, info["sha"], info["suites"], report["sha"])
             if not validity["valid"]:
                 raise ValueError(f"Report {token} is stale: later changes re-select its suites "
@@ -296,6 +335,8 @@ def checkpoint(root, plan, lines, task_id, evidence):
         record["verified_reports"] = verified
     if isinstance(report.get("metrics"), dict):
         record["metrics"] = report["metrics"]
+    if PHASE == P12 and not verified:
+        raise ValueError("P12 requires a verified test report")
     if PHASE == CORRECTIONS and not verified:
         raise ValueError("Correction checkpoint requires a verified test report")
     data["completed"][task_id] = record
@@ -315,7 +356,7 @@ def reconcile(root, plan, lines, reason):
     kept, reopened = {}, []
     for task_id, record in data["completed"].items():
         task = tasks.get(task_id)
-        if task and record.get("task_digest") == task_digest(task, lines):
+        if PHASE != P12 and task and record.get("task_digest") == task_digest(task, lines):
             kept[task_id] = record
         else:
             reopened.append(task_id)
@@ -429,6 +470,8 @@ CANDIDATE = Path(".ltees") / "candidate.json"
 
 
 def candidate_path():
+    if PHASE == P12:
+        return CANDIDATE.with_name("p12.json")
     return CANDIDATE.with_name("p11-corrections.json") if PHASE == CORRECTIONS else CANDIDATE
 
 
@@ -451,6 +494,13 @@ def make_candidate(root, base, closure=True, extra=()):
                  "suites": selection["suites"], "phase_gates": selection.get("phase_gates", []),
                  "changed_files": selection["changed_files"]}
     candidate["phase"] = str(PHASE)
+    if PHASE == P12:
+        check_branch(root)
+        plan, lines = read_plan(root, PHASE)
+        task = next_task(plan, set(get_progress(root, plan, lines)[1]["completed"]))
+        if not task or not candidate["suites"]:
+            raise ValueError("P12 needs an active workpack and nonempty gate")
+        candidate.update(plan=fingerprint(plan, lines), label=task["id"] + "-gate")
     atomic_json(root / candidate_path(), candidate)
     return candidate
 
@@ -476,6 +526,10 @@ def lifecycle(root, task_id, last_sha):
     reports = sorted((root / ltees_report.REPORT_DIR).glob(f"*-{task_id}-gate.json"))
     for path in reversed(reports):
         report = load(path)
+        if PHASE == P12 and (report.get("candidate") != head or report.get("sha") != head
+                             or report.get("label") != task_id + "-gate"
+                             or report.get("plan") != fingerprint(*read_plan(root, PHASE))):
+            continue
         if report.get("status") != "passed" or report.get("dirty"):
             continue
         suites = sorted({r["suite"] for r in report.get("results", [])})
@@ -501,6 +555,10 @@ def latest_valid_report(root, task_id, head=None):
     head = head or git(root, "rev-parse", "HEAD")
     for path in sorted((root / ltees_report.REPORT_DIR).glob(f"*-{task_id}-gate.json"), reverse=True):
         report = load(path)
+        if PHASE == P12 and (report.get("candidate") != head or report.get("sha") != head
+                             or report.get("label") != task_id + "-gate"
+                             or report.get("plan") != fingerprint(*read_plan(root, PHASE))):
+            continue
         if report.get("status") != "passed" or report.get("dirty"):
             continue
         if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", report["sha"], head],
@@ -527,7 +585,7 @@ def build_evidence(root, plan, task_id, refs, metrics=None):
     gates = {g: refs[g].replace("{report}", "report:" + report if report else "") for g in task["gates"]}
     evidence = {"task": task_id, "sha": git(root, "rev-parse", "HEAD"), "status": "passed",
                 "blockers": [], "gates": gates}
-    if PHASE in (P11, CORRECTIONS):
+    if PHASE in AUTHORED_PHASES:
         evidence["plan"] = fingerprint(*read_plan(root, PHASE))
     if metrics:
         evidence["metrics"] = metrics
@@ -551,7 +609,7 @@ def usage(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("validate", "next", "inventory", "matrix", "index"):
+    for name in ("activate-p12", "validate", "next", "inventory", "matrix", "index"):
         sub.add_parser(name)
     intake = sub.add_parser("stage-p11", help="verify the approved ZIP and stage privately without changing the phase")
     intake.add_argument("archive", type=Path)
@@ -617,10 +675,33 @@ def main():
         return
     global PHASE
     PHASE = active_phase(root)
+    if args.command == "activate-p12":
+        check_branch(root)
+        if PHASE != P11 or git(root, "status", "--porcelain"):
+            raise ValueError("Activation needs a clean P11 checkout")
+        if (root / ".ltees/running.json").exists() or any(r["status"] == "running" for r in ltees_runs.runs(root)):
+            raise ValueError("Verification in progress")
+        if any((root / CANDIDATE.with_name(n)).exists() for n in
+               ("candidate.json", "p11-corrections.json", "p12.json")):
+            raise ValueError("Archive previous candidate before activating")
+        for PHASE in (P11, CORRECTIONS):
+            previous, source = read_plan(root, PHASE)
+            validate(previous, source)
+            if next_task(previous, set(get_progress(root, previous, source)[1]["completed"])):
+                raise ValueError("Prior checkpoints incomplete")
+        if "P11_OWNER_APPROVED_AND_CLOSED" not in (root / P11 / "CLOSURE.md").read_text():
+            raise ValueError("P11 closure missing")
+        PHASE = P12
     plan, lines = read_plan(root, PHASE)
     validate(plan, lines)
     emit = lambda value: print(json.dumps(value, ensure_ascii=False, indent=2))
-    if args.command == "validate":
+    if args.command == "activate-p12":
+        path, data = get_progress(root, plan, lines)
+        if not path.exists():
+            atomic_json(path, data)
+        atomic_json(root / PHASE_POINTER, {"phase": str(P12)})
+        print("Activated", PHASE)
+    elif args.command == "validate":
         print("Validated source coverage and dependency order:", len(plan["tasks"]), "workpacks")
     elif args.command == "inventory":
         emit(inventory(root))
@@ -679,6 +760,13 @@ def main():
             frozen = load(path)
             if frozen.get("phase") != str(PHASE):
                 parser.error("candidate belongs to a different phase")
+            if PHASE == P12:
+                check_branch(root)
+                task = next_task(plan, set(get_progress(root, plan, lines)[1]["completed"]))
+                if frozen.get("plan") != fingerprint(plan, lines):
+                    parser.error("candidate specification changed")
+                if not task or args.label != task["id"] + "-gate" or frozen.get("label") != args.label:
+                    parser.error("wrong P12 gate label")
             if git(root, "rev-parse", "HEAD") != frozen["sha"] or git(root, "status", "--porcelain"):
                 parser.error("HEAD or the working tree differs from the candidate: commit, then refreeze")
             suites, candidate, base = frozen["suites"], frozen["sha"], frozen["base"]
@@ -695,7 +783,8 @@ def main():
             print("No suites selected for the current changes.")
             return
         report = ltees_report.run_suites(root, suites, args.label, timeout=args.timeout,
-                                         candidate=candidate, base=base)
+                                         candidate=candidate, base=base,
+                                         plan=frozen.get("plan") if args.candidate else None)
         print("\n".join(ltees_report.summary_lines(report)))
         if report["status"] != "passed":
             sys.exit(1)

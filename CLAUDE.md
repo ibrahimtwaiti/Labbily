@@ -3,7 +3,7 @@
 
 ## Resume
 1. Read `docs/blueprint/v1.0/DEVELOPMENT-HANDOVER.md` (orientation) and `docs/blueprint/v1.0/STATE.md`, and check them against `git log` on the working branch; dated notes are evidence, not live truth.
-2. For P11 Revision 3 use only `docs/blueprint-v1.0` and existing PR #51. Follow the P11 intake in STATE.md and the verified package's `P11/START-P11.md`. Use LTEES `next` and `context` after checking the active phase. Preserve prior checkpoints, keep #51 open and stop for owner acceptance at Q08. Do not start P12.
+2. For P11 Revision 3 use only `docs/blueprint-v1.0` and existing PR #51. Follow the P11 intake in STATE.md and the verified package's `P11/START-P11.md`. Use LTEES `next` and `context` after checking the active phase. Preserve prior checkpoints, keep #51 open and stop for owner acceptance at Q08. P11 is closed. The 2026-12-13 start directive extends this branch exception to P12 development. Follow P12/START.md and EXECUTION-POLICY.md. Stop at P12_OWNER_REVIEW_READY or a precise blocker.
 3. Run the cycle: implement → affected tests → review → commit → push → update STATE.md → next workpack. Continue without asking when the work is inside the approved scope; stop only for the gates in AGENTS.md (owner decision, new cost, production action, critical security risk, real blocker).
 
 ## Tools (details, versions and verification: `docs/development/AI-TOOLCHAIN.md`)

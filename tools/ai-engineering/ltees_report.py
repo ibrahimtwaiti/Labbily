@@ -73,7 +73,7 @@ def tree_state(root):
             "digest": hashlib.sha256((porcelain + diff).encode()).hexdigest()[:16]}
 
 
-def run_suites(root, suites, label, timeout=3600, candidate=None, base=None):
+def run_suites(root, suites, label, timeout=3600, candidate=None, base=None, plan=None):
     """Run each command, keep the full log on disk and return a compact report.
 
     With a candidate the tree must stay exactly as it was: if HEAD or any file changes while
@@ -123,6 +123,10 @@ def run_suites(root, suites, label, timeout=3600, candidate=None, base=None):
               "candidate": candidate, "tree": {"before": before, "after": after},
               "finished": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "status": status, "results": results}
+    if plan:
+        report["plan"] = plan
+        if not before["clean"] or candidate != head:
+            report["status"] = "invalidated"
     path = out_dir / f"{stamp}-{label}.json"
     path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     report["path"] = str(path.relative_to(root))

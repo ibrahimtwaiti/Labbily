@@ -99,7 +99,7 @@ def start(root, candidate, label, timeout=3600, retries=0, tool=None):
         return active[-1] | {"reused": True}
     run_id = new_id(label, candidate["sha"])
     state = {"run_id": run_id, "label": label, "sha": candidate["sha"], "base": candidate.get("base"),
-             "suites": candidate["suites"], "timeout": timeout, "retries": min(int(retries), 2),
+             "plan": candidate.get("plan"), "suites": candidate["suites"], "timeout": timeout, "retries": min(int(retries), 2),
              "attempts": 0, "status": "starting", "created": now()}
     _atomic(path_of(root, run_id), state)
     with (root / RUNS / (run_id + ".log")).open("w") as log:  # the child keeps its own descriptor
@@ -119,7 +119,7 @@ def execute(root, run_id):
     while True:
         state["attempts"] += 1
         report = ltees_report.run_suites(root, state["suites"], state["label"], timeout=state["timeout"],
-                                         candidate=state["sha"], base=state.get("base"))
+                                         candidate=state["sha"], base=state.get("base"), plan=state.get("plan"))
         outcome = report["status"]
         if outcome == "failed" and any(r["exit"] == 124 for r in report["results"]):
             outcome = "timeout"

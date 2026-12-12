@@ -145,7 +145,11 @@ def _run(args, timeout=7):
 
 def _authorized_sha():
     """The commit the owner authorized, read from the committed record (HEAD), never from the working tree."""
-    record = json.loads(_run(["git", "show", "HEAD:" + AUTHORIZATION_FILE]))
+    phase = json.loads(_run(["git", "show", "HEAD:docs/blueprint/v1.0/ltees-phase.json"]))["phase"]
+    if phase not in {"docs/blueprint/v1.0/" + p for p in ("P10", "P10-R", "P11", "P11/CORRECTIONS", "P12")}:
+        raise ValueError("Unknown phase")
+    path = phase + "/staging-authorization.json" if phase.endswith("/P12") else AUTHORIZATION_FILE
+    record = json.loads(_run(["git", "show", "HEAD:" + path]))
     expected = {"project": PREVIEW_PROJECT["project"], "team": PREVIEW_PROJECT["teamId"], "branch": APPROVED_BRANCH,
                 "target": "preview"}
     if any(record.get(k) != v for k, v in expected.items()) or not re.fullmatch(r"[0-9a-f]{40}", str(record.get("sha"))):
