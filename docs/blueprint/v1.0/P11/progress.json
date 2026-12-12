@@ -25,6 +25,30 @@
           ]
         }
       }
+    },
+    "P11.1": {
+      "sha": "6080d98aebb1f0818978395a245e80af4b68ead9",
+      "gates": {
+        "Q02": "report:qa-reports/ltees/20261212T120223.904048Z-P11.1-gate.json P11/FACTS.md · 114 regression tests, PostgreSQL 16.2 suite 31 and 5 facts cases on disposable databases",
+        "Q03": "report:qa-reports/ltees/20261212T120223.904048Z-P11.1-gate.json tests/test_p11_facts.py and tests/test_report_channels.py tenant, role, erasure and channel restrictions"
+      },
+      "evidence": "8f672c5edd576690fc962283ead234b5231e5c28df7c385672c4b8e751f38da1",
+      "task_digest": "f4b24f0bf66069378a70baa066594513b4d991a0a0e9ba7aa4aba0bbbe175077",
+      "recorded": "2026-12-12T12:02:44+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T120223.904048Z-P11.1-gate.json": {
+          "sha": "6080d98aebb1f0818978395a245e80af4b68ead9",
+          "label": "P11.1-gate",
+          "suites": [
+            "facts"
+          ],
+          "counts": [
+            {
+              "tests": 16
+            }
+          ]
+        }
+      }
     }
   }
 }
