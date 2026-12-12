@@ -153,6 +153,31 @@
           ]
         }
       }
+    },
+    "P11-C06": {
+      "sha": "138f6cd03cf88af0526d3ac2d26960ed82420ccb",
+      "gates": {
+        "C-Q07": "report:qa-reports/ltees/20261212T174201.688066Z-P11-C06-gate.json ff2ee1a CI 49001951907 and Visual 49001951931 passed. All 120 view checks, P11.3 through .11 technical reconciliation. Final Q08 open."
+      },
+      "evidence": "3e1d6143aab0264d86ff621d1c512976fc7df2aac1fb5fd7d1d5bc57e1dfce9e",
+      "task_digest": "eca697a44e9074b86ce0a261c1f3eba6d64d87393b3fd5b37527fe9e8640e673",
+      "recorded": "2026-12-12T17:42:07+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T174201.688066Z-P11-C06-gate.json": {
+          "sha": "138f6cd03cf88af0526d3ac2d26960ed82420ccb",
+          "label": "P11-C06-gate",
+          "suites": [
+            "check0",
+            "check1"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 43
+            }
+          ]
+        }
+      }
     }
   },
   "handover": {

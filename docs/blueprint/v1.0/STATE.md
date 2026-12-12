@@ -445,6 +445,7 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - P11-C06 and C07 · independent integration checks, review matrix and rollback notes recorded without acceptance events. The old preview is not this candidate. No pointer restoration until dependencies pass. No release or next phase.
 
 - P11-C05 · ff2ee1a · Matched two-CPU C-Q06 passed. See correction evidence for unpinned variance and remaining scale limitations.
+- P11-C06 · 138f6cd · ff2ee1a CI 49001951907 and Visual 49001951931 passed. All 120 view checks, P11.3 through .11 technical reconciliation. Final Q08 open.
 ### P11 intake history
 
 The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51. The remote at `1aa6900` was the direct parent of `1c51d41` and `193faa3` followed it. A fast-forward preserved both commits and their exact tree. All six report channel tests passed again after integration. No main merge, deployment, production access, provider traffic or new operating cost.
