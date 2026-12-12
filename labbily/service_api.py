@@ -267,6 +267,8 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
         followup=data.get('followup_at',t.get('followup_at'))
         if followup is not None and (type(followup) is not int or not 0<=followup<=4102444800):raise HTTPException(422,'invalid_followup_at')
         db.execute('UPDATE service_tickets SET next_action=?,followup_at=?,campaign=? WHERE id=?',(text({**t,**data},'next_action',0,1000),followup,text({**t,**data},'campaign',0,120),ident))
+        from .report_facts import ticket_event
+        ticket_event(db, u['tenant_id'], ident, t, u['id'])
         from .flow_runtime import stop_ticket_runs, trigger
         if owner or status in ('closed','resolved'):stop_ticket_runs(db,ident,'ticket_updated')
         closed={'closed','resolved'}

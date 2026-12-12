@@ -131,6 +131,8 @@ def launch(ident: str, data: Launch, u=Depends(user)):
                       state='planned',revision=revision+1 WHERE id=?""",
                    (a['id'], json.dumps(steps), int(data.stop_on_reply), 'scheduled' if due > clock else 'processing', due, clock, u['id'], ident))
         audit(db, u, 'campaign.launched', ident, '%d eligible' % eligible)
+        from .report_facts import campaign_event
+        campaign_event(db, ident)
     return {'eligible': eligible, 'run_state': 'scheduled' if due > clock else 'processing'}
 
 
@@ -141,6 +143,8 @@ def _ticket(db, tid, identity_id, account, campaign, clock):
     ident = uid()
     db.execute("""INSERT INTO service_tickets(id,tenant_id,identity_id,status,category,team,source,last_customer_at,created_at,updated_at,campaign)
                   VALUES(?,?,?,'waiting_customer','general','support',?,0,?,?,?)""", (ident, tid, identity_id, account['channel'], clock, clock, campaign['name']))
+    from .report_facts import ticket_event
+    ticket_event(db, tid, ident, actor_type='campaign')
     return one(db, 'SELECT * FROM service_tickets WHERE id=?', (ident,))
 
 
@@ -197,6 +201,8 @@ def _settle(db, campaign_id):
     sent = counts.get('sent', 0) + counts.get('replied', 0)
     final = 'failed' if not sent else 'partial' if counts.get('failed') else 'completed'
     db.execute('UPDATE workspace_campaigns SET run_state=? WHERE id=?', (final, campaign_id))
+    from .report_facts import campaign_event
+    campaign_event(db, campaign_id)
 
 
 def process_campaigns(clock=None):
@@ -240,6 +246,8 @@ def cancel(ident: str, u=Depends(user)):
                              (int(time.time()), ident)).rowcount
         db.execute("UPDATE workspace_campaigns SET run_state='cancelled',revision=revision+1 WHERE id=?", (ident,))
         audit(db, u, 'campaign.cancelled', ident, '%d unsent' % stopped)
+        from .report_facts import campaign_event
+        campaign_event(db, ident)
     return {'cancelled': stopped}
 
 
@@ -264,6 +272,8 @@ def retry(ident: str, u=Depends(user)):
                    (step, int(time.time()), int(time.time()), ident))
         db.execute("UPDATE workspace_campaigns SET run_state='processing' WHERE id=?", (r['campaign_id'],))
         audit(db, u, 'campaign.recipient.retried', ident)
+        from .report_facts import campaign_event
+        campaign_event(db, r['campaign_id'])
     return {'ok': True}
 
 

@@ -83,7 +83,8 @@ def normalize(channel, payload):
                     if isinstance(chosen,dict) and isinstance(chosen.get('title') or chosen.get('text'),str):
                         msg={**msg,'text':{'body':str(chosen.get('title') or chosen.get('text'))[:4000]}}; kind='text'
                     yield asset, 'message:'+mid, {'type':'message','id':mid,'user':str(msg['from']),
-                        'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None), 'name':names.get(str(msg['from'])) or None}
+                        'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None), 'name':names.get(str(msg['from'])) or None,
+                        'reply':str((msg.get('context') or {}).get('id',''))[:300]}
                 for status in value.get('statuses', []):
                     yield asset, f"status:{status['id']}:{status['status']}:{status['timestamp']}", {
                         'type':'status','id':str(status['id']),'status':status['status'],'at':int(status['timestamp'])}
@@ -201,9 +202,18 @@ def process_event():
                                  WHERE i.id=? AND p.blocked=1""",(ident,)) is not None
                 if ticket and ticket.get('archived_at') and not blocked:
                     db.execute('UPDATE service_tickets SET archived_at=NULL WHERE id=?',(ticket_id,))
+                if not ticket or (ticket['status'] in {'resolved','closed'} and new_state=='new'):
+                    from .report_facts import ticket_event
+                    ticket_event(db, tid, ticket_id, ticket, actor_type='contact', stamp=stamp)
                 message_id=new_message_id()
                 db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,provider_id,direction,kind,body,status,occurred_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                            (message_id,tid,ticket_id,aid,e['id'],'in',e['kind'],str(e['body'])[:4000],'received',stamp,clock))
+                if e.get('reply'):
+                    db.execute('''UPDATE service_messages SET reply_to_id=(SELECT m.id FROM service_messages m
+                        JOIN service_tickets t ON m.ticket_id=t.id AND t.tenant_id=m.tenant_id
+                        WHERE m.tenant_id=? AND m.account_id=? AND m.provider_id=? AND m.direction='out'
+                        AND t.identity_id=? AND m.occurred_at<=?) WHERE id=? AND tenant_id=?''',
+                        (tid,aid,e['reply'],ident,stamp,message_id,tid))
                 if e.get('media'):
                     db.execute('INSERT INTO service_media_jobs(id,tenant_id,message_id,account_id,descriptor) VALUES(?,?,?,?,?)',(uid(),tid,message_id,aid,json.dumps(e['media'])))
                     db.execute("UPDATE service_messages SET body='[مرفق قيد الجلب والفحص]' WHERE id=?",(message_id,))
@@ -297,6 +307,8 @@ def send_outbox():
         m=one(db,'SELECT * FROM service_messages WHERE id=?',(o['message_id'],))
         a=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON a.tenant_id=t.id WHERE a.id=? AND t.status!='suspended'",(m['account_id'],))
         t=one(db,'SELECT * FROM service_tickets WHERE id=?',(m['ticket_id'],)); p=json.loads(o['payload'])
+        from .report_facts import dispatch
+        dispatch(db, m, p)
         try:
             if not a: raise HTTPException(409,'tenant_suspended')
             policy(db,a,t,p)
@@ -396,6 +408,8 @@ def send_outbox():
             alert_channel_reauthorization(db,a['id'])
         if pid:
             db.execute('UPDATE service_accounts SET last_outbound_at=? WHERE id=?',(now(),a['id']))
+            db.execute('UPDATE report_dispatch SET accepted_at=? WHERE tenant_id=? AND message_id=?',
+                       (int(time.time()),m['tenant_id'],m['id']))
             if 'flow_run_id' in p:
                 db.execute("""UPDATE workspace_flow_runs SET state=CASE WHEN ?=1 AND early_answer_id IS NULL THEN 'answer' ELSE 'queued' END,
                               inbound_id=COALESCE(early_answer_id,inbound_id),early_answer_id=NULL,due_at=0 WHERE id=? AND state='dispatch'""",

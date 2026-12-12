@@ -634,6 +634,8 @@ def execute(db, run, step, node, ctx):
             elif kind == 'close_conversation':
                 db.execute("UPDATE service_tickets SET status='closed',resolution_code=?,resolved_at=?,first_resolved_at=COALESCE(first_resolved_at,?),version=version+1,updated_at=? WHERE id=?",
                            (str(cfg.get('resolution', 'workflow'))[:40], clock, clock, clock, t['id']))
+                from .report_facts import ticket_event
+                ticket_event(db, t['tenant_id'], t['id'], t, actor_type='workflow')
             elif kind == 'human_handoff':
                 db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?", (clock, t['id']))
             else:

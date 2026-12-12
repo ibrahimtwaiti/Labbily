@@ -13,6 +13,8 @@ from .main import email, phone, user
 from .security import permit
 from .service_api import get, router
 
+from .report_facts import stage_change
+
 STAGES = ('new', 'interested', 'payment', 'customer', 'uninterested')
 
 
@@ -137,7 +139,7 @@ def delete_stage(ident: str, reassign_to: str = Query(..., max_length=64), u=Dep
         clock = now()
         for row in moved:
             db.execute('UPDATE contact_profiles SET stage=?,revision=revision+1 WHERE contact_id=?', (reassign_to, row['contact_id']))
-            db.execute('INSERT INTO contact_stage_history VALUES(?,?,?,?)', (uid(), row['contact_id'], reassign_to, clock))
+            stage_change(db, u['tenant_id'], row['contact_id'], ident, reassign_to, u['id'])
         db.execute('DELETE FROM contact_stages WHERE id=? AND tenant_id=?', (ident, u['tenant_id']))
         audit(db, u, 'contact.stage.deleted', ident, 'moved ' + str(len(moved)) + ' to ' + reassign_to)
     return {'moved': len(moved)}
@@ -323,7 +325,7 @@ def update_profile(ident: str, data: Profile, u=Depends(user)):
         from .tags import canonical
         db.execute('UPDATE contacts SET tags=? WHERE id=? AND tenant_id=?', (canonical(db, u['tenant_id'], data.tags), ident, u['tenant_id']))
         if previous['stage'] != data.stage:
-            db.execute('INSERT INTO contact_stage_history VALUES(?,?,?,?)', (uid(), ident, data.stage, now()))
+            stage_change(db, u['tenant_id'], ident, previous['stage'], data.stage, u['id'])
         triggers=[]
         if previous['stage']!=data.stage:triggers.append('stage_changed')
         from .workspace_controls import store_values
@@ -361,7 +363,7 @@ def move_stage(ident: str, data: StageMove, u=Depends(user)):
             return {'revision': previous['revision']}
         db.execute("""INSERT INTO contact_profiles(contact_id,stage,email,revision,blocked) VALUES(?,?,'',?,0) ON CONFLICT(contact_id)
                       DO UPDATE SET stage=excluded.stage,revision=excluded.revision""", (ident, data.stage, data.revision + 1))
-        db.execute('INSERT INTO contact_stage_history VALUES(?,?,?,?)', (uid(), ident, data.stage, now()))
+        stage_change(db, u['tenant_id'], ident, previous['stage'], data.stage, u['id'])
         ticket = one(db, """SELECT t.id FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id
                             WHERE i.customer_id=? AND t.tenant_id=? ORDER BY t.updated_at DESC,t.id DESC LIMIT 1""", (ident, u['tenant_id']))
         if ticket:

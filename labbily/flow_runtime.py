@@ -53,12 +53,15 @@ def update_contact_step(db, contact, kind, value):
         if len(joined)>400:raise HTTPException(409,'tag_limit')
         db.execute('UPDATE contacts SET tags=? WHERE id=?',(joined,cid))
     elif stage!=profile['stage']:
-        db.execute('INSERT INTO contact_stage_history VALUES(?,?,?,?)',(uid(),cid,stage,now()))
+        from .report_facts import stage_change
+        stage_change(db, contact['tenant_id'], cid, profile['stage'], stage)
     db.execute("""INSERT INTO contact_profiles(contact_id,stage,email,revision) VALUES(?,?,'',1) ON CONFLICT(contact_id)
                   DO UPDATE SET stage=excluded.stage,revision=contact_profiles.revision+1""",(cid,stage))
 
 
 def on_contact_created(db, tenant, ident, source):
+    from .report_facts import contact_event
+    contact_event(db, tenant, ident, 'created', 'new', source=source, event_id='created:' + ident)
     from .developer import emit
     emit(db, tenant, 'contact.created', ident, {'contact_id': ident, 'source': source})
     flow=one(db,"SELECT id,published,published_revision,published_gate FROM workspace_flows WHERE tenant_id=? AND active_trigger='contact_created'",(tenant,))
@@ -235,6 +238,8 @@ def perform(db,run,t,step,clock,event):
         return pos+1,'done',clock
     elif kind=='close':
         db.execute("UPDATE service_tickets SET status='closed',resolution_code=?,resolved_at=?,first_resolved_at=COALESCE(first_resolved_at,?),version=version+1,updated_at=? WHERE id=?",(value,clock,clock,clock,t['id']))
+        from .report_facts import ticket_event
+        ticket_event(db, t['tenant_id'], t['id'], t, actor_type='workflow')
         return pos+1,'done',clock
     return pos+1,'queued',clock
 
@@ -262,6 +267,8 @@ def assign_ticket(db,t,value,cfg,clock):
     else:
         team=value
     db.execute("UPDATE service_tickets SET team=?,assignee_id=?,automation_paused=1,status='waiting_internal',version=version+1,updated_at=? WHERE id=?",(team,owner,clock,t['id']))
+    from .report_facts import ticket_event
+    ticket_event(db, t['tenant_id'], t['id'], t, actor_type='workflow')
 
 
 def process_flow():

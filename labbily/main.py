@@ -509,9 +509,11 @@ def release_responsibilities(db,tenant_id,ident,successor=None):
     db.execute('UPDATE workspace_teams SET manager_id=NULL WHERE tenant_id=? AND manager_id=?',(tenant_id,ident))
     moved=0
     clock=int(time.time())
-    for ticket in rows(db,"SELECT id FROM service_tickets WHERE tenant_id=? AND assignee_id=? AND status NOT IN ('closed','resolved')",(tenant_id,ident)):
+    for ticket in rows(db,"SELECT id,status,team,assignee_id FROM service_tickets WHERE tenant_id=? AND assignee_id=? AND status NOT IN ('closed','resolved')",(tenant_id,ident)):
         owner=successor['id'] if successor and can_use_account(db,successor['id'],successor['role'],ticket_account(db,ticket['id'])) else None
         db.execute('UPDATE service_tickets SET assignee_id=?,version=version+1,updated_at=? WHERE id=?',(owner,clock,ticket['id']))
+        from .report_facts import ticket_event
+        ticket_event(db, tenant_id, ticket['id'], ticket)
         if owner: notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ticket['id'],'assignment','handover:'+ticket['id']+':'+ident)
         moved+=1
     if successor:

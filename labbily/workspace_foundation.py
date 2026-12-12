@@ -76,6 +76,8 @@ def route_ticket(ident: str, data: Route, u=Depends(user)):
             notify(db, owner, 'محادثة جديدة مسندة إليك / Conversation assigned to you', ident, 'assignment',
                    'assign:' + ident + ':' + str(ticket['version'] + 1))
         audit(db, u, 'service.ticket.routed', ident, team['id'] + ':' + (owner or 'unassigned'))
+        from .report_facts import ticket_event
+        ticket_event(db, u['tenant_id'], ident, ticket, u['id'])
     return {'ok': True, 'assignee_id': owner, 'team': team['name'], 'version': ticket['version'] + 1}
 
 

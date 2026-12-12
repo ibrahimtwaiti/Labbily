@@ -151,6 +151,8 @@ def update(data:Change,u=Depends(user)):
                 report.append({'id':item.id,'result':'refused','reason':str(exc.detail) if exc.status_code!=403 else 'record_not_found'})
                 continue
             if changed:db.execute('UPDATE service_tickets SET version=version+1,updated_at=? WHERE id=?',(clock,item.id))
+            from .report_facts import ticket_event
+            ticket_event(db, u['tenant_id'], item.id, t, u['id'])
             if data.action in ('take','close','snooze','assign'):
                 from .flow_runtime import stop_ticket_runs
                 stop_ticket_runs(db,item.id,'human_control')
@@ -273,6 +275,8 @@ def new_conversation(data: NewConversation, u=Depends(user)):
                           VALUES(?,?,?,'waiting_customer','general','support',?,?,0,?,?)""", (ident, tid, identity['id'], a['channel'], u['id'] if u['role'] == 'sales' else None, clock, clock))
             ticket = one(db, 'SELECT * FROM service_tickets WHERE id=?', (ident,))
             audit(db, u, 'service.conversation.started', ident)
+            from .report_facts import ticket_event
+            ticket_event(db, tid, ident, actor=u['id'])
     window = bool(ticket['last_customer_at']) and clock - ticket['last_customer_at'] < 86400
     return {'id': ticket['id'], 'existing': existing, 'window_open': window, 'template_required': not window}
 

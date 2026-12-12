@@ -345,5 +345,8 @@ def public_lead(key: str, data: Lead, request: Request):
                    (uid(), w['tenant_id'], w['id'], contact_id, button['id'], _path(page), data.language, int(created), stamp, stamp))
         _count(db, w, 'phone')
         if created: _count(db, w, 'contact')
+        if created:
+            from .report_facts import contact_event
+            contact_event(db, w['tenant_id'], contact_id, 'created', 'new', source='wa_widget', event_id='created:' + contact_id)
         _count(db, w, 'redirect')
     return _reply({'url': wa_link(button['number'], message, page)}, origin, 201)
