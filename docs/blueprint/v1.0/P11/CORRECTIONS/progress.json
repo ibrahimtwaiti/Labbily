@@ -1,5 +1,29 @@
 {
   "schema": 1,
   "spec_sha256": "b123337b14caaa1ff72ed82c13b1cd8ce1134f41edca2aed781dc623b209a5cf",
-  "completed": {}
+  "completed": {
+    "P11-C00": {
+      "sha": "6be716143e61971bcb41d12a5fb643132cab0c37",
+      "gates": {
+        "C-Q01": "report:qa-reports/ltees/20261212T142831.252449Z-P11-C00-gate.json Supplemental graph and resume validation, original checkpoints preserved"
+      },
+      "evidence": "86a5bee98166c23b1e010a9dbd8abc07f551bf9efe8c7e5582874a170334f366",
+      "task_digest": "acbabd1989f6cc8ea2a1bdf00d8c6c852336fa96e876b646e66a04370f6d0b89",
+      "recorded": "2026-12-12T14:28:40+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T142831.252449Z-P11-C00-gate.json": {
+          "sha": "6be716143e61971bcb41d12a5fb643132cab0c37",
+          "label": "P11-C00-gate",
+          "suites": [
+            "check0"
+          ],
+          "counts": [
+            {
+              "tests": 43
+            }
+          ]
+        }
+      }
+    }
+  }
 }
