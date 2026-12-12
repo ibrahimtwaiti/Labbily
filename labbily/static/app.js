@@ -596,7 +596,7 @@ async function refreshNotificationCount() {
 }
 function bindNotifications() {
   const bell = app.querySelector('#notification-bell'), panel = app.querySelector('#notification-panel');
-  const close = () => { panel.hidden = true; bell.setAttribute('aria-expanded','false'); };
+  const close = () => { window.labbilyFloat?.close(panel); panel.hidden = true; bell.setAttribute('aria-expanded','false'); };
   async function paint() {
     panel.innerHTML = `<div class="loading" role="status">${sv('جارٍ التحميل…','Loading…')}</div>`;
     try {
@@ -611,7 +611,8 @@ function bindNotifications() {
   bell.onclick = async () => {
     if (!panel.hidden) { close(); return; }
     panel.hidden = false; bell.setAttribute('aria-expanded','true');
-    await paint(); panel.querySelector('button')?.focus();
+    window.labbilyFloat?.open(panel, bell);
+    await paint(); window.labbilyFloat?.place(panel); panel.querySelector('button')?.focus();
   };
   panel.onclick = async event => {
     const target = event.target.closest('button');
@@ -661,14 +662,7 @@ function paintPresence() {
 function bindProfileMenu(profile) {
   const menu = profile.querySelector('.profile-menu');
   const summary = profile.querySelector('summary');
-  // Flip and clamp: the menu stays inside the viewport whichever side of the rail it opens on.
-  const place = () => {
-    menu.removeAttribute('data-flip');
-    if (matchMedia('(max-width: 760px)').matches) return;
-    const box = menu.getBoundingClientRect();
-    if (box.right > innerWidth - 8 || box.left < 8) menu.setAttribute('data-flip', '');
-  };
-  profile.addEventListener('toggle', () => { if (profile.open) requestAnimationFrame(place); });
+  // Flip and clamp come from the shared floating layer (ui-components.js, R12.3).
   document.addEventListener('click', event => { if (profile.open && !profile.contains(event.target)) profile.open = false; });
   // Escape closes the menu wherever focus is (a phone sheet may leave focus on the page behind it).
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && profile.open && profile.isConnected) { event.stopPropagation(); profile.open = false; summary.focus(); } }, true);

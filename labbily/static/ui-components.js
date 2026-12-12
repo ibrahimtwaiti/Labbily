@@ -395,3 +395,123 @@ function agentCostTable(costs){
   return `<tr><td>${esc(item.model)}</td><td>${esc(item.operation)}</td><td>${esc(item.calls)}</td><td>${esc(item.inputs)}</td><td>${esc(item.outputs)}</td><td>${esc(cost)}</td></tr>`;
  }));
 }
+
+// R12.3 shared floating layer. Workspace menus built on <details> (inbox filters and quick filters, list and thread
+// menus, assignee and stage pickers, saved replies, emoji, report filters, the account menu) and the notification panel
+// were positioned with CSS inside their pane: a pane's stacking context sits below the navigation rail and its edges
+// knew nothing of the viewport, so a menu wider than its pane slid under the rail. Each open panel is now promoted to the
+// browser top layer (the Popover API: no DOM move, so events, focus order, selectors and inherited styles are kept) and
+// placed against its anchor: the CSS placement is the preferred spot, then it flips above/below or to the other side,
+// shifts and clamps inside the viewport minus the rail, and follows scrolling and resizing. Phone sheets (a panel the CSS
+// already fixes to the viewport) stay as designed. Escape, outside click and focus stay with each component's handlers.
+{
+  const FLOAT_PANELS = ['drop-menu', 'thread-menu', 'profile-menu', 'composer-pop', 'saved-pop', 'emoji-pop', 'report-more-body', 'people-menu'];
+  const KEEP = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+    'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+    'background-color', 'color', 'overflow-x', 'overflow-y'];
+  const SET = ['position', 'inset', 'top', 'left', 'right', 'bottom', 'margin', 'width', 'max-width', 'max-height', 'box-sizing', ...KEEP];
+  const floating = new Map();
+  const supportsTop = typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
+  const GAP = 6, EDGE = 8;
+  // The free area: the viewport, minus the navigation rail for anything not anchored inside it.
+  const floatBoundary = anchor => {
+    const box = {left: EDGE, right: innerWidth - EDGE, top: EDGE, bottom: innerHeight - EDGE};
+    const rail = document.querySelector('.app-layout .ws-rail');
+    if (!rail || rail.contains(anchor)) return box;
+    const r = rail.getBoundingClientRect();
+    if (r.width < 1 || r.width > innerWidth / 3 || r.height < innerHeight / 2 || getComputedStyle(rail).visibility === 'hidden') return box;
+    if (r.left <= 1) box.left = Math.max(box.left, r.right + EDGE); else box.right = Math.min(box.right, r.left - EDGE);
+    return box;
+  };
+  const placeFloating = state => {
+    const {panel, anchor} = state;
+    if (!panel.isConnected || !anchor.isConnected) return releaseFloating(panel);
+    const a = anchor.getBoundingClientRect(), b = floatBoundary(anchor), s = panel.style;
+    const width = Math.min(state.width, b.right - b.left);
+    s.width = width + 'px';
+    s.maxHeight = '';
+    let height = panel.offsetHeight;
+    let left, top;
+    if (state.beside) {
+      // Beside the anchor (rail menus): its own side first, the other side when there is no room; aligned with the
+      // anchor's top, shifted up to fit.
+      const preferred = a.left + state.dx, mirrored = state.dx >= 0 ? a.left - GAP - width : a.right + GAP;
+      left = preferred >= b.left && preferred + width <= b.right ? preferred : mirrored;
+      top = a.top + state.dy;
+    } else {
+      // Below or above the anchor: the CSS side first, the other side when it has more room.
+      const below = b.bottom - a.bottom - GAP, above = a.top - GAP - b.top;
+      const up = state.up ? !(height > above && below > above) : (height > below && above > below);
+      const room = Math.max(120, up ? above : below);
+      if (height > room) { s.maxHeight = room + 'px'; height = room; }
+      top = up ? a.top - GAP - height : a.bottom + GAP;
+      left = a.left + state.dx;
+      panel.dataset.side = up ? 'top' : 'bottom';
+    }
+    if (height > b.bottom - b.top) { s.maxHeight = (b.bottom - b.top) + 'px'; height = b.bottom - b.top; }
+    left = Math.min(Math.max(b.left, left), b.right - width);
+    top = Math.min(Math.max(b.top, top), b.bottom - height);
+    s.left = Math.round(left) + 'px';
+    s.top = Math.round(top) + 'px';
+  };
+  const openFloating = (panel, anchor) => {
+    if (floating.has(panel) || !panel.isConnected) return;
+    const computed = getComputedStyle(panel);
+    if (computed.position === 'fixed' || computed.display === 'none') return;  // phone sheets keep their CSS layout
+    // Measure the laid-out box, not a frame of the opening animation (it scales the panel). The animation restarts only
+    // once the panel is in the top layer: started at the old, possibly scrolled-out spot, Firefox left it at frame 0
+    // (opacity 0) after the move.
+    panel.style.animation = 'none';
+    const p = panel.getBoundingClientRect(), a = anchor.getBoundingClientRect();
+    const kept = KEEP.map(name => [name, computed.getPropertyValue(name)]);
+    const state = {panel, anchor, width: Math.ceil(p.width), dx: p.left - a.left, dy: p.top - a.top,
+      up: p.bottom <= a.top + 1, beside: p.left >= a.right - 1 || p.right <= a.left + 1};
+    if (state.beside) state.up = false;
+    floating.set(panel, state);
+    panel.classList.add('ws-floating');
+    if (supportsTop) panel.setAttribute('popover', 'manual');
+    const s = panel.style;
+    for (const [name, value] of kept) s.setProperty(name, value);
+    Object.assign(s, {position: 'fixed', inset: 'auto', margin: '0', boxSizing: 'border-box', maxWidth: 'none'});
+    if (supportsTop) { try { panel.showPopover(); } catch {} }
+    placeFloating(state);
+    panel.offsetWidth;  // apply the placement before the animation starts again
+    panel.style.removeProperty('animation');
+  };
+  function releaseFloating(panel) {
+    if (!floating.delete(panel)) return;
+    // Nested menus close with their parent: a top-layer child would otherwise stay on screen.
+    for (const inner of [...floating.keys()]) if (panel.contains(inner)) {
+      const owner = inner.parentElement;
+      if (owner instanceof HTMLDetailsElement) owner.open = false;
+      releaseFloating(inner);
+    }
+    if (supportsTop && panel.matches(':popover-open')) { try { panel.hidePopover(); } catch {} }
+    panel.removeAttribute('popover');
+    panel.classList.remove('ws-floating');
+    delete panel.dataset.side;
+    for (const name of SET) panel.style.removeProperty(name);
+  }
+  const floatPanelOf = details => [...details.children].find(el => el.tagName !== 'SUMMARY' && FLOAT_PANELS.some(name => el.classList.contains(name)));
+  const inWorkspace = el => !el.closest('.public-site') && !!el.closest('.app-layout, dialog');
+  if (typeof document !== 'undefined') {
+    const sync = details => {
+      if (!(details instanceof HTMLDetailsElement) || !details.isConnected || !inWorkspace(details)) return;
+      const panel = floatPanelOf(details), summary = details.querySelector(':scope > summary');
+      if (!panel || !summary) return;
+      if (details.open) openFloating(panel, summary); else releaseFloating(panel);
+    };
+    // The open attribute is watched as a microtask, so the panel is promoted before the next paint (no frame in its old,
+    // clipped spot); toggle (a later task, capture phase because it does not bubble) covers details inserted already open.
+    new MutationObserver(records => records.forEach(record => sync(record.target)))
+      .observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['open']});
+    document.addEventListener('toggle', event => sync(event.target), true);
+    const replaceAll = () => floating.forEach(placeFloating);
+    addEventListener('resize', replaceAll);
+    document.addEventListener('scroll', event => {
+      for (const state of [...floating.values()]) if (!state.panel.contains(event.target)) placeFloating(state);
+    }, {capture: true, passive: true});
+  }
+  // For panels that are not <details> (the notification panel) and for content that changes size after opening.
+  if (typeof window !== 'undefined') window.labbilyFloat = {open: openFloating, close: releaseFloating, place: panel => floating.has(panel) && placeFloating(floating.get(panel)), boundary: floatBoundary};
+}

@@ -46,7 +46,8 @@ function place({pop, anchor, minWidth, fit}) {
   const top = up ? Math.max(8, r.top - gap - Math.min(height, room)) : r.bottom + gap;
   const rtl = getComputedStyle(anchor).direction === 'rtl';
   let left = rtl ? r.right - width : r.left;
-  left = Math.min(Math.max(8, left), vw - width - 8);
+  const free = window.labbilyFloat?.boundary(anchor) || {left: 8, right: vw - 8};   // R12.3: never under the rail
+  left = Math.min(Math.max(free.left, left), Math.max(free.left, free.right - width));
   Object.assign(pop.style, {left: left + 'px', top: top + 'px', right: 'auto', bottom: 'auto'});
   pop.dataset.side = up ? 'top' : 'bottom';
 }
