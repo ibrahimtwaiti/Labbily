@@ -110,7 +110,7 @@ function mountOperationalDashboard(main){
  }
  async function paint(signal){
   const d=data;
-  root.innerHTML=`<div class="ar-stack"><div class="ar-tabs">${d.views.map(view=>`<button data-view-key="${view}" aria-pressed="${d.view===view}">${title[view]}</button>`).join('')}</div>
+  root.innerHTML=`<div class="ar-stack"${signal?' inert':''}><div class="ar-tabs">${d.views.map(view=>`<button data-view-key="${view}" aria-pressed="${d.view===view}">${title[view]}</button>`).join('')}</div>
    <form class="ar-filter"><label>${t('من','From')}<input name="start" type="date" required value="${d.start}"></label>
    <label>${t('إلى','To')}<input name="end" type="date" required value="${d.end}"></label>
    ${d.view!=='automation'?select('channel_id',d.accounts,labels('account')):''}
@@ -125,19 +125,21 @@ function mountOperationalDashboard(main){
    <div class="ar-grid ar-layout">${d.widgets.filter(w=>!w.hidden).map(w=>`<div data-widget="${w.key}" data-span="${w.size}">${signal?'':widget(w.key)}</div>`).join('')}</div>
    <dialog class="ar-dialog" aria-label="${t('تخصيص اللوحة','Customize dashboard')}"></dialog></div>`;
   if(signal){
-   root.querySelector('form').inert=true;
-   const actions=root.querySelectorAll('[data-view-key],[data-period],[data-edit]');
-   actions.forEach(button=>button.disabled=true);
    const panels=[...root.querySelectorAll('[data-widget]')];
    for(const [index,panel] of panels.entries()){
     // Yield between the critical widget and secondary panels. Never paint an
     // old response into a different workspace after navigation or refresh.
-    if(index===0||index%2===1)await analyticsUI.nextPaint();
+    // The form observer enhances controls in a microtask. Let that layout
+    // finish once, then yield for input without forcing more grid layouts.
+    if(index===0)await analyticsUI.nextPaint();
+    else if(index===1||index===4){
+     if(globalThis.scheduler?.yield)await scheduler.yield();
+     else await new Promise(resolve=>setTimeout(resolve,0));
+    }
     if(!valid(signal))return;
     panel.innerHTML=widget(panel.dataset.widget);
    }
-   root.querySelector('form').inert=false;
-   actions.forEach(button=>button.disabled=false);
+   root.firstElementChild.inert=false;
   }
   root.querySelector('form').onsubmit=e=>{e.preventDefault();refresh({view:d.view,...Object.fromEntries(new FormData(e.target))});};
  }
