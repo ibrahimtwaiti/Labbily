@@ -204,13 +204,13 @@
     }
   },
   "handover": {
-    "status": "C07_IN_PROGRESS",
+    "status": "OWNER_REVIEW_READY",
     "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
-    "next": "P11-C07",
+    "next": null,
     "ci_run": 49001951907,
     "visual_run": 49001951931,
     "evidence": "evidence/verification.md",
-    "owner_review_ready": false,
+    "owner_review_ready": true,
     "phase_gates": {
       "Q06": "PASSED",
       "Q08": "OPEN"

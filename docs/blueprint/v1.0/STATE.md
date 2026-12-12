@@ -8,10 +8,10 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
 ## CURRENT P11 DIRECTIVE — 2026-12-12
-- **P11 Revision 3 correction package authorized**: [CORRECTIONS/START.md](P11/CORRECTIONS/START.md), F01–F04 and Q06 remediation. Same branch and PR #51. C00–C06 checkpointed. C07 delivery checks in progress. No restart.
+- **P11 Revision 3 correction package authorized**: [CORRECTIONS/START.md](P11/CORRECTIONS/START.md), F01–F04 and Q06 remediation. Same branch and PR #51. C00–C07 checkpointed. Original P11 pointer restored for the final review gate. No restart.
 - **Intermediate owner approval removed**: P11.3–P11.11 technical checkpoints reconciled. P11.12 awaits final owner review. Apply [owner gate amendment](P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md) before any resume. No repeated intermediate approval; final Q08 and production authorization remain separate. Historical review status below is not current execution status. Original P11 checkpoints preserved. The native runner tracks corrections independently.
 
-**Current status · C07_IN_PROGRESS** on `ff2ee1ad453350e38421292ee9ae6b7dfc899441`. [Evidence, limitations and checklist](P11/CORRECTIONS/evidence/verification.md). C00–C06 checkpointed, P11.3–P11.11 technically reconciled. Protected preview verified. Delivery verification pending. Final Q08 remains open. No P12 or release.
+**Current status · OWNER_REVIEW_READY** on `ff2ee1ad453350e38421292ee9ae6b7dfc899441`. [Evidence, limitations and checklist](P11/CORRECTIONS/evidence/verification.md). C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed. Final Q08 remains open. No P12 or release.
 
 ## P0 inventory (at 4a2bf5f)
 Stack: FastAPI modular monolith (`labbily/*.py`, about 7.5k LOC) with a static SPA (route-loader chunks, content-addressed assets, scoped read cache, cross-tab invalidation). Data is SQLite locally and Neon PostgreSQL hosted. Migrations 001–021 are applied by `labbily.cli init`. The schema gate in `db.check_schema` holds the required versions.
@@ -431,9 +431,9 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 
 - Prior review covered the frozen application at `424206887a24d1e3ce233133fba50b468822cefd` on PR #51. [Candidate, checklist and open gates](P11/OWNER-REVIEW.md). Any subsequent record-only commit does not change this preview.
 - Staging only, migration 039 applied to the isolated synthetic database (schema 38). No production action. Q06 and Q08 remain open. That candidate was offered for owner review, without authority to release or start P12.
-- LTEES retains P11.0–P11.2 as scoped checkpoints. The first unclosed workpack is P11.3. The review record is separate from completed checkpoints.
+- LTEES retains P11.0–P11.2 as scoped checkpoints. The first unclosed workpack at that time was P11.3. The review record is separate from completed checkpoints.
 
-### Current P11 correction evidence
+### P11 correction evidence in chronological order
 
 - P11-C00 · 6be7161 · Supplemental graph and resume validation, original checkpoints preserved
 - P11-C01 · 733b3f1 · AR and EN report journeys, dashboard and service compatibility, no obsolete reads

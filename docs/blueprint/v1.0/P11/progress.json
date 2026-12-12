@@ -297,36 +297,55 @@
   },
   "owner_review": {
     "status": "OWNER_REVIEW_READY",
-    "candidate_sha": "424206887a24d1e3ce233133fba50b468822cefd",
+    "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
     "pr": 51,
     "branch": "docs/blueprint-v1.0",
-    "ci_run": 48977984845,
-    "visual_run": 48977984858,
-    "preview_id": "dpl_HMLgWJJRJcLTXtuCFJF5jKtHERL1",
+    "ci_run": 49001951907,
+    "visual_run": 49001951931,
+    "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
     "staging_schema": 38,
-    "first_unclosed": "P11.3",
+    "first_unclosed": "P11.12",
     "phase_gates": {
-      "Q06": "OPEN",
+      "Q06": "PASSED",
       "Q08": "OPEN"
     },
-    "scope": "P11.0–P11.2 are historical workpack checkpoints only. Later implementation evidence does not grant phase acceptance.",
-    "record": "P11/OWNER-REVIEW.md"
+    "scope": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
+    "record": "P11/CORRECTIONS/evidence/verification.md"
   },
   "corrections": {
-    "status": "C07_IN_PROGRESS",
+    "status": "OWNER_REVIEW_READY",
     "entry": "P11/CORRECTIONS/START.md",
-    "next": "P11-C07",
+    "next": "P11.12",
     "intermediate_owner_approval": false,
     "phase_gates": {
       "Q06": "PASSED",
       "Q08": "OPEN"
     },
     "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
-    "note": "C00–C06 checkpointed, P11.3–P11.11 technically reconciled. Protected preview verified. Delivery verification pending.",
+    "note": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
     "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
     "progress": "P11/CORRECTIONS/progress.json",
     "evidence": "P11/CORRECTIONS/evidence/verification.md",
     "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
     "staging_schema": 38
-  }
+  },
+  "owner_review_history": [
+    {
+      "status": "OWNER_REVIEW_READY",
+      "candidate_sha": "424206887a24d1e3ce233133fba50b468822cefd",
+      "pr": 51,
+      "branch": "docs/blueprint-v1.0",
+      "ci_run": 48977984845,
+      "visual_run": 48977984858,
+      "preview_id": "dpl_HMLgWJJRJcLTXtuCFJF5jKtHERL1",
+      "staging_schema": 38,
+      "first_unclosed": "P11.3",
+      "phase_gates": {
+        "Q06": "OPEN",
+        "Q08": "OPEN"
+      },
+      "scope": "P11.0–P11.2 are historical workpack checkpoints only. Later implementation evidence does not grant phase acceptance.",
+      "record": "P11/OWNER-REVIEW.md"
+    }
+  ]
 }

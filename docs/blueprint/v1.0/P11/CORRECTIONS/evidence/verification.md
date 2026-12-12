@@ -2,7 +2,7 @@
 
 The correction phase is active under PR #51, with C00–C04 checkpointed on the same branch. Their exact commits, runner suite counts and evidence digests are in progress.json. The original 53 requirements and 13 workpacks retain their original identifiers. The owner amendment supersedes the P11.3 approval pause. It does not waive performance, security, quality or final review.
 
-## Integrated review · ff2ee1ad453350e38421292ee9ae6b7dfc899441
+## OWNER_REVIEW_READY · ff2ee1ad453350e38421292ee9ae6b7dfc899441
 
 The tested application and preview share the same commit. Subsequent commits only record evidence or move the phase pointer. [Checks 49001951907](https://github.com/ibrahimtwaiti/Labbily/actions/runs/49001951907) and [Visual evidence 49001951931](https://github.com/ibrahimtwaiti/Labbily/actions/runs/49001951931) succeeded. Acceptance, PostgreSQL, JS/i18n, accessibility, Chromium desktop, Firefox tablet and WebKit mobile passed. The legacy visual workflow supplements the P11-specific matrix.
 
