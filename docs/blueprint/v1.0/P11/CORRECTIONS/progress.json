@@ -178,6 +178,29 @@
           ]
         }
       }
+    },
+    "P11-C07": {
+      "sha": "0fa0b2bffe46741e78c8a6a26118c580c795b87b",
+      "gates": {
+        "C-Q08": "report:qa-reports/ltees/20261212T174421.154968Z-P11-C07-gate.json ff2ee1a dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP protected READY. Schema 38, SSO, readiness, workspace documents and analytics authentication verified. Final Q08 open."
+      },
+      "evidence": "e177f5eb02ed10092acda157f345aacd7ef0420222953037402b656cae77af33",
+      "task_digest": "441a4f5f2d8beb1812b1f62e5d269c5b084da8a6960e47abbf7e776a7fc2568c",
+      "recorded": "2026-12-12T17:44:21+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T174421.154968Z-P11-C07-gate.json": {
+          "sha": "0fa0b2bffe46741e78c8a6a26118c580c795b87b",
+          "label": "P11-C07-gate",
+          "suites": [
+            "check0",
+            "check1"
+          ],
+          "counts": [
+            {},
+            {}
+          ]
+        }
+      }
     }
   },
   "handover": {
