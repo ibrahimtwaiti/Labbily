@@ -28,8 +28,9 @@ test('channel evidence, report filters and separate cost sources',async({page})=
  const metrics=await page.request.get('/api/v2/meta/messenger/metrics');
  expect((await metrics.json()).accounts).toEqual([]);
  await page.locator('[data-filter=channel_type]').click();
- await page.locator('[data-value=instagram]').click();
- await expect(page).toHaveURL(/channel_type=instagram/);
+ await expect(page.locator("[data-value=instagram]")).toHaveCount(0);
+ await page.locator('[data-value=whatsapp]').click();
+ await expect(page).toHaveURL(/channel_type=whatsapp/);
  await expect(page.locator('.ar-body')).not.toHaveAttribute('aria-busy','true');
  await page.locator('[data-clear]').click();
  await expect(page).not.toHaveURL(/channel_type/);
