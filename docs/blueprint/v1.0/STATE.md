@@ -429,7 +429,7 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   - Google Calendar OAuth configuration and live verification;
   - permanent production environment configuration (migrations 022–038, database endpoint, merge and deploy by owner
     decision).
-- **Next phase: P11**, recorded and not started. It needs its own owner directive. PR #51 stays open.
+- **Owner phase-order directive (2026-12-12): P11 — Dashboard and Reports (one integrated phase); P12 — Software Architecture and Engineering Improvements.** P11 is next, P12 follows its acceptance and closure; neither phase has started. Earlier contrary numbering is superseded. Each requires its own execution directive; this ordering decision does not authorize implementation. PR #51 stays open.
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–038.
 - P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–037 (D3).
@@ -465,4 +465,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   staging v37. Evidence: ROLLOUT-REPORT §R12.3. **Owner accepted R12.3 at `9785d0f` (2026-12-12): `R12_3_OWNER_ACCEPTED_AND_CLOSED`.**
   The P10-R / UX reset closure (`OWNER_APPROVED_AND_CLOSED`, `df96b19`) stands unchanged; its open production-readiness
   items remain open and not verified.
-- Last update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; next phase P11, not started)
+- Last update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; owner phase order: P11 Dashboard and Reports, then P12 Architecture and Engineering Improvements; neither started)
