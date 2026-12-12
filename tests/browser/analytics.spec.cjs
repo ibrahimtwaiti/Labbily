@@ -183,7 +183,9 @@ test('Analytics tooltip stays inside viewport and above table clipping',async({p
  await trigger.dispatchEvent('click');
  await expect(tip).toBeVisible();
  await page.setViewportSize({width:380,height:660});
- await page.mouse.wheel(0,180);
+ const previous=await page.evaluate(()=>scrollY);
+ await page.evaluate(()=>scrollBy({top:scrollY>100?-100:180,behavior:'instant'}));
+ await expect.poll(()=>page.evaluate(()=>scrollY)).not.toBe(previous);
  await expect.poll(async()=>tip.evaluate(el=>el.getBoundingClientRect().right<=innerWidth)).toBe(true);
  await page.mouse.click(155,210);
  await expect(tip).toBeHidden();
