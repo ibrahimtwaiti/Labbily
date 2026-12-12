@@ -432,6 +432,7 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - LTEES retains P11.0–P11.2 as scoped checkpoints. The first unclosed workpack is P11.3. The review record is separate from completed checkpoints.
 
 - P11-C00 · 6be7161 · Supplemental graph and resume validation, original checkpoints preserved
+- P11-C01 · 733b3f1 · AR and EN report journeys, dashboard and service compatibility, no obsolete reads
 ### P11 intake history
 
 The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51. The remote at `1aa6900` was the direct parent of `1c51d41` and `193faa3` followed it. A fast-forward preserved both commits and their exact tree. All six report channel tests passed again after integration. No main merge, deployment, production access, provider traffic or new operating cost.

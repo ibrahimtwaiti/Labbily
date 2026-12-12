@@ -24,6 +24,33 @@
           ]
         }
       }
+    },
+    "P11-C01": {
+      "sha": "733b3f13cf4ab63ae099207b44690f82e4d8ea71",
+      "gates": {
+        "C-Q02": "report:qa-reports/ltees/20261212T143818.385526Z-P11-C01-gate.json AR and EN report journeys, dashboard and service compatibility, no obsolete reads"
+      },
+      "evidence": "363ac1cbac19ac3a86223b0638eafc70240d78b6641be4c2a748e511add88ec8",
+      "task_digest": "981aabc19c2fd4bc8607a4efbd24fc3d4e8c4517aa9d2e221bb042176263e2fa",
+      "recorded": "2026-12-12T14:39:43+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T143818.385526Z-P11-C01-gate.json": {
+          "sha": "733b3f13cf4ab63ae099207b44690f82e4d8ea71",
+          "label": "P11-C01-gate",
+          "suites": [
+            "check0",
+            "check1"
+          ],
+          "counts": [
+            {
+              "tests": 11
+            },
+            {
+              "passed": 7
+            }
+          ]
+        }
+      }
     }
   }
 }
