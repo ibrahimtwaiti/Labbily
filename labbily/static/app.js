@@ -846,6 +846,17 @@ async function renderDashboard(view, {focus=false}={}) {
   currentView = view;
   beginWorkspaceRoute();
   if (dialog.open) dialog.close();
+  // On first entry start the authorized analytics assets before constructing
+  // the shell, so its first style pass can include the route stylesheet.
+  const earlyAssets=initial && !providerPortal() && ['overview','reports'].includes(view)
+    && menus[me.role].some(([key])=>key===view) && menus[me.role].some(([key])=>key==='reports')
+    ? loadRouteAssets(view) : null;
+  if(earlyAssets){
+    // Observe failures immediately, then surface them at the route boundary.
+    earlyAssets.catch(()=>{});
+    if(globalThis.scheduler?.yield)await scheduler.yield();
+    if(version!==routeVersion||!me||pageLeaving)return;
+  }
   dashboardShell(view);
   // A mounted settings layout owns a child outlet. Sibling sections keep its navigation.
   const root = app.querySelector('#main');
@@ -883,7 +894,7 @@ async function renderDashboard(view, {focus=false}={}) {
         !Object.hasOwn(workspaceRenderers, view)) {
       throw new Error(tr("هذه الصفحة غير متاحة لدورك"));
     }
-    const assets=loadRouteAssets(view);
+    const assets=earlyAssets||loadRouteAssets(view);
     if(initial&&['overview','reports'].includes(view)&&globalThis.scheduler?.yield){
       await Promise.all([assets,scheduler.yield()]);
     }else await assets;

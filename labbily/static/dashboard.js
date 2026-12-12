@@ -110,7 +110,7 @@ function mountOperationalDashboard(main){
  }
  async function paint(signal){
   const d=data;
-  root.innerHTML=`<div class="ar-stack"${signal?' inert':''}><div class="ar-tabs">${d.views.map(view=>`<button data-view-key="${view}" aria-pressed="${d.view===view}">${title[view]}</button>`).join('')}</div>
+  root.innerHTML=`<div class="ar-stack"><div class="ar-tabs">${d.views.map(view=>`<button data-view-key="${view}" aria-pressed="${d.view===view}">${title[view]}</button>`).join('')}</div>
    <form class="ar-filter"><label>${t('من','From')}<input name="start" type="date" required value="${d.start}"></label>
    <label>${t('إلى','To')}<input name="end" type="date" required value="${d.end}"></label>
    ${d.view!=='automation'?select('channel_id',d.accounts,labels('account')):''}
@@ -122,20 +122,22 @@ function mountOperationalDashboard(main){
    <button data-edit>${t('تخصيص','Customize')}</button></div>
    ${filters.compare!=='off'&&!d.comparable?`<small>${t('تحتاج المقارنة إلى فترتين مكتملتين','Comparison requires two complete periods')}</small>`:''}
    ${filters.user_id||filters.team_id?`<small>${t('روابط التقارير تستخدم الموظف المسجّل عند الحدث ولا تنقل فلتر الفريق','Report links use event attribution and omit the team filter')}</small>`:''}
-   <div class="ar-grid ar-layout">${d.widgets.filter(w=>!w.hidden).map((w,index)=>`<div data-widget="${w.key}" data-span="${w.size}">${signal&&index?'':widget(w.key)}</div>`).join('')}</div>
+   <div class="ar-grid ar-layout">${d.widgets.filter(w=>!w.hidden).map(w=>`<div data-widget="${w.key}" data-span="${w.size}">${signal?'':widget(w.key)}</div>`).join('')}</div>
    <dialog class="ar-dialog" aria-label="${t('تخصيص اللوحة','Customize dashboard')}"></dialog></div>`;
   if(signal){
-   // Render the leading widget with the controls. Keep layout slots stable
-   // while secondary widgets arrive in pairs, with a paint between pairs.
-   const panels=root.querySelectorAll('[data-widget]');
-   for(let i=1;i<panels.length;i+=2){
-    await analyticsUI.nextPaint();
+   root.querySelector('form').inert=true;
+   const actions=root.querySelectorAll('[data-view-key],[data-period],[data-edit]');
+   actions.forEach(button=>button.disabled=true);
+   const panels=[...root.querySelectorAll('[data-widget]')];
+   for(const [index,panel] of panels.entries()){
+    // Yield between the critical widget and secondary panels. Never paint an
+    // old response into a different workspace after navigation or refresh.
+    if(index===0||index%2===1)await analyticsUI.nextPaint();
     if(!valid(signal))return;
-    for(let j=i;j<Math.min(i+2,panels.length);j++){
-     panels[j].innerHTML=widget(panels[j].dataset.widget);
-    }
+    panel.innerHTML=widget(panel.dataset.widget);
    }
-   root.firstElementChild.inert=false;
+   root.querySelector('form').inert=false;
+   actions.forEach(button=>button.disabled=false);
   }
   root.querySelector('form').onsubmit=e=>{e.preventDefault();refresh({view:d.view,...Object.fromEntries(new FormData(e.target))});};
  }

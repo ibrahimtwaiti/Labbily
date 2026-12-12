@@ -95,7 +95,11 @@ const analyticsUI = (() => {
  const format=(v,unit)=>v==null?no:unit==='percent'?reportPercent(v):unit!=='seconds'?n(v):
   v>=86400?n(v/86400)+t(' يوم',' d'):v>=3600?n(v/3600)+t(' س',' h'):v>=60?n(v/60)+t(' د',' min'):n(v)+t(' ث',' s');
  const stamp=(v,zone)=>new Date(v*1000).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short',timeZone:zone,hour12:true});
- const calendarDate=(v,options={day:'numeric',month:'short'})=>new Date(v+'T00:00Z').toLocaleDateString(locale,{...options,timeZone:'UTC'});
+ const tickDate=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'});
+ const calendarDate=(v,options)=>{
+  const date=new Date(v+'T00:00Z');
+  return options?date.toLocaleDateString(locale,{...options,timeZone:'UTC'}):tickDate.format(date);
+ };
  let counter=0;
  function info(key,extra=''){
   if(!help[key])return '';
