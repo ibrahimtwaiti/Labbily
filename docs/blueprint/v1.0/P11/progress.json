@@ -271,6 +271,28 @@
           ]
         }
       }
+    },
+    "P11.11": {
+      "sha": "1d8d97f9e449611415ff2af5aa2295dc97bc2e7e",
+      "gates": {
+        "Q03": "report:qa-reports/ltees/20261212T174150.981293Z-P11.11-gate.json CI 49001951907. Scope, grants, revoked membership, masking, exports and tenant isolation.",
+        "Q06": "report:qa-reports/ltees/20261212T174150.981293Z-P11.11-gate.json C05 matched two-CPU Lighthouse 20261212T170546.047023Z and isolated PG scale. Unpinned variance disclosed."
+      },
+      "evidence": "0c424ad6068179336bd7739daa2434012af47f0804383d4841440738cedd4b19",
+      "task_digest": "debe0b79609a77cd7376e9027976fbf5aec950aa7c3dfa82d84996eb140ac1d8",
+      "recorded": "2026-12-12T17:41:51+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T174150.981293Z-P11.11-gate.json": {
+          "sha": "1d8d97f9e449611415ff2af5aa2295dc97bc2e7e",
+          "label": "P11.11-gate",
+          "suites": [
+            "review-11"
+          ],
+          "counts": [
+            {}
+          ]
+        }
+      }
     }
   },
   "owner_review": {
