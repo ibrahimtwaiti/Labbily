@@ -2,7 +2,7 @@
 
 P10-R is the owner-approved corrective increment before P11 (`Labbily-P10-R-Execution-Plan.md`). Work went straight to
 `docs/blueprint-v1.0` with LTEES checkpoints (`P10-R/progress.json`). PR #51 stays open. Nothing was merged, released or
-changed in production. P11 has not started.
+changed in production. P11 has not started. Closed 2026-12-12 as `OWNER_APPROVED_AND_CLOSED` with the UX reset (`UX-RESET/OWNER-FINAL-APPROVAL.md`).
 
 ## Delivered (one LTEES checkpoint per workpack)
 | WP | Owner feedback | Result | Checkpoint (gate report) |

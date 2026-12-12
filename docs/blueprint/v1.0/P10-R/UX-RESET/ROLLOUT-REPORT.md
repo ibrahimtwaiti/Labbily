@@ -1,6 +1,6 @@
 # UX reset rollout — report (2026-12-10)
 
-**State: `ROLLOUT_AWAITING_OWNER_APPROVAL`** (not accepted). Contract: `OWNER-ROLLOUT-APPROVAL.md`, plan `ROLLOUT.md`,
+**State: `OWNER_APPROVED_AND_CLOSED`** (2026-12-12, candidate `df96b19`; see `OWNER-FINAL-APPROVAL.md`). Earlier state: `ROLLOUT_AWAITING_OWNER_APPROVAL`. Contract: `OWNER-ROLLOUT-APPROVAL.md`, plan `ROLLOUT.md`,
 LTEES plan `rollout/workpacks.json` (phase pointer `P10-R/UX-RESET/rollout`). No production change, no main merge, no P11/P12.
 
 ## Deployed
@@ -791,3 +791,19 @@ runtime configuration. Both are unchanged and reused.
   rule. No functional media upload is claimed on this Preview.
 - **Production (pending authorization).** It needs a separate private bucket, a key scoped to that bucket, the upload
   origins, then **Verify file storage**. No scanner token is needed. Nothing was changed in production.
+
+## Owner final approval and closeout (2026-12-12)
+- The owner approved candidate `df96b19` and every earlier correction:
+  - density and dimensions;
+  - desktop and mobile navigation;
+  - Setup Hub;
+  - design system and typography;
+  - attachment experience;
+  - removal of the mandatory ClamAV dependency;
+  - the existing private R2 architecture.
+- State: `OWNER_APPROVED_AND_CLOSED`. All ten rollout workpacks are closed in LTEES.
+- Open production-readiness items, **not verified**:
+  - live R2 media configuration and end-to-end verification;
+  - Google Calendar OAuth configuration and live verification;
+  - permanent production environment configuration.
+- Next phase: P11, recorded and not started. Details: `OWNER-FINAL-APPROVAL.md`.

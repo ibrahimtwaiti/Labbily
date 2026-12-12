@@ -422,6 +422,14 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   ROLLOUT_AWAITING_OWNER_APPROVAL.
 
 ## Next
+- **P10-R / UX reset: `OWNER_APPROVED_AND_CLOSED` (2026-12-12).** The owner approved candidate `df96b19` and every
+  earlier correction (`P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). All rollout workpacks are closed in LTEES.
+  Not verified and still open for production readiness:
+  - live R2 media configuration and end-to-end verification;
+  - Google Calendar OAuth configuration and live verification;
+  - permanent production environment configuration (migrations 022–038, database endpoint, merge and deploy by owner
+    decision).
+- **Next phase: P11**, recorded and not started. It needs its own owner directive. PR #51 stays open.
 - UX reset rollout: owner reviews the rollout Preview and accepts or rejects it (`P10-R/UX-RESET/ROLLOUT-REPORT.md`).
   Production migrations are now 022–038.
 - P10-R is complete on the branch, pending the owner's signed-in acceptance (`P10-R/REPORT.md`). Production migrations are now 022–037 (D3).
@@ -450,4 +458,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   (`malware-scan: not-performed`). CI green at `df96b19` (48904674619); Preview `dpl_99kXSv66arE4DXcuR6j5ZJoNW34e`
   verified; staging v37. Still blocked by owner configuration: staging storage, CORS and lifecycle. Evidence:
   ROLLOUT-REPORT §"R12.2 — owner decision: no ClamAV".
-- Last update: 2026-12-12 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1 + R12.2 + no-scanner decision; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- Last update: 2026-12-12 (P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19`; next phase P11, not started)
