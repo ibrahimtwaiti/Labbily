@@ -21,7 +21,7 @@ function mountOperationalDashboard(main){
  const root=document.createElement('div');
  root.className='ar-root ar-board';
  root.classList.add('ar-initial');
- main.querySelector('.overview-header').after(root);
+ main.append(root);
  events(root);
  const valid=signal=>!signal.aborted&&root.isConnected&&me&&workspaceScope(me)===scope;
  const url=f=>'/app/overview?'+new URLSearchParams({lang:LANG,...f});
@@ -47,7 +47,7 @@ function mountOperationalDashboard(main){
   const card=(html,note)=>panel(title[key],html,note);
   switch(key){
    case 'volume':return card(tiles(tile('created',d.created,conversations)+tile('resolved',d.resolved,conversations)+
-    tile('first_median',d.first_median,destination('responses'),'seconds',d.first_samples)+tile('csat',d.csat,'/app/reports#service-report-filters','percent',d.csat_samples))+
+    tile('first_median',d.first_median,destination('responses'),'seconds',d.first_samples)+tile('csat',d.csat,conversations,'percent',d.csat_samples))+
     chart(d.trend,['created','resolved'],title.volume),t('محادثات فريدة. أول رد والرضا للمحادثات المنشأة في الفترة، والرضا من تقييم ٤ فأعلى.','Distinct tickets. First response and ratings of 4+ use the creation cohort.'));
    case 'actions':return card(tiles(['active','unassigned','overdue'].map(k=>tile(k,d[k],inbox)).join(''))+
      (!d.accounts.length&&menus[me.role].some(([key])=>key==='channels')?`<a href="/app/channels">${t('ربط قناة','Connect a channel')}</a>`:''),
@@ -162,5 +162,5 @@ function mountOperationalDashboard(main){
    return refresh({...filters,start,end});
   }
  };
- refresh(filters,false);
+ return refresh(filters,false);
 }

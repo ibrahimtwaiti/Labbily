@@ -365,7 +365,7 @@ const iso=dt=>dt.toISOString().slice(0,10);
   });
  }
 
- async function render(main,legacy){
+ async function render(main){
   const params=new URLSearchParams(location.search),id=Object.hasOwn(views,params.get('report'))?params.get('report'):'lifecycle';
   const allowed=target=>['start','end',...filterKeys(target),...(target==='lifecycle'?['grouping']:[])];
   const take=(target,items)=>Object.fromEntries(Object.entries(items).filter(([k,v])=>allowed(target).includes(k)&&v));
@@ -374,7 +374,7 @@ const iso=dt=>dt.toISOString().slice(0,10);
   const valid=()=>main.isConnected&&!route.aborted&&me&&workspaceScope(me)===scope;
   const url=target=>'/app/reports?'+new URLSearchParams({lang:LANG,report:target,...take(target,f)});
   main.innerHTML=`<div class="ar-root"><nav aria-label="${t('التقارير','Reports')}"></nav><div class="ar-body"></div>
-   <div class="visually-hidden" aria-live="polite"></div><dialog class="ar-dialog"></dialog></div><div data-legacy></div>`;
+   <div class="visually-hidden" aria-live="polite"></div><dialog class="ar-dialog"></dialog></div>`;
   const root=main.querySelector('.ar-root'),body=root.querySelector('.ar-body'),popup=root.querySelector('dialog');
   const announce=msg=>root.querySelector('[aria-live=polite].visually-hidden').textContent=msg;
   const base='/v2/analytics/'+id+'/';
@@ -393,6 +393,7 @@ const iso=dt=>dt.toISOString().slice(0,10);
    const key=focus?.dataset.filter;
    const target=key?'[data-filter="'+key+'"]':focus?.matches('[data-dates]')?'[data-dates]':focus?.matches('[data-grouping]')?'[data-grouping]':'h1';
    body.setAttribute('aria-busy','true');
+   body.querySelectorAll('button').forEach(button=>button.disabled=true);
    if(!data)body.innerHTML=`<h1>${views[id]}</h1><p role="status">${t('جارٍ تحميل التقرير…','Loading report…')}</p>`;
    try{
     const current=await post('summary',f,signal);
@@ -474,7 +475,6 @@ const iso=dt=>dt.toISOString().slice(0,10);
    popup.showModal();
   };
   await refresh({},false,false);
-  if(valid()&&id==='lifecycle')await legacy(main.querySelector('[data-legacy]'));
  }
  return {render,chart,events,panel,bars,grid,format,stamp,labels,emptyPanel};
 })();

@@ -38,7 +38,7 @@ const routeScripts = Object.freeze({
   integrations: ['provider-console'],
   tenants: ['provider-console'],
   operations: ['provider-console'],
-  reports: ['studio-tools','service-reports','analytics'],
+  reports: ['analytics'],
   privacy: ['studio-tools','workspace-settings','completion'],
   privacyops: ['completion'],
   support: ['support'],

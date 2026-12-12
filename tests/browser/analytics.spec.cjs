@@ -10,10 +10,13 @@ async function login(page,lang){
 for(const lang of ['ar','en'])test('Analytics journeys '+lang,async({page},info)=>{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
+ const obsolete=[];
+ page.on('request',req=>{if(/^\/api\/(?:reports|v2\/(reports|meta\/messenger\/metrics))$/.test(new URL(req.url()).pathname))obsolete.push(req.url())});
  await login(page,lang);
  const root=page.locator('.ar-root'),popup=root.locator('dialog');
  await expect(root.locator('nav a')).toHaveCount(6);
- await expect(page.locator('.service-kpis')).toBeVisible();
+ await expect(page.locator('.service-kpis,#messenger-report,[data-legacy],.report-bars')).toHaveCount(0);
+ expect(obsolete).toEqual([]);
  const help=root.locator('.ar-help button').first();
  await help.focus();
  await expect(root.locator('[role=tooltip]').first()).toBeVisible();
@@ -38,6 +41,7 @@ for(const lang of ['ar','en'])test('Analytics journeys '+lang,async({page},info)
  await expect(page).not.toHaveURL(/channel_type/);
  await root.locator('[data-grouping]').selectOption('month');
  await expect(page).toHaveURL(/grouping=month/);
+ await expect(page.locator('.ar-body')).not.toHaveAttribute('aria-busy','true');
  const download=page.waitForEvent('download');
  await root.locator('header [data-export]').click();
  expect((await download).suggestedFilename()).toBe('lifecycle-stages.csv');

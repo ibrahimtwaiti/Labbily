@@ -85,19 +85,8 @@ html[data-theme] :is(.app-main,dialog) .status:is(.closed,.rejected,.lost,.suspe
 /* The product overview shares the compact heading used by the other work surfaces. */
 .workspace-summary .actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}
 .workspace-summary .actions a {display:inline-flex;align-items:center;text-align:center}
-.overview-panels {display:grid;grid-template-columns:minmax(0,1.75fr) minmax(210px,1fr);gap:18px;margin-block-start:20px;align-items:start}
-.overview-panels h2,.recent-activity .split-head h2 {font-size:var(--fs-xl);margin:0}
-.overview-panels .split-head {margin:0 0 12px;gap:12px}
-.overview-panels .card-link {color:var(--accent-text);margin:0}
-.quick-routes>a,.recent-row {display:flex;align-items:center;gap:12px;padding:12px 2px;border-block-start:1px solid var(--stroke);font-size:var(--fs-md)}
-.quick-routes h2 {margin-bottom:12px}
-.quick-routes>a:hover,.recent-row:hover {color:var(--accent-text);background:var(--panel-alt)}
-.quick-routes>a>.ui-icon {margin-inline-start:auto;width:var(--icon-small);color:var(--secondary)}
 .route-icon,.contact-avatar {width:34px;height:34px;display:grid;place-items:center;background:var(--soft);color:var(--accent-text);border:1px solid var(--stroke);border-radius:10px}
 .route-icon .ui-icon {width:var(--icon-control);height:var(--icon-control)}
-.recent-row>span:nth-child(2) {min-width:0;flex:1}
-.recent-row :is(small,time) {display:block;color:var(--secondary);font-size:var(--fs-xs)}
-.recent-row small {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ticket-badge {background:var(--soft);color:var(--accent-text);padding:2px 9px;border-radius:20px;font-size:var(--fs-2xs)}
 .app-layout[data-view=overview] .app-main>.card,.app-layout[data-view=overview] .app-main>.notice {margin:20px 0 0}
 .app-main .service-kpis {margin:12px 0;gap:10px}
@@ -172,7 +161,6 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
 :is(dialog,.app-main,.public-site) .success {color:var(--success-text);background:var(--success-surface)}
 @media(min-width:761px) and (max-width:1100px) {
   
-  .overview-panels {grid-template-columns:minmax(0,1.5fr) minmax(170px,.9fr)}
   .header-inner .header-actions {gap:8px}
 }
 @media(max-width:760px) {
@@ -189,12 +177,7 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
   
   .app-main,.app-layout[data-view=overview] .app-main {padding:16px 12px 30px}
   .app-main .workspace-hero {grid-template-columns:minmax(0,1fr) minmax(64px,.32fr);gap:12px 4px;padding:17px}
-  .workspace-hero .hero-copy .lead {font-size:13px}
-  .workspace-hero .conversation-pair {width:100%}
-  .workspace-hero .workspace-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
   .app-main .page-heading {flex-wrap:wrap;margin-bottom:14px}
-  .overview-panels {grid-template-columns:minmax(0,1fr);gap:14px}
-  .recent-row time {display:none}
   .app-main .service-kpis>div {padding:8px;gap:2px 6px}
   
   
@@ -212,25 +195,11 @@ dialog.sheet-dialog {width:min(1100px,calc(100vw - 30px));max-width:none}
   
   .app-main .service-kpis>div {flex-direction:column;align-items:flex-start}
 }
-.overview-header .metrics-period {margin:20px 0 9px;padding:0;background:none;color:var(--secondary);font-size:var(--fs-xs)}
-.overview-header .workspace-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.overview-header .overview-metric {background:var(--panel);border:1px solid var(--stroke);box-shadow:var(--lift);animation:none;padding:14px 16px}
-.overview-header .overview-metric dt {display:flex;align-items:center;color:var(--secondary);gap:9px;font-size:var(--fs-sm)}
-.overview-header .overview-metric dd {margin:6px 0 0;color:var(--text);font-size:29px;font-weight:600;font-variant-numeric:tabular-nums}
-.overview-header .overview-metric .ui-icon {padding:6px;box-sizing:content-box;border-radius:9px;background:var(--soft);color:var(--accent-text)}
-.overview-header .overview-metric:nth-child(2) .ui-icon {background:#f9ecd8;color:#835515}
-.overview-header .overview-metric:nth-child(3) .ui-icon {background:#e0f1e8;color:#276845}
-.overview-header .overview-metric:nth-child(4) .ui-icon {background:#eee7fe;color:#68459a}
 html[data-theme] .app-main .card>h1 {font-size:clamp(24px,2vw,34px);line-height:1.4}
 
 .app-main .flow-node {border-color:var(--stroke);border-inline-start:4px solid var(--action);box-shadow:var(--lift);background:var(--panel-alt)}
 .app-main .flow-node+.flow-node::before {border-color:var(--action)}
-@media(max-width:1000px) {.overview-header .workspace-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px) {
-  .overview-header .workspace-metrics {gap:8px}
-  .overview-header .overview-metric {padding:10px 12px}
-  .overview-header .overview-metric dd {font-size:var(--fs-3xl)}
-  .overview-header .overview-metric .ui-icon {width:15px;height:15px;padding:4px}
   
   
   

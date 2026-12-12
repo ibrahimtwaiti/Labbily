@@ -149,7 +149,6 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 .account-disclosure[open]{min-inline-size:min(28rem,65vw)}
 .account-disclosure summary{cursor:pointer}
 .channel-check-status:empty{display:none}
-#service-report-filters .error:not(:empty){margin-block:.5rem}
 
 /* WS-11 notification bell (workspace header only). */
 
@@ -380,7 +379,6 @@ html[data-theme] body:not(:has(.public-site)) .app-main :is(.card, .catalog-card
 }
 html[data-theme] body:not(:has(.public-site)) .app-main :is(.catalog-card, .settings-tile):is(:hover, :focus-within) { border-color: var(--edge-soft); background: var(--panel); }
 html[data-theme] body:not(:has(.public-site)) .app-main .service-kpis > div,
-html[data-theme] body:not(:has(.public-site)) .overview-header .overview-metric { background: var(--panel); border: 1px solid var(--stroke); box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-main > .empty { background: var(--panel); border: 1px dashed var(--edge-soft); box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) table th { background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-xs); }
 html[data-theme] body:not(:has(.public-site)) table td { border-color: var(--stroke); }
@@ -1044,16 +1042,16 @@ html[data-theme] body:not(:has(.public-site)) { --ws-dur-1: 120ms; --ws-dur-2: 1
 @keyframes ws-slide { from { opacity: 0; transform: translateX(var(--ws-shift)); } }
 @keyframes ws-grow { from { inline-size: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-theme] body:not(:has(.public-site)) :is(.drop-menu, .thread-menu, .profile-menu, .quick-menu, .people-menu, .composer-pop, .saved-pop, .emoji-pop, .report-more-body) { animation: ws-pop var(--ws-dur-2) var(--ws-ease-out); transform-origin: top center; }
-  html[data-theme] body:not(:has(.public-site)) .app-main > :is(.page-heading, .flows-page, .agents-page, .campaigns-page, .billing-page, .report-filters, .service-kpis, .card, .crm, .channel-directory) { animation: ws-enter var(--ws-dur-3) var(--ws-ease-out) backwards; }
+  html[data-theme] body:not(:has(.public-site)) :is(.drop-menu, .thread-menu, .profile-menu, .quick-menu, .people-menu, .composer-pop, .saved-pop, .emoji-pop) { animation: ws-pop var(--ws-dur-2) var(--ws-ease-out); transform-origin: top center; }
+  html[data-theme] body:not(:has(.public-site)) .app-main > :is(.page-heading, .flows-page, .agents-page, .campaigns-page, .billing-page, .service-kpis, .card, .crm, .channel-directory) { animation: ws-enter var(--ws-dur-3) var(--ws-ease-out) backwards; }
   html[data-theme] body:not(:has(.public-site)) .app-main > :is(.service-kpis, .card) { animation-delay: 40ms; }
   html[data-theme] body:not(:has(.public-site)) :is(.graph-drawer, .agent-create-card, .agent-sim-log > *, .agent-preview > *) { animation: ws-enter var(--ws-dur-2) var(--ws-ease-out) backwards; }
   html[data-theme] body:not(:has(.public-site)) .graph-drawer { animation-name: ws-slide; }
-  html[data-theme] body:not(:has(.public-site)) :is(.agent-tile, .flow-card, .agent-template, .catalog-card, .settings-tile, .report-kpis > div, .billing-meter) { transition: border-color var(--ws-dur-2) var(--ws-ease-std), box-shadow var(--ws-dur-2) var(--ws-ease-std), translate var(--ws-dur-2) var(--ws-ease-out); }
+  html[data-theme] body:not(:has(.public-site)) :is(.agent-tile, .flow-card, .agent-template, .catalog-card, .settings-tile, .billing-meter) { transition: border-color var(--ws-dur-2) var(--ws-ease-std), box-shadow var(--ws-dur-2) var(--ws-ease-std), translate var(--ws-dur-2) var(--ws-ease-out); }
   html[data-theme] body:not(:has(.public-site)) :is(.agent-tile, .flow-card, .agent-template, .catalog-card, .settings-tile):hover { translate: 0 -1px; box-shadow: var(--float); }
-  html[data-theme] body:not(:has(.public-site)) :is(.agent-tabs button, .channel-nav button, .graph-lib-item, .flows-filter button, .ws-icon-button, .source-row > summary, .report-more > summary) { transition: background-color var(--ws-dur-1) var(--ws-ease-std), color var(--ws-dur-1) var(--ws-ease-std), border-color var(--ws-dur-1) var(--ws-ease-std); }
+  html[data-theme] body:not(:has(.public-site)) :is(.agent-tabs button, .channel-nav button, .graph-lib-item, .flows-filter button, .ws-icon-button, .source-row > summary) { transition: background-color var(--ws-dur-1) var(--ws-ease-std), color var(--ws-dur-1) var(--ws-ease-std), border-color var(--ws-dur-1) var(--ws-ease-std); }
   html[data-theme] body:not(:has(.public-site)) :is(.billing-bar > i, .agents-meter-bar > span, .campaign-funnel i) { animation: ws-grow var(--ws-dur-3) var(--ws-ease-out) backwards 80ms; }
-  html[data-theme] body:not(:has(.public-site)) .agent-sim-compose, html[data-theme] body:not(:has(.public-site)) .report-toolbar :is(input, select) { transition: border-color var(--ws-dur-1), box-shadow var(--ws-dur-2); }
+  html[data-theme] body:not(:has(.public-site)) .agent-sim-compose { transition: border-color var(--ws-dur-1), box-shadow var(--ws-dur-2); }
   html[data-theme] body:not(:has(.public-site)) .agent-steps li > span { transition: background-color var(--ws-dur-3) var(--ws-ease-std), border-color var(--ws-dur-3) var(--ws-ease-std); }
 }
 
@@ -1071,54 +1069,6 @@ html[data-theme] body:not(:has(.public-site)) .search-field > input.search { inl
 html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.list-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.list-toolbar .search-field { flex: 1 1 280px; max-inline-size: 420px; }
 
-/* P8i reports: one toolbar (range, channel, more filters, apply), KPI tiles with icons, consistent section cards. */
-html[data-theme] body:not(:has(.public-site)) .report-filters { margin-block: 4px 18px; }
-html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.report-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; padding: 12px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--panel); }
-html[data-theme] body:not(:has(.public-site)) .report-range { display: flex; align-items: end; gap: 6px; }
-html[data-theme] body:not(:has(.public-site)) .report-range > span { padding-block-end: 10px; color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .report-toolbar .field { min-inline-size: 0; }
-html[data-theme] body:not(:has(.public-site)) .report-toolbar > .field { flex: 0 1 220px; }
-html[data-theme] body:not(:has(.public-site)) .report-toolbar .field input[type=date] { inline-size: 156px; }
-html[data-theme] body:not(:has(.public-site)) .report-more { position: relative; }
-html[data-theme] body:not(:has(.public-site)) .report-more > summary { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--control-default); padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--radius-input, 10px); background: var(--panel); color: var(--text); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; list-style: none; }
-html[data-theme] body:not(:has(.public-site)) .report-more > summary::-webkit-details-marker { display: none; }
-html[data-theme] body:not(:has(.public-site)) .report-more > summary .ui-icon { inline-size: 16px; block-size: 16px; }
-html[data-theme] body:not(:has(.public-site)) .report-more[open] > summary { border-color: var(--accent-text); color: var(--accent-text); }
-html[data-theme] body:not(:has(.public-site)) .report-more-body { position: absolute; z-index: 20; inset-block-start: calc(100% + 6px); inset-inline-start: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; inline-size: min(480px, 86vw); padding: 14px; border: 1px solid var(--edge-soft); border-radius: 12px; background: var(--panel); box-shadow: var(--float); }
-html[data-theme] body:not(:has(.public-site)) .report-apply { display: flex; gap: 8px; margin-inline-start: auto; }
-html[data-theme] body:not(:has(.public-site)) .app-main .report-section-title { margin: 0 0 10px; font-size: var(--fs-sm); font-weight: 650; text-transform: none; color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .app-main .service-kpis.report-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 10px; margin: 0 0 18px; }
-html[data-theme] body:not(:has(.public-site)) .app-main .report-kpis > div { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 2px 12px; padding: 14px 16px; border-radius: 12px; }
-html[data-theme] body:not(:has(.public-site)) .report-kpi-icon { grid-row: span 2; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 10px; background: var(--soft); color: var(--accent-text); }
-html[data-theme] body:not(:has(.public-site)) .report-kpis > [data-group=speed] .report-kpi-icon { background: var(--warning-surface); color: var(--warning-text); }
-html[data-theme] body:not(:has(.public-site)) .report-kpis > [data-group=quality] .report-kpi-icon { background: var(--success-surface); color: var(--success-text); }
-html[data-theme] body:not(:has(.public-site)) .report-kpi-icon .ui-icon { inline-size: 18px; block-size: 18px; }
-html[data-theme] body:not(:has(.public-site)) .app-main .report-kpis strong { font-size: var(--fs-3xl); line-height: 1.15; font-weight: 650; color: var(--text); }
-html[data-theme] body:not(:has(.public-site)) .app-main .report-kpis > div > span:last-child { font-size: var(--fs-xs); line-height: 1.35; color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .app-main .card:has(> .report-bars), html[data-theme] body:not(:has(.public-site)) .app-main .report-outcomes .card, html[data-theme] body:not(:has(.public-site)) .app-main #messenger-report, html[data-theme] body:not(:has(.public-site)) .app-main .card:has(> .report-coverage) { margin: 0 0 16px; padding: var(--card-pad); }
-html[data-theme] body:not(:has(.public-site)) .app-main .card > h2:first-child { margin: 0 0 12px; }
-html[data-theme] body:not(:has(.public-site)) .report-bars { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-html[data-theme] body:not(:has(.public-site)) .report-bars li { display: grid; grid-template-columns: minmax(10ch, 1fr) repeat(2, minmax(0, 3fr)); align-items: center; gap: 16px; }
-html[data-theme] body:not(:has(.public-site)) .report-bars li > div { display: grid; gap: 6px; font-size: var(--fs-xs); color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .report-bars progress { display: block; inline-size: 100%; block-size: 8px; border: 0; border-radius: 99px; background: var(--panel-alt); accent-color: var(--action); overflow: hidden; appearance: none; }
-html[data-theme] body:not(:has(.public-site)) .report-bars progress::-webkit-progress-bar { border-radius: 99px; background: var(--panel-alt); }
-html[data-theme] body:not(:has(.public-site)) .report-bars progress::-webkit-progress-value { border-radius: 99px; background: var(--series-1); }
-html[data-theme] body:not(:has(.public-site)) .report-bars progress::-moz-progress-bar { border-radius: 99px; background: var(--series-1); }
-html[data-theme] body:not(:has(.public-site)) .report-bars li > div:last-child progress::-webkit-progress-value { background: var(--warning-text); }
-html[data-theme] body:not(:has(.public-site)) .report-outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 0 0 16px; }
-html[data-theme] body:not(:has(.public-site)) .app-main .report-outcomes .card { display: flex; flex-direction: column; gap: 10px; margin: 0; }
-html[data-theme] body:not(:has(.public-site)) .report-none { margin: 0; padding: 14px; border: 1px dashed var(--edge-soft); border-radius: 10px; font-size: var(--fs-sm); color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .app-main .report-definition { margin: auto 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .report-coverage, html[data-theme] body:not(:has(.public-site)) .report-coverage ~ p { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--secondary); }
-@media (max-width: 760px) {
-  html[data-theme] body:not(:has(.public-site)) .report-apply { inline-size: 100%; margin: 0; }
-  html[data-theme] body:not(:has(.public-site)) .report-range { inline-size: 100%; }
-  html[data-theme] body:not(:has(.public-site)) .report-toolbar .field input[type=date] { inline-size: 100%; }
-  html[data-theme] body:not(:has(.public-site)) .report-range .field { flex: 1; }
-  html[data-theme] body:not(:has(.public-site)) .report-more-body { grid-template-columns: minmax(0, 1fr); } html[data-theme] body:not(:has(.public-site)) .report-more[open] { flex-basis: 100%; } html[data-theme] body:not(:has(.public-site)) .report-more-body { position: static; inline-size: auto; margin-block-start: 8px; box-shadow: none; }
-  html[data-theme] body:not(:has(.public-site)) .report-bars li { grid-template-columns: 1fr 1fr; }
-  html[data-theme] body:not(:has(.public-site)) .report-bars strong { grid-column: 1 / -1; }
-}
 
 /* P8i campaigns: delivery funnel above the plans, compact toolbar, pills in rows. */
 html[data-theme] body:not(:has(.public-site)) .campaigns-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }

@@ -758,78 +758,14 @@ function bindWorkspaceSwitcher(profile) {
   });
 }
 function wireRows(attr,callback){document.querySelectorAll(`[${attr}]`).forEach(el=>el.onclick=()=>{Promise.resolve(callback(el.getAttribute(attr))).catch(e=>toast(e.message))})}
-function overviewHero(title,accent,description,actions,metrics,period='') {
-  const links = actions.map(([label,url],i) =>
-    `<a class="${i ? 'button outline' : 'button'}" href="${url}">${label}</a>`).join('');
-  const tiles = metrics.map(([label,value,glyph]) =>
-    `<div class="overview-metric"><dt>${icon(glyph)}${esc(label)}</dt><dd><bdi>${esc(String(value??'—'))}</bdi></dd></div>`).join('');
-  return `<section class="overview-header">
-    <header class="workspace-summary page-heading"><div><h1>${title} ${accent}</h1><p>${description}</p></div>
-      <div class="actions">${links}</div></header>
-    ${period ? `<p class="metrics-period">${period}</p>` : ''}
-    ${tiles ? `<dl class="workspace-metrics">${tiles}</dl>` : ''}
-  </section>`;
-}
-
-async function overview(main) {
-  if (me.role==='provider') {
-    await providerOverview(main);
-    return;
-  }
-  const menu=menus[me.role];
-  const canReport=menu.some(([key])=>key==='reports');
+async function overview(main){
+  if(me.role==='provider')return providerOverview(main);
   if(pageLeaving || !main.isConnected)return;
-  const loading=new AbortController();
-  const cancel=()=>loading.abort();
-  addEventListener('pagehide',cancel,{once:true});
-  const [activityResult,reportResult]=await Promise.allSettled([
-    api('/v2/tickets?limit=5',{signal:loading.signal}),
-    canReport ? api('/v2/reports',{signal:loading.signal}) : Promise.resolve(null)
-  ]);
-  removeEventListener('pagehide',cancel);
-  if(loading.signal.aborted || !main.isConnected)return;
-  for(const result of [activityResult,reportResult]){
-    if(result.status==='rejected' && result.reason.status===401)throw result.reason;
-  }
-  const actions=[[tr("المحادثات"),'/app/inbox']];
-  if(me.role==='admin')actions.unshift([sv('إعداد مساحة العمل','Set up workspace'),'/app/setup']);
-  let metrics=[], period='';
-  if (canReport) {
-    actions.push([tr("التقارير"),'/app/reports']);
-    if(reportResult.status==='fulfilled'){
-      const report=reportResult.value;
-      const number=new Intl.NumberFormat(LANG,{maximumFractionDigits:1});
-      const measure=(v,unit='')=>Number.isFinite(v)?number.format(v)+unit:'—';
-      metrics=[
-        [sv('المحادثات','Conversations'),measure(report.tickets),'messages'],
-        [sv('بانتظار المعالجة','Backlog'),measure(report.backlog),'queue'],
-        [sv('رضا العملاء','Customer satisfaction'),measure(report.csat_percent,'%'),'satisfaction'],
-        [sv('وسيط أول رد بشري','Median first reply'),Number.isFinite(report.first_human_median_seconds)?measure(report.first_human_median_seconds/60,sv(' د',' min')):'—','clock']
-      ];
-      period=sv('مؤشرات خدمة العملاء · آخر ٣٠ يومًا','Customer service metrics · Last 30 days');
-    } else {
-      period=sv('تعذّر تحميل المؤشرات. افتح التقارير لإعادة المحاولة.','Metrics could not load. Open reports to retry.');
-    }
-  } else {
-    actions.push([tr("مهام المتابعة"),'/app/tasks']);
-  }
-  main.innerHTML=overviewHero(sv('نظرة','Workspace'),sv('عامة','overview'),sv('تابع المحادثات وأداء فريقك من مكان واحد.','Track conversations and team performance in one place.'),actions,metrics,period)+
-    `<div class="overview-panels"><section class="card recent-activity"><div class="split-head"><h2>${sv('آخر المحادثات','Recent conversations')}</h2><a class="card-link" href="/app/inbox">${tr("عرض الجميع")} ${icon('arrow')}</a></div><div id="recent-tickets"></div></section>
-    <section class="card quick-routes"><h2>${sv('أدوات مساحة العمل','Workspace tools')}</h2>
-    ${menu.filter(([key])=>['contacts','agents','workflows','channels','tasks'].includes(key)).map(([key,label])=>
-      `<a href="/app/${key}"><span class="route-icon">${icon(workspaceIcons[key])}</span><b>${esc(label)}</b>${icon('arrow')}</a>`).join('')}</section></div>`;
-  if(canReport)mountOperationalDashboard(main);
-  const recent=main.querySelector('#recent-tickets');
-  if(activityResult.status==='fulfilled'){
-    const tickets=activityResult.value;
-    recent.innerHTML=tickets.length ? tickets.map(ticket=>
-      `<a class="recent-row" href="/app/inbox?ticket=${encodeURIComponent(ticket.id)}">
-        <span class="contact-avatar">${esc((ticket.name||'·').slice(0,1))}</span><span><b>${esc(ticket.name)}</b><small>${esc(ticket.last_message||ticket.account_label)}</small></span>
-        <span class="ticket-badge">${ss(ticket.status)}</span><time>${epoch(ticket.updated_at)}</time></a>`).join('') :
-      empty(sv('لا توجد محادثات بعد','No conversations yet'),sv('تظهر هنا أحدث الرسائل بعد وصول أول محادثة.','New conversations will appear here as messages arrive.'));
-  } else {
-    recent.textContent=sv('تعذّر تحميل المحادثات.','Conversations could not be loaded.');
-  }
+  const menu=menus[me.role], canReport=menu.some(([key])=>key==='reports');
+  const actions=menu.filter(([key])=>['inbox','setup',canReport?'reports':'tasks'].includes(key));
+  main.innerHTML=`<header class="workspace-summary page-heading"><h1>${sv('نظرة عامة','Workspace overview')}</h1>
+    <div class="actions">${actions.map(([key,label])=>`<a href="/app/${key}">${esc(label)}</a>`).join('')}</div></header>`;
+  if(canReport)return mountOperationalDashboard(main);
 }
 async function requestsView(main){const data=await api('/admin/requests');main.innerHTML=heading(tr("طلبات الخدمات"),tr("من أول احتياج إلى عرض معتمد ومشروع تنفيذ."))+`<div class="toolbar"><input id="request-search" class="search" aria-label="${tr("بحث في الطلبات")}" placeholder="${tr("ابحث بالشركة أو الرقم المرجعي…")}"></div><div id="requests-table"></div>`;const paint=q=>{const filtered=data.filter(r=>(r.company+r.reference+r.name).includes(q));document.querySelector('#requests-table').innerHTML=filtered.length?table([tr("الطلب"),tr("الشركة"),tr("الخدمة"),tr("الحالة"),tr("المسؤول"),''],filtered.map(r=>`<tr><td>${esc(r.reference)}</td><td class="table-title">${esc(r.company)}${r.duplicate_phone?tMarkup("<br><small class=\"muted\">رقم تواصل موجود بطلب آخر</small>"):''}</td><td>${esc(serviceName(r.service))}</td><td>${status(r.status)}</td><td>${esc(r.owner_name)}</td><td><button class="light small" data-request="${r.id}">${tr("التفاصيل")}</button></td></tr>`)):empty(tr("لا توجد طلبات مطابقة"));wireRows('data-request',id=>{const r=data.find(x=>x.id===id);modal(tr("طلب ")+r.reference,`<div class="full notice"><b>${esc(r.name)} — ${esc(r.company)}</b><br>${esc(r.phone)} · ${esc(r.email)}<br>${esc(r.country)} · ${esc(r.activity)}<br>${esc(r.need)}<br><small>${tr("موافقة التواصل: ")}${esc(date(r.consented_at))} · ${tr("التسويق: ")}${r.marketing_consent?tr("نعم"):tr("لا")}</small></div>${select('status',tr("حالة الطلب"),['new','review','information','quoted','accepted','rejected','closed'],r.status)}${field('payment_reference',tr("مرجع التحصيل — اختياري"),'text',r.payment_reference,false)}${area('quote',tr("عرض السعر: النطاق والمخرجات والمدة والرسوم"),r.quote,false)}<p class="full micro">${tr("قبول العرض ينشئ مشروعًا بمراحل تلقائيًا. لا يعتبر مبلغًا محصلًا.")}</p>`,d=>send('/admin/requests/'+id,'PATCH',d))})};paint('');document.querySelector('#request-search').oninput=e=>paint(e.target.value)}
 async function tenantsView(main){const data=await api('/admin/tenants');main.innerHTML=heading(tr("الشركات"),tr("مساحات مستقلة مع تفعيل إداري."),button('add-tenant',tr("+ إضافة شركة")))+(data.length?table([tr("الشركة"),tr("الحالة"),tr("تاريخ الإنشاء"),''],data.map(t=>`<tr><td class="table-title">${esc(t.name)}</td><td>${status(t.status)}</td><td>${date(t.created_at)}</td><td><button data-tenant="${t.id}" class="small light">${tr("إدارة الحالة")}</button></td></tr>`)):empty(tr("ابدأ بأول شركة"),tr("أنشئ مساحة وحساب مدير، ثم أكمل التجهيز.")));document.querySelector('#add-tenant').onclick=()=>modal(tr("شركة جديدة"),field('name',tr("اسم الشركة"))+field('owner',tr("اسم مدير الشركة"))+field('email',tr("بريد المدير"),'email')+field('password',tr("كلمة مرور أولية — 12 حرفًا على الأقل"),'password')+tMarkup("<p class=\"full micro\">سلّم بيانات الدخول بطريقة آمنة. يستطيع المدير تغيير كلمة المرور من إعدادات الحساب.</p>"),d=>send('/admin/tenants','POST',d));wireRows('data-tenant',id=>modal(tr("حالة الشركة"),select('status',tr("الحالة"),['setup','active','suspended'],data.find(t=>t.id===id).status),d=>send('/admin/tenants/'+id,'PATCH',d)))}
@@ -857,7 +793,6 @@ async function teamView(main){
  wireRows('data-invite-resend',async id=>{const r=await send('/v2/workspace/invitations/'+id+'/resend','POST',{});freshInvitation=location.origin+r.accept_path;await renderDashboard(currentView)});
  wireRows('data-invite-revoke',async id=>{if(!await askConfirm(sv('إلغاء هذه الدعوة؟ لن يعمل الرابط بعد الآن.','Revoke this invitation? The link will stop working.')))return;await send('/v2/workspace/invitations/'+id+'/revoke','POST',{});toast(sv('أُلغيت الدعوة','Invitation revoked'));await renderDashboard(currentView)});
 }
-async function reportsView(main){const r=await api('/reports');const closed=r.pipeline.filter(p=>['won','lost'].includes(p.stage)).reduce((s,p)=>s+p.count,0),won=r.pipeline.filter(p=>p.stage==='won').reduce((s,p)=>s+p.count,0);main.innerHTML=heading(tr("التقارير الأساسية"),tr("الفترة: منذ إنشاء المساحة · المصدر: قاعدة بيانات Labbily · الأوقات المحفوظة UTC"))+`<div class="stats"><div class="stat"><span>${tr("العملاء")}</span><strong>${r.contacts}</strong></div><div class="stat"><span>${tr("الفرص المغلقة")}</span><strong>${closed}</strong></div><div class="stat"><span>${tr("تحويل الفرص الرابحة / المغلقة")}</span><strong>${closed?Math.round(won/closed*100)+tr("٪"):'—'}</strong></div></div><div class="notice">${esc(r.note)}</div>`+(r.pipeline.length?table([tr("المرحلة"),tr("العدد"),tr("القيمة"),tr("العملة")],r.pipeline.map(p=>`<tr><td>${status(p.stage)}</td><td>${p.count}</td><td>${(p.value_minor/100).toLocaleString('ar-SA')}</td><td>${esc(p.currency)}</td></tr>`)):empty(tr("لا توجد بيانات فرص بعد")))}
 async function channelsView(main){const data=await api('/channels');main.innerHTML=heading(tr("قنوات واتساب"),tr("تسجيل القناة خطوة تجهيز، ولا يعني أنها متصلة."),button('add-channel',tr("+ تسجيل قناة")))+`${alertBox({tone:'warning',body:tr("يلزم إعداد أسرار المزود وWebhook والعامل الخلفي على الخادم. استقبال النصوص قابل للاختبار؛ الإرسال الخارجي معطل في V1. لن تظهر حالة «متصل» تلقائيًا.")})}`+(data.length?table([tr("معرف رقم واتساب"),tr("الحالة")],data.map(c=>`<tr><td>${esc(c.phone_id)}</td><td>${status(c.status)}</td></tr>`)):empty(tr("لا توجد قناة مسجلة"),tr("سجّل Phone Number ID من حساب Meta المخول.")));document.querySelector('#add-channel').onclick=()=>modal(tr("تسجيل قناة"),field('phone_id','Phone Number ID')+tMarkup("<p class=\"full micro\">لا تضع رموز الوصول أو App Secret في هذا النموذج. تحفظ الأسرار في بيئة الخادم فقط.</p>"),d=>send('/channels','POST',d))}
 async function auditView(main,filters={},cursor=null,previous=[]){
  const params=new URLSearchParams({limit:'50'});
@@ -891,7 +826,7 @@ const workspaceRenderers = {
   integrations: main => providerIntegrationsView(main), overview: main => overview(main),
   requests: main => requestsView(main), tenants: main => providerTenantsView(main),
   projects: main => projectsView(main), contacts: main => contactsView(main),
-  tasks: main => tasksView(main), team: main => teamView(main), reports: main => reportsView(main),
+  tasks: main => tasksView(main), team: main => teamView(main), reports: main => analyticsUI.render(main),
   channels: main => channelsView(main), audit: main => auditView(main),
   content: main => contentView(main), operations: main => providerOperationsView(main),
   inbox: main => inboxView(main), account: main => accountPage(main)

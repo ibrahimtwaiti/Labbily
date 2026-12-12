@@ -28,7 +28,7 @@ test('a document navigation waits for the rendering route, so its reads are not 
   await expect(page.locator('.app-main[aria-busy]')).toHaveCount(1);
   setTimeout(instagram.release, 300);
   await page.goto('/app/reports?lang=en');
-  await expect(page.locator('.service-kpis')).toBeVisible();
+  await expect(page.locator('[data-table=stages]')).toBeVisible();
   expect(outcome).toEqual(['finished']);
   expect(errors).toEqual([]);
 });
@@ -46,7 +46,7 @@ test('leaving a route in the app cancels its reads without unhandled rejections 
   if (!await reports.isVisible()) await page.locator('#sidebar-toggle').click();
   if (!await reports.isVisible() && await page.locator('.ws-nav-more:not([open]) > summary').count()) await page.locator('.ws-nav-more > summary').click();
   await reports.click();
-  await expect(page.locator('.service-kpis')).toBeVisible();
+  await expect(page.locator('[data-table=stages]')).toBeVisible();
   instagram.release();
   // The cancelled read settles on the old route; it must not reach the page that replaced it.
   await expect(page.locator('.app-layout')).toHaveAttribute('data-view', 'reports');
@@ -101,7 +101,7 @@ test('rapid navigation through Inbox, Agents and Workflows aborts each supersede
   });
   await signIn(page);
   await page.goto('/app/reports?lang=en');
-  await expect(page.locator('.service-kpis')).toBeVisible();
+  await expect(page.locator('[data-table=stages]')).toBeVisible();
   const holds = chain.map(([, , read]) => holdRead(page, read));
   for (const [index, [path, view]] of chain.entries()) {
     await (await routeLink(page, path)).click();
@@ -112,7 +112,7 @@ test('rapid navigation through Inbox, Agents and Workflows aborts each supersede
     if (view === 'agents') await page.evaluate(() => { window.agentsRoot = document.querySelector('#main'); });
   }
   await (await routeLink(page, '/app/reports')).click();
-  await expect(page.locator('.service-kpis')).toBeVisible();
+  await expect(page.locator('[data-table=stages]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.lifecycle.aborted)).toEqual(expect.arrayContaining(['/api/v2/tickets', '/api/v2/workflows']));
   // Late answers arrive after the person has left; they must not reach the reports page.
   const lateAgents = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v2/agents');
@@ -124,7 +124,7 @@ test('rapid navigation through Inbox, Agents and Workflows aborts each supersede
   expect(await page.evaluate(() => ({connected: window.agentsRoot.isConnected, painted: !!window.agentsRoot.querySelector('#agent-new, .agent-board')})))
     .toEqual({connected: false, painted: false});
   await expect(page.locator('.app-layout')).toHaveAttribute('data-view', 'reports');
-  await expect(page.locator('.service-kpis')).toBeVisible();
+  await expect(page.locator('[data-table=stages]')).toBeVisible();
   for (const [, , , stale] of chain) await expect(page.locator(stale)).toHaveCount(0);
   expect(await page.evaluate(() => window.lifecycle.unhandled)).toEqual([]);
   expect(errors).toEqual([]);

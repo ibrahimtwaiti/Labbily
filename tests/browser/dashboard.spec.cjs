@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 test('Operational dashboards honor date scope and membership layout',async({page})=>{
+ const obsolete=[];
+ page.on('request',req=>{if(['/api/v2/reports','/api/v2/tickets'].includes(new URL(req.url()).pathname))obsolete.push(req.url())});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/app/overview?lang=en');
@@ -16,6 +18,7 @@ test('Operational dashboards honor date scope and membership layout',async({page
   await expect(page).toHaveURL(/start=/);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
+ expect(obsolete).toEqual([]);
  await board.locator('[data-edit]').click();
  await board.locator('dialog input').first().uncheck();
  await board.locator('[data-save]').click();
@@ -23,6 +26,7 @@ test('Operational dashboards honor date scope and membership layout',async({page
  await page.reload();
  await expect(board.locator('[data-edit]')).toBeVisible();
  await expect(board.locator('[data-widget=volume]')).toHaveCount(0);
+ expect(obsolete).toEqual([]);
  await board.locator('[data-edit]').click();
  await board.locator('[data-default]').click();
  await expect(board.locator('[data-widget=volume]')).toBeVisible();
