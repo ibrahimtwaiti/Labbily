@@ -323,6 +323,8 @@ const iso=dt=>dt.toISOString().slice(0,10);
  function header(d,id,f){
   const opts=d.options;
   return `<header class="ar-top"><div class="ar-row"><h1>${views[id]}</h1><small>${esc(d.timezone)} · ${stamp(d.as_of,d.timezone)}</small>
+   ${id==='lifecycle'&&menus[me.role].some(([k])=>k==='lifecycle')?`<a href="/app/lifecycle">${t('دورة حياة العميل','Customer lifecycle')}</a>`:''}
+   ${me.role==='admin'?`<a href="/app/settings?section=costs&lang=${esc(LANG)}">${t('التكاليف والاستهلاك','Costs and usage')}</a>`:''}
    <button data-refresh>${t('تحديث','Refresh')}</button>${id==='lifecycle'&&opts.export?download('stages'):''}</div>
    <div class="ar-filter"><button data-dates aria-haspopup="dialog">${icon('calendar')}${calendarDate(d.range.from)} – ${calendarDate(d.range.to,{dateStyle:'medium'})}</button>
    ${(id==='campaigns'?['channel_type','channel_id','name','sent_by']:filterKeys(id)).map(k=>{
