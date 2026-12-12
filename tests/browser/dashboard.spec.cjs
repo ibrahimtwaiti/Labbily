@@ -16,6 +16,10 @@ test('Operational dashboards honor date scope and membership layout',async({page
   await board.locator('[data-view-key='+view+']').click();
   await expect(board.locator('[data-widget='+key+']')).toBeVisible();
   await expect(page).toHaveURL(/start=/);
+  if(view==='operations')await expect(board.locator('[data-widget=latency]')).toBeVisible();
+  if(view==='crm')await expect(board.locator('[data-widget=growth] .ar-chart')).toHaveCount(1);
+  if(view==='automation')await expect(board.locator('.ar-chart')).toHaveCount(2);
+  if(view==='executive')await expect(board.locator('[data-widget=volume] .ar-spark')).toHaveCount(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  expect(obsolete).toEqual([]);

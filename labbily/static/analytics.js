@@ -11,6 +11,10 @@ const analyticsUI = (() => {
   responses:t('الاستجابات','Responses'), campaigns:t('الحملات','Campaigns')
  };
  const words={
+  previous_created:t('جديدة · الفترة السابقة','New · previous period'),new_contacts:t('جهات اتصال جديدة','New contacts'),
+  entrants:t('الداخلون','Entrants'),lost:t('خسارة','Lost'),undecided:t('بلا نتيجة بعد','Pending outcome'),
+  runs:t('تشغيل المساعدين','Agent runs'),transfers:t('طلبات التحويل','Handoff requests'),
+  succeeded:t('ناجحة','Succeeded'),cancelled:t('ملغاة','Cancelled'),
   created:t('جديدة','New'),resolved:t('حُلّت','Resolved'),
   conversion:t('معدل التحويل الإجمالي','Overall conversion rate'),conversion_time:t('متوسط الوقت حتى التحويل','Average time to convert'),
   churn:t('معدل التسرب','Churn rate'),churn_time:t('متوسط الوقت حتى التسرب','Average time to churn'),

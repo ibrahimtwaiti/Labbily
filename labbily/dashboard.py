@@ -2,7 +2,7 @@
 import json
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from statistics import median
 from typing import Literal
 
@@ -44,9 +44,11 @@ def views(u):
     grants = PERMISSIONS[u['role']]
     result = {'executive':['volume','actions','channels','workload','insights']}
     if 'inbox' in grants:
-        result['operations']=['volume','actions','aging','workload','channels','peak','insights']
+        result['operations']=['volume','actions','aging','workload','channels','peak','latency','insights']
+        if u['role']=='admin':
+            result['operations'].append('staff')
     if 'crm' in grants:
-        result['crm']=['journey','sources','followups']
+        result['crm']=['journey','growth','sources','archive','followups']
         result['executive'].append('journey')
     if 'settings' in grants:
         result['automation']=['outcomes','workflows','usage']
@@ -66,7 +68,7 @@ def layout(u,view,prefs):
         raise HTTPException(403,'view_unavailable')
     result = [w for w in prefs.get(view,[]) if w['key'] in keys]
     existing = {w['key'] for w in result}
-    return result+[dict(key=k,hidden=False,size='full' if k in ('volume','peak','journey') else 'half')
+    return result+[dict(key=k,hidden=False,size='full' if k in ('volume','peak','journey','growth','outcomes','latency') else 'half')
                    for k in keys if k not in existing]
 
 
@@ -104,8 +106,8 @@ def insight(current,prior):
 
 
 def queue(s,clock,view):
-    sql = """SELECT t.id,t.status,t.assignee_id,t.created_at,t.first_human_at,t.last_customer_at,
-             a.label,r.score FROM service_tickets t """+s.joins+"""
+    sql = """SELECT t.id,t.status,t.team,t.assignee_id,t.created_at,t.first_human_at,t.last_customer_at,
+             a.id account_id,r.score FROM service_tickets t """+s.joins+"""
              LEFT JOIN service_ratings r ON r.ticket_id=t.id AND r.tenant_id=t.tenant_id
              WHERE t.tenant_id=? AND ((t.created_at>=? AND t.created_at<?) OR t.status NOT IN ('closed','resolved')
              OR EXISTS (SELECT 1 FROM report_ticket_events e WHERE e.tenant_id=t.tenant_id AND e.ticket_id=t.id
@@ -125,6 +127,12 @@ def queue(s,clock,view):
              WHERE e.tenant_id=? AND e.kind='closed' AND e.occurred_at>=? AND e.occurred_at<?"""+
                   s.scope+' GROUP BY e.ticket_id',(s.tid,s.start,s.end,*s.scope_args))
     trend = Report(s).series_for('volume',('created','resolved'))
+    comparable = clock>=s.end and s.previous>=s.since
+    if comparable:
+        prior_days = Counter(s.day(r['created_at']) for r in items if s.previous<=r['created_at']<s.start)
+        for day,bucket in trend.items():
+            prev = (date.fromisoformat(day)-timedelta(days=len(trend))).isoformat()
+            bucket['previous_created'] = prior_days[prev]
     for r in current:
         trend[s.day(r['created_at'])]['created'] += 1
     for r in closed:
@@ -134,9 +142,15 @@ def queue(s,clock,view):
                   unassigned=sum(not r['assignee_id'] for r in pending),overdue=overdue,trend=trend,
                   first_median=median(first) if first else None,first_samples=len(first),
                   csat=pct(sum(v>=4 for v in ratings),len(ratings)),csat_samples=len(ratings),
-                  channels=Counter(r['label'] for r in current),workload=workload,
-                  insight=insight(len(current),prior) if clock>=s.end and s.previous>=s.since else None)
+                  channels=Counter(s.accounts[r['account_id']]['label'] for r in current),workload=dict(workload.most_common()),
+                  comparable=comparable,waiting=sum(r['status'] in ('waiting_internal','waiting_customer') for r in pending),
+                  insight=insight(len(current),prior) if comparable else None)
     if view=='operations':
+        starts={r['id']:r['created_at'] for r in items}
+        elapsed=[r['stamp']-starts[r['ticket_id']] for r in closed if starts.get(r['ticket_id'],s.end)<=r['stamp']]
+        result.update(first_distribution=distribution(first),resolution_distribution=distribution(elapsed),
+                      sla=config['sla_minutes'],team_load=dict(Counter(r['team'] or '—' for r in pending).most_common())
+                      if s.user['role']=='admin' else None)
         result['aging']=distribution([clock-r['created_at'] for r in pending])
         result['peak']=[[0]*24 for _ in range(7)]
         events=bounded(s.db,"""SELECT m.occurred_at FROM service_messages m JOIN service_tickets t
@@ -151,11 +165,23 @@ def queue(s,clock,view):
 
 def crm(s,clock,details):
     report = Report(s)
-    report.lifecycle()
-    result = dict(journey=report.groups['journey'],conversion=report.metrics['conversion'])
+    events = s.contact_events()
+    cohort = report.series_for('contacts',('entrants','won','lost','new_contacts'))
+    report.lifecycle(events,cohort)
+    new = {}
+    for e in events:
+        if e['kind']=='created' and e['occurred_at']>=s.start:
+            new.setdefault(e['contact_id'],e)
+    for e in new.values():
+        cohort[s.day(e['occurred_at'])]['new_contacts'] += 1
+    conversion = report.metrics['conversion']
+    entrants,won,lost = conversion['denominator'],conversion['numerator'],report.metrics['churn']['numerator']
+    result = dict(journey=report.groups['journey'],conversion=conversion,new_contacts=len(new),cohort=cohort,
+                  funnel=dict(entrants=entrants,won=won,lost=lost,undecided=entrants-won-lost),
+                  prior_conversion=report.metrics['prior_conversion'] if s.previous>=s.since and clock>=s.end else None)
     if details:
-        result['sources'] = Counter(e['source'] or 'unknown' for e in s.contact_events()
-                                    if e['kind']=='created' and e['occurred_at']>=s.start)
+        result.update(sources=Counter(e['source'] or 'unknown' for e in new.values()),
+                      archive=report.groups['archive_distribution'],wins=report.groups['user_performance'])
         tasks = bounded(s.db,"""SELECT due_at FROM tasks WHERE tenant_id=? AND owner_id=? AND status='open'
                         ORDER BY due_at,id""",(s.tid,s.user['id']))
         result['followups'] = dict(open=len(tasks),overdue=sum(datetime.fromisoformat(r['due_at']).timestamp()<clock for r in tasks),
@@ -165,16 +191,32 @@ def crm(s,clock,details):
 
 def automation(s,details):
     iso = lambda v: datetime.fromtimestamp(v,timezone.utc).isoformat()
-    handled = bounded(s.db,"""SELECT r.ticket_id,r.result FROM agent_runs r JOIN service_tickets t
+    handled = bounded(s.db,"""SELECT r.ticket_id,r.result,r.created_at FROM agent_runs r JOIN service_tickets t
         ON t.id=r.ticket_id AND t.tenant_id=r.tenant_id"""+s.joins+"""
         WHERE r.tenant_id=? AND r.created_at>=? AND r.created_at<?"""+s.scope,
         (s.tid,iso(s.start),iso(s.end),*s.scope_args))
     result = dict(handled=len({r['ticket_id'] for r in handled}),
                   handovers=len({r['ticket_id'] for r in handled if r['result']=='handover'}))
     if details:
-        states = rows(s.db,"""SELECT state,COUNT(*) n FROM workflow_runs WHERE tenant_id=? AND
-            finished_at>=? AND finished_at<? GROUP BY state""",(s.tid,s.start,s.end))
-        counts = {r['state']:r['n'] for r in states}
+        if s.previous>=s.since and s.end<=time.time():
+            result['prior_runs']=one(s.db,"""SELECT count(*) n FROM agent_runs r JOIN service_tickets t
+                ON t.id=r.ticket_id AND t.tenant_id=r.tenant_id"""+s.joins+"""
+                WHERE r.tenant_id=? AND r.created_at>=? AND r.created_at<?"""+s.scope,
+                (s.tid,iso(s.previous),iso(s.start),*s.scope_args))['n']
+        result['runs']=len(handled)
+        trend = Report(s).series_for('runs',('runs','transfers','succeeded','failed','cancelled'))
+        for row in handled:
+            point = trend[s.day(datetime.fromisoformat(row['created_at']).timestamp())]
+            point['runs'] += 1
+            point['transfers'] += int(row['result']=='handover')
+        states = bounded(s.db,"""SELECT state,finished_at FROM workflow_runs WHERE tenant_id=? AND
+            finished_at>=? AND finished_at<?""",(s.tid,s.start,s.end))
+        counts = Counter()
+        for row in states:
+            if row['state'] in ('succeeded','failed','cancelled'):
+                counts[row['state']] += 1
+                trend[s.day(row['finished_at'])][row['state']] += 1
+        result['run_trend']=trend
         success,failed=counts.get('succeeded',0),counts.get('failed',0)
         result.update(workflows=counts,success=pct(success,success+failed),
             agents=one(s.db,"SELECT COUNT(*) n FROM ai_agents WHERE tenant_id=? AND state='published'",(s.tid,))['n'],
@@ -208,7 +250,7 @@ def dashboard(data:Selection,u=Depends(user)):
         clock=int(time.time())
         result=dict(view=data.view,views=list(views(u)),widgets=widgets,revision=revision,timezone=s.zone,
                     start=s.day(s.start),end=s.day(s.end-1),as_of=clock,coverage_start=s.since,
-                    partial=s.start<s.since or s.end>clock,accounts=s.options['accounts'],teams=teams,
+                    comparable=s.previous>=s.since and clock>=s.end,partial=s.start<s.since or s.end>clock,accounts=s.options['accounts'],teams=teams,
                     people=s.options['people'] if team_view else [])
         if team_view:
             result.update(queue(s,clock,data.view))

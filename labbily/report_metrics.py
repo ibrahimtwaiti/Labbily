@@ -135,9 +135,10 @@ class Report:
         self.series[name] = data
         return data
 
-    def lifecycle(self):
+    def lifecycle(self, events=None, cohort=None):
         s = self.s
-        events = s.contact_events()
+        if events is None:
+            events = s.contact_events()
         stages = ['new','interested','payment']
         custom = rows(s.db,'SELECT id,name FROM contact_stages WHERE tenant_id=? ORDER BY position,id',(s.tid,))
         stages += [r['id'] for r in custom] + ['customer','uninterested']
@@ -160,6 +161,11 @@ class Report:
                     result = next((e for e in terminal if e['occurred_at']>=first),None)
                     if result and (not s.actor or result['assignee_id']==s.actor):
                         outcomes[result['stage']].append(result['occurred_at']-first)
+                    if cohort is not None and not prefix:
+                        bucket = cohort[s.day(first)]
+                        bucket['entrants'] += 1
+                        if result and (not s.actor or result['assignee_id']==s.actor):
+                            bucket['won' if result['stage']=='customer' else 'lost'] += 1
                 archive = next((e for e in window if e['kind']=='archive' and
                                 (not s.actor or s.actor==e['assignee_id'])),None)
                 if archive:
