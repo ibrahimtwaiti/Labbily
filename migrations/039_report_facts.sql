@@ -30,6 +30,7 @@ CREATE TABLE report_campaign_events (
 );
 CREATE INDEX report_campaign_period ON report_campaign_events(tenant_id,occurred_at,campaign_id);
 CREATE INDEX report_message_time ON service_messages(tenant_id,occurred_at,ticket_id);
+CREATE INDEX report_reply_context ON service_messages(tenant_id,reply_to_id,account_id);
 CREATE INDEX report_campaign_messages ON campaign_sends(tenant_id,message_id);
 CREATE TABLE report_preferences (
  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,

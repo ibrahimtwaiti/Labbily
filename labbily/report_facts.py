@@ -14,7 +14,7 @@ def period(first, last, zone):
     try:
         tz = ZoneInfo(zone)
         stop = date.fromisoformat(last) if last else datetime.now(tz).date()
-        start = date.fromisoformat(first) if first else stop - timedelta(days=6)
+        start = date.fromisoformat(first) if first else stop - timedelta(days=29)
         days = (stop - start).days + 1
         if not 1 <= days <= 366 or start.year < 1971 or stop.year > 9998:
             raise ValueError

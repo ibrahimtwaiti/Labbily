@@ -25331,6 +25331,369 @@
         ],
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
       }
+    },
+    "/api/v2/crm/contacts/{ident}/archive": {
+      "put": {
+        "summary": "Archive",
+        "operationId": "archive_api_v2_crm_contacts__ident__archive_put",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Archive"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/analytics/options": {
+      "get": {
+        "summary": "Options",
+        "operationId": "options_api_v2_analytics_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v2/analytics/{report}/summary": {
+      "post": {
+        "summary": "Summary",
+        "operationId": "summary_api_v2_analytics__report__summary_post",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/labbily__report_api__Filters"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/analytics/{report}/tables/{table}": {
+      "post": {
+        "summary": "Details",
+        "operationId": "details_api_v2_analytics__report__tables__table__post",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report"
+            }
+          },
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Page"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/analytics/{report}/export/{table}": {
+      "post": {
+        "summary": "Export",
+        "operationId": "export_api_v2_analytics__report__export__table__post",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Report"
+            }
+          },
+          {
+            "name": "table",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Table"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/labbily__report_api__Filters"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
     }
   },
   "components": {
@@ -25427,6 +25790,20 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Appearance"
+      },
+      "Archive": {
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "archived"
+        ],
+        "title": "Archive"
       },
       "Assist": {
         "properties": {
@@ -26153,35 +26530,6 @@
           "code"
         ],
         "title": "Exchange"
-      },
-      "Filters": {
-        "properties": {
-          "q": {
-            "type": "string",
-            "maxLength": 100,
-            "title": "Q",
-            "default": ""
-          },
-          "stage": {
-            "type": "string",
-            "maxLength": 64,
-            "title": "Stage",
-            "default": ""
-          },
-          "consent": {
-            "type": "string",
-            "enum": [
-              "",
-              "yes",
-              "no"
-            ],
-            "title": "Consent",
-            "default": ""
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "Filters"
       },
       "Flow": {
         "properties": {
@@ -27208,6 +27556,100 @@
         "type": "object",
         "title": "Organizational"
       },
+      "Page": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Start",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "End",
+            "default": ""
+          },
+          "channel_type": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Channel Type",
+            "default": ""
+          },
+          "channel_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Channel Id",
+            "default": ""
+          },
+          "user_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "User Id",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Source",
+            "default": ""
+          },
+          "campaign_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Campaign Name",
+            "default": ""
+          },
+          "sent_by": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sent By",
+            "default": ""
+          },
+          "grouping": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Grouping",
+            "default": "day"
+          },
+          "page": {
+            "type": "integer",
+            "maximum": 2000.0,
+            "minimum": 1.0,
+            "title": "Page",
+            "default": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "enum": [
+              10,
+              20,
+              30,
+              50
+            ],
+            "title": "Page Size",
+            "default": 10
+          },
+          "sort": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Sort",
+            "default": ""
+          },
+          "descending": {
+            "type": "boolean",
+            "title": "Descending",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Page"
+      },
       "Personal": {
         "properties": {
           "name": {
@@ -28028,7 +28470,7 @@
             "title": "Name"
           },
           "filters": {
-            "$ref": "#/components/schemas/Filters"
+            "$ref": "#/components/schemas/labbily__customer_workspace__Filters"
           }
         },
         "additionalProperties": false,
@@ -28846,6 +29288,35 @@
         ],
         "title": "Step"
       },
+      "labbily__customer_workspace__Filters": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Q",
+            "default": ""
+          },
+          "stage": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Stage",
+            "default": ""
+          },
+          "consent": {
+            "type": "string",
+            "enum": [
+              "",
+              "yes",
+              "no"
+            ],
+            "title": "Consent",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Filters"
+      },
       "labbily__developer__Subscription": {
         "properties": {
           "url": {
@@ -28959,6 +29430,71 @@
           "accepting"
         ],
         "title": "Availability"
+      },
+      "labbily__report_api__Filters": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Start",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "End",
+            "default": ""
+          },
+          "channel_type": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Channel Type",
+            "default": ""
+          },
+          "channel_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Channel Id",
+            "default": ""
+          },
+          "user_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "User Id",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Source",
+            "default": ""
+          },
+          "campaign_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Campaign Name",
+            "default": ""
+          },
+          "sent_by": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Sent By",
+            "default": ""
+          },
+          "grouping": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month"
+            ],
+            "title": "Grouping",
+            "default": "day"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Filters"
       },
       "labbily__saas__Subscription": {
         "properties": {
