@@ -225,6 +225,18 @@
       "evidence": "3800155376d3d9cc983bf1da6f489369a6ad12260b486f7cd9527e9227a012f0",
       "task_digest": "c4220771a6e7402b5681f510c669a29c5c04eeb5f2bd24123cc7da481a590e55",
       "recorded": "2026-12-12T01:01:51+00:00"
+    },
+    "r12-3-overlay-correction": {
+      "sha": "081540fd8f0ccebcc60ca1063f497caa2c19e8ab",
+      "gates": {
+        "Root cause: workspace disclosure menus rendered through one shared floating layer (browser top layer, no DOM move, no z-index escalation, no page patch) that flips, shifts and clamps inside the viewport and beside the rail and contextual sidebar, repositions on scroll and resize, uses logical RTL/LTR placement, closes nested menus with their parent, keeps keyboard, focus restoration, Escape and outside click; V3 popovers use the same rail-aware boundary; phone sheets and modal layering unchanged": "9785d0f ui-components.js floating layer, components.js boundary, app.js; R12.3-OVERLAY-POPOVER-CORRECTION.md",
+        "Compact quick filters: 260-280 px wide, 10-12 px padding, 8-10 px option spacing, 13 px heading and labels, 12 px descriptions, compact switch with an accessible hit area, all Arabic and English text visible, every filter still works": "workspace-controls.css 272px/10px/13-12px/28x16 switch in 40px rows; asserted in r123-overlays table test",
+        "Global consistency: the fix applies across the authenticated workspace; approved density, sidebar, Setup Hub, attachment experience and marketing website unchanged": "layer applies to all .app-layout/dialog details menus; no marketing or density files changed; neighbour specs chromium 61 passed, webkit 49 passed",
+        "Quality gate: regression test fails on the old code; table-driven geometry across phone, tablet and desktop, RTL and LTR, light and dark, viewport edges, scroll and resize, nested menus and dialogs; targeted engines green; mandatory CI green at the exact SHA; one protected Preview at that SHA verified; STATE, ROLLOUT-REPORT and LTEES updated; stop at owner acceptance": "old code fails desktop/laptop quick-filter cases; local wk 100/100, cr 40/40, ff 40/40; CI 48920067536 + visual 48920067534 green at 9785d0f; Preview dpl_DGNvad6UBxtFPdT92NvxfesJ75j4 verified (200/401/hashes/no errors/v37); ROLLOUT-REPORT and STATE at 081540fd8f0ccebcc60ca1063f497caa2c19e8ab"
+      },
+      "evidence": "b4464477e919ce5e17595db11e27770b050ab8e0b8963bdc3614428664dcddb3",
+      "task_digest": "279239f9160eb3fd44f5b30d634f341574c1680e119c9cca07b938286b32f8d2",
+      "recorded": "2026-12-12T08:46:47+00:00"
     }
   },
   "reconciliations": [
