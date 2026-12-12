@@ -38,7 +38,7 @@ const routeScripts = Object.freeze({
   integrations: ['provider-console'],
   tenants: ['provider-console'],
   operations: ['provider-console'],
-  reports: ['studio-tools','service-reports'],
+  reports: ['studio-tools','service-reports','analytics'],
   privacy: ['studio-tools','workspace-settings','completion'],
   privacyops: ['completion'],
   support: ['support'],
@@ -51,6 +51,7 @@ const publicScripts = Object.freeze({
   '/privacy': ['policies'], '/terms': ['policies']
 });
 const chunkFiles = JSON.parse(document.currentScript.dataset.assets);
+const analyticsStyleURL = document.currentScript.dataset.reportHref;
 const loadedChunks = new Map();
 const chunkHints = new Map();
 // Modules that ran after an earlier module of the same batch failed. They cannot run twice, so a route needing one reloads.

@@ -32,7 +32,7 @@ async function messengerReport(section){
  }
 }
 
-reportsView=async function(main,filters={}){
+reportsView=async function reportsView(main,filters={}){
  const r=await api('/v2/reports?'+new URLSearchParams(filters));
  const minutes=value=>value==null?'—':reportNumber.format(Math.round(value/6)/10);
  const kpis=[
