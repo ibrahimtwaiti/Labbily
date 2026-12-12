@@ -2,6 +2,7 @@
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
 ## P12 development — 2026-12-13
+- P12.0 E-Q01 passed at 4de9b4d. Native activation and rollback in tools/ai-engineering/README.md. Next P12.1 controlled baseline.
 Owner authorized [P12](P12/START.md) on docs/blueprint-v1.0 and PR #51 only. P11 is closed. Use LTEES status and context --files. See [native progress](P12/progress.json) for the last verified gate. No Preview consent, release or P13.
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.

@@ -1,5 +1,39 @@
 {
   "schema": 1,
   "spec_sha256": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4",
-  "completed": {}
+  "completed": {
+    "P12.0": {
+      "sha": "4de9b4df167da5547d3d836bcabb3bbd9166bce6",
+      "gates": {
+        "E-Q01": "report:qa-reports/ltees/20261212T234626.252430Z-P12.0-gate.json A01-A03 PR 51 at cfd859e, P11 closure 1617c4b verified. 46 LTEES tests, package and historical diff pass. Codex CLI has no supported current session usage counters. No transcript read or exported."
+      },
+      "evidence": "e4539d9f8a866c00c458aa01ad1050686792ec5d0594f57f2d76e84713afafa8",
+      "task_digest": "8be97c7af1fbf7f21e318715de5820ad2ad67513b69de85057fcd0b261e08b21",
+      "recorded": "2026-12-12T23:46:40+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T234626.252430Z-P12.0-gate.json": {
+          "sha": "4de9b4df167da5547d3d836bcabb3bbd9166bce6",
+          "label": "P12.0-gate",
+          "suites": [
+            "history",
+            "package",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 46
+            },
+            {},
+            {}
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2391",
+        "gate_reruns": "0",
+        "repeated_reads": "unavailable"
+      }
+    }
+  }
 }
