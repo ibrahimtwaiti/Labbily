@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "db6193b7f88620346c434792914c867cf43a61420eff3bd50da0a9bc9ab67946",
+  "spec_sha256": "2761f05d39a5054beca059d29c6ae3db13cf7d1f5c7485ed14708284b3155adb",
   "completed": {
     "u1-workspace-settings": {
       "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
@@ -264,6 +264,13 @@
       "reopened": [
         "r12-2-attachment-experience"
       ]
+    },
+    {
+      "date": "2026-12-12T01:16:25+00:00",
+      "reason": "owner final approval 2026-12-12 of df96b19: P10-R / UX reset OWNER_APPROVED_AND_CLOSED; all workpacks closed; P11 next, not started",
+      "from": "db6193b7f88620346c434792914c867cf43a61420eff3bd50da0a9bc9ab67946",
+      "to": "2761f05d39a5054beca059d29c6ae3db13cf7d1f5c7485ed14708284b3155adb",
+      "reopened": []
     }
   ],
   "superseded": {
