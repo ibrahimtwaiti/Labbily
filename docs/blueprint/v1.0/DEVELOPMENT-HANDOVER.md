@@ -11,7 +11,7 @@ against `git log` before relying on it. No secrets, credentials, preview URLs or
 | PR #51 | `docs/blueprint-v1.0` → `main`, **open, not merged**. Merge, deploy and production migrations are owner decisions |
 | Merged into the development branch | #55 route loader + WebKit stabilization (`e90630c`), #56 route lifecycle (`a173c19`), #57 widget preview a11y race (`e6210a4`), #58 quality engineering + coverage A–D (`b54651e`) |
 | Phases | P0–P9 and P9-R delivered, plus quality engineering (P9-Q). Per-phase SHAs and evidence: `STATE.md` |
-| **Current phase** | **P11 Revision 3 intake on a local task branch.** See the 2026-12-12 intake in `STATE.md` for the missing package and tested report changes. P10-R / UX reset (the corrective increment that completes P10 on this branch) is `OWNER_APPROVED_AND_CLOSED` (2026-12-12, candidate `df96b19`; `P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). Production-readiness items open, not verified: live R2 media, Google Calendar OAuth, permanent production environment |
+| **Current phase** | **P11 Revision 3 intake on `docs/blueprint-v1.0` only (PR #51).** See the 2026-12-12 intake in `STATE.md` for the missing package and tested report changes. P10-R / UX reset (the corrective increment that completes P10 on this branch) is `OWNER_APPROVED_AND_CLOSED` (2026-12-12, candidate `df96b19`; `P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). Production-readiness items open, not verified: live R2 media, Google Calendar OAuth, permanent production environment |
 
 ## 2. Read first (in this order, targeted)
 1. `AGENTS.md` and `CLAUDE.md` (rules, gates, tool routing).
