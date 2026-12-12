@@ -281,6 +281,7 @@ class Report:
                            mean_seconds=average(reply[ident]),opened=opened_by[ident],closed=closed_by[ident])
                       for ident,name in s.people.items() if not s.actor or ident==s.actor]
             self.tables['performance'] = people
+            self.groups['reply_samples'] = {p['user']:p['reply_count'] for p in people if p['reply_count']}
             self.groups['conversions'] = {p['user']:p['won'] for p in sorted(people,key=lambda p:-p['won']) if p['won']}
             self.groups['reply_ranking'] = {p['user']:p['mean_seconds'] for p in
                 sorted(people,key=lambda p:p['mean_seconds'] or 0) if p['reply_count']}
@@ -315,6 +316,7 @@ class Report:
                 failures.append(dict(time=m['occurred_at'],origin=m['origin'],user=self.person(m['author_id']),
                     contact='•••'+m['customer_id'][-4:] if m['customer_id'] else None, account=self.account(m['account_id']),
                     kind=m['kind'],content='•••',error=m['status'],ticket=m['ticket_id']))
+        self.groups['template_categories'] = Counter(m['category'] or 'unknown' for ms in templates.values() for m in ms)
         self.tables['failures'] = failures[::-1]
         self.tables['templates'] = [dict(template=k[0],category=k[1],sent=sum(m['accepted'] for m in ms),
                                          failed=sum(m['status'] in FAILURES for m in ms)) for k,ms in templates.items()]
@@ -342,15 +344,17 @@ class Report:
         self.groups['messages'] = Counter(self.account(m['account_id']) for m in sends)
         self.delivery_series(sends)
         self.tables['campaigns'] = []
-        for ident, items in group(sends,'campaign_id').items():
+        runs = s.runs()
+        grouped = group(sends,'campaign_id')
+        progress = s.progress(list(grouped)) if runs is not None else {}
+        for ident, items in grouped.items():
             values = delivery(items)
             self.tables['campaigns'].append(dict(campaign=items[0]['campaign'],
                 **{k:values[k]['value'] for k in ('sent','delivered','read','replied','reply_rate')},
-                progress=pct(values['failure_rate']['denominator'],len(items))))
+                progress=progress.get(ident)))
         self.tables['recipients'] = [dict(campaign=m['campaign'],contact='•••'+m['customer_id'][-4:] if m['customer_id'] else None,
             phone='•••',state=m['status'],sent=m['accepted'],delivered=int(m['status'] in ('delivered','read')),
             read=int(m['status']=='read'),replied=m['replied'],ticket=m['ticket_id']) for m in sends]
-        runs = s.runs()
         if runs is None:
             self.reasons.append('restricted_runs')
             self.metrics.update(completed=metric(None),failed_runs=metric(None))

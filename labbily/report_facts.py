@@ -101,10 +101,13 @@ def campaign_event(db, ident):
 def turns(messages):
     """Ordered public events of one episode. Consecutive inbound messages start just one clock."""
     pending = None
-    for m in messages:
+    # A queued response can be overtaken by another inbound message.
+    def public_time(m):
+        return m.get('accepted_at') if m.get('accepted_at') is not None else m['occurred_at']
+    for m in sorted(messages,key=lambda item:(public_time(item),item['direction']!='in')):
         if m['direction'] == 'in' and pending is None:
             pending = m['occurred_at']
         elif (pending is not None and m['direction'] == 'out' and m['origin'] == 'human'
               and m['author_id'] and m['accepted_at'] is not None and m['occurred_at'] >= pending):
-            yield m['author_id'], m['occurred_at'], m['occurred_at'] - pending
+            yield m['author_id'], m['accepted_at'], m['accepted_at'] - pending
             pending = None

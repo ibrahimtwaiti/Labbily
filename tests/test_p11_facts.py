@@ -35,6 +35,8 @@ class ReportFacts(unittest.TestCase):
         self.assertEqual(list(facts.turns([inbound(1), inbound(4), inbound(8), outbound(9,'ai'),
                                            outbound(61), outbound(70), inbound(85), outbound(265)])),
                          [('sales-a',61,60), ('sales-a',265,180)])
+        delayed = dict(outbound(10),accepted_at=40)
+        self.assertEqual(list(facts.turns([inbound(2),delayed,inbound(30),outbound(60)])), [('sales-a',40,38)])
         self.assertEqual(list(facts.turns([outbound(1), inbound(10), outbound(11,'campaign')])), [])
 
     def test_contact_snapshot_duplicate_erasure_and_tenant_isolation(self):

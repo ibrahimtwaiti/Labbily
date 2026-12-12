@@ -77,6 +77,13 @@ const analyticsUI = (() => {
   completed:t('حملات وصلت لحالة الاكتمال خلال الفترة.','Runs reaching completion in the period.'),
   failed_runs:t('حملات فشل تشغيلها خلال الفترة، بصرف النظر عن تعثّر رسالة منفردة.','Runs reaching failed status in the period. Individual message failures are counted separately.'),
   recipients:t('جهات اتصال فريدة عبر الحملات المحددة.','Distinct contacts across selected campaigns.'),
+  journey:t('عدد جهات الاتصال الفريدة التي وصلت إلى كل مرحلة خلال الفترة.','Distinct contacts reaching each stage in the period.'),
+  user_performance:t('الفوز حسب الموظف المسؤول عند الانتقال، دون إسناد بأثر رجعي.','Wins by recorded assignee at the transition.'),
+  outcomes:t('أول نتيجة نهائية لكل جهة اتصال خلال الفترة.','First terminal outcome per contact in the period.'),
+  opened_by_channel:t('مرات فتح المحادثات وإعادة فتحها في كل حساب.','Openings and reopenings per account.'),
+  closed_by_user:t('الإغلاقات حسب منفّذ الإجراء عند الإغلاق.','Closures by the recorded closing actor.'),
+  reply_rate:t('الردود المرتبطة صراحةً برسالة مقبولة من إجمالي المقبول.','Explicitly linked replies divided by accepted sends.'),
+  progress:t('نسبة المستلمين الذين انتهت معالجتهم من إجمالي الجمهور المخطط للحملة بما فيه المستبعدون.','Processed recipients including skips divided by the entire planned campaign audience.'),
   replied:t('رسائل مقبولة ارتبط بها رد صريح في المحادثة نفسها.','Accepted sends with an explicitly linked reply in the same conversation.'),
   failed:t('رسائل فشلت نهائيًا بعد دمج المحاولات.','Final failures after retries are combined.'),
   delivered:t('الرسائل التي ورد لها إيصال تسليم أو قراءة.','Messages with delivery or read evidence.'),
@@ -191,7 +198,7 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   return `<section class="ar-panel" data-table="${key}" aria-label="${tableTitle(key)}">
    <div class="ar-row"><h2>${tableTitle(key)}</h2>${data.options.export&&total&&total<=5000?download(key):''}</div>
    <div class="ar-scroll" tabindex="0" role="region" aria-label="${tableTitle(key)}"><table><thead><tr>
-   ${cols.map(k=>`<th scope="col" ${sort===k?'aria-sort="'+(descending?'descending':'ascending')+'"':''}><button data-sort="${k}" ${!total?'disabled':''}>${labels(k)}${sort===k?descending?' ↓':' ↑':''}</button></th>`).join('')}</tr></thead>
+   ${cols.map(k=>`<th scope="col" ${sort===k?'aria-sort="'+(descending?'descending':'ascending')+'"':''}><button data-sort="${k}" ${!total?'disabled':''}>${labels(k)}${sort===k?descending?' ↓':' ↑':''}</button>${info(k)}</th>`).join('')}</tr></thead>
    <tbody>${rows.map(row=>`<tr>${cols.map(k=>`<td>${cell(k,row[k],data.timezone)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
    ${!rows.length?emptyPanel():''}
    <div class="ar-row ar-pages"><label>${t('عدد الصفوف في الصفحة','Rows per page')} <select data-size>${[10,20,30,50].map(v=>`<option value="${v}" ${size===v?'selected':''}>${n(v)}</option>`).join('')}</select></label>
@@ -213,17 +220,17 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   switch(d.report_id){
    case 'lifecycle':{
     const ended=(g.outcomes.customer||0)+(g.outcomes.uninterested||0);
-    const outcomes=panel(words.outcomes,bars({[t('فوز','Won')]:g.outcomes.customer||0,[t('خسارة','Lost')]:g.outcomes.uninterested||0}),t('إجمالي المنتهية','Total ended')+' · '+n(ended));
+    const outcomes=panel(words.outcomes,bars({[t('فوز','Won')]:g.outcomes.customer||0,[t('خسارة','Lost')]:g.outcomes.uninterested||0}),t('إجمالي المنتهية','Total ended')+' · '+n(ended),'outcomes');
     const journey=`<ol class="ar-journey">${Object.entries(g.journey).map(([k,v],i)=>`<li data-color="${i%5}"><bdi>${esc(labels(k))}</bdi><strong>${n(v)}</strong>${k==='new'?t('افتراضية','Default'):k==='customer'?t('فوز','Won'):''}</li>`).join('')}</ol>`;
     const grouping=`<label>${t('التجميع','Group by')} <select data-grouping>${['day','week','month'].map(k=>`<option value="${k}" ${k===d.normalized_filters.grouping?'selected':''}>${labels(k)}</option>`).join('')}</select></label>`;
-    return cards('conversion conversion_time churn churn_time')+grid(group('user_performance')+outcomes,'ar-wide')+panel(words.journey,journey)+
+    return cards('conversion conversion_time churn churn_time')+grid(group('user_performance')+outcomes,'ar-wide')+panel(words.journey,journey,'','journey')+
      panel(words.loss_stages,grouping+bars(g.loss_stages))+tbl('stages')+grid('<div class="ar-stack">'+kpi(d,'archive_mean')+kpi(d,'archive_count')+'</div>'+group('archive_distribution'));
    }
-   case 'users':return group('conversions',t('لا توجد جهات اتصال مكتسبة','No won contacts'))+group('reply_ranking',t('لا توجد ردود مسجّلة','No recorded replies'),'seconds')+tbl('performance');
+   case 'users':return group('conversions',t('لا توجد جهات اتصال مكتسبة','No won contacts'))+panel(words.reply_ranking,bars(g.reply_ranking,'seconds',t('لا توجد ردود مسجّلة','No recorded replies'),v=>v+' · '+n(g.reply_samples[v])+' '+words.reply_count),'','reply_ranking')+tbl('performance');
    case 'messages':return grid(kpi(d,'inbound',t('الرسائل الواردة','Inbound messages'))+kpi(d,'outbound',t('الرسائل الصادرة','Outbound messages')))+
     panel(t('الرسائل الواردة حسب نوع القناة','Inbound by channel type'),bars(g.inbound,'','',channelName))+
     panel(t('تفصيل الرسائل الصادرة','Outbound breakdown'),segments({[words.channel]:bars(g.channel,'','',v=>v),[t('حسب المصدر','By origin')]:bars(g.origin),[words.type]:bars(g.kind),[words.subtype]:bars(g.subtype)}))+
-    tbl('templates')+delivery()+tbl('failures');
+    panel(t('القوالب حسب الفئة','Templates by category'),bars(g.template_categories))+tbl('templates')+delivery()+tbl('failures');
    case 'conversations':return cards('opened closed')+trend(t('المحادثات المفتوحة مقابل المغلقة','Opened vs closed'),['opened','closed'])+group('opened_by_channel')+group('closed_by_user')+tbl('conversations');
    case 'responses':return grid(kpi(d,'first_mean')+group('first_distribution'))+grid(kpi(d,'reply_mean')+group('episode_distribution'))+tbl('responses');
    case 'campaigns':return cards('sent delivered read replied failed')+cards('completed failed_runs')+

@@ -182,6 +182,21 @@ async function contactsView(main) {
           revision:c.revision}));
       asDrawer();
       const region=dialog.querySelector('#crm-conversations');
+      if(['admin','supervisor'].includes(me.role)){
+        const archive=document.createElement('button');
+        archive.type='button';archive.className='light';
+        const update=()=>archive.textContent=c.archive_state==='archive'?sv('استعادة جهة الاتصال','Restore contact'):sv('أرشفة جهة الاتصال','Archive contact');
+        archive.onclick=async()=>{
+          archive.disabled=true;
+          try{
+            const result=await send(path+'/archive','PUT',{archived:c.archive_state!=='archive'});
+            c.archive_state=result.archived?'archive':'restore';
+            if(archive.isConnected)update();
+          }catch(error){if(archive.isConnected)toast(sv('تعذّر تحديث الأرشفة','Could not update archive status'),'error');}
+          finally{archive.disabled=false;}
+        };
+        update();dialog.querySelector('.contact-profile-summary').after(archive);
+      }
       const details=region.closest('details');
       let loading=false,loaded=false;
       async function loadConversations(){

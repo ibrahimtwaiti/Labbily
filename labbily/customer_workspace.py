@@ -180,6 +180,10 @@ def _directory_query(filters, tenant_id):
 def directory(filters: Filters = Depends(), before: str = Query('', max_length=120), limit: int = Query(40, ge=1, le=100), u=Depends(user)):
     permit(u, 'contacts')
     sql, args = _directory_query(filters, u['tenant_id'])
+    if u['role'] in ('admin','supervisor'):
+        sql = sql.replace('SELECT c.*,', '''SELECT c.*,
+            (SELECT e.kind FROM report_contact_events e WHERE e.tenant_id=c.tenant_id AND e.contact_id=c.id
+             AND e.kind IN ('archive','restore') ORDER BY e.recorded_at DESC,e.id DESC LIMIT 1) AS archive_state,''',1)
     if before:
         timestamp, separator, ident = before.partition('|')
         if not separator or not timestamp or not ident:

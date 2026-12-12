@@ -121,6 +121,11 @@ class ReportEvents(unittest.TestCase):
             filtered = self.report(channel=channel)
             self.assertEqual(filtered['channels'], {channel: {'tickets': 1, 'backlog': 1}})
             self.assertEqual(filtered['messages']['inbound'], 1)
+            analytics = self.client.post('/api/v2/analytics/messages/summary',json={'channel_type':channel})
+            analytics.raise_for_status()
+            self.assertEqual(analytics.json()['groups']['inbound'],{channel:1})
+            self.assertEqual(analytics.json()['options']['types'][channel]['delivery_events'],
+                             channel in ('whatsapp','messenger'))
         ticket = next(t for t in self.client.get('/api/v2/tickets').json() if t['channel'] == 'instagram')
         self.enqueue(ticket).raise_for_status()
         with patch.object(service, 'provider_request', return_value=httpx.Response(200, json={'message_id': 'sent'})) as send:
@@ -131,6 +136,10 @@ class ReportEvents(unittest.TestCase):
         self.assertEqual(ig['messages']['outbound'], 1)
         self.assertIsNotNone(ig['first_human_median_seconds'])
         self.assertIsNone(ig['delivery_percent'])
+        measured = self.client.post('/api/v2/analytics/messages/summary',json={'channel_type':'instagram'}).json()
+        self.assertEqual(measured['metrics']['sent']['value'],1)
+        self.assertIsNone(measured['metrics']['read_rate']['value'])
+        self.assertIn('unsupported_receipts',measured['coverage']['reasons'])
         self.assertEqual(self.report(channel='whatsapp')['messages']['outbound'], 0)
         self.login('admin-b')
         self.assertEqual(self.report(tenant_id='a')['channels'], {})

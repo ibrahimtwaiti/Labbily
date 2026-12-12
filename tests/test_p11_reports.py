@@ -57,6 +57,8 @@ class Reports(unittest.TestCase):
         path = '/api/v2/crm/contacts/'+ids[0]+'/archive'
         for _ in range(2):
             self.client.put(path,json={'archived':True}).raise_for_status()
+        directory = self.client.get('/api/v2/crm/contacts').json()['items']
+        self.assertEqual(next(r for r in directory if r['id']==ids[0])['archive_state'],'archive')
         report = self.summary('lifecycle',source='manual')
         for key in ('conversion','churn'):
             value = report['metrics'][key]
@@ -146,6 +148,9 @@ class Reports(unittest.TestCase):
         self.assertEqual(data['metrics']['recipients']['value'],2)
         self.assertEqual(data['tables']['recipients']['total'],2)
         self.assertEqual(data['metrics']['completed']['value'],1)
+        self.assertEqual(data['tables']['campaigns']['rows'][0]['progress'],100)
+        self.assertEqual(data['metrics']['sent']['value'],2)
+        self.assertEqual(self.summary('messages')['groups']['origin'],{'campaign':2})
         self.assertEqual(self.summary('campaigns',campaign_name='missing')['metrics']['completed']['value'],0)
         self.assertEqual(self.summary('messages')['tables']['templates']['rows'][0]['template'],'offer')
         self.login('admin-b')

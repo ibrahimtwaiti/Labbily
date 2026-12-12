@@ -1,4 +1,5 @@
 """One authorized, bounded snapshot for each report, table or export."""
+from collections import Counter
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from fastapi import HTTPException
@@ -37,6 +38,17 @@ def registry(db, user):
         if managed:
             allowed = {m['user_id'] for m in managed} | {user['id']}
             people = [u for u in people if u['id'] in allowed]
+    # Labels form group keys. Never merge two members or accounts with identical names.
+    for items,key in [(accounts,'label'),(people,'name')]:
+        counts = Counter(r[key] for r in items)
+        seen = set(counts)
+        for i,row in enumerate(items,1):
+            if counts[row[key]]>1:
+                base = row[key]
+                while f'{base} ({i})' in seen:
+                    i += 1
+                row[key] = f'{base} ({i})'
+                seen.add(row[key])
     return {'accounts': accounts, 'types': types, 'people': people, 'sources': SOURCES,
             'export': user['role']=='admin'}
 
@@ -172,3 +184,18 @@ class Snapshot:
                    (self.tid,self.user['id'])):
                 return None
         return [r for r in bounded(self.db,sql+' ORDER BY e.revision',args) if self.name in r['name'].casefold()]
+
+    def progress(self, ids):
+        # Only IDs returned by the scoped send query. Team-limited readers cannot see run-wide totals.
+        if not ids:
+            return {}
+        result = {}
+        for offset in range(0,len(ids),500):
+            part = ids[offset:offset+500]
+            marks = ','.join('?'*len(part))
+            groups = rows(self.db,f'''SELECT campaign_id,COUNT(*) planned,
+                SUM(CASE WHEN state='pending' THEN 0 ELSE 1 END) processed
+                FROM campaign_recipients WHERE tenant_id=? AND campaign_id IN ({marks})
+                GROUP BY campaign_id''',(self.tid,*part))
+            result.update({g['campaign_id']:100*g['processed']/g['planned'] for g in groups})
+        return result
