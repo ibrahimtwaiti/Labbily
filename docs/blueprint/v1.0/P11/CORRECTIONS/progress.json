@@ -126,19 +126,45 @@
           ]
         }
       }
+    },
+    "P11-C05": {
+      "sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+      "gates": {
+        "C-Q06": "report:qa-reports/ltees/20261212T170546.047023Z-P11-C05-gate.json matched two-CPU TBT Overview 140/188.702 Reports 158/124.973 CLS 0 LCP under 1390 ms. 90k/100 orgs 4 readers p95 Operations 289.26 Responses 58.5 ms. 23 Python 6 PG boundary and dashboard tests. Unpinned variance disclosed in verification.md"
+      },
+      "evidence": "fe5cb0cb5f3621a5f7e8c8e9f277dc062f6497dfb77a4278d0be0870a1cff1ba",
+      "task_digest": "c05335a8bfcd8cf3dc9d64091fe3ba055e633225fc5aa3b3f46df6c4469f86d8",
+      "recorded": "2026-12-12T17:09:18+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T170546.047023Z-P11-C05-gate.json": {
+          "sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+          "label": "P11-C05-gate",
+          "suites": [
+            "check0",
+            "check1",
+            "check2",
+            "check3"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {}
+          ]
+        }
+      }
     }
   },
   "handover": {
-    "status": "BLOCKED_C_Q06",
-    "candidate_sha": "45d8e39df09764013de2df446452d38c584aea9d",
-    "next": "P11-C05",
-    "failed_report": "20261212T153431.790354Z-P11-C05-gate",
-    "ci_run": 48992168030,
-    "visual_run": 48992168024,
+    "status": "C06_IN_PROGRESS",
+    "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+    "next": "P11-C06",
+    "ci_run": 49001951907,
+    "visual_run": 49001951931,
     "evidence": "evidence/verification.md",
     "owner_review_ready": false,
     "phase_gates": {
-      "Q06": "OPEN",
+      "Q06": "PASSED",
       "Q08": "OPEN"
     }
   }

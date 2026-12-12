@@ -11,7 +11,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **P11 Revision 3 correction package authorized**: [CORRECTIONS/START.md](P11/CORRECTIONS/START.md), F01–F04 and Q06 remediation. Same branch and PR #51. C00–C04 checkpointed. The next runner task is C05. No restart.
 - **Intermediate owner approval removed**: P11.3 is first historical unclosed technical checkpoint, not an owner-wait blocker. Apply [owner gate amendment](P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md) before any resume. No repeated intermediate approval; final Q08 and production authorization remain separate. Historical review status below is not current execution status. Original P11 checkpoints preserved. The native runner tracks corrections independently.
 
-**Current status · BLOCKED_C_Q06** on `45d8e39df09764013de2df446452d38c584aea9d`. [Correction evidence, CI, remaining limitations and checklist](P11/CORRECTIONS/evidence/verification.md). Re-check the reports TBT and concurrency budget before C05 acceptance. C06/C07 and original P11.3–.11 reconciliation are pending technical gates, with no intermediate owner hold. Q08 is open. No corrected staging handoff or P12.
+**Current status · C06_IN_PROGRESS** on `ff2ee1ad453350e38421292ee9ae6b7dfc899441`. [Evidence, limitations and checklist](P11/CORRECTIONS/evidence/verification.md). C00–C05 checkpointed. Matched two-CPU lab Q06 passed. Unpinned timings vary. Integrated checks pending. Final Q08 remains open. No P12 or release.
 
 ## P0 inventory (at 4a2bf5f)
 Stack: FastAPI modular monolith (`labbily/*.py`, about 7.5k LOC) with a static SPA (route-loader chunks, content-addressed assets, scoped read cache, cross-tab invalidation). Data is SQLite locally and Neon PostgreSQL hosted. Migrations 001–021 are applied by `labbily.cli init`. The schema gate in `db.check_schema` holds the required versions.
@@ -444,6 +444,7 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - P11-C05 · 45d8e39 · PostgreSQL message grouping, activity windows, queue heatmap and rendering changes tested. C-Q06 failed the repeated TBT budget. The 90k fixture also exceeded proposed warm p95 on operations and responses.
 - P11-C06 and C07 · independent integration checks, review matrix and rollback notes recorded without acceptance events. The old preview is not this candidate. No pointer restoration until dependencies pass. No release or next phase.
 
+- P11-C05 · ff2ee1a · Matched two-CPU C-Q06 passed. See correction evidence for unpinned variance and remaining scale limitations.
 ### P11 intake history
 
 The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51. The remote at `1aa6900` was the direct parent of `1c51d41` and `193faa3` followed it. A fast-forward preserved both commits and their exact tree. All six report channel tests passed again after integration. No main merge, deployment, production access, provider traffic or new operating cost.

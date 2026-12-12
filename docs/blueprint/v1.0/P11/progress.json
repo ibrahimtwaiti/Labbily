@@ -94,17 +94,17 @@
     "record": "P11/OWNER-REVIEW.md"
   },
   "corrections": {
-    "status": "BLOCKED_C_Q06",
+    "status": "C06_IN_PROGRESS",
     "entry": "P11/CORRECTIONS/START.md",
-    "next": "P11-C05",
+    "next": "P11-C06",
     "intermediate_owner_approval": false,
     "phase_gates": {
-      "Q06": "OPEN",
+      "Q06": "PASSED",
       "Q08": "OPEN"
     },
     "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
-    "note": "P11-C00 through C04 checkpointed. No C05 pass. Earlier owner_review remains historical for 4242068 only.",
-    "candidate_sha": "45d8e39df09764013de2df446452d38c584aea9d",
+    "note": "C00–C05 checkpointed. Matched two-CPU lab Q06 passed. Unpinned timings vary. Integrated checks pending.",
+    "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
     "progress": "P11/CORRECTIONS/progress.json",
     "evidence": "P11/CORRECTIONS/evidence/verification.md"
   }

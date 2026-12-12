@@ -2,7 +2,33 @@
 
 The correction phase is active under PR #51, with C00–C04 checkpointed on the same branch. Their exact commits, runner suite counts and evidence digests are in progress.json. The original 53 requirements and 13 workpacks retain their original identifiers. The owner amendment supersedes the P11.3 approval pause. It does not waive performance, security, quality or final review.
 
-## C05
+## C05 resumption · `ff2ee1ad453350e38421292ee9ae6b7dfc899441`
+
+The current correction evidence supersedes the historical blocker below. The original checkpoints, failed measurements and private suite logs are retained. PR #51, docs/blueprint-v1.0. Changes from e30af339 are limited to dashboard.py, report_reader.py, report_metrics.py, static/analytics.js, static/dashboard.js and test_p11_reports.py.
+
+**PostgreSQL 16** · scripts/qa/p11_scale.py, disposable loopback, connection reuse on, 20 requests per path with four concurrent clients. Exact incoming totals and local heatmap sums, one opening, one authorized account, zero reply samples. Peak client RSS 96,464 KiB.
+
+| Events / tenants | Messages p95 ms | Operations p95 ms | Responses p95 ms |
+| --- | ---: | ---: | ---: |
+| 30,000 / 30 | 173.75 | 199.78 | 109.75 |
+| 90,000 / 100 | 197.99 | 289.26 | 58.50 |
+
+At 90k, warm Operations improved from 579 and Responses from 685 ms. EXPLAIN ANALYZE BUFFERS showed 117.706 ms / 2,000 blocks and 0.404 ms / 16 blocks respectively, both zero temporary writes. Operations groups local hours before weekday totals. Responses restricts tickets after logical deduplication to accepted human replies in either comparison period, retaining earlier pending clocks and intervening responders. The fixture stresses inbound bursts. It does not measure a mixed 90k reply workload. Conversations still wrote 1,416 temporary blocks. The fallback cap remains for unaggregated workloads. No new index, grant, cache, infrastructure or migration.
+
+23 targeted Python tests and six disposable PostgreSQL cases passed, including revocation, masked export, burst parity and first versus subsequent reply clocks across both boundaries (89,880 and 240 seconds). Chromium covered six journeys, with navigation coverage during iteration and a final dashboard rerun. Exact candidate integrated evidence follows separately.
+
+**Matched Lighthouse** · LTEES `20261212T170546.047023Z-P11-C05-gate`. Authenticated synthetic fixture, system Chromium, same simulated throttling, three runs per median, identical `taskset -c 0,1 node scripts/qa/lighthouse.mjs LABEL home reports` for archived e30af339 and two independent candidate batches. The container exposes three CPUs with a two-CPU quota. Affinity limits simultaneous threads to that quota. Container throttling still advanced 2/4/3 periods respectively. This does not establish causality or field performance.
+
+| View | Baseline TBT / LCP ms | Candidate A | Candidate B | Requests / decoded JS KiB |
+| --- | ---: | ---: | ---: | ---: |
+| Overview | 263 / 1528 | 140 / 1390 | 188.702 / 1357 | 44 / 353.23 |
+| Reports | 79 / 1337 | 158 / 1369 | 124.973 / 1340 | 42 / 334.63 |
+
+All CLS zero. CSS 436.05 KiB. Reports TBT rose versus the pinned baseline but stayed below 200 in both batches. The historical 270.5 is a separate unpinned measurement. On this candidate the unpinned gate `20261212T170307.900101Z` failed with Overview 111.504/214.014 and Reports 311.569/126. Earlier iterations e0385b9, 91c3b63 and 728a211 also missed repeated limits. The Q06 pass is confined to the matched quota-controlled protocol. No Lighthouse thresholds or QA scripts changed.
+
+At 4× CPU, long animation frame traces around Response.json completion included 64 ms script and 63 ms rendering. Reports now yield after controls and recheck route validity before body insertion. Dashboard yields once for control enhancement, keeps the stack inert and yields for input between widget groups. Tick formatting is reused. The early route loading experiment was withdrawn. No change to app.js remains.
+
+## C05 history before resumption
 
 Tested application tree at `53abb907bc39ddab8fca60c960193114c5bd747d`. LTEES reports `20261212T145848.073361Z-P11-C05-targeted` and `20261212T150031.221390Z-P11-C05-measurements` are private. Successful execution of the measurement commands is distinct from budget acceptance.
 
@@ -43,7 +69,7 @@ With DB connection reuse enabled on a new isolated database, p95 at 30k for mess
 
 [Labbily checks 48992168030](https://github.com/ibrahimtwaiti/Labbily/actions/runs/48992168030) and [Visual evidence 48992168024](https://github.com/ibrahimtwaiti/Labbily/actions/runs/48992168024) both succeeded on 45d8e39. This includes full Python discovery, PostgreSQL, JS and i18n, accessibility, Chromium desktop, Firefox tablet and WebKit mobile. The local runner suite passed 43 tests and independently validated 3 original and 5 correction checkpoints. CI success does not override the separate failed C-Q06 report.
 
-## Independent C06 checks and C07 handover
+## Historical independent C06 checks and C07 handover
 
 Decision under the owner amendment — the performance failure blocks C05 acceptance and all dependent completion events. Independent integration testing, evidence mapping and handover are safe on the frozen tree. No pointer change, label substitution or premature C06/C07 checkpoint. Reuse unchanged test evidence where LTEES permits. The successful local measurements command checks suite execution only.
 
