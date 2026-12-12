@@ -49,6 +49,31 @@
           ]
         }
       }
+    },
+    "P11.2": {
+      "sha": "b5ea99ecaee30d338cbbb298780814d299116e67",
+      "gates": {
+        "Q02": "report:qa-reports/ltees/20261212T121114.411805Z-P11.2-gate.json test_p11_reports, six PG cases P11/READS.md",
+        "Q03": "report:qa-reports/ltees/20261212T121114.411805Z-P11.2-gate.json grant denial, cross-tenant, export",
+        "Q06": "report:qa-reports/ltees/20261212T121114.411805Z-P11.2-gate.json bounded reads, plans and TestClient baseline P11/READS.md"
+      },
+      "evidence": "ed571e8e064d03a1567741cf12dda4e38b8fe85374f75c78933fb5d6c410f953",
+      "task_digest": "aadf2376c979004209fe436214833dbecddb9498c8f303947fa2ce084f76c0bc",
+      "recorded": "2026-12-12T12:11:25+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T121114.411805Z-P11.2-gate.json": {
+          "sha": "b5ea99ecaee30d338cbbb298780814d299116e67",
+          "label": "P11.2-gate",
+          "suites": [
+            "api"
+          ],
+          "counts": [
+            {
+              "tests": 7
+            }
+          ]
+        }
+      }
     }
   }
 }
