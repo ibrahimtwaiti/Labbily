@@ -99,6 +99,33 @@
           ]
         }
       }
+    },
+    "P11-C04": {
+      "sha": "7597dc39fc5c2911fcd0054d4edfbee1a8ee273b",
+      "gates": {
+        "C-Q05": "report:qa-reports/ltees/20261212T144726.159117Z-P11-C04-gate.json Four dashboard journeys, scoped layout, cohort and role assertions, AR and EN service navigation"
+      },
+      "evidence": "834f7e8bf88041888c47740ed85eb6486eb8234c616f4182f924c0de0e5515f2",
+      "task_digest": "28a8d2e933bbe31236c78aa2771117f4a00698a5c9ed73b68e0b19f3cbc29871",
+      "recorded": "2026-12-12T14:48:04+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T144726.159117Z-P11-C04-gate.json": {
+          "sha": "7597dc39fc5c2911fcd0054d4edfbee1a8ee273b",
+          "label": "P11-C04-gate",
+          "suites": [
+            "check0",
+            "check1"
+          ],
+          "counts": [
+            {
+              "tests": 10
+            },
+            {
+              "passed": 3
+            }
+          ]
+        }
+      }
     }
   }
 }
