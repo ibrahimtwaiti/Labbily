@@ -5,6 +5,7 @@ checkpoint and resume across processes, stale/failing evidence, history rewrites
 plan reconciliation, remote divergence, the incremental index, test selection,
 structured reports, transcript usage, the policy-guard hook and the session runner.
 """
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -16,6 +17,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools/ai-engineering"
@@ -85,6 +87,60 @@ class Repo:
 
     def close(self):
         self.tmp.cleanup()
+
+
+class IntakeTest(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.state = self.root / "docs/blueprint/v1.0/STATE.md"
+        self.state.parent.mkdir(parents=True)
+        self.archive = self.root / "fixture.zip"
+
+    def prepare(self, *names):
+        with ZipFile(self.archive, "w") as bundle:
+            for name in names:
+                bundle.writestr(name, "synthetic")
+        self.digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        self.state.write_text(f"Approved `Labbily-P11-Revision-3.zip` Archive SHA-256: `{self.digest}`")
+
+    def test_private_stage_preserves_existing_files_and_phase(self):
+        from ltees_intake import stage_p11
+        self.prepare("P11/START-P11.md", "P11/reference/OWNER-NOTES-AR.md")
+        current = self.state.parent / "P11/START-P11.md"
+        current.parent.mkdir()
+        current.write_text("newer")
+        pointer = self.root / engine.PHASE_POINTER
+        pointer.write_text("closed phase")
+        result = stage_p11(self.root, self.archive)
+        self.assertEqual(result["sha256"], self.digest)
+        start = self.root / result["start"]
+        self.assertTrue(start.is_relative_to(self.root / ".ltees"))
+        self.assertEqual(start.read_text(), "synthetic")
+        self.assertEqual(current.read_text(), "newer")
+        self.assertEqual(pointer.read_text(), "closed phase")
+        start.write_text("review in progress")
+        with self.assertRaisesRegex(ValueError, "overwrite"):
+            stage_p11(self.root, self.archive)
+        self.assertEqual(start.read_text(), "review in progress")
+
+    def test_unapproved_bytes_are_rejected_before_extraction(self):
+        from ltees_intake import stage_p11
+        self.prepare("START-P11.md")
+        self.archive.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            stage_p11(self.root, self.archive)
+        self.assertFalse((self.root / ".ltees").exists())
+
+    def test_unsafe_or_ambiguous_archive_leaves_no_partial_stage(self):
+        from ltees_intake import stage_p11
+        for name in ("../escape", "copy/START-P11.md"):
+            with self.subTest(name=name):
+                self.prepare("START-P11.md", name)
+                with self.assertRaises(ValueError):
+                    stage_p11(self.root, self.archive)
+                self.assertEqual(list((self.root / ".ltees").iterdir()), [])
 
 
 class PlanTest(unittest.TestCase):

@@ -9,6 +9,12 @@ python tools/ai-engineering/ltees.py context --files     # shared policy + activ
 ```
 `status` exits non-zero on a wrong branch, a diverged remote, a changed specification or a checkpoint missing from history. Stop there; never reset or force-push to get past it. Read only the files the working set lists, using `deps`/`find` to go further.
 
+## P11 Revision 3 intake in Codex
+
+Run `python tools/ai-engineering/ltees.py stage-p11 /path/to/Labbily-P11-Revision-3.zip` from `docs/blueprint-v1.0`. The command verifies the original bytes against the approval in STATE.md before unpacking into an ignored, private directory. It prints the digest and path to START-P11.md. It refuses to overwrite an existing review. Read that entry point and the owner references before integrating reviewed files. Keep raw media and private material outside Git.
+
+Check the phase returned by `status`. Staging leaves the pointer and previous checkpoints intact. Once the approved P11 plan is active, use `next` and `context --files`, run the affected suites, then use `candidate`, `test --candidate`, `evidence` and `checkpoint` against each workpack's actual gates. Continue to the next ready workpack on acceptance. Stop for final owner parity approval at Q08. Codex can run these commands directly without a Claude session.
+
 ## Commands
 | Command | What it does |
 |---|---|

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10 local execution coordinator. Standard library only; no cloud writes."""
+"""Labbily local execution coordinator. Standard library only; no cloud writes."""
 import argparse
 import hashlib
 import json
@@ -171,7 +171,7 @@ def trace_matrix(plan, lines, completed=None):
 def check_branch(root):
     branch = git(root, "branch", "--show-current")
     if branch != APPROVED_BRANCH:
-        raise ValueError("P10 requires docs/blueprint-v1.0; all other or detached branches are refused")
+        raise ValueError("LTEES requires docs/blueprint-v1.0")
     return branch
 
 
@@ -312,7 +312,7 @@ def status(root, plan, lines, fetch=True):
         completed, task = {}, None
     last = max(completed.values(), key=lambda r: r.get("recorded", ""), default=None)
     since = int(git(root, "rev-list", "--count", last["sha"] + "..HEAD")) if last else None
-    result = {"branch": branch, "head": head, "remote": remote, "relation": relation,
+    result = {"phase": PHASE.as_posix(), "branch": branch, "head": head, "remote": remote, "relation": relation,
               "uncommitted_files": len(dirty), "completed": sorted(completed),
               "commits_since_last_checkpoint": since, "next": task["id"] if task else None,
               "problems": problems, "ok": not problems}
@@ -487,6 +487,8 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("validate", "next", "inventory", "matrix", "index"):
         sub.add_parser(name)
+    intake = sub.add_parser("stage-p11", help="verify the approved ZIP and stage privately without changing the phase")
+    intake.add_argument("archive", type=Path)
     c = sub.add_parser("context")
     c.add_argument("--include", choices=["skills", "quality"], action="append", default=[])
     c.add_argument("--files", action="store_true", help="append the workpack working set from context-map.json")
@@ -542,6 +544,11 @@ def main():
     k.add_argument("evidence", type=Path)
     args = parser.parse_args()
     root = Path(git(Path.cwd(), "rev-parse", "--show-toplevel"))
+    if args.command == "stage-p11":
+        from ltees_intake import stage_p11
+        check_branch(root)
+        print(json.dumps(stage_p11(root, args.archive), indent=2))
+        return
     global PHASE
     PHASE = active_phase(root)
     plan = load(root / PHASE / "workpacks.json")
@@ -654,7 +661,7 @@ def main():
         _, state = get_progress(root, plan, lines)
         task = next_task(plan, set(state["completed"]))
         if not task:
-            print("All planned workpacks attested. Final independent verification required.")
+            print(f"{PHASE}: All planned workpacks attested. Final independent verification required.")
         elif args.command == "next":
             emit(task)
         else:
