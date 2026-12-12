@@ -296,21 +296,17 @@
     }
   },
   "owner_review": {
-    "status": "OWNER_REVIEW_READY",
-    "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+    "status": "FINAL_P11_CLOSURE_READY",
+    "candidate_sha": "bf4b9580379a192d2b348652fc480a5aae1ed739",
     "pr": 51,
     "branch": "docs/blueprint-v1.0",
-    "ci_run": 49001951907,
-    "visual_run": 49001951931,
-    "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
-    "staging_schema": 38,
     "first_unclosed": "P11.12",
     "phase_gates": {
       "Q06": "PASSED",
       "Q08": "OPEN"
     },
-    "scope": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
-    "record": "P11/CORRECTIONS/evidence/verification.md"
+    "scope": "Owner accepted all other reviewed P11 UI and functionality on ff2ee1a. Pending review of contact contrast, Reply/Note focus and conversation detail wrapping only. C00–C07 unchanged.",
+    "record": "STATE.md"
   },
   "corrections": {
     "status": "OWNER_REVIEW_READY",
@@ -346,6 +342,23 @@
       },
       "scope": "P11.0–P11.2 are historical workpack checkpoints only. Later implementation evidence does not grant phase acceptance.",
       "record": "P11/OWNER-REVIEW.md"
+    },
+    {
+      "status": "OWNER_REVIEW_READY",
+      "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+      "pr": 51,
+      "branch": "docs/blueprint-v1.0",
+      "ci_run": 49001951907,
+      "visual_run": 49001951931,
+      "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
+      "staging_schema": 38,
+      "first_unclosed": "P11.12",
+      "phase_gates": {
+        "Q06": "PASSED",
+        "Q08": "OPEN"
+      },
+      "scope": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
+      "record": "P11/CORRECTIONS/evidence/verification.md"
     }
   ]
 }
