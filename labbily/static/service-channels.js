@@ -71,8 +71,7 @@ channelsView=async function(main){
   const yesNo=value=>value?sv('متوفر','Available'):sv('غير متوفر','Unavailable');
   const mediaLabels={
    LABBILY_MEDIA_ENDPOINT:sv('وجهة التخزين','Storage endpoint'),LABBILY_MEDIA_BUCKET:sv('حاوية التخزين','Storage bucket'),
-   LABBILY_MEDIA_ACCESS_KEY_ID:sv('معرّف مفتاح التخزين','Storage key ID'),LABBILY_MEDIA_SECRET_ACCESS_KEY:sv('مفتاح التخزين السري','Storage secret key'),
-   LABBILY_MEDIA_SCANNER_URL:sv('وجهة فحص الملفات','File scanner endpoint'),LABBILY_MEDIA_SCANNER_TOKEN:sv('اعتماد فحص الملفات','File scanner credential')
+   LABBILY_MEDIA_ACCESS_KEY_ID:sv('معرّف مفتاح التخزين','Storage key ID'),LABBILY_MEDIA_SECRET_ACCESS_KEY:sv('مفتاح التخزين السري','Storage secret key')
   };
 
   dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('جاهزية الربط','Connection readiness')+'</h2>'+button('close-readiness',sv('إغلاق','Close'),'light')+'</div>'+

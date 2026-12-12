@@ -250,17 +250,17 @@ class ServiceV2(unittest.TestCase):
         self.assertEqual(r.status_code,409)
         with transaction() as db:self.assertIsNone(one(db,'SELECT * FROM service_secrets'))
 
-    def test_attachment_mime_size_and_scanner_failure(self):
-        from labbily.service_media import validate,scan
+    def test_attachment_mime_size_and_validation_failure(self):
+        from labbily.service_media import validate,check_bytes
         from fastapi import HTTPException
         # R12.2: limits are per type (media_policy), not a universal 2 MB; content must match the declared type.
         for raw,mime,ceiling in [(b'MZevil','image/png',None),(b'','application/pdf',None),(b'%PDF-'+b'0'*64,'application/pdf',32),(b'<svg>','image/svg+xml',None)]:
             with self.assertRaises(HTTPException):validate(raw,mime,ceiling)
         validate(b'%PDF-'+b'0'*(5*1024*1024),'application/pdf')
-        with self.assertRaises(HTTPException):scan(b'%PDF-1.4 test','application/pdf')
-        os.environ.update(LABBILY_MEDIA_SCANNER_URL='https://scanner.example/scan',LABBILY_MEDIA_SCANNER_TOKEN='test')
-        with patch('labbily.service_media.httpx.post',return_value=httpx.Response(200,json={'verdict':'infected','sha256':'wrong'},request=httpx.Request('POST','https://scanner.example/scan'))):
-            with self.assertRaises(HTTPException):scan(b'%PDF-1.4 test','application/pdf')
+        # No scanner (owner decision 2026-12-12): a valid PDF passes validation, runnable content does not.
+        self.assertEqual(len(check_bytes(b'%PDF-1.4 test','application/pdf')),64)
+        with self.assertRaises(HTTPException) as caught:check_bytes(b'%PDF-1.4 /OpenAction <</S /JavaScript>>','application/pdf')
+        self.assertEqual(caught.exception.detail,'attachment_active_content_rejected')
 
     def test_attachment_download_is_scoped_and_base64_upload_is_gone(self):
         from unittest.mock import MagicMock

@@ -31,7 +31,7 @@ Main and production metadata point to `3390ab3d`. Candidate #41 is `d1a9ff8fc2f5
 | V1 lead/project/CRM, auth, tenant workspaces | implemented / historically tested | README, V1 docs, tests; main intake regression and V1.3 closure run recorded |
 | V2 signup, email verification, quotas, sandbox billing | implemented / reported staging tested | development audit and readiness; live signup/paid billing require approval |
 | Meta connector lifecycle / WhatsApp / Instagram / Messenger / Pages / catalogs / leads / ads insights | implemented with contract tests / live verification pending | audit, Meta docs; actual permissions, official account journey and delivery pending |
-| R2 media/scanner, deletion, restore | reported isolated staging verified | readiness report; repeat for current build, verify recurring production jobs without altering prod |
+| R2 media (validation only, no scanner by owner decision), deletion, restore | reported isolated staging verified | readiness report; repeat for current build, verify recurring production jobs without altering prod |
 | Agent Studio/inbox/knowledge/actions | implemented on main / historical tests | #35 production metadata, Agent Studio docs; live AI and real channel/action validation pending |
 | Focused CRM/onboarding/flows/calendar/team/fields/template controls | candidate, CI green | #41; automated acceptance passed; protected preview and owner sign-off pending; not merged |
 | Legal/commercial approval, actual tax/payment, full data transfer compliance | blocked / external | current business gates; no false claim |

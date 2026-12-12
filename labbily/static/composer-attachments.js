@@ -1,6 +1,6 @@
 'use strict';
 // R12.2 composer attachments. The paperclip opens the file picker; each file is hashed, authorised by the server,
-// PUT straight to private storage with real XHR progress, scanned server-side and then waits in the draft until the
+// PUT straight to private storage with real XHR progress, validated server-side and then waits in the draft until the
 // agent presses Send. Files belong to one conversation: the tray state is keyed by ticket, so switching conversations
 // never carries a file across, and an upload that is still running finishes for the conversation that started it.
 
@@ -110,8 +110,9 @@ function failAttachment(tray,item,error){
  item.error=error.message||sv('تعذر رفع الملف.','The file could not be uploaded.');
  notifyTray(tray,item);settleAttachment(item);
 }
-// Upload stages: preparing (SHA-256 in the browser) -> uploading (direct PUT, XHR progress) -> scanning (server-side
-// malware scan and release) -> ready. A retry resumes the stage that failed: a scan retry never uploads again.
+// Upload stages: preparing (SHA-256 in the browser) -> uploading (direct PUT, XHR progress) -> checking (server-side
+// file validation and release; no malware scan) -> ready. A retry resumes the stage that failed: a check retry never
+// uploads again.
 async function runAttachment(tray,item){
  const live=()=>!item.cancelled&&tray.items.includes(item);
  try{
@@ -129,7 +130,7 @@ async function runAttachment(tray,item){
    if(!live())return;
    item.stage='complete';
   }
-  item.state='scanning';notifyTray(tray,item);
+  item.state='checking';notifyTray(tray,item);
   await attachmentRequest('/v2/uploads/'+encodeURIComponent(item.id)+'/complete','POST');
   if(!live())return;
   item.state='ready';item.error='';notifyTray(tray,item);settleAttachment(item);
@@ -172,7 +173,7 @@ function releaseAttachment(tray,item){item.state='sent';tray.items=tray.items.fi
 function attachmentStatus(item){
  if(item.state==='failed')return item.error;
  if(item.state==='preparing')return sv('جارٍ التحضير…','Preparing…');
- if(item.state==='scanning')return sv('جارٍ الفحص الأمني…','Checking for malware…');
+ if(item.state==='checking')return sv('جارٍ التحقق من الملف…','Checking the file…');
  if(item.state==='ready')return sv('جاهز','Ready')+' · '+fileSize(item.size);
  const percent=Math.floor(item.loaded*100/Math.max(1,item.size)), left=item.size-item.loaded;
  const parts=[ltr(percent+'%'),sv(`${fileSize(item.loaded)} من ${fileSize(item.size)}`,`${fileSize(item.loaded)} of ${fileSize(item.size)}`),sv(`متبقٍ ${fileSize(left)}`,`${fileSize(left)} left`)];
@@ -199,14 +200,14 @@ function paintAttachment(row,item,locked){
  if(name.textContent!==item.name){name.textContent=item.name;name.title=item.name}
  row.querySelector('.composer-file-status').textContent=attachmentStatus(item);
  const bar=row.querySelector('.composer-file-progress');
- bar.hidden=!['preparing','uploading','scanning'].includes(item.state);
+ bar.hidden=!['preparing','uploading','checking'].includes(item.state);
  if(item.state==='uploading')bar.value=Math.floor(item.loaded*100/Math.max(1,item.size));else bar.removeAttribute('value');
  bar.setAttribute('aria-label',sv('تقدم رفع ','Upload progress for ')+item.name);
  const actions=row.querySelector('.composer-file-actions');
  const signature=item.state+(item.retryable?'r':'')+(locked?'l':'');
  if(actions.dataset.signature===signature)return;
  actions.dataset.signature=signature;
- const busy=['preparing','uploading','scanning'].includes(item.state);
+ const busy=['preparing','uploading','checking'].includes(item.state);
  const remove=busy?sv('إلغاء رفع ','Cancel upload of '):sv('إزالة ','Remove ');
  actions.innerHTML=(item.state==='failed'&&item.retryable?`<button type="button" class="ws-icon-button" data-file-retry aria-label="${esc(sv('إعادة رفع ','Retry ')+item.name)}" title="${sv('إعادة المحاولة','Retry')}">${icon('undo')}</button>`:'')+
   `<button type="button" class="ws-icon-button" data-file-remove aria-label="${esc(remove+item.name)}" title="${busy?sv('إلغاء','Cancel'):sv('إزالة','Remove')}"${locked?' disabled':''}>${icon('close')}</button>`;

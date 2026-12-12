@@ -221,7 +221,7 @@ async function tasksView(main){
     field('title',sv('عنوان المهمة','Task title'),'text',task?.title||'').replace('class="field"','class="field full"')+
     contactField+
     richEditor('body',sv('الوصف','Description'),task?.body||'',members)+
-    '<p class="task-note full">'+icon('attach')+'<span>'+esc(sv('المرفقات غير مفعّلة: رفع الملفات يحتاج تخزينًا خاصًا وفحصًا للملفات.','Attachments are not enabled: uploading files needs private storage and file scanning.'))+'</span></p></div></section>'+
+    '<p class="task-note full">'+icon('attach')+'<span>'+esc(sv('المرفقات غير مفعّلة: رفع الملفات يحتاج تخزينًا خاصًا.','Attachments are not enabled: uploading files needs private storage.'))+'</span></p></div></section>'+
    '<section class="task-section" aria-labelledby="task-s2"><h3 id="task-s2">'+esc(sv('الموعد','Scheduling'))+'</h3><div class="form-grid task-grid">'+
     field('due_at',sv('التاريخ والوقت','Date and time'),'datetime-local',due)+
     '<label class="field">'+esc(sv('المدة','Duration'))+'<select name="duration_minutes">'+opt([[0,sv('بدون مدة','No duration')],[15,sv('15 دقيقة','15 min')],[30,sv('30 دقيقة','30 min')],[45,sv('45 دقيقة','45 min')],[60,sv('ساعة','1 hour')],[90,sv('ساعة ونصف','1.5 hours')],[120,sv('ساعتان','2 hours')],[240,sv('4 ساعات','4 hours')],[480,sv('يوم عمل','Working day')]],task?.duration_minutes||0)+'</select></label>'+

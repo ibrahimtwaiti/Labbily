@@ -1,4 +1,5 @@
-"""R12.2: provider-only verification of this environment's private media bucket and scanner."""
+"""R12.2: provider-only verification of this environment's private media bucket and file validation (no malware scanner,
+by owner decision 2026-12-12)."""
 import os
 import unittest
 from unittest.mock import patch, MagicMock
@@ -9,7 +10,6 @@ from labbily import provider_console as console
 
 MEDIA_ENV = {'LABBILY_MEDIA_ENDPOINT': 'https://acct.r2.cloudflarestorage.com', 'LABBILY_MEDIA_BUCKET': 'staging-media',
              'LABBILY_MEDIA_ACCESS_KEY_ID': 'AKIDSECRETVALUE', 'LABBILY_MEDIA_SECRET_ACCESS_KEY': 'SECRETKEYVALUE',
-             'LABBILY_MEDIA_SCANNER_URL': 'https://scanner.example.test/scan', 'LABBILY_MEDIA_SCANNER_TOKEN': 'T' * 40,
              'LABBILY_MEDIA_UPLOAD_ORIGINS': 'https://staging.example.test'}
 
 
@@ -37,23 +37,24 @@ class MediaAdmin(unittest.TestCase):
             body = self.client.post('/api/admin/integrations/media/verify', json={}).json()
         self.assertFalse(body['ready'])
         self.assertEqual(body['storage']['error'], 'private_media_storage_not_configured')
-        self.assertEqual((body['scanner']['configured'], body['scanner']['eicar_test']), (False, 'not_run'))
+        self.assertNotIn('scanner', body)
+        # Validation runs in the process and is honest about not being a malware scan.
+        self.assertEqual(body['validation']['malware_scan'], 'not_performed')
 
     def test_full_verification_never_returns_secrets(self):
         self.provider(); storage = MagicMock()
         storage.get_bucket_cors.return_value = {'CORSRules': [{'AllowedOrigins': ['https://staging.example.test'], 'AllowedMethods': ['PUT'], 'AllowedHeaders': ['Content-Type', 'x-amz-checksum-sha256']}]}
-        def verdict(chunks, mime, checksum, size):
-            if b'EICAR' in chunks[0]: raise console.HTTPException(422, 'attachment_rejected_by_scanner')
         with patch.dict(os.environ, MEDIA_ENV), patch('labbily.service_media.client', return_value=storage), \
-             patch('labbily.provider_console._scanner_health', return_value={'engine': 'ClamAV 1.5.5', 'signatures': '28196', 'signatures_updated': 'x', 'max_bytes': 104857600}), \
-             patch('labbily.service_media.verdict', side_effect=verdict):
+             patch('labbily.service_media.httpx.post') as outbound:
             r = self.client.post('/api/admin/integrations/media/verify', json={})
-        body = r.json(); self.assertTrue(body['ready'], body)
-        self.assertEqual((body['scanner']['clean_test'], body['scanner']['eicar_test']), ('clean', 'rejected'))
+        body = r.json(); self.assertTrue(body['ready'], body); outbound.assert_not_called()
+        self.assertNotIn('scanner', body)
+        self.assertEqual(body['validation'], {'valid_image_accepted': True, 'executable_rejected': True, 'script_rejected': True,
+                                              'active_pdf_rejected': True, 'malware_scan': 'not_performed'})
         self.assertEqual(body['upload_origins'], ['https://staging.example.test'])
         probe = storage.put_object.call_args.kwargs['Key']
         self.assertTrue(probe.startswith('quarantine/_health/')); storage.delete_object.assert_called_once_with(Bucket='staging-media', Key=probe)
-        for secret in ['AKIDSECRETVALUE', 'SECRETKEYVALUE', 'T' * 40]: self.assertNotIn(secret, r.text)
+        for secret in ['AKIDSECRETVALUE', 'SECRETKEYVALUE']: self.assertNotIn(secret, r.text)
         self.assertEqual(body['limits']['channels']['whatsapp']['image']['image/png'], 5 * 1024 * 1024)
 
     def test_cors_must_name_the_origin_and_wildcards_fail(self):
@@ -78,6 +79,9 @@ class MediaAdmin(unittest.TestCase):
         self.provider()
         r = self.client.put('/api/admin/integrations/configuration', json={'values': {'LABBILY_MEDIA_UPLOAD_ORIGINS': 'https://*.example.com'}})
         self.assertEqual(r.status_code, 422)
+        # The scanner settings are gone from the console: they cannot be saved.
+        for key in ['LABBILY_MEDIA_SCANNER_URL', 'LABBILY_MEDIA_SCANNER_TOKEN']:
+            self.assertNotIn(key, console.FIELDS)
 
 
 if __name__ == '__main__':

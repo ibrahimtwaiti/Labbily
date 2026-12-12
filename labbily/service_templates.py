@@ -60,7 +60,7 @@ def components(db,template,payload,ticket,resolve_media=False):
             header_used=True;fmt=c.get('format','TEXT')
             if fmt=='TEXT':ps=text_parameters(c.get('text',''),header)
             elif fmt in {'IMAGE','DOCUMENT'}:
-                m=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state='clean'",(payload.get('header_attachment_id'),ticket['tenant_id'],ticket['id']))
+                m=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state IN ('attached','clean')",(payload.get('header_attachment_id'),ticket['tenant_id'],ticket['id']))
                 if not m or (fmt=='IMAGE')!=m['mime_type'].startswith('image/'):raise HTTPException(422,'template_header_clean_attachment_required')
                 from .service_media import media_url
                 ps=[{'type':fmt.lower(),fmt.lower():{'link':media_url(m) if resolve_media else 'validated-at-dispatch'}}]

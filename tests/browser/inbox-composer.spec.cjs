@@ -135,7 +135,7 @@ test('voice recording edge cases and the saved-reply shortcut on Enter',async({p
   });
   const {ticket}=await linkedConversation(page,baseURL);
   const uploads=[];
-  await page.route('**/api/v2/tickets/*/uploads',route=>{uploads.push(route.request().url());return route.fulfill({status:503,json:{detail:'attachment_scanner_not_configured'}})});
+  await page.route('**/api/v2/tickets/*/uploads',route=>{uploads.push(route.request().url());return route.fulfill({status:503,json:{detail:'private_media_storage_not_configured'}})});
   await page.route('**/api/v2/replies',route=>route.fulfill({json:[{id:'thanks',title:'Thanks',body:'Thank you for your message.'}]}));
   const sent=[];
   await page.route('**/api/v2/tickets/*/messages',route=>{if(route.request().method()==='POST'){sent.push(route.request().postDataJSON());return route.fulfill({status:201,json:{id:'m'}})}return route.continue()});

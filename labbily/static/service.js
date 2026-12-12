@@ -617,7 +617,7 @@ inboxView=async function(main){
   catch(e){toast(serviceError(e))}
  };
  mountEmoji(form);
- // Voice notes: record in the browser, upload through the same direct, scanned path, then send as WhatsApp audio.
+ // Voice notes: record in the browser, upload through the same direct, validated path, then send as WhatsApp audio.
  const voiceButton=form.querySelector('#voice-record');
  if(voiceButton) voiceButton.onclick=()=>recordVoice(form,async(blob,mime,seconds)=>{
   const extension={'audio/ogg':'ogg','audio/mp4':'m4a','audio/mpeg':'mp3'}[mime]||'ogg';

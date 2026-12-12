@@ -9,6 +9,7 @@ Provider limits verified 2026-12-11 against Meta's documentation (ROLLOUT-REPORT
 - Messenger: the Send API page names attachment types but not sizes or formats, so no attachment is offered; Webchat
   has no visitor download path. Both stay text-only.
 Internal notes never leave the team; they take any type the platform can verify and scan, up to 100 MB."""
+import re
 
 MB = 1024 * 1024
 DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -39,7 +40,7 @@ INTERNAL_MEDIA = {
     'audio': {m: 16 * MB for m in ['audio/aac', 'audio/amr', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/webm']},
     'document': {m: 100 * MB for m in DOCUMENTS},
 }
-# The largest object any path accepts; the scanner must be configured for at least this size.
+# The largest object any path accepts.
 CEILING = 100 * MB
 
 
@@ -87,12 +88,26 @@ def mpeg_frame(raw):
 def plain_text(raw):
     if not raw or b'\x00' in raw:
         return False
+    # Text that a browser or shell would run is not plain text: scripts, markup and executable headers.
+    lowered = raw[:1024].lstrip(b'\xef\xbb\xbf \t\r\n').lower()
+    if lowered.startswith(b'#!') or any(marker in raw[:HEAD_BYTES].lower() for marker in ACTIVE_TEXT):
+        return False
     try:
         raw.decode('utf-8')
     except UnicodeDecodeError as exc:
         # Only the head of the file is read: a character cut at the end is not an encoding error.
         return exc.start >= len(raw) - 3
     return True
+
+
+# Markers of executable or active content. A file whose head carries one is refused whatever type it declares.
+EXECUTABLE_HEADS = (b'MZ', b'\x7fELF', b'\xfe\xed\xfa\xce', b'\xfe\xed\xfa\xcf', b'\xce\xfa\xed\xfe', b'\xcf\xfa\xed\xfe',
+                    b'\xca\xfe\xba\xbe', b'\x00asm', b'dex\n')
+ACTIVE_TEXT = (b'<script', b'<html', b'<!doctype html', b'<svg', b'<?php', b'<%@', b'<iframe', b'javascript:')
+
+
+def executable(head):
+    return head.startswith(EXECUTABLE_HEADS)
 
 
 def ftyp(raw):
@@ -128,7 +143,51 @@ SIGNATURES = {
 
 def signature_ok(head, mime):
     check = SIGNATURES.get(mime)
-    return bool(check and head and check(head))
+    return bool(check and head and not executable(head) and check(head))
+
+
+# Whole-file checks that run after the server has streamed and hashed the stored object. They refuse active content
+# that a viewer could execute (macros, PDF scripts, launch actions, embedded files). This is file validation, not
+# malware scanning: a file that passes is "validated", never "virus-free".
+VBA_MARKERS = (b'vbaProject.bin', b'vbaData.xml', '_VBA_PROJECT'.encode('utf-16-le'), 'Macros'.encode('utf-16-le'))
+PDF_ACTIVE = (b'/JavaScript', b'/JS', b'/Launch', b'/EmbeddedFile', b'/RichMedia', b'/XFA', b'/AA')
+OOXML_PARTS = {DOCX: 'word/', XLSX: 'xl/', PPTX: 'ppt/'}
+
+
+def content_problem(handle, mime):
+    """Return an error code when a complete file carries active content, else ''. handle is a seekable binary file."""
+    import zipfile
+    handle.seek(0)
+    if mime in OOXML_PARTS:
+        try:
+            with zipfile.ZipFile(handle) as archive:
+                names = archive.namelist()
+                if len(names) > 2000 or sum(i.file_size for i in archive.infolist()) > 8 * CEILING:
+                    return 'attachment_archive_rejected'
+                if '[Content_Types].xml' not in names or not any(n.startswith(OOXML_PARTS[mime]) for n in names):
+                    return 'unsupported_or_mismatched_attachment_type'
+                types = archive.read('[Content_Types].xml')
+                if any(m in n.encode() for n in names for m in VBA_MARKERS[:2]) or b'macroEnabled' in types or b'vbaProject' in types:
+                    return 'attachment_active_content_rejected'
+        except (zipfile.BadZipFile, KeyError, OSError):
+            return 'unsupported_or_mismatched_attachment_type'
+        return ''
+    if mime == 'application/pdf' or mime in {'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint'}:
+        markers = PDF_ACTIVE if mime == 'application/pdf' else VBA_MARKERS[2:]
+        tail = b''
+        while True:
+            part = handle.read(1024 * 1024)
+            if not part:
+                return ''
+            window = tail + part
+            if mime == 'application/pdf':
+                # A name is a whole token: "/JS" must not match "/JSON", and "/AA" must not match "/AAPL".
+                if re.search(rb'/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA|AA)(?![A-Za-z0-9])', window):
+                    return 'attachment_active_content_rejected'
+            elif any(m in window for m in markers):
+                return 'attachment_active_content_rejected'
+            tail = window[-64:]
+    return ''
 
 
 def public_rules(channel):

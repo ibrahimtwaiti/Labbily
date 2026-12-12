@@ -75,9 +75,9 @@ def extract_file(data):
         ext=data.filename.lower().rsplit('.',1)[-1]
         if ext=='txt':return raw.decode('utf-8-sig')
         if ext=='pdf':
-            from .service_media import scan
+            from .service_media import check_bytes
             from pypdf import PdfReader
-            scan(raw,'application/pdf')
+            check_bytes(raw,'application/pdf')
             doc=PdfReader(io.BytesIO(raw))
             if doc.is_encrypted or len(doc.pages)>40:raise ValueError()
             return '\n'.join((p.extract_text() or '')[:MAX_TEXT] for p in doc.pages)

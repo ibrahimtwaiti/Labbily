@@ -152,7 +152,7 @@ Scope: `git diff 26c5986..b0feae6`. Manual checklist (`labbily-saas-security`) p
 - **Quality coverage A–D (owner-approved 2026-12-05; PR #58 merged as `b54651e`, CI 9/9 on `19eba8f`)**: real smooth scrolling, entrance-animation lifecycle (drawer, phone sheet, WhatsApp panel; motion and reduced motion; focus in and back), rapid navigation across Inbox, Agents and Workflows (aborted reads, late answers dropped, no unhandled rejections), and the full `qa:a11y` matrix as the conditional `accessibility` CI gate inside the required `browser` check. Spec B found one product defect, fixed in `wa-widget.js`: Escape in the widget panel also closed the page dialog around it. Details: `QUALITY-AUDIT.md`. Failed production workflows on `main` are recorded separately in `OPERATIONS-OBSERVATIONS.md` (owner action).
 
 ### Open owner gates added by P9-R
-- R5.6 task attachments: need private storage and file scanning; the drawer says so plainly. Enabling external storage needs owner approval.
+- R5.6 task attachments: need private storage (no malware scanner, owner decision 2026-12-12); the drawer says so plainly. Enabling external storage needs owner approval.
 - Before merge: remove or review the branch-scoped preview variables and the `labbily_p9_preview` pair in `db.pg_url()` (unchanged from P9).
 
 ## External blockers and owner decisions (open)

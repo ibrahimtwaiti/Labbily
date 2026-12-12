@@ -221,8 +221,8 @@ def ticket(ident:str,u=Depends(user)):
         from .media_policy import public_rules
         t['media_rules']=public_rules(a['channel'])
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
-        t['attachments']=rows(db,"SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state='clean'",(ident,u['tenant_id']))
-        # P10.4: a media message names its scanned attachment so the bubble can show and download it.
+        t['attachments']=rows(db,"SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state IN ('attached','clean')",(ident,u['tenant_id']))
+        # P10.4: a media message names its validated attachment so the bubble can show and download it.
         media={x['id']:x for x in t['attachments']}
         by_id={m['id']:m for m in messages if m.get('kind') in MEDIA_KINDS}
         sent=list(by_id)

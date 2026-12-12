@@ -3,8 +3,8 @@ const AxeBuilder=require('@axe-core/playwright').default;
 const {test,expect}=require('./fixture.cjs');
 
 // R12.2: the paperclip opens the file picker; each file is authorised, PUT straight to private storage with real XHR
-// progress, scanned by the server and then waits in the draft until Send. Storage and the scanner are external, so
-// their three requests are held or answered here; the server side of the same contract is tests/test_attachments_r122.py.
+// progress, validated by the server (type, size, SHA-256, runnable content; no malware scan, by owner decision) and then
+// waits in the draft until Send. Storage is external, so its three requests are held or answered here; the server side of the same contract is tests/test_attachments_r122.py.
 
 async function signIn(page,baseURL){
   const origin={Origin:baseURL};
@@ -28,7 +28,7 @@ async function fixtureTickets(page,baseURL){
   return byChannel;
 }
 
-// A controllable stand-in for storage and the scanner. hold('put'|'scan') keeps the next request open until released.
+// A controllable stand-in for storage and server validation. hold('put'|'scan') keeps the next request open until released.
 function storage(page,baseURL){
   const log={grants:[],puts:[],scans:[],deletes:[],messages:[]};
   const gates={put:null,scan:null};
@@ -81,7 +81,7 @@ const png=size=>Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0
 const ltr=value=>'\u2066'+value+'\u2069';
 const pdf=size=>Buffer.concat([Buffer.from('%PDF-1.7\n'),Buffer.alloc(size-9,32)]);
 
-test('the paperclip opens the picker; a file uploads with real progress, is scanned and waits for Send',async({page,baseURL})=>{
+test('the paperclip opens the picker; a file uploads with real progress, is validated and waits for Send',async({page,baseURL})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const ticket=await whatsappTicket(page,baseURL);
   const fake=storage(page,baseURL);await fake.ready();
@@ -110,8 +110,9 @@ test('the paperclip opens the picker; a file uploads with real progress, is scan
 
   const releaseScan=fake.hold('scan');
   releasePut();
-  await expect(row).toHaveAttribute('data-state','scanning');
-  await expect(row.locator('.composer-file-status')).toHaveText('Checking for malware…');
+  await expect(row).toHaveAttribute('data-state','checking');
+  // Honest wording: the server validates the file; nothing claims a malware scan.
+  await expect(row.locator('.composer-file-status')).toHaveText('Checking the file…');
   releaseScan();
   await expect(row).toHaveAttribute('data-state','ready');
   await expect(row.locator('.composer-file-status')).toHaveText('Ready · '+ltr('300 KB'));
@@ -128,7 +129,7 @@ test('the paperclip opens the picker; a file uploads with real progress, is scan
   expect(errors).toEqual([]);
 });
 
-test('cancel stops the transfer and deletes the upload; a failed scan retries without uploading again',async({page,baseURL})=>{
+test('cancel stops the transfer and deletes the upload; a failed check retries without uploading again',async({page,baseURL})=>{
   const ticket=await whatsappTicket(page,baseURL);
   const fake=storage(page,baseURL);await fake.ready();
   await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
@@ -142,10 +143,10 @@ test('cancel stops the transfer and deletes the upload; a failed scan retries wi
   releasePut();
   expect(fake.log.scans).toEqual([]);
 
-  fake.failures.scan.push([503,'attachment_scanner_unavailable']);
+  fake.failures.scan.push([503,'attachment_storage_failed']);
   await attach(page,{name:'contract.pdf',mimeType:'application/pdf',buffer:pdf(4096)});
   await expect(row).toHaveAttribute('data-state','failed');
-  await expect(row.locator('.composer-file-status')).toHaveText('The scanner is unavailable right now. Try again shortly.');
+  await expect(row.locator('.composer-file-status')).toHaveText('The attachment could not be stored. Try again.');
   // A failed file blocks Send instead of silently going without it.
   await page.locator('#service-composer [name=body]').fill('Contract attached');
   await page.locator('#service-composer .composer-send').click();
@@ -277,7 +278,7 @@ test('files stay with their conversation, and a channel without media hides the 
   await expect(page.locator('#attach-file')).toBeVisible();
 });
 
-// Every state at rest (reduced motion) in both directions and themes: failed, uploading, scanning and ready.
+// Every state at rest (reduced motion) in both directions and themes: failed, uploading, checking and ready.
 for(const [lang,theme] of [['ar','light'],['en','dark']])
 test(`the attachment tray passes WCAG 2.2 AA (${lang}, ${theme})`,async({page,baseURL})=>{
   await page.emulateMedia({reducedMotion:'reduce',colorScheme:theme});
@@ -285,14 +286,14 @@ test(`the attachment tray passes WCAG 2.2 AA (${lang}, ${theme})`,async({page,ba
   const fake=storage(page,baseURL);await fake.ready();
   await page.goto(`/app/inbox?lang=${lang}&ticket=${ticket.id}`);
   await page.evaluate(value=>{document.documentElement.dataset.theme=value},theme);
-  fake.failures.scan.push([422,'attachment_rejected_by_scanner']);
+  fake.failures.scan.push([422,'attachment_active_content_rejected']);
   await attach(page,{name:'rejected.pdf',mimeType:'application/pdf',buffer:pdf(2048)});
   await expect(page.locator('.composer-file[data-state=failed]')).toHaveCount(1);
   await attach(page,{name:'ready.png',mimeType:'image/png',buffer:png(2048)});
   await expect(page.locator('.composer-file[data-state=ready]')).toHaveCount(1);
   const scan=fake.hold('scan');
-  await attach(page,{name:'scanning.pdf',mimeType:'application/pdf',buffer:pdf(2048)});
-  await expect(page.locator('.composer-file[data-state=scanning]')).toHaveCount(1);
+  await attach(page,{name:'checking.pdf',mimeType:'application/pdf',buffer:pdf(2048)});
+  await expect(page.locator('.composer-file[data-state=checking]')).toHaveCount(1);
   const put=fake.hold('put');
   await attach(page,{name:'uploading.pdf',mimeType:'application/pdf',buffer:pdf(2048)});
   await expect(page.locator('.composer-file[data-state=uploading]')).toHaveCount(1);
@@ -304,12 +305,12 @@ test(`the attachment tray passes WCAG 2.2 AA (${lang}, ${theme})`,async({page,ba
   put();scan();
 });
 
-// R12.2 final: the provider verifies this environment's bucket and scanner from the console. The response is routed
+// R12.2 final: the provider verifies this environment's bucket and file validation from the console (no scanner). The response is routed
 // here (the test server has no bucket); the server contract itself is covered in tests/test_media_admin_r122.py.
 test('provider media verification shows each live check and offers the narrow upload rule', async ({page}) => {
   const verify = {ready: false, upload_origins: ['https://staging.example.test'],
     storage: {configured: true, bucket: 'staging-media', endpoint_host: 'acct.r2.cloudflarestorage.com', reachable: true, write_probe: 'ok', cors: {status: 'missing', missing: ['https://staging.example.test']}},
-    scanner: {configured: true, healthy: true, engine: 'ClamAV 1.5.5', signatures: '28196', max_bytes: 104857600, clean_test: 'clean', eicar_test: 'rejected'},
+    validation: {valid_image_accepted: true, executable_rejected: true, script_rejected: true, active_pdf_rejected: true, malware_scan: 'not_performed'},
     limits: {ceiling: 104857600, channels: {whatsapp: {image: {'image/png': 5242880}}}, internal_notes: {}}};
   let corsCalls = 0;
   await page.route('**/api/admin/integrations/media/verify', route => route.fulfill({json: verify}));
@@ -318,10 +319,14 @@ test('provider media verification shows each live check and offers the narrow up
   await page.locator('[name=email]').fill('ui@example.test');
   await page.locator('[name=password]').fill('ui-only-long-password');
   await page.locator('#login-form [type=submit]').click();
-  await page.getByRole('button', {name: 'Verify storage and scanning'}).click();
+  await page.getByRole('button', {name: 'Verify file storage'}).click();
   const panel = page.locator('#integration-diagnostics-panel');
   await expect(panel.getByText('Uploads are not available yet')).toBeVisible();
-  await expect(panel.getByRole('row', {name: /EICAR test file/})).toContainText('Rejected, as expected');
+  await expect(panel.getByRole('row', {name: /Executable file/})).toContainText('Rejected, as expected');
+  await expect(panel.getByRole('row', {name: /PDF with runnable content/})).toContainText('Rejected, as expected');
+  // Validation is never presented as a malware scan.
+  await expect(panel.getByRole('row', {name: /Malware scanning/})).toContainText('Not used');
+  await expect(panel.getByRole('row', {name: /Malware scanning/})).toContainText('This is not a malware scan.');
   await expect(panel.getByRole('row', {name: /Browser upload rule/})).toContainText('Missing one or more origins');
   await panel.getByRole('button', {name: 'Apply the upload rule for these origins'}).click();
   await expect(panel.getByText('Ready for attachments')).toBeVisible();

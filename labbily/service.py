@@ -271,7 +271,7 @@ def policy(db,a,ticket,payload):
             raise HTTPException(409,'template_consent_required')
     if kind in {'image','document','audio','video'}:
         if int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
-        media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state='clean'",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
+        media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state IN ('attached','clean')",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
         if not media: raise HTTPException(422,'clean_attachment_required')
         from .media_policy import kind_of,limit
         from .service_media import sendable

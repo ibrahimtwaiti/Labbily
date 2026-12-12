@@ -109,7 +109,7 @@ function validateTemplate(model,values={},{structureOnly=false}={}){
   });
   for(const v of structureOnly?[]:model.variables){
    const value=values[v.key];
-   if(v.section==='media'){if(!value) add('media_required',sv('اختر مرفقًا نظيفًا لعنوان القالب.','Choose a scanned attachment for the template header.'));continue}
+   if(v.section==='media'){if(!value) add('media_required',sv('اختر مرفقًا جاهزًا لعنوان القالب.','Choose a ready attachment for the template header.'));continue}
    if(!String(value??'').trim()) add('missing:'+v.key,sv(`أدخل قيمة ${variableLabel(v)}.`,`Enter a value for ${variableLabel(v)}.`));
    else if(String(value).length>L.parameter) add('long:'+v.key,sv(`قيمة ${variableLabel(v)} طويلة جدًا.`,`The value for ${variableLabel(v)} is too long.`));
    else if(/\n|\t| {5,}/.test(value)&&v.section!=='body') add('format:'+v.key,sv(`قيمة ${variableLabel(v)} سطر واحد.`,`${variableLabel(v)} must be one line.`));

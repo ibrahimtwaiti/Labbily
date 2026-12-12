@@ -165,10 +165,10 @@ class PostgreSQLAcceptance(unittest.TestCase):
             message=one(db,"SELECT id FROM service_messages WHERE ticket_id=? AND direction='in'",(ticket['id'],))
             db.execute('INSERT INTO service_media_jobs(id,tenant_id,message_id,account_id,descriptor) VALUES(?,?,?,?,?)',(uid(),self.a,message['id'],aid,'{"id":"777"}'))
         storage=MagicMock()
-        # R12.2: the download is streamed into a spool, scanned from there and uploaded from the same file.
+        # R12.2: the download is streamed into a spool, validated from there and uploaded from the same file.
         def fetched(account,descriptor,spool):
-            spool.write(b'fixture');return 'image/png',7,'0'*64
-        with patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'test','LABBILY_MEDIA_SCANNER_URL':'https://scanner.example/scan','LABBILY_MEDIA_SCANNER_TOKEN':'test'}),patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=fetched),patch('labbily.service_media.verdict',side_effect=lambda chunks,*args:b''.join(chunks)):
+            spool.write(b'\x89PNG\r\n\x1a\nfixture');return 'image/png',15,'0'*64
+        with patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'test'}),patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=fetched):
             with ThreadPoolExecutor(2) as pool:results=list(pool.map(lambda _:process_media(),range(2)))
             self.assertEqual(sorted(results),[False,True]);storage.upload_fileobj.assert_called_once()
         with transaction() as db:

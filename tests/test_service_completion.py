@@ -34,19 +34,32 @@ class Completion(unittest.TestCase):
         s.persist_events('whatsapp',payload);self.assertTrue(s.process_event());s.persist_events('whatsapp',payload);self.assertFalse(s.process_event())
         with transaction() as db:self.assertEqual(db.execute('SELECT count(*) FROM service_media_jobs').fetchone()[0],1)
 
-    def test_media_scan_before_storage_and_replay(self):
+    def test_media_validated_before_storage_and_replay(self):
         aid,t,m=self.media_job();storage=MagicMock();raw=b'\x89PNG\r\n\x1a\nfixture';seen=[]
         def fetched(account,descriptor,spool):
             # R12.2: the provider download is written to a bounded spool file, not held as one bytes object.
             spool.write(raw);spool.seek(0);return 'image/png',len(raw),hashlib.sha256(raw).hexdigest()
-        with patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'private-test','LABBILY_MEDIA_SCANNER_URL':'https://scanner.example/scan','LABBILY_MEDIA_SCANNER_TOKEN':'test'}),patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=fetched),patch('labbily.service_media.verdict',side_effect=lambda chunks,*args:seen.append(b''.join(chunks))):
+        from labbily import media_policy
+        real=media_policy.content_problem
+        def checked(handle,mime):
+            seen.append(mime);return real(handle,mime)
+        with patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'private-test'}),patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=fetched),patch('labbily.media_policy.content_problem',side_effect=checked):
             self.assertTrue(process_media());self.assertFalse(process_media());storage.upload_fileobj.assert_called_once()
-        self.assertEqual(seen,[raw])
+        self.assertEqual(seen,['image/png'])
+        self.assertEqual(storage.upload_fileobj.call_args.kwargs['ExtraArgs']['Metadata']['malware-scan'],'not-performed')
         self.assertEqual(len(self.client.get('/api/v2/tickets/'+t['id']).json()['attachments']),1)
 
     def test_media_rejection_never_stores(self):
         self.media_job();storage=MagicMock()
-        with patch.dict(os.environ,{'LABBILY_MEDIA_SCANNER_URL':'https://scanner.example/scan','LABBILY_MEDIA_SCANNER_TOKEN':'test'}),patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=HTTPException(422,'untrusted_provider_media_url')):
+        with patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=HTTPException(422,'untrusted_provider_media_url')):
+            self.assertTrue(process_media());storage.upload_fileobj.assert_not_called()
+        with transaction() as db:self.assertEqual(one(db,'SELECT state FROM service_media_jobs')['state'],'rejected')
+
+    def test_inbound_runnable_pdf_is_rejected_before_storage(self):
+        self.media_job();storage=MagicMock();raw=b'%PDF-1.7\n<</OpenAction <</S /Launch /F (cmd.exe)>> >>'
+        def fetched(account,descriptor,spool):
+            spool.write(raw);spool.seek(0);return 'application/pdf',len(raw),hashlib.sha256(raw).hexdigest()
+        with patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'private-test'}),patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.fetch_provider_media',side_effect=fetched):
             self.assertTrue(process_media());storage.upload_fileobj.assert_not_called()
         with transaction() as db:self.assertEqual(one(db,'SELECT state FROM service_media_jobs')['state'],'rejected')
 

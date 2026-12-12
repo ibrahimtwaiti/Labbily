@@ -1,11 +1,15 @@
-"""Private attachment storage. No attachment is released without a scanner verdict.
+"""Private attachment storage. No attachment is released before the server has validated it.
 
 R12.2: files never pass through the application as Base64. The browser uploads straight to the private bucket with a
 short-lived presigned PUT bound to one quarantine key and to the exact size, MIME type and SHA-256 it declared. The
-server then checks the stored size and type, the content signature of the first bytes, and streams the object to the
-scanner in chunks (bounded memory). Only a clean object is copied to its released key; nothing else can be downloaded
-or sent. Upload states: pending (authorized) -> scanning -> ready (clean, in a draft) -> clean (claimed by one message);
-rejected uploads are deleted, and abandoned ones are swept."""
+server then checks the stored size and type and the content signature of the first bytes, streams the whole object
+(bounded memory) to recompute its SHA-256, and refuses executable or active content (macros, PDF scripts, launch
+actions). Only a validated object is copied to its released key; nothing else can be downloaded or sent.
+
+Owner decision (2026-12-12): Labbily runs no external malware scanner. Validation is not a malware scan, so no state,
+field or message says a file is "clean" or virus-free. Upload states: pending (authorized) -> checking -> ready
+(validated, in a draft) -> attached (claimed by one message); rejected uploads are deleted, abandoned ones are swept.
+Rows written before this decision may hold 'scanning' (treated as checking) or 'clean' (treated as attached)."""
 import base64
 import hashlib
 import json
@@ -82,28 +86,28 @@ def upload_origin():
     return _ORIGIN['value']
 
 
-def scanner():
-    url = configured_value('LABBILY_MEDIA_SCANNER_URL'); secret = configured_value('LABBILY_MEDIA_SCANNER_TOKEN')
-    if not url.startswith('https://') or not secret:
-        raise HTTPException(503, 'attachment_scanner_not_configured')
-    return url, secret
+# A message-bound file. 'clean' is the pre-decision name of the same state.
+ATTACHED = "('attached','clean')"
+# Object metadata says what was checked, and that no malware scan ran.
+VALIDATION_METADATA = {'validation': 'signature-sha256-active-content', 'malware-scan': 'not-performed'}
 
 
-def verdict(chunks, mime, checksum, size):
-    """Stream a file to the scanner; it must return a clean verdict for exactly these bytes."""
-    url, secret = scanner()
-    try:
-        response = httpx.post(url, content=chunks, timeout=httpx.Timeout(120, connect=5), follow_redirects=False,
-                              headers={'Authorization': 'Bearer ' + secret, 'Content-Type': mime, 'Content-Length': str(size), 'X-Content-SHA256': checksum})
-        if response.status_code in (413, 422):
-            raise HTTPException(422, 'attachment_rejected_by_scanner')
-        response.raise_for_status(); result = response.json()
-        if result.get('sha256') != checksum or result.get('verdict') != 'clean':
-            raise HTTPException(422, 'attachment_rejected_by_scanner')
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(503, 'attachment_scanner_unavailable')
+def inspect(chunks, mime, checksum, size, spool):
+    """Stream a complete file into spool, recomputing size and SHA-256, then refuse active content. Raises 422."""
+    total = 0; digest = hashlib.sha256()
+    for part in chunks:
+        total += len(part)
+        if total > size:
+            raise HTTPException(422, 'attachment_size_or_type_mismatch')
+        digest.update(part); spool.write(part)
+    if total != size:
+        raise HTTPException(422, 'attachment_size_or_type_mismatch')
+    if digest.hexdigest() != checksum:
+        raise HTTPException(422, 'attachment_checksum_mismatch')
+    problem = policy.content_problem(spool, mime)
+    if problem:
+        raise HTTPException(422, problem)
+    spool.seek(0)
 
 
 def validate(raw, mime, ceiling=None):
@@ -113,17 +117,22 @@ def validate(raw, mime, ceiling=None):
         raise HTTPException(422, 'unsupported_or_mismatched_attachment_type')
 
 
-def scan(raw, mime):
-    """Scan a small file already in memory (agent knowledge PDFs)."""
-    validate(raw, mime); checksum = hashlib.sha256(raw).hexdigest()
-    verdict([raw], mime, checksum, len(raw))
-    return checksum
+def check_bytes(raw, mime):
+    """Validate a small file already in memory (agent knowledge PDFs): size, signature, active content. No malware scan."""
+    import io
+    validate(raw, mime)
+    problem = policy.content_problem(io.BytesIO(raw), mime)
+    if problem:
+        raise HTTPException(422, problem)
+    return hashlib.sha256(raw).hexdigest()
 
 
 def media_url(record):
-    if record['scan_state'] != 'clean':
-        raise HTTPException(409, 'attachment_not_clean')
-    return client().generate_presigned_url('get_object', Params={'Bucket': bucket(), 'Key': record['object_key'], 'ResponseContentType': record['mime_type'], 'ResponseContentDisposition': 'attachment'}, ExpiresIn=120)
+    if record['scan_state'] not in ('attached', 'clean'):
+        raise HTTPException(409, 'attachment_not_available')
+    # Always a download, never rendered inline by the storage origin, and never cached by shared caches.
+    return client().generate_presigned_url('get_object', Params={'Bucket': bucket(), 'Key': record['object_key'], 'ResponseContentType': record['mime_type'],
+                                                                 'ResponseContentDisposition': 'attachment', 'ResponseCacheControl': 'private, no-store'}, ExpiresIn=120)
 
 
 def released_key(tenant, mid, purpose):
@@ -162,10 +171,10 @@ def authorize_upload(ident: str, data: dict, u=Depends(user)):
             raise HTTPException(415, 'unsupported_format_for_channel')
         if size > ceiling:
             raise HTTPException(413, 'attachment_too_large')
-        # Fail before the browser sends any bytes when storage or the scanner is missing.
-        storage = client(); scanner()
+        # Fail before the browser sends any bytes when private storage is missing.
+        storage = client()
         clock = int(time.time())
-        open_uploads = one(db, "SELECT COUNT(*) n FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state IN ('pending','pending-note','scanning')", (ident, u['tenant_id']))['n']
+        open_uploads = one(db, "SELECT COUNT(*) n FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state IN ('pending','pending-note','checking','scanning')", (ident, u['tenant_id']))['n']
         if open_uploads >= PENDING_PER_TICKET:
             raise HTTPException(429, 'too_many_pending_uploads')
         recent = one(db, "SELECT COUNT(*) n FROM service_media WHERE tenant_id=? AND created_at>? AND object_key LIKE 'quarantine/%'", (u['tenant_id'], clock - 3600))['n']
@@ -189,14 +198,14 @@ def owned_upload(db, mid, u, lock=False):
 def _reject(mid, key, storage, code, u):
     remove_object(storage, key)
     with transaction() as db:
-        db.execute("UPDATE service_media SET scan_state='rejected' WHERE id=? AND scan_state='scanning'", (mid,))
+        db.execute("UPDATE service_media SET scan_state='rejected' WHERE id=? AND scan_state='checking'", (mid,))
         audit(db, u, 'service.attachment.rejected', mid, code, 'rejected')
     raise HTTPException(422, code)
 
 
 @router.post('/api/v2/uploads/{mid}/complete')
 def complete_upload(mid: str, u=Depends(user)):
-    """Verify, scan and release an uploaded file. The response is the final state: ready, or an error code."""
+    """Validate and release an uploaded file. The response is the final state: ready, or an error code."""
     permit(u, 'inbox')
     with transaction() as db:
         m = owned_upload(db, mid, u, True)
@@ -205,7 +214,7 @@ def complete_upload(mid: str, u=Depends(user)):
         if m['scan_state'] not in {'pending', 'pending-note'}:
             raise HTTPException(409, 'upload_not_pending')
         purpose = 'note' if m['scan_state'] == 'pending-note' else 'reply'
-        db.execute("UPDATE service_media SET scan_state='scanning' WHERE id=?", (mid,))
+        db.execute("UPDATE service_media SET scan_state='checking' WHERE id=?", (mid,))
     storage = client(); key = m['object_key']
     try:
         try:
@@ -218,31 +227,32 @@ def complete_upload(mid: str, u=Depends(user)):
         first = storage.get_object(Bucket=bucket(), Key=key, Range='bytes=0-%d' % (policy.HEAD_BYTES - 1), IfMatch=etag)['Body'].read()
         if not policy.signature_ok(first, m['mime_type']):
             _reject(mid, key, storage, 'unsupported_or_mismatched_attachment_type', u)
-        # The object read for the scan, and the one copied below, must be the version measured above (If-Match).
+        # The object read for validation, and the one copied below, must be the version measured above (If-Match).
         body = storage.get_object(Bucket=bucket(), Key=key, IfMatch=etag)['Body']
-        try:
-            verdict(body.iter_chunks(CHUNK), m['mime_type'], m['sha256'], m['size_bytes'])
-        except HTTPException as exc:
-            if exc.status_code == 422:
-                _reject(mid, key, storage, 'attachment_rejected_by_scanner', u)
-            raise
+        with tempfile.SpooledTemporaryFile(max_size=SPOOL_MEMORY) as spool:
+            try:
+                inspect(body.iter_chunks(CHUNK), m['mime_type'], m['sha256'], m['size_bytes'], spool)
+            except HTTPException as exc:
+                if exc.status_code == 422:
+                    _reject(mid, key, storage, str(exc.detail), u)
+                raise
         target = released_key(m['tenant_id'], mid, purpose)
         storage.copy_object(Bucket=bucket(), Key=target, CopySource={'Bucket': bucket(), 'Key': key}, CopySourceIfMatch=etag,
-                            MetadataDirective='REPLACE', ContentType=m['mime_type'], Metadata={'sha256': m['sha256'], 'scan': 'clean'})
+                            MetadataDirective='REPLACE', ContentType=m['mime_type'], Metadata={'sha256': m['sha256'], **VALIDATION_METADATA})
     except HTTPException as exc:
         if exc.status_code != 422:
-            # Transient (storage, scanner, incomplete upload): the quarantined object stays and "complete" can be retried.
+            # Transient (storage, incomplete upload): the quarantined object stays and "complete" can be retried.
             with transaction() as db:
-                db.execute("UPDATE service_media SET scan_state=? WHERE id=? AND scan_state='scanning'", ('pending-note' if purpose == 'note' else 'pending', mid))
+                db.execute("UPDATE service_media SET scan_state=? WHERE id=? AND scan_state='checking'", ('pending-note' if purpose == 'note' else 'pending', mid))
         raise
     except Exception:
         with transaction() as db:
-            db.execute("UPDATE service_media SET scan_state=? WHERE id=? AND scan_state='scanning'", ('pending-note' if purpose == 'note' else 'pending', mid))
+            db.execute("UPDATE service_media SET scan_state=? WHERE id=? AND scan_state='checking'", ('pending-note' if purpose == 'note' else 'pending', mid))
         raise HTTPException(503, 'attachment_storage_failed')
     remove_object(storage, key)
     with transaction() as db:
-        if db.execute("UPDATE service_media SET scan_state='ready',object_key=?,created_at=? WHERE id=? AND scan_state='scanning'", (target, int(time.time()), mid)).rowcount != 1:
-            # Cancelled while scanning: the released copy goes too.
+        if db.execute("UPDATE service_media SET scan_state='ready',object_key=?,created_at=? WHERE id=? AND scan_state='checking'", (target, int(time.time()), mid)).rowcount != 1:
+            # Cancelled while checking: the released copy goes too.
             remove_object(storage, target)
             raise HTTPException(409, 'upload_cancelled')
         audit(db, u, 'service.attachment.released', mid, purpose)
@@ -255,7 +265,7 @@ def cancel_upload(mid: str, u=Depends(user)):
     permit(u, 'inbox')
     with transaction() as db:
         m = owned_upload(db, mid, u, True)
-        if m['scan_state'] == 'clean':
+        if m['scan_state'] in ('attached', 'clean'):
             raise HTTPException(409, 'attachment_in_use')
         db.execute('DELETE FROM service_media WHERE id=?', (mid,))
         audit(db, u, 'service.attachment.removed', mid)
@@ -274,15 +284,15 @@ def claim(db, record_id, ticket, direction):
     if direction == 'out' and not sendable(m):
         # A file uploaded for an internal note never goes to the customer.
         raise HTTPException(422, 'internal_attachment_not_sendable')
-    db.execute("UPDATE service_media SET scan_state='clean' WHERE id=? AND scan_state='ready'", (m['id'],))
-    return {**m, 'scan_state': 'clean'}
+    db.execute("UPDATE service_media SET scan_state='attached' WHERE id=? AND scan_state='ready'", (m['id'],))
+    return {**m, 'scan_state': 'attached'}
 
 
 def sweep_uploads():
     """Delete abandoned, cancelled-midway and rejected uploads, and draft files never sent within a week."""
     clock = int(time.time())
     with transaction() as db:
-        stale = rows(db, """SELECT id,object_key FROM service_media WHERE (scan_state IN ('pending','pending-note','scanning','rejected') AND created_at<?)
+        stale = rows(db, """SELECT id,object_key FROM service_media WHERE (scan_state IN ('pending','pending-note','checking','scanning','rejected') AND created_at<?)
                             OR (scan_state='ready' AND created_at<?) ORDER BY created_at LIMIT 20""", (clock - STALE_SECONDS, clock - READY_SECONDS))
     if not stale:
         return False
@@ -294,7 +304,7 @@ def sweep_uploads():
         if storage:
             remove_object(storage, item['object_key'])
         with transaction() as db:
-            db.execute("DELETE FROM service_media WHERE id=? AND scan_state!='clean'", (item['id'],))
+            db.execute("DELETE FROM service_media WHERE id=? AND scan_state NOT IN " + ATTACHED, (item['id'],))
     return True
 
 
@@ -357,15 +367,6 @@ def fetch_provider_media(account, descriptor, spool):
     return mime, size, digest.hexdigest()
 
 
-def spool_chunks(spool):
-    spool.seek(0)
-    while True:
-        part = spool.read(CHUNK)
-        if not part:
-            return
-        yield part
-
-
 def process_media():
     from .db import postgres
     job = None
@@ -380,15 +381,17 @@ def process_media():
             a = one(db, "SELECT a.* FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.id=? AND a.state!='disconnected' AND t.status!='suspended'", (job['account_id'],))
             if not a:
                 raise HTTPException(409, 'account_unavailable')
-            storage = client(); scanner()
+            storage = client()
             # Bounded memory: the download spills to a temporary file past 8 MB and is streamed onwards from there.
             with tempfile.SpooledTemporaryFile(max_size=SPOOL_MEMORY) as spool:
                 mime, size, checksum = fetch_provider_media(a, json.loads(job['descriptor']), spool)
-                verdict(spool_chunks(spool), mime, checksum, size)
+                problem = policy.content_problem(spool, mime)
+                if problem:
+                    raise HTTPException(422, problem)
                 spool.seek(0)
                 key = 'tenants/' + job['tenant_id'] + '/attachments/' + job['id']
-                storage.upload_fileobj(spool, bucket(), key, ExtraArgs={'ContentType': mime, 'Metadata': {'sha256': checksum, 'scan': 'clean'}})
-            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)', (job['id'], job['tenant_id'], m['ticket_id'], key, mime, size, checksum, 'clean', int(time.time())))
+                storage.upload_fileobj(spool, bucket(), key, ExtraArgs={'ContentType': mime, 'Metadata': {'sha256': checksum, **VALIDATION_METADATA}})
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)', (job['id'], job['tenant_id'], m['ticket_id'], key, mime, size, checksum, 'attached', int(time.time())))
             db.execute("UPDATE service_media_jobs SET state='complete',media_id=?,descriptor='{}',error='' WHERE id=?", (job['id'], job['id']))
             db.execute("UPDATE service_messages SET body='[مرفق جاهز للتنزيل الآمن]' WHERE id=?", (m['id'],))
             db.execute('UPDATE service_tickets SET version=version+1 WHERE id=?', (m['ticket_id'],))

@@ -1,5 +1,6 @@
-"""R12.2: direct-to-storage attachments. A fake private bucket and scanner stand in for R2 and ClamAV; every check the
-server makes (size, type, signature, checksum, scan verdict, tenant, conversation, purpose, single use) runs for real."""
+"""R12.2: direct-to-storage attachments. A fake private bucket stands in for R2; every check the server makes (size, type,
+signature, SHA-256, active content, tenant, conversation, purpose, single use) runs for real. Owner decision 2026-12-12:
+there is no malware scanner, and no state claims a file is clean."""
 import hashlib
 import json
 import os
@@ -53,21 +54,10 @@ class Bucket:
 
     def copy_object(self, Bucket, Key, CopySource, CopySourceIfMatch, **extra):
         item = self._get(CopySource['Key'], CopySourceIfMatch)
-        self.objects[Key] = dict(item)
+        self.objects[Key] = dict(item, **({'Metadata': extra['Metadata']} if extra.get('MetadataDirective') == 'REPLACE' else {}))
 
     def delete_object(self, Bucket, Key):
         self.deleted.append(Key); self.objects.pop(Key, None)
-
-
-def scanner(verdict='clean', status=200, seen=None):
-    def post(url, content, headers, **kwargs):
-        raw = b''.join(content)
-        if seen is not None:
-            seen.append({'size': len(raw), 'headers': headers})
-        if status != 200:
-            return httpx.Response(status, request=httpx.Request('POST', url))
-        return httpx.Response(200, json={'verdict': verdict, 'sha256': hashlib.sha256(raw).hexdigest()}, request=httpx.Request('POST', url))
-    return post
 
 
 class Attachments(unittest.TestCase):
@@ -81,20 +71,18 @@ class Attachments(unittest.TestCase):
         v2.ServiceV2.setUp(self)
         self.bucket = Bucket()
         self.env = patch.dict(os.environ, {'LABBILY_MEDIA_ENDPOINT': 'https://acct.r2.cloudflarestorage.com', 'LABBILY_MEDIA_BUCKET': 'isolated-test',
-                                           'LABBILY_MEDIA_ACCESS_KEY_ID': 'synthetic', 'LABBILY_MEDIA_SECRET_ACCESS_KEY': 'synthetic',
-                                           'LABBILY_MEDIA_SCANNER_URL': 'https://scanner.example/scan', 'LABBILY_MEDIA_SCANNER_TOKEN': 'synthetic'})
+                                           'LABBILY_MEDIA_ACCESS_KEY_ID': 'synthetic', 'LABBILY_MEDIA_SECRET_ACCESS_KEY': 'synthetic'})
         self.env.start(); self.addCleanup(self.env.stop)
         storage = patch('labbily.service_media.client', return_value=self.bucket); storage.start(); self.addCleanup(storage.stop)
 
     def authorize(self, t, raw, mime, purpose='reply', size=None):
         return self.client.post('/api/v2/tickets/' + t['id'] + '/uploads', json={'mime_type': mime, 'size_bytes': size or len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'purpose': purpose})
 
-    def upload(self, t, raw, mime, purpose='reply', verdict='clean', stored=None):
+    def upload(self, t, raw, mime, purpose='reply', stored=None):
         r = self.authorize(t, raw, mime, purpose); self.assertEqual(r.status_code, 201, r.text)
         grant = r.json(); key = self.bucket.presigned[-1][1]['Key']
         self.bucket.put(key, stored if stored is not None else raw, mime)
-        with patch('labbily.service_media.httpx.post', side_effect=scanner(verdict)):
-            done = self.client.post('/api/v2/uploads/' + grant['id'] + '/complete', json={})
+        done = self.client.post('/api/v2/uploads/' + grant['id'] + '/complete', json={})
         return grant['id'], done
 
     def ticket(self):
@@ -114,7 +102,7 @@ class Attachments(unittest.TestCase):
         self.assertEqual(grant['headers']['x-amz-checksum-sha256'], params['ChecksumSHA256'])
         with transaction() as db:
             self.assertEqual(one(db, 'SELECT scan_state FROM service_media WHERE id=?', (grant['id'],))['scan_state'], 'pending')
-        # Nothing is downloadable or sendable before the scan.
+        # Nothing is downloadable or sendable before validation.
         self.assertEqual(self.client.get('/api/v2/attachments/' + grant['id'] + '/download').status_code, 409)
 
     def test_channel_and_type_limits_replace_the_2mb_cap(self):
@@ -142,69 +130,108 @@ class Attachments(unittest.TestCase):
         self.assertEqual(limit('instagram', 'reply', 'image/png'), 8 * MB)
         self.assertEqual(public_rules('instagram')['caption'], [])
 
-    def test_missing_storage_or_scanner_is_a_real_error_before_any_upload(self):
+    def test_no_scanner_is_needed_and_missing_storage_is_a_real_error(self):
         t = self.ticket()
-        with patch.dict(os.environ, {'LABBILY_MEDIA_SCANNER_URL': ''}):
-            self.assertEqual(self.authorize(t, PDF, 'application/pdf').json()['detail'], 'attachment_scanner_not_configured')
+        # The owner removed the scanner: storage alone is enough, and no scanner setting is read.
+        r = self.authorize(t, PDF, 'application/pdf'); self.assertEqual(r.status_code, 201, r.text)
+        self.client.request('DELETE', '/api/v2/uploads/' + r.json()['id'], json={})
         with patch('labbily.service_media.client', side_effect=HTTPException(503, 'private_media_storage_not_configured')):
             r = self.authorize(t, PDF, 'application/pdf'); self.assertEqual((r.status_code, r.json()['detail']), (503, 'private_media_storage_not_configured'))
         with transaction() as db:
             self.assertIsNone(one(db, 'SELECT id FROM service_media WHERE ticket_id=?', (t['id'],)))
 
-    def test_clean_file_is_scanned_as_a_stream_and_released_once(self):
-        t = self.ticket(); seen = []
+    def test_valid_file_is_hashed_as_a_stream_and_released_once_without_claiming_clean(self):
+        t = self.ticket()
         r = self.authorize(t, PDF, 'application/pdf'); grant = r.json(); key = self.bucket.presigned[-1][1]['Key']
         self.bucket.put(key, PDF, 'application/pdf')
-        with patch('labbily.service_media.httpx.post', side_effect=scanner('clean', seen=seen)):
+        with patch('labbily.service_media.httpx.post') as outbound:
             done = self.client.post('/api/v2/uploads/' + grant['id'] + '/complete', json={})
             self.assertEqual(done.status_code, 200, done.text); self.assertEqual(done.json()['state'], 'ready')
-            # Completing again is answered from the stored state, without a second scan.
+            # Completing again is answered from the stored state, without a second check.
             self.assertEqual(self.client.post('/api/v2/uploads/' + grant['id'] + '/complete', json={}).json()['state'], 'ready')
-        self.assertEqual(len(seen), 1)
-        self.assertEqual(seen[0]['size'], len(PDF)); self.assertEqual(seen[0]['headers']['X-Content-SHA256'], hashlib.sha256(PDF).hexdigest())
-        self.assertNotIn(key, self.bucket.objects); self.assertIn('tenants/a/attachments/' + grant['id'], self.bucket.objects)
+        outbound.assert_not_called()  # no file leaves for an external service
+        released = 'tenants/a/attachments/' + grant['id']
+        self.assertNotIn(key, self.bucket.objects); self.assertIn(released, self.bucket.objects)
+        metadata = self.bucket.objects[released].get('Metadata', {})
+        self.assertEqual(metadata.get('malware-scan'), 'not-performed'); self.assertNotIn('scan', metadata)
         with transaction() as db:
             row = one(db, 'SELECT * FROM service_media WHERE id=?', (grant['id'],))
-        self.assertEqual((row['scan_state'], row['object_key']), ('ready', 'tenants/a/attachments/' + grant['id']))
+        self.assertEqual((row['scan_state'], row['object_key']), ('ready', released))
+        # Sending attaches it; the state is "attached", never "clean".
+        sent = self.enqueue(self.fresh(t), body='', kind='text', attachment_id=grant['id']); self.assertEqual(sent.status_code, 201, sent.text)
+        with transaction() as db:
+            self.assertEqual(one(db, 'SELECT scan_state FROM service_media WHERE id=?', (grant['id'],))['scan_state'], 'attached')
+        url = self.client.get('/api/v2/attachments/' + grant['id'] + '/download')
+        self.assertEqual(url.status_code, 200, url.text)
+        op, params, ttl = self.bucket.presigned[-1]
+        self.assertEqual((op, ttl, params['ResponseContentDisposition'], params['ResponseCacheControl']), ('get_object', 120, 'attachment', 'private, no-store'))
 
     def test_rejections_delete_the_quarantined_object(self):
         t = self.ticket()
         vorbis = b'OggS' + b'\x00' * 200
-        for raw, stored, mime, verdict, code in [(PDF, b'MZ' + b'x' * (len(PDF) - 2), 'application/pdf', 'clean', 'unsupported_or_mismatched_attachment_type'),
-                                                 (PDF, PDF + b'extra', 'application/pdf', 'clean', 'attachment_size_or_type_mismatch'),
-                                                 (PDF, PDF, 'application/pdf', 'infected', 'attachment_rejected_by_scanner'),
-                                                 (vorbis, vorbis, 'audio/ogg', 'clean', 'unsupported_or_mismatched_attachment_type')]:
-            mid, done = self.upload(t, raw, mime, verdict=verdict, stored=stored)
-            self.assertEqual((done.status_code, done.json()['detail']), (422, code))
+        swapped = b'%PDF-1.7\n' + b'x' * (len(PDF) - 9)
+        script_pdf = b'%PDF-1.7\n1 0 obj <</OpenAction <</S /JavaScript /JS (app.alert(1))>> >>\n' + b' ' * 50
+        launch_pdf = b'%PDF-1.7\n1 0 obj <</A <</S /Launch /F (cmd.exe)>> >>\n' + b' ' * 50
+        for raw, stored, mime, code in [(PDF, b'MZ' + b'x' * (len(PDF) - 2), 'application/pdf', 'unsupported_or_mismatched_attachment_type'),
+                                        (PDF, PDF + b'extra', 'application/pdf', 'attachment_size_or_type_mismatch'),
+                                        (PDF, swapped, 'application/pdf', 'attachment_checksum_mismatch'),
+                                        (script_pdf, script_pdf, 'application/pdf', 'attachment_active_content_rejected'),
+                                        (launch_pdf, launch_pdf, 'application/pdf', 'attachment_active_content_rejected'),
+                                        (vorbis, vorbis, 'audio/ogg', 'unsupported_or_mismatched_attachment_type')]:
+            mid, done = self.upload(t, raw, mime, stored=stored)
+            self.assertEqual((done.status_code, done.json()['detail']), (422, code), code)
             self.assertNotIn('quarantine/a/' + mid, self.bucket.objects)
             with transaction() as db:
                 self.assertEqual(one(db, 'SELECT scan_state FROM service_media WHERE id=?', (mid,))['scan_state'], 'rejected')
 
-    def test_scanner_outage_keeps_the_upload_retryable_and_never_releases_it(self):
+    def test_executables_scripts_and_macro_documents_are_refused(self):
+        from labbily import media_policy as p
+        import io, zipfile
+        for head in [b'MZ\x90\x00', b'\x7fELF\x02', b'\xcf\xfa\xed\xfe', b'\xca\xfe\xba\xbe', b'\x00asm\x01']:
+            for mime in ['text/plain', 'application/pdf', 'image/png']:
+                self.assertFalse(p.signature_ok(head + b'\0' * 32, mime), (head, mime))
+        for text in [b'#!/bin/sh\nrm -rf /', b'<script>alert(1)</script>', b'<?php system($_GET[1]);', b'<svg onload=alert(1)>', b'\xef\xbb\xbf  #!/usr/bin/env python']:
+            self.assertFalse(p.signature_ok(text, 'text/plain'), text)
+        self.assertTrue(p.signature_ok('ملاحظة عادية: الطلب رقم 7'.encode(), 'text/plain'))
+        def ooxml(extra):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, 'w') as z:
+                z.writestr('[Content_Types].xml', '<Types/>'); z.writestr('word/document.xml', '<w:document/>')
+                for name in extra: z.writestr(name, 'x')
+            return buf
+        self.assertEqual(p.content_problem(ooxml([]), p.DOCX), '')
+        self.assertEqual(p.content_problem(ooxml(['word/vbaProject.bin']), p.DOCX), 'attachment_active_content_rejected')
+        self.assertEqual(p.content_problem(ooxml([]), p.XLSX), 'unsupported_or_mismatched_attachment_type')  # a docx named xlsx
+        self.assertEqual(p.content_problem(io.BytesIO(b'PK\x03\x04 not a zip'), p.DOCX), 'unsupported_or_mismatched_attachment_type')
+        ole = p.OLE + b'\0' * 100 + '_VBA_PROJECT'.encode('utf-16-le')
+        self.assertEqual(p.content_problem(io.BytesIO(ole), 'application/msword'), 'attachment_active_content_rejected')
+        self.assertEqual(p.content_problem(io.BytesIO(b'%PDF-1.7 /JSON /AAPL ok'), 'application/pdf'), '')
+
+    def test_storage_outage_keeps_the_upload_retryable_and_never_releases_it(self):
         t = self.ticket(); r = self.authorize(t, PDF, 'application/pdf'); mid = r.json()['id']
         self.bucket.put(self.bucket.presigned[-1][1]['Key'], PDF, 'application/pdf')
-        with patch('labbily.service_media.httpx.post', side_effect=httpx.ConnectError('offline')):
+        with patch.object(self.bucket, 'copy_object', side_effect=OSError('storage offline')):
             done = self.client.post('/api/v2/uploads/' + mid + '/complete', json={})
-        self.assertEqual((done.status_code, done.json()['detail']), (503, 'attachment_scanner_unavailable'))
+        self.assertEqual((done.status_code, done.json()['detail']), (503, 'attachment_storage_failed'))
         self.assertFalse([k for k in self.bucket.objects if k.startswith('tenants/')])
-        with patch('labbily.service_media.httpx.post', side_effect=scanner()):
-            self.assertEqual(self.client.post('/api/v2/uploads/' + mid + '/complete', json={}).json()['state'], 'ready')
+        self.assertEqual(self.client.post('/api/v2/uploads/' + mid + '/complete', json={}).json()['state'], 'ready')
         # Completing before the browser finished the PUT is "incomplete", and also retryable.
         r = self.authorize(t, PDF, 'application/pdf'); other = r.json()['id']
         self.assertEqual(self.client.post('/api/v2/uploads/' + other + '/complete', json={}).json()['detail'], 'upload_incomplete')
         with transaction() as db:
             self.assertEqual(one(db, 'SELECT scan_state FROM service_media WHERE id=?', (other,))['scan_state'], 'pending')
 
-    def test_cancel_during_scan_releases_nothing(self):
+    def test_cancel_during_validation_releases_nothing(self):
         t = self.ticket(); r = self.authorize(t, PDF, 'application/pdf'); mid = r.json()['id']
         self.bucket.put(self.bucket.presigned[-1][1]['Key'], PDF, 'application/pdf')
-        clean = scanner()
-        def cancel_then_scan(*args, **kwargs):
-            # The member cancels while the scan runs (the cancel endpoint deletes the row).
+        from labbily import media_policy
+        real = media_policy.content_problem
+        def cancel_then_check(*args, **kwargs):
+            # The member cancels while the file is being checked (the cancel endpoint deletes the row).
             with transaction() as db:
                 db.execute('DELETE FROM service_media WHERE id=?', (mid,))
-            return clean(*args, **kwargs)
-        with patch('labbily.service_media.httpx.post', side_effect=cancel_then_scan):
+            return real(*args, **kwargs)
+        with patch('labbily.media_policy.content_problem', side_effect=cancel_then_check):
             done = self.client.post('/api/v2/uploads/' + mid + '/complete', json={})
         self.assertEqual(done.json()['detail'], 'upload_cancelled')
         self.assertFalse(self.bucket.objects)
@@ -238,7 +265,7 @@ class Attachments(unittest.TestCase):
         note = self.enqueue(self.fresh(t), body='For the team', direction='note', attachment_id=mid); self.assertEqual(note.status_code, 201, note.text)
         with patch('labbily.service.provider_request') as provider:
             self.assertFalse(s.send_outbox()); provider.assert_not_called()
-        # Even a row forced back to "clean" for a reply is refused at dispatch by its private prefix.
+        # Even a row forced back to "attached" for a reply is refused at dispatch by its private prefix.
         with transaction() as db:
             row = one(db, 'SELECT * FROM service_media WHERE id=?', (mid,))
             from labbily.service_media import sendable

@@ -5359,7 +5359,7 @@
     "/api/v2/uploads/{mid}/complete": {
       "post": {
         "summary": "Complete Upload",
-        "description": "Verify, scan and release an uploaded file. The response is the final state: ready, or an error code. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "description": "Validate and release an uploaded file. The response is the final state: ready, or an error code. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
         "operationId": "complete_upload_api_v2_uploads__mid__complete_post",
         "parameters": [
           {

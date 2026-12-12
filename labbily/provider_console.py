@@ -45,8 +45,6 @@ FIELDS={
  'LABBILY_MEDIA_BUCKET':('Private media bucket','text'),
  'LABBILY_MEDIA_ACCESS_KEY_ID':('Media access key','secret'),
  'LABBILY_MEDIA_SECRET_ACCESS_KEY':('Media secret key','secret'),
- 'LABBILY_MEDIA_SCANNER_URL':('File scanner HTTPS URL','url'),
- 'LABBILY_MEDIA_SCANNER_TOKEN':('File scanner token','secret'),
  'LABBILY_MEDIA_UPLOAD_ORIGINS':('Browser origins allowed to upload, comma separated (default: LABBILY_ORIGIN)','text'),
 }
 
@@ -271,7 +269,8 @@ def save_workspace_retention(tenant_id:str,data:dict,u=Depends(user)):
     return result
 
 
-# R12.2 media infrastructure: one provider-only place to verify the private bucket and the scanner of THIS environment.
+# R12.2 media infrastructure: one provider-only place to verify the private bucket and the file validation of THIS
+# environment. Owner decision 2026-12-12: no external malware scanner; validation is reported as validation only.
 # Configuration stays in the encrypted provider_configuration table (per environment database) or in the environment;
 # nothing here returns a stored secret, and every check reports a short code, never an exception text.
 ORIGIN_RE=re.compile(r'https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{1,5})?')
@@ -304,20 +303,17 @@ def _cors_status(storage,bucket,origins):
     missing=[o for o in origins if not allows(o)]
     return {'status':'ok' if not missing and not wildcard else ('wildcard' if wildcard else 'missing'),'missing':missing}
 
-def _scanner_health():
-    from . import service_media as media
-    import httpx
-    url,secret=media.scanner()
-    parsed=urlparse(url);path=parsed.path[:-len('/scan')] if parsed.path.endswith('/scan') else parsed.path.rstrip('/')
-    response=httpx.get(parsed._replace(path=path+'/health',query='').geturl(),headers={'Authorization':'Bearer '+secret},timeout=10,follow_redirects=False)
-    response.raise_for_status();body=response.json()
-    return {k:body.get(k) for k in ('engine','signatures','signatures_updated','max_bytes')}
-
-def _scanner_probe(raw):
-    import hashlib
-    from . import service_media as media
-    try:media.verdict([raw],'text/plain',hashlib.sha256(raw).hexdigest(),len(raw));return 'clean'
-    except HTTPException as e:return 'rejected' if e.status_code==422 else str(e.detail)
+def _validation_selftest():
+    """Run the server's file validation on fixed samples. This proves the checks are active; it is not a malware scan."""
+    import io
+    from . import media_policy as policy
+    png=b'\x89PNG\r\n\x1a\n'+b'\0'*16
+    active_pdf=b'%PDF-1.7\n1 0 obj <</OpenAction <</S /JavaScript /JS (app.alert(1))>> >>\nendobj\n'
+    return {'valid_image_accepted':policy.signature_ok(png,'image/png'),
+            'executable_rejected':not policy.signature_ok(b'MZ\x90\x00'+b'\0'*60,'text/plain') and not policy.signature_ok(b'\x7fELF\x02\x01','application/pdf'),
+            'script_rejected':not policy.signature_ok(b'<script>alert(1)</script>','text/plain'),
+            'active_pdf_rejected':policy.content_problem(io.BytesIO(active_pdf),'application/pdf')=='attachment_active_content_rejected',
+            'malware_scan':'not_performed'}
 
 @router.post('/api/admin/integrations/media/verify')
 def verify_media(data:dict,u=Depends(user)):
@@ -335,20 +331,13 @@ def verify_media(data:dict,u=Depends(user)):
         client.delete_object(Bucket=bucket,Key=key);storage['write_probe']='ok'
         storage['cors']=_cors_status(client,bucket,origins)
     except Exception as e:storage['error']=_code(e)
-    scanner={'configured':bool(value('LABBILY_MEDIA_SCANNER_URL') and value('LABBILY_MEDIA_SCANNER_TOKEN')),'healthy':False,'clean_test':'not_run','eicar_test':'not_run'}
-    if scanner['configured']:
-        try:scanner.update(_scanner_health(),healthy=True)
-        except Exception as e:scanner['error']=_code(e) if isinstance(e,HTTPException) else 'scanner_unavailable'
-        if scanner['healthy']:
-            scanner['clean_test']=_scanner_probe(b'Labbily media scanner check: clean sample.')
-            # The standard EICAR test string, assembled at run time so no stored file carries it.
-            scanner['eicar_test']=_scanner_probe(('X5O!P%@AP[4\\PZX54(P^)7CC)7}$'+'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*').encode())
-    ready=(storage['write_probe']=='ok' and storage['cors']['status']=='ok' and scanner['healthy']
-           and scanner['clean_test']=='clean' and scanner['eicar_test']=='rejected')
+    validation=_validation_selftest()
+    ready=(storage['write_probe']=='ok' and storage['cors']['status']=='ok'
+           and all(v is True for k,v in validation.items() if k!='malware_scan'))
     limits={'ceiling':policy.CEILING,'channels':{c:policy.rules(c,'reply') for c in policy.CHANNEL_MEDIA},'internal_notes':policy.INTERNAL_MEDIA}
     with transaction() as db:
         audit(db,u,'provider.integration.media_verified','platform','ready' if ready else 'blocked')
-    return {'ready':ready,'storage':storage,'scanner':scanner,'upload_origins':origins,'limits':limits}
+    return {'ready':ready,'storage':storage,'validation':validation,'upload_origins':origins,'limits':limits}
 
 @router.post('/api/admin/integrations/media/cors')
 def apply_media_cors(data:dict,u=Depends(user)):
