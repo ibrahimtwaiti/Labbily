@@ -807,3 +807,27 @@ runtime configuration. Both are unchanged and reused.
   - Google Calendar OAuth configuration and live verification;
   - permanent production environment configuration.
 - Next phase: P11, recorded and not started. Details: `OWNER-FINAL-APPROVAL.md`.
+
+## R12.3 — overlay and popover correction (owner directive "R12.3 GLOBAL OVERLAY & POPOVER CORRECTION", 2026-12-12)
+An isolated defect correction after the owner's final approval; that approval (`df96b19`) and the R12.1 design stay in
+force. Directive record, root cause and fix: `R12.3-OVERLAY-POPOVER-CORRECTION.md`.
+- **Cause (measured):** workspace `<details>` menus were positioned by CSS inside their pane's stacking context; the inbox
+  quick filters (280 px) extended past the 248–264 px list pane and went under the 44 px rail (`.ws-nav-link` hit the
+  menu at 1280 and 1440 px, ar and en).
+- **Fix:** one shared floating layer (`ui-components.js`) promotes open menus to the top layer in place, flips, clamps
+  inside the viewport and beside the rail (logical RTL/LTR), follows resize and scroll, closes nested menus with their
+  parent and leaves phone sheets alone; V3 popovers share the rail-aware boundary; the account menu's private flip was
+  removed. Quick filters compact: 272 px, 10 px padding, 13/12 px text, 28×16 switch in 40 px rows.
+- **Tests:** `tests/browser/r123-overlays.spec.cjs`, table-driven over 1440/1280/820/390 × ar light / en dark plus resize,
+  scroll, viewport edges, nested menus in a dialog and the V3 select. Old product code fails the desktop and laptop
+  quick-filter cases. Local: WebKit 100/100 (5 repeats), Chromium 40/40 and Firefox 40/40 (2 repeats); neighbouring specs
+  once: Chromium 61 passed, WebKit 49 passed (12 device-skipped).
+- **Known observation:** Linux WebKit sometimes delivers no click for the first click after two switch toggles and
+  Escape; same rate on base `7e03178` (2/10 each), not caused by R12.3 (`QUALITY-AUDIT.md`).
+- **Gate:** CI green at `9785d0f` (checks 48920067536, all three browser projects, PostgreSQL, accessibility,
+  acceptance; visual evidence 48920067534). Authorization `8d882d7`. One protected Preview
+  `dpl_DGNvad6UBxtFPdT92NvxfesJ75j4` at `9785d0f`: READY; health 200; `/api/v2/workspace-setup` 401 unauthenticated;
+  `/app/inbox` serves ui-components `4d67490cc5e9eed29db9`, app `5dea5847a24f3e06a076`, components
+  `199f48f5c891f310ef6c`, workspace-controls `d627594bda899064619b` (sha256 of the committed files); no runtime errors in
+  the last hour; staging database unchanged at v37 (no migration).
+- **State:** `R12_3_AWAITING_OWNER_ACCEPTANCE`. No merge, production deployment, migration or paid resource.

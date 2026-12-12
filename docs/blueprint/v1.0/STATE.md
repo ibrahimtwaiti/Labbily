@@ -458,4 +458,9 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   (`malware-scan: not-performed`). CI green at `df96b19` (48904674619); Preview `dpl_99kXSv66arE4DXcuR6j5ZJoNW34e`
   verified; staging v37. Still blocked by owner configuration: staging storage, CORS and lifecycle. Evidence:
   ROLLOUT-REPORT §"R12.2 — owner decision: no ClamAV".
-- Last update: 2026-12-12 (P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19`; next phase P11, not started)
+- R12.3 (owner directive "R12.3 GLOBAL OVERLAY & POPOVER CORRECTION", 2026-12-12), an isolated defect correction; the
+  final approval of `df96b19` stands. Workspace menus now float through one shared top-layer layer (flip, rail-aware
+  clamp, RTL/LTR, scroll and resize, nested menus); quick filters compact at 272 px. Regression spec
+  `r123-overlays.spec.cjs`. CI green at `9785d0f` (48920067536); Preview `dpl_DGNvad6UBxtFPdT92NvxfesJ75j4` verified;
+  staging v37. Evidence: ROLLOUT-REPORT §R12.3. `R12_3_AWAITING_OWNER_ACCEPTANCE`.
+- Last update: 2026-12-12 (R12.3 overlay correction at `9785d0f`, awaiting owner acceptance; P10-R approval at `df96b19` preserved; P11 not started)
