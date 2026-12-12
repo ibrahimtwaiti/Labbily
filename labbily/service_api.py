@@ -492,24 +492,51 @@ def rating(ident:str,data:dict,u=Depends(user)):
 def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent:str='',category:str='',priority:str='',campaign:str='',u=Depends(user)):
     permit(u,'reports'); end=end or int(time.time()); start=start or end-30*86400
     if start<0 or end<=start or end-start>366*86400: raise HTTPException(422,'report_range_maximum_366_days')
-    sql='SELECT t.*,a.channel report_channel FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=? AND t.created_at>=? AND t.created_at<=?'; args=[u['tenant_id'],start,end]
+    # Only project fields needed for the metrics. A ticket has at most one rating.
+    sql="""SELECT t.id,t.created_at,t.status,t.first_human_at,t.last_customer_at,t.resolved_at,
+                  a.channel report_channel,r.score
+           FROM service_tickets t
+           JOIN service_identities i ON i.id=t.identity_id AND i.tenant_id=t.tenant_id
+           JOIN service_accounts a ON a.id=i.account_id AND a.tenant_id=t.tenant_id
+           LEFT JOIN service_ratings r ON r.ticket_id=t.id AND r.tenant_id=t.tenant_id
+           WHERE t.tenant_id=? AND t.created_at>=? AND t.created_at<=?"""
+    args=[u['tenant_id'],start,end]
     for value,column in [(channel,'a.channel'),(team,'t.team'),(branch,'t.branch'),(agent,'t.assignee_id'),(category,'t.category'),(priority,'t.priority'),(campaign,'t.campaign')]:
         if value: sql+=' AND '+column+'=?'; args.append(value)
     # WS-08/WS-07: reports aggregate only the conversations the member may open.
     scope,scope_args=ticket_scope(u); sql+=scope; args+=scope_args
     with transaction() as db:
-        data=rows(db,sql,args); config=s.settings(db,u['tenant_id']); ids={t['id'] for t in data}
-        outgoing=[m for m in rows(db,"SELECT m.* FROM service_messages m JOIN service_accounts a ON a.id=m.account_id WHERE m.tenant_id=? AND m.direction='out' AND a.channel='whatsapp' AND m.created_at>=? AND m.created_at<=?",(u['tenant_id'],start,end)) if m['ticket_id'] in ids]
-        ratings=[r for r in rows(db,'SELECT * FROM service_ratings WHERE tenant_id=?',(u['tenant_id'],)) if r['ticket_id'] in ids]
+        data=rows(db,sql,args)
+        config=s.settings(db,u['tenant_id'])
+        ids=[t['id'] for t in data]
+        ratings=[t['score'] for t in data if t['score'] is not None]
         coverage=one(db,'SELECT min(t.created_at) start FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id JOIN service_accounts a ON a.id=i.account_id WHERE t.tenant_id=?'+scope,(u['tenant_id'],*scope_args))['start']
         # RP-01/RP-04: volumes and outcomes of the same cohort; workspace-wide automation figures only for roles that manage it.
         from datetime import datetime, timezone
         iso=lambda v:datetime.fromtimestamp(v,timezone.utc).isoformat()
         volume={'inbound':0,'outbound':0,'notes':0};ai={}
-        for chunk in [list(ids)[i:i+500] for i in range(0,len(ids),500)]:
+        accepted = delivered = pending = 0
+        for offset in range(0, len(ids), 500):
+            chunk = ids[offset:offset + 500]
             marks=','.join('?'*len(chunk))
-            for r in rows(db,f"SELECT direction,COUNT(*) n FROM service_messages WHERE tenant_id=? AND ticket_id IN ({marks}) AND created_at>=? AND created_at<=? GROUP BY direction",(u['tenant_id'],*chunk,start,end)):
-                key={'in':'inbound','out':'outbound','note':'notes'}.get(r['direction'],r['direction']);volume[key]=volume.get(key,0)+r['n']
+            # Only WhatsApp messages with a provider ID enter this delivery denominator.
+            messages = rows(db, f"""SELECT m.direction, COUNT(*) n,
+                    CASE WHEN m.direction='out' AND a.channel='whatsapp' AND m.provider_id<>''
+                         THEN m.status END AS delivery_status
+                FROM service_messages m
+                JOIN service_accounts a ON a.id=m.account_id AND a.tenant_id=m.tenant_id
+                WHERE m.tenant_id=? AND m.ticket_id IN ({marks}) AND m.created_at>=? AND m.created_at<=?
+                GROUP BY m.direction, delivery_status""", (u['tenant_id'], *chunk, start, end))
+            for group in messages:
+                key = {'in': 'inbound', 'out': 'outbound', 'note': 'notes'}[group['direction']]
+                volume[key] += group['n']
+                status = group['delivery_status']
+                if status is not None:
+                    accepted += group['n']
+                    if status in {'delivered', 'read'}:
+                        delivered += group['n']
+                    elif status != 'failed':
+                        pending += group['n']
             for r in rows(db,f"SELECT result,COUNT(*) n FROM agent_runs WHERE tenant_id=? AND ticket_id IN ({marks}) AND created_at>=? AND created_at<=? GROUP BY result",(u['tenant_id'],*chunk,iso(start),iso(end))):
                 ai[r['result']]=ai.get(r['result'],0)+r['n']
         manages=u['role']=='admin'
@@ -527,7 +554,6 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
     # A conversation the business opened (campaign) has nothing to answer until the customer writes.
     eligible=[t for t in data if t['first_human_at'] is not None or (t['last_customer_at'] and s.business_seconds(t['created_at'],end,config)>config['sla_minutes']*60)]
     within=sum(s.business_seconds(t['created_at'],t['first_human_at'],config)<=config['sla_minutes']*60 for t in eligible if t['first_human_at'] is not None)
-    accepted=[m for m in outgoing if m['provider_id']]
     channels={}
     for ticket in data:
         group=channels.setdefault(ticket['report_channel'],{'tickets':0,'backlog':0})
@@ -537,15 +563,15 @@ def reports(start:int=0,end:int=0,channel:str='',team:str='',branch:str='',agent
         'backlog':sum(t['status'] not in {'closed','resolved'} for t in data),'first_human_median_seconds':s.percentile(response,.5),'first_human_p90_seconds':s.percentile(response,.9),
         'business_response_median_seconds':s.percentile(business,.5),'resolution_median_seconds':s.percentile(resolved,.5),
         'sla_eligible':len(eligible),'sla_percent':round(within/len(eligible)*100,2) if eligible else None,
-        'delivery_eligible':len(accepted),'delivery_percent':round(sum(m['status'] in {'delivered','read'} for m in accepted)/len(accepted)*100,2) if accepted else None,
-        'pending_delivery':sum(m['status'] not in {'delivered','read','failed'} for m in accepted),
-        'csat_responses':len(ratings),'csat_percent':round(sum(r['score']>=4 for r in ratings)/len(ratings)*100,2) if ratings else None,
+        'delivery_eligible':accepted,'delivery_percent':round(delivered/accepted*100,2) if accepted else None,
+        'pending_delivery':pending,
+        'csat_responses':len(ratings),'csat_percent':round(sum(score>=4 for score in ratings)/len(ratings)*100,2) if ratings else None,
         'csat_response_percent':round(len(ratings)/len(data)*100,2) if data else None,
         'booking_conversion_percent':None,
         'messages':volume,'missed':missed,'ai_outcomes':ai,'automation_runs':automation,'campaign_recipients':campaigns,
         'definitions':{'response':'First accepted human reply; automated greetings excluded.', 'resolution':'Final resolution; first resolution retained separately. Reopen same ticket.',
-        'cohort':'Tickets created in period; backlog is current state of that cohort, not a historical snapshot.', 'sla':'Current configured Riyadh working hours; unanswered overdue tickets included.',
-        'delivery':'Provider-accepted messages in the ticket cohort; unknown reading is not unread.', 'csat':'Manual evidenced 1–5 scores, positive >=4; no automated survey is sent.',
+        'cohort':'Tickets created in period; backlog is current state of that cohort, not a historical snapshot.', 'sla':f"Working hours in {config['timezone']}. Unanswered overdue tickets are included.",
+        'delivery':'Share of provider-accepted WhatsApp messages in the cohort confirmed delivered or read.', 'csat':'Manual evidenced 1–5 scores, positive >=4; no automated survey is sent.',
         'booking':'Unavailable until a verified booking provider is connected.',
         'messages':'Messages of the cohort created in the period: inbound from customers, outbound queued by people, agents, workflows and campaigns, internal notes.',
         'missed':'Cohort conversations with no human reply whose business-hours wait exceeds the configured first-reply threshold. Different from unread.',

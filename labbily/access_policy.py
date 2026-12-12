@@ -33,12 +33,16 @@ def _grant_clause(account, user_param='?'):
             f" (SELECT team_id FROM workspace_team_members WHERE user_id={user_param})))))")
 
 
-def ticket_scope(u, ticket='t', account='a'):
-    """SQL fragment (starting with AND) restricting tickets to the member's policy scope."""
+def channel_scope(u, account='a'):
+    """Restrict account labels and activity, including accounts with no tickets."""
     if u['role'] in UNRESTRICTED:
         return '', []
-    sql = ' AND ' + _grant_clause(account + '.id')
-    args = [u['id'], u['id']]
+    return ' AND ' + _grant_clause(account + '.id'), [u['id'], u['id']]
+
+
+def managed_team_scope(u, ticket='t'):
+    """Team restriction for supervisors, applied in addition to channel grants."""
+    sql, args = '', []
     if u['role'] == 'supervisor':
         sql += (f" AND (NOT EXISTS (SELECT 1 FROM workspace_teams mt WHERE mt.manager_id=? AND mt.tenant_id={ticket}.tenant_id)"
                 f" OR {ticket}.assignee_id=?"
@@ -47,6 +51,13 @@ def ticket_scope(u, ticket='t', account='a'):
                 f" WHERE w.manager_id=? AND w.tenant_id={ticket}.tenant_id))")
         args += [u['id']] * 4
     return sql, args
+
+
+def ticket_scope(u, ticket='t', account='a'):
+    """SQL fragment (starting with AND) restricting tickets to the member's policy scope."""
+    channels, channel_args = channel_scope(u, account)
+    teams, team_args = managed_team_scope(u, ticket)
+    return channels + teams, channel_args + team_args
 
 
 def require_ticket(db, u, ticket_id):
