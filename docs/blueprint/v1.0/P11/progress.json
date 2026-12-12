@@ -222,6 +222,31 @@
           ]
         }
       }
+    },
+    "P11.9": {
+      "sha": "ae33ff6429ec85fe2aef86d3a5667d4440f943db",
+      "gates": {
+        "Q02": "report:qa-reports/ltees/20261212T174149.233559Z-P11.9-gate.json PostgreSQL 150720592652 and acceptance 150720592647. Synthetic test_p11_reports, test_p11_facts and test_p11_dashboard.",
+        "Q03": "report:qa-reports/ltees/20261212T174149.233559Z-P11.9-gate.json CI 49001951907. Scope, grants, revoked membership, masking, exports and tenant isolation.",
+        "Q04": "report:qa-reports/ltees/20261212T174149.233559Z-P11.9-gate.json CI 49001951907 analytics.spec.cjs and dashboard.spec.cjs on three engines. See correction verification matrix.",
+        "Q05": "report:qa-reports/ltees/20261212T174149.233559Z-P11.9-gate.json ff2ee1a synthetic p11.spec.cjs, AR/EN light/dark across three viewports. Full-page captures and scoped axe.",
+        "Q08": "report:qa-reports/ltees/20261212T174149.233559Z-P11.9-gate.json Technical only under OWNER-GATE-AMENDMENT.md. PARITY-REGISTER.md, CORRECTIONS/evidence/verification.md. Reference details DEFERRED_FINAL_REVIEW."
+      },
+      "evidence": "503d97a9da46ba82bb9e161a36940228e033aee5bda6acec6afbf764b90e929a",
+      "task_digest": "3b0208b04882f9dbd318c4ad11775f3d223d1605485f4eca7ea798c6c2a24ba9",
+      "recorded": "2026-12-12T17:41:49+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T174149.233559Z-P11.9-gate.json": {
+          "sha": "ae33ff6429ec85fe2aef86d3a5667d4440f943db",
+          "label": "P11.9-gate",
+          "suites": [
+            "review-9"
+          ],
+          "counts": [
+            {}
+          ]
+        }
+      }
     }
   },
   "owner_review": {
