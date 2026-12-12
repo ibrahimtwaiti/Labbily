@@ -76,6 +76,29 @@
           ]
         }
       }
+    },
+    "P11-C03": {
+      "sha": "2af12816940d53ee32bb65e67c3ca4eef5fb2efe",
+      "gates": {
+        "C-Q04": "report:qa-reports/ltees/20261212T144244.962956Z-P11-C03-gate.json R12.3 regression and eight edge placements, chart values, touch, resize and focus retention"
+      },
+      "evidence": "fdd568906115e2db149c1859464c719bad500eb9825251524d07b1148aff68aa",
+      "task_digest": "116d3b8f69bba6984e46aa4d167dc824e0ea79d52f9418ff7c0d82b9db8f33cf",
+      "recorded": "2026-12-12T14:43:25+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T144244.962956Z-P11-C03-gate.json": {
+          "sha": "2af12816940d53ee32bb65e67c3ca4eef5fb2efe",
+          "label": "P11-C03-gate",
+          "suites": [
+            "check0"
+          ],
+          "counts": [
+            {
+              "passed": 5
+            }
+          ]
+        }
+      }
     }
   }
 }

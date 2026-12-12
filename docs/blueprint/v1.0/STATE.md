@@ -434,6 +434,7 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
 - P11-C00 · 6be7161 · Supplemental graph and resume validation, original checkpoints preserved
 - P11-C01 · 733b3f1 · AR and EN report journeys, dashboard and service compatibility, no obsolete reads
 - P11-C02 · 4b99483 · Shared chart journeys in both locales with gap and zero parity, keyboard, touch and lazy tables
+- P11-C03 · 2af1281 · R12.3 regression and eight edge placements, chart values, touch, resize and focus retention
 ### P11 intake history
 
 The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51. The remote at `1aa6900` was the direct parent of `1c51d41` and `193faa3` followed it. A fast-forward preserved both commits and their exact tree. All six report channel tests passed again after integration. No main merge, deployment, production access, provider traffic or new operating cost.
