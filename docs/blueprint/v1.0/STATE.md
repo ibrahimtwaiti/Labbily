@@ -7,11 +7,13 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
-## CURRENT P11 DIRECTIVE — 2026-12-12
-- **P11 Revision 3 correction package authorized**: [CORRECTIONS/START.md](P11/CORRECTIONS/START.md), F01–F04 and Q06 remediation. Same branch and PR #51. C00–C07 checkpointed. Original P11 pointer restored for the final review gate. No restart.
-- **Intermediate owner approval removed**: P11.3–P11.11 technical checkpoints reconciled. P11.12 awaits final owner review. Apply [owner gate amendment](P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md) before any resume. No repeated intermediate approval; final Q08 and production authorization remain separate. Historical review status below is not current execution status. Original P11 checkpoints preserved. The native runner tracks corrections independently.
+## P11 Revision 3 · P11_OWNER_APPROVED_AND_CLOSED · 2026-12-12
 
-**Current status · FINAL_P11_CLOSURE_READY** · UI commit `bf4b9580379a192d2b348652fc480a5aae1ed739` on PR #51. The owner accepted the six reports, four dashboards and all other reviewed functionality from ff2ee1a. Only contact name/email contrast, Reply/Note focus and long channel names and metadata in conversation details await review. P11.12 and final Q08 stay open. No release or P12.
+The owner explicitly accepted `9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745` on PR #51, including the three UI fixes. Q01–Q07 verified, Q08 closed by owner acceptance of the implemented product. LTEES completed 13/13 original workpacks including P11.12 and 8/8 corrections. The active pointer stays on P11. Stop here pending separate authorization.
+
+[Acceptance, requirement coverage, CI, preview and release limits](P11/CLOSURE.md) · [Development handover](DEVELOPMENT-HANDOVER.md). No merge, release or production migration authorized.
+
+### Historical final polish checks
 
 - Scoped changes in workspace-controls.css and agents.js. No data, permission, migration or dependency changes. Preserve C00–C07 and [earlier evidence](P11/CORRECTIONS/evidence/verification.md).
 - Local synthetic Chromium · `playwright test -c playwright.qa.config.cjs polish.spec.cjs` passed 12 cases (desktop/tablet/mobile × AR/EN × light/dark). Name/email contrast ≥4.5:1, keyboard focus in both modes, mixed-direction wrapping and no horizontal overflow. Private captures under qa-reports/polish.

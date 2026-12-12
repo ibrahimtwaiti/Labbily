@@ -6,12 +6,14 @@ against `git log` before relying on it. No secrets, credentials, preview URLs or
 ## 1. Where things stand
 | Item | State |
 |---|---|
-| Development branch | `docs/blueprint-v1.0`. Approved head: see the "Last update" line in `STATE.md` (`git log -1 origin/docs/blueprint-v1.0`) |
-| Last code commit that passed full CI | `19eba8f` (PR #58 head: 9/9 checks), merged as `b54651e` |
+| Development branch | `docs/blueprint-v1.0` · closure records follow the accepted application |
+| Approved application and full CI | `9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745` · [checks](https://github.com/ibrahimtwaiti/Labbily/actions/runs/49018892017) |
 | PR #51 | `docs/blueprint-v1.0` → `main`, **open, not merged**. Merge, deploy and production migrations are owner decisions |
 | Merged into the development branch | #55 route loader + WebKit stabilization (`e90630c`), #56 route lifecycle (`a173c19`), #57 widget preview a11y race (`e6210a4`), #58 quality engineering + coverage A–D (`b54651e`) |
 | Phases | P0–P9 and P9-R delivered, plus quality engineering (P9-Q). Per-phase SHAs and evidence: `STATE.md` |
-| **Current phase** | **P11 Revision 3 intake on `docs/blueprint-v1.0` only (PR #51).** See the 2026-12-12 intake in `STATE.md` for the verified package, phase checkpoints and tested report changes. P10-R / UX reset (the corrective increment that completes P10 on this branch) is `OWNER_APPROVED_AND_CLOSED` (2026-12-12, candidate `df96b19`; `P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). Production-readiness items open, not verified: live R2 media, Google Calendar OAuth, permanent production environment |
+| **Current phase** | **P11_OWNER_APPROVED_AND_CLOSED** · 2026-12-12. LTEES stays on P11 with no next workpack. |
+
+The owner accepted the six reports, four dashboards, all reviewed functionality and the three UI fixes. [Closure and rollback](P11/CLOSURE.md) supersedes older review and intake notes. Q08 is closed for the product. No automatic phase transition or release. Older operational guidance below is historical where superseded.
 
 ## 2. Read first (in this order, targeted)
 1. `AGENTS.md` and `CLAUDE.md` (rules, gates, tool routing).
@@ -22,7 +24,7 @@ against `git log` before relying on it. No secrets, credentials, preview URLs or
 
 ## 3. Architecture (current)
 - **Backend:** Python 3.12, FastAPI (`labbily/main.py` routes and shell), SQLite locally and PostgreSQL on Neon. Migrations in
-  `labbily/db.py` (schema v32, migrations up to 033). Domain modules: `inbox_workspace.py`, `customer_workspace.py`,
+  `labbily/db.py` (historical baseline v32, see P11 closure for staging). Domain modules: `inbox_workspace.py`, `customer_workspace.py`,
   `flows.py` + `graph_runtime.py` (durable workflow runtime), `agent_*.py` (AI agents, knowledge, retrieval, jobs),
   `campaign_delivery.py`, `task_engine.py`, `wa_widget.py`, `access_policy.py`, `entitlements.py`, `identity.py`.
 - **Frontend:** a static SPA with no build step. `labbily/static/app.js` is the shell (routing, role menus, `api()`,
@@ -97,7 +99,7 @@ repeats per scenario, then one full CI run.
 
 ## 10. Staging and data
 - Protected Vercel preview of `docs/blueprint-v1.0` (Vercel Authentication). URL and demo credentials are given in chat
-  only. Database `labbily_p9_preview` on the staging endpoint (not production), DML-only runtime role, schema v32,
+  only. Database `labbily_p9_preview` on the staging endpoint (not production), DML-only runtime role, schema v38 at the P11 review,
   synthetic data only (two tenants, seven users). The preview has no media storage, worker, AI key or Meta tokens.
 - Before merging PR #51: remove or review the branch-scoped preview variables and the preview pair in `db.pg_url()`.
 

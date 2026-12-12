@@ -293,37 +293,82 @@
           ]
         }
       }
+    },
+    "P11.12": {
+      "sha": "9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745",
+      "gates": {
+        "Q07": "report:qa-reports/ltees/20261212T205025.931412Z-P11.12-gate.json Accepted 9c76f83 CI 49018892017 and Visual 49018891865 passed. Verified prior reports, scoped polish, matched Q06 and 120-view matrix. See P11/CLOSURE.md.",
+        "Q08": "report:qa-reports/ltees/20261212T205025.931412Z-P11.12-gate.json Explicit owner acceptance 2026-12-12 for 9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745 including all three corrections. Product acceptance only. Exact reference parity and live certification unverified. P11/CLOSURE.md."
+      },
+      "evidence": "645e42117a42178e8f0e0bf11e7abd421c7ed5de36453131f9485b47dc856657",
+      "task_digest": "b6f1f78610130c9ec7edcd5478b591be9ba6a997cc1debc18aab01ddb74fdd95",
+      "recorded": "2026-12-12T20:50:26+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T205025.931412Z-P11.12-gate.json": {
+          "sha": "9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745",
+          "label": "P11.12-gate",
+          "suites": [
+            "closure"
+          ],
+          "counts": [
+            {}
+          ]
+        }
+      }
     }
   },
   "owner_review": {
-    "status": "FINAL_P11_CLOSURE_READY",
-    "candidate_sha": "bf4b9580379a192d2b348652fc480a5aae1ed739",
-    "pr": 51,
+    "status": "P11_OWNER_APPROVED_AND_CLOSED",
+    "candidate_sha": "9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745",
+    "accepted_on": "2026-12-12",
     "branch": "docs/blueprint-v1.0",
-    "first_unclosed": "P11.12",
+    "pr": 51,
+    "ci_run": 49018892017,
+    "visual_run": 49018891865,
+    "preview_id": "dpl_9SqjrpKGmxDZbJUzazNGfdQ232i9",
     "phase_gates": {
+      "Q01": "PASSED",
+      "Q02": "PASSED",
+      "Q03": "PASSED",
+      "Q04": "PASSED",
+      "Q05": "PASSED",
       "Q06": "PASSED",
-      "Q08": "OPEN"
+      "Q07": "PASSED",
+      "Q08": "CLOSED_BY_OWNER"
     },
-    "scope": "Owner accepted all other reviewed P11 UI and functionality on ff2ee1a. Pending review of contact contrast, Reply/Note focus and conversation detail wrapping only. C00–C07 unchanged.",
-    "record": "STATE.md"
+    "record": "P11/CLOSURE.md",
+    "scope": "Owner accepted the implemented product including the three UI fixes. No exact reference or live provider certification. Separate release authority required.",
+    "first_unclosed": null
   },
   "corrections": {
-    "status": "OWNER_REVIEW_READY",
+    "status": "P11_OWNER_APPROVED_AND_CLOSED",
     "entry": "P11/CORRECTIONS/START.md",
-    "next": "P11.12",
+    "next": null,
     "intermediate_owner_approval": false,
     "phase_gates": {
+      "Q01": "PASSED",
+      "Q02": "PASSED",
+      "Q03": "PASSED",
+      "Q04": "PASSED",
+      "Q05": "PASSED",
       "Q06": "PASSED",
-      "Q08": "OPEN"
+      "Q07": "PASSED",
+      "Q08": "CLOSED_BY_OWNER"
     },
     "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
-    "note": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
-    "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+    "note": "All eight correction workpacks and P11.12 checkpointed. Final owner approval recorded in CLOSURE.md.",
+    "candidate_sha": "9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745",
     "progress": "P11/CORRECTIONS/progress.json",
     "evidence": "P11/CORRECTIONS/evidence/verification.md",
-    "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
-    "staging_schema": 38
+    "preview_id": "dpl_9SqjrpKGmxDZbJUzazNGfdQ232i9",
+    "staging_schema": 38,
+    "accepted_on": "2026-12-12",
+    "branch": "docs/blueprint-v1.0",
+    "pr": 51,
+    "ci_run": 49018892017,
+    "visual_run": 49018891865,
+    "record": "P11/CLOSURE.md",
+    "scope": "Owner accepted the implemented product including the three UI fixes. No exact reference or live provider certification. Separate release authority required."
   },
   "owner_review_history": [
     {
@@ -359,6 +404,41 @@
       },
       "scope": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
       "record": "P11/CORRECTIONS/evidence/verification.md"
+    },
+    {
+      "status": "FINAL_P11_CLOSURE_READY",
+      "candidate_sha": "bf4b9580379a192d2b348652fc480a5aae1ed739",
+      "pr": 51,
+      "branch": "docs/blueprint-v1.0",
+      "first_unclosed": "P11.12",
+      "phase_gates": {
+        "Q06": "PASSED",
+        "Q08": "OPEN"
+      },
+      "scope": "Owner accepted all other reviewed P11 UI and functionality on ff2ee1a. Pending review of contact contrast, Reply/Note focus and conversation detail wrapping only. C00–C07 unchanged.",
+      "record": "STATE.md"
     }
-  ]
+  ],
+  "corrections_history": [
+    {
+      "status": "OWNER_REVIEW_READY",
+      "entry": "P11/CORRECTIONS/START.md",
+      "next": "P11.12",
+      "intermediate_owner_approval": false,
+      "phase_gates": {
+        "Q06": "PASSED",
+        "Q08": "OPEN"
+      },
+      "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
+      "note": "C00–C07 checkpointed. Original P11.0–P11.11 recorded. Stop for owner review before P11.12. Q06 passed in the matched two-CPU lab with unpinned variance disclosed.",
+      "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+      "progress": "P11/CORRECTIONS/progress.json",
+      "evidence": "P11/CORRECTIONS/evidence/verification.md",
+      "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
+      "staging_schema": 38
+    }
+  ],
+  "status": "P11_OWNER_APPROVED_AND_CLOSED",
+  "next": null,
+  "requirements_record": "CLOSURE.md#requirements-and-evidence"
 }

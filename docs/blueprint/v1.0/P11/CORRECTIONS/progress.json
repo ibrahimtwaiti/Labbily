@@ -204,18 +204,48 @@
     }
   },
   "handover": {
-    "status": "OWNER_REVIEW_READY",
-    "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+    "status": "P11_OWNER_APPROVED_AND_CLOSED",
+    "candidate_sha": "9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745",
     "next": null,
-    "ci_run": 49001951907,
-    "visual_run": 49001951931,
-    "evidence": "evidence/verification.md",
-    "owner_review_ready": true,
+    "ci_run": 49018892017,
+    "visual_run": 49018891865,
+    "evidence": "../CLOSURE.md",
+    "owner_review_ready": false,
     "phase_gates": {
+      "Q01": "PASSED",
+      "Q02": "PASSED",
+      "Q03": "PASSED",
+      "Q04": "PASSED",
+      "Q05": "PASSED",
       "Q06": "PASSED",
-      "Q08": "OPEN"
+      "Q07": "PASSED",
+      "Q08": "CLOSED_BY_OWNER"
     },
-    "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
-    "staging_schema": 38
-  }
+    "preview_id": "dpl_9SqjrpKGmxDZbJUzazNGfdQ232i9",
+    "staging_schema": 38,
+    "accepted_on": "2026-12-12",
+    "branch": "docs/blueprint-v1.0",
+    "pr": 51,
+    "record": "P11/CLOSURE.md",
+    "scope": "Owner accepted the implemented product including the three UI fixes. No exact reference or live provider certification. Separate release authority required.",
+    "owner_approved": true
+  },
+  "handover_history": [
+    {
+      "status": "OWNER_REVIEW_READY",
+      "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
+      "next": null,
+      "ci_run": 49001951907,
+      "visual_run": 49001951931,
+      "evidence": "evidence/verification.md",
+      "owner_review_ready": true,
+      "phase_gates": {
+        "Q06": "PASSED",
+        "Q08": "OPEN"
+      },
+      "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
+      "staging_schema": 38
+    }
+  ],
+  "requirements_record": "../CLOSURE.md#requirements-and-evidence"
 }

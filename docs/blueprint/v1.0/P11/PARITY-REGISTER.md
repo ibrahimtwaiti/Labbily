@@ -1,92 +1,94 @@
 # Q08 written evidence register
 
-Each ID addresses the corresponding control, value, help text and its interactive states. Applicable to all rows are the header, sticky filter bar, empty, partial, error and populated states, keyboard and touch alternatives. Tables require independent page and row size. Chart points require date, series, value and applicable rate. Source locators refer to written notes only. Exact pixels, colors, timing and verbatim tooltip text absent from the notes are reserved for final owner review. Implementation index and coverage limits are in IMPLEMENTATION.md. The screenshot key identifies the target of tests/qa/p11.spec.cjs in each language, viewport and theme. It does not assert an equivalent reference capture. See static/analytics.js for the help registry and tests/browser/analytics.spec.cjs for interaction assertions.
+[Final acceptance, 2026-12-12](CLOSURE.md) closes Q08 for the implemented product. Reference identifiers are traceability labels. No footage analysis, exact tooltip transcription or frame-level match is asserted.
+
+Each ID addresses the corresponding control, value, help text and its interactive states. Applicable to all rows are the header, sticky filter bar, empty, partial, error and populated states, keyboard and touch alternatives. Tables require independent page and row size. Chart points require date, series, value and applicable rate. Source locators refer to written notes only. Exact pixels, colors, timing and verbatim tooltip text absent from the notes remain unverified after product acceptance. Implementation index and coverage limits are in IMPLEMENTATION.md. The screenshot key identifies the target of tests/qa/p11.spec.cjs in each language, viewport and theme. It does not assert an equivalent reference capture. See static/analytics.js for the help registry and tests/browser/analytics.spec.cjs for interaction assertions.
 
 | ID | Written source | Evidence |
 |---|---|---|
-| lifecycle.date | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.user | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.source | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.export | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.conversion | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.conversion_time | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.churn | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.churn_time | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.user_performance | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.outcomes | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.journey | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.loss_grouping | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.loss_stages | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.stage_details | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.archive_count | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.archive_mean | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| lifecycle.archive_distribution | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · Q08 pending |
-| users.date | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.type | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.account | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.user | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.clear | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.conversions | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.reply_ranking | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| users.performance | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · Q08 pending |
-| messages.date | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.type | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.account | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.user | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.clear | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.inbound | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.outbound | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.channel | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.origin | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.kind | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.subtype | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.template | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.delivery | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.read | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.failure | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| messages.failure_ledger | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · Q08 pending |
-| conversations.date | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.type | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.account | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.user | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.source | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.clear | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.opened | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.closed | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.trend | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.opened_by_channel | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.closed_by_user | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| conversations.conversation_list | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · Q08 pending |
-| responses.date | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.type | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.account | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.user | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.source | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.clear | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.first_mean | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.first_distribution | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.reply_mean | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.episode_distribution | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| responses.response_list | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · Q08 pending |
-| campaigns.date | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.type | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.account | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.search | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.sent_by | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.clear | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.sent | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.delivered | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.read | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.failed | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.replied | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.completed | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.failed_runs | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.trend | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.channel | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.sender | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.recipients | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.messages | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.daily | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.cumulative | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.performance | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
-| campaigns.conversations | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · Q08 pending |
+| lifecycle.date | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.user | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.source | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.export | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.conversion | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.conversion_time | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.churn | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.churn_time | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.user_performance | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.outcomes | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.journey | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.loss_grouping | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.loss_stages | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.stage_details | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.archive_count | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.archive_mean | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| lifecycle.archive_distribution | V01 · reference/OWNER-NOTES-AR.md · reports/lifecycle.md | lifecycle.png · product accepted · reference unverified |
+| users.date | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.type | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.account | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.user | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.clear | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.conversions | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.reply_ranking | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| users.performance | V02 · reference/OWNER-NOTES-AR.md · reports/users.md | users.png · product accepted · reference unverified |
+| messages.date | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.type | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.account | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.user | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.clear | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.inbound | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.outbound | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.channel | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.origin | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.kind | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.subtype | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.template | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.delivery | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.read | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.failure | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| messages.failure_ledger | V03 · reference/OWNER-NOTES-AR.md · reports/messages.md | messages.png · product accepted · reference unverified |
+| conversations.date | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.type | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.account | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.user | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.source | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.clear | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.opened | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.closed | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.trend | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.opened_by_channel | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.closed_by_user | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| conversations.conversation_list | V04 · reference/OWNER-NOTES-AR.md · reports/conversations.md | conversations.png · product accepted · reference unverified |
+| responses.date | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.type | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.account | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.user | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.source | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.clear | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.first_mean | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.first_distribution | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.reply_mean | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.episode_distribution | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| responses.response_list | V05 · reference/OWNER-NOTES-AR.md · reports/responses.md | responses.png · product accepted · reference unverified |
+| campaigns.date | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.type | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.account | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.search | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.sent_by | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.clear | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.sent | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.delivered | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.read | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.failed | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.replied | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.completed | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.failed_runs | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.trend | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.channel | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.sender | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.recipients | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.messages | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.daily | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.cumulative | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.performance | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
+| campaigns.conversations | V06 · reference/OWNER-NOTES-AR.md · reports/campaigns.md | campaigns.png · product accepted · reference unverified |
