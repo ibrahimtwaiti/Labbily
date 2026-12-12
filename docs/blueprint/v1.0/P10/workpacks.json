@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "source": "docs/blueprint/v1.0/P10/MASTER-ORIGINAL.md",
+  "common_ranges": [
+    [
+      1,
+      88
+    ],
+    [
+      206,
+      227
+    ],
+    [
+      1264,
+      1308
+    ],
+    [
+      1332,
+      1350
+    ]
+  ],
+  "on_demand_ranges": {
+    "skills": [
+      1038,
+      1174
+    ],
+    "quality": [
+      1175,
+      1263
+    ]
+  },
+  "tasks": [
+    {
+      "id": "intake",
+      "title": "P10.0",
+      "deps": [],
+      "range": [
+        163,
+        205
+      ],
+      "gates": [
+        "git head and PR #58/#51",
+        "project instructions and current STATE",
+        "tool inventory and missing handover resolution"
+      ]
+    },
+    {
+      "id": "wp00",
+      "title": "WP-00",
+      "deps": [
+        "intake"
+      ],
+      "range": [
+        89,
+        162
+      ],
+      "gates": [
+        "engine self-tests",
+        "real environment pilot and measured usage",
+        "permission isolation and resume proof"
+      ]
+    },
+    {
+      "id": "architecture",
+      "title": "P10.1",
+      "deps": [
+        "wp00"
+      ],
+      "range": [
+        228,
+        326
+      ],
+      "gates": [
+        "baseline measurements",
+        "frontend/backend audit",
+        "ADRs and migration/rollback plan"
+      ]
+    },
+    {
+      "id": "infra-evaluation",
+      "title": "P10.10 evaluation",
+      "deps": [
+        "architecture"
+      ],
+      "range": [
+        905,
+        1037
+      ],
+      "gates": [
+        "cost and alternatives comparison",
+        "isolation and migration ADR",
+        "no actual paid or production changes"
+      ]
+    },
+    {
+      "id": "design",
+      "title": "P10.2–3",
+      "deps": [
+        "architecture",
+        "infra-evaluation"
+      ],
+      "range": [
+        327,
+        444
+      ],
+      "gates": [
+        "tokens and typography",
+        "RTL/LTR, themes, responsive",
+        "before/after visual evidence"
+      ]
+    },
+    {
+      "id": "components",
+      "title": "P10.5",
+      "deps": [
+        "design"
+      ],
+      "range": [
+        607,
+        671
+      ],
+      "gates": [
+        "accessible combobox and shared primitives",
+        "tenant and keyboard tests"
+      ]
+    },
+    {
+      "id": "navigation",
+      "title": "P10.6",
+      "deps": [
+        "components"
+      ],
+      "range": [
+        672,
+        719
+      ],
+      "gates": [
+        "rapid navigation and abort tests",
+        "route latency and CLS"
+      ]
+    },
+    {
+      "id": "inbox",
+      "title": "P10.4",
+      "deps": [
+        "navigation"
+      ],
+      "range": [
+        445,
+        606
+      ],
+      "gates": [
+        "composer and conversation metrics",
+        "inbox regression and accessibility"
+      ]
+    },
+    {
+      "id": "calendar",
+      "title": "P10.7",
+      "deps": [
+        "components"
+      ],
+      "range": [
+        720,
+        746
+      ],
+      "gates": [
+        "date/time timezone and keyboard tests"
+      ]
+    },
+    {
+      "id": "templates",
+      "title": "P10.8",
+      "deps": [
+        "inbox",
+        "components"
+      ],
+      "range": [
+        747,
+        859
+      ],
+      "gates": [
+        "variable validation and XSS tests",
+        "channel contract and integration tests"
+      ]
+    },
+    {
+      "id": "functional",
+      "title": "P10.9",
+      "deps": [
+        "calendar",
+        "templates"
+      ],
+      "range": [
+        860,
+        904
+      ],
+      "gates": [
+        "blueprint gap matrix and prioritized implementation",
+        "negative tenant and regression tests"
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "title": "P10.10 implementation",
+      "deps": [
+        "infra-evaluation",
+        "functional"
+      ],
+      "range": [
+        905,
+        1037
+      ],
+      "gates": [
+        "isolated migration and rollback evidence",
+        "load, cost and resource comparison"
+      ]
+    },
+    {
+      "id": "quality",
+      "title": "P10.12",
+      "deps": [
+        "infrastructure",
+        "functional"
+      ],
+      "range": [
+        1175,
+        1263
+      ],
+      "gates": [
+        "full existing suites and 168 accessibility checks",
+        "three engines, PG, security, performance evidence"
+      ]
+    },
+    {
+      "id": "staging",
+      "title": "P10.14",
+      "deps": [
+        "quality"
+      ],
+      "range": [
+        1309,
+        1331
+      ],
+      "gates": [
+        "owner/standing authorization verified",
+        "protected isolated staging and exact SHA",
+        "PR #51 remains open",
+        "no production changes"
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Deliverables",
+      "deps": [
+        "staging"
+      ],
+      "range": [
+        1351,
+        1387
+      ],
+      "gates": [
+        "all 23 deliverables or explicit blockers",
+        "traceability reconciliation",
+        "remaining development backlog"
+      ]
+    }
+  ]
+}

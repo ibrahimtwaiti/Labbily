@@ -6,7 +6,7 @@ from decimal import Decimal
 from urllib.parse import urlparse
 from fastapi import Depends, HTTPException, Request
 from .db import transaction, one, rows, audit, now
-from .main import user, provider, text, team, team_create, team_update
+from .main import user, provider, text, team, team_update
 from .service_api import router, get
 from . import service_api as api, service as s
 from .service_oauth import cipher
@@ -38,13 +38,14 @@ FIELDS={
  'META_VERIFY_TOKEN':('Webhook verification token','secret'),
  'INSTAGRAM_APP_ID':('Instagram app ID','text'),
  'INSTAGRAM_APP_SECRET':('Instagram app secret','secret'),
+ 'GOOGLE_CALENDAR_CLIENT_ID':('Google Calendar OAuth client ID','text'),
+ 'GOOGLE_CALENDAR_CLIENT_SECRET':('Google Calendar OAuth client secret','secret'),
  'LABBILY_OAUTH_ORIGIN':('OAuth callback origin','url'),
  'LABBILY_MEDIA_ENDPOINT':('Private R2 endpoint','url'),
  'LABBILY_MEDIA_BUCKET':('Private media bucket','text'),
  'LABBILY_MEDIA_ACCESS_KEY_ID':('Media access key','secret'),
  'LABBILY_MEDIA_SECRET_ACCESS_KEY':('Media secret key','secret'),
- 'LABBILY_MEDIA_SCANNER_URL':('File scanner HTTPS URL','url'),
- 'LABBILY_MEDIA_SCANNER_TOKEN':('File scanner token','secret'),
+ 'LABBILY_MEDIA_UPLOAD_ORIGINS':('Browser origins allowed to upload, comma separated (default: LABBILY_ORIGIN)','text'),
 }
 
 MODEL_KEYS={'LABBILY_OPENAI_MODEL','LABBILY_EMBEDDING_MODEL'}
@@ -100,6 +101,7 @@ def configure(data:dict,u=Depends(user)):
         if k=='META_APPROVED_SERVICES':
             from .launch import META_SERVICES
             if {x.strip() for x in v.split(',')}-META_SERVICES:raise HTTPException(422,'invalid_approved_service')
+        if k=='LABBILY_MEDIA_UPLOAD_ORIGINS' and not upload_origins(v):raise HTTPException(422,'origin_only_required')
         if k=='LABBILY_SIGNUP_TERMS_VERSION' and not re.fullmatch(r'[A-Za-z0-9._-]{1,80}',v):raise HTTPException(422,'invalid_terms_version')
         if k=='META_MARKETING_API_VERSION' and v!='v25.0':raise HTTPException(422,'marketing_version_review_required')
         if k=='META_GRAPH_VERSION' and v not in {'v25.0','v26.0'}:raise HTTPException(422,'review_supported_graph_version')
@@ -127,7 +129,12 @@ def workspace_members(tenant_id:str,u=Depends(user)):
 
 @router.post('/api/admin/workspaces/{tenant_id}/members',status_code=201)
 def add_workspace_member(tenant_id:str,data:dict,u=Depends(user)):
-    return team_create(data,scoped_provider(tenant_id,u))
+    """The provider adds a member by invitation, like a workspace admin; no password is set for anyone."""
+    from pydantic import ValidationError
+    from .workspace_members import Invite, invite
+    try:request=Invite(email=str(data.get('email','')),role=data.get('role'))
+    except ValidationError:raise HTTPException(422,'invalid_invitation') from None
+    return invite(request,scoped_provider(tenant_id,u))
 
 
 @router.patch('/api/admin/workspaces/{tenant_id}/members/{ident}')
@@ -260,3 +267,94 @@ def save_workspace_retention(tenant_id:str,data:dict,u=Depends(user)):
     result=retention_policy(data,scoped_provider(tenant_id,u))
     with transaction() as db:audit(db,u,'provider.integration.retention_policy',tenant_id)
     return result
+
+
+# R12.2 media infrastructure: one provider-only place to verify the private bucket and the file validation of THIS
+# environment. Owner decision 2026-12-12: no external malware scanner; validation is reported as validation only.
+# Configuration stays in the encrypted provider_configuration table (per environment database) or in the environment;
+# nothing here returns a stored secret, and every check reports a short code, never an exception text.
+ORIGIN_RE=re.compile(r'https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{1,5})?')
+UPLOAD_HEADERS=['content-type','x-amz-checksum-sha256']
+
+def upload_origins(raw=None):
+    """Exact https origins allowed to PUT into the bucket; [] when any entry is not a bare origin (no wildcards)."""
+    import os
+    raw=value('LABBILY_MEDIA_UPLOAD_ORIGINS') if raw is None else raw
+    items=[x.strip().rstrip('/') for x in (raw or os.getenv('LABBILY_ORIGIN','')).split(',') if x.strip()]
+    if not items or len(items)>10 or any(not ORIGIN_RE.fullmatch(x) for x in items):return []
+    return sorted(set(items))
+
+def _code(error):
+    from botocore.exceptions import ClientError
+    if isinstance(error,HTTPException):return str(error.detail)
+    if isinstance(error,ClientError):return str(error.response.get('Error',{}).get('Code') or 'storage_error')
+    return 'unreachable'
+
+def _cors_status(storage,bucket,origins):
+    from botocore.exceptions import ClientError
+    try:rules=storage.get_bucket_cors(Bucket=bucket).get('CORSRules',[])
+    except ClientError as e:
+        if e.response.get('Error',{}).get('Code')=='NoSuchCORSConfiguration':rules=[]
+        else:return {'status':'unreadable','code':_code(e),'missing':origins}
+    def allows(origin):
+        return any(origin in r.get('AllowedOrigins',[]) and 'PUT' in r.get('AllowedMethods',[]) and
+                   {h.lower() for h in r.get('AllowedHeaders',[])}>=set(UPLOAD_HEADERS) for r in rules)
+    wildcard=any('*' in o for r in rules for o in r.get('AllowedOrigins',[]))
+    missing=[o for o in origins if not allows(o)]
+    return {'status':'ok' if not missing and not wildcard else ('wildcard' if wildcard else 'missing'),'missing':missing}
+
+def _validation_selftest():
+    """Run the server's file validation on fixed samples. This proves the checks are active; it is not a malware scan."""
+    import io
+    from . import media_policy as policy
+    png=b'\x89PNG\r\n\x1a\n'+b'\0'*16
+    active_pdf=b'%PDF-1.7\n1 0 obj <</OpenAction <</S /JavaScript /JS (app.alert(1))>> >>\nendobj\n'
+    return {'valid_image_accepted':policy.signature_ok(png,'image/png'),
+            'executable_rejected':not policy.signature_ok(b'MZ\x90\x00'+b'\0'*60,'text/plain') and not policy.signature_ok(b'\x7fELF\x02\x01','application/pdf'),
+            'script_rejected':not policy.signature_ok(b'<script>alert(1)</script>','text/plain'),
+            'active_pdf_rejected':policy.content_problem(io.BytesIO(active_pdf),'application/pdf')=='attachment_active_content_rejected',
+            'malware_scan':'not_performed'}
+
+@router.post('/api/admin/integrations/media/verify')
+def verify_media(data:dict,u=Depends(user)):
+    provider(u)
+    from . import service_media as media, media_policy as policy
+    from .db import uid
+    origins=upload_origins()
+    storage={'configured':False,'bucket':'','endpoint_host':'','reachable':False,'write_probe':'not_run','cors':{'status':'not_run','missing':origins}}
+    try:
+        client=media.client();bucket=media.bucket()
+        storage.update(configured=True,bucket=bucket,endpoint_host=urlparse(media.endpoint()).hostname)
+        client.head_bucket(Bucket=bucket);storage['reachable']=True
+        key='quarantine/_health/'+uid()
+        client.put_object(Bucket=bucket,Key=key,Body=b'labbily-media-health',ContentType='text/plain')
+        client.delete_object(Bucket=bucket,Key=key);storage['write_probe']='ok'
+        storage['cors']=_cors_status(client,bucket,origins)
+    except Exception as e:storage['error']=_code(e)
+    validation=_validation_selftest()
+    ready=(storage['write_probe']=='ok' and storage['cors']['status']=='ok'
+           and all(v is True for k,v in validation.items() if k!='malware_scan'))
+    limits={'ceiling':policy.CEILING,'channels':{c:policy.rules(c,'reply') for c in policy.CHANNEL_MEDIA},'internal_notes':policy.INTERNAL_MEDIA}
+    with transaction() as db:
+        audit(db,u,'provider.integration.media_verified','platform','ready' if ready else 'blocked')
+    return {'ready':ready,'storage':storage,'validation':validation,'upload_origins':origins,'limits':limits}
+
+@router.post('/api/admin/integrations/media/cors')
+def apply_media_cors(data:dict,u=Depends(user)):
+    """Writes one narrow rule (exact origins, PUT only, two headers) and keeps any other rule on the bucket."""
+    provider(u)
+    from . import service_media as media
+    from botocore.exceptions import ClientError
+    origins=upload_origins()
+    if not origins:raise HTTPException(422,'upload_origins_required')
+    client=media.client();bucket=media.bucket()
+    try:existing=client.get_bucket_cors(Bucket=bucket).get('CORSRules',[])
+    except ClientError as e:
+        if e.response.get('Error',{}).get('Code')!='NoSuchCORSConfiguration':raise HTTPException(502,'cors_'+_code(e))
+        existing=[]
+    ours=lambda r:r.get('AllowedMethods')==['PUT'] and sorted(h.lower() for h in r.get('AllowedHeaders',[]))==UPLOAD_HEADERS
+    rules=[r for r in existing if not ours(r)]+[{'AllowedOrigins':origins,'AllowedMethods':['PUT'],'AllowedHeaders':UPLOAD_HEADERS,'MaxAgeSeconds':3600}]
+    try:client.put_bucket_cors(Bucket=bucket,CORSConfiguration={'CORSRules':rules})
+    except ClientError as e:raise HTTPException(502,'cors_'+_code(e))
+    with transaction() as db:audit(db,u,'provider.integration.media_cors_applied','platform',','.join(origins))
+    return {'ok':True,'upload_origins':origins}

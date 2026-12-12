@@ -11,9 +11,9 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
-from .db import transaction, one, rows, uid, now, postgres
+from .db import transaction, one, rows, uid, now, postgres, tenant_zone, message_id as new_message_id
 
-CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger'}
+CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger', 'webchat'}
 STATES = {'new', 'in_progress', 'waiting_customer', 'waiting_internal', 'resolved', 'closed'}
 RANK = {'queued': 0, 'accepted': 1, 'sent': 2, 'failed': 2, 'delivered': 3, 'read': 4}
 DEFAULT_SETTINGS = {'timezone': 'Asia/Riyadh', 'workdays': [0,1,2,3,6], 'start_hour': 9, 'end_hour': 17,
@@ -21,11 +21,13 @@ DEFAULT_SETTINGS = {'timezone': 'Asia/Riyadh', 'workdays': [0,1,2,3,6], 'start_h
 
 def settings(db, tid):
     r = one(db, 'SELECT settings FROM service_settings WHERE tenant_id=?', (tid,))
-    return {**DEFAULT_SETTINGS, **(json.loads(r['settings']) if r else {})}
+    # Business hours, SLA and automation windows use the organization's timezone; stored settings never choose one.
+    return {**DEFAULT_SETTINGS, **(json.loads(r['settings']) if r else {}), 'timezone': tenant_zone(db, tid)}
 
 def capabilities(channel):
-    return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger'},
-            'types': ['text','template','image','document'] if channel=='whatsapp' else ['text'] if channel in {'instagram','messenger'} else [],
+    return {'channel': channel, 'messaging': channel in {'whatsapp','instagram','messenger','webchat'},
+            # R12.2: media kinds follow the verified provider table in media_policy (Messenger and Webchat: text only).
+            'types': ['text','template','image','document','audio','video','interactive'] if channel=='whatsapp' else ['text','image','document','audio','video'] if channel=='instagram' else ['text'] if channel in {'messenger','webchat'} else [],
             'reply_window_hours': 24 if channel in {'whatsapp','instagram','messenger'} else 48 if channel=='tiktok' else None,
             'delivery_events': channel in {'whatsapp','messenger'}, 'media_download': channel in {'whatsapp','instagram'},
             'reason': 'requires_business_messaging_approval_and_provider_contract' if channel=='tiktok' else
@@ -73,10 +75,16 @@ def normalize(channel, payload):
         for entry in payload['entry']:
             for change in entry.get('changes', []):
                 value=change.get('value', {}); asset=str(value.get('metadata', {}).get('phone_number_id',''))
+                names={str(c.get('wa_id','')):str((c.get('profile') or {}).get('name') or '').strip()[:200] for c in value.get('contacts', []) if isinstance(c, dict)}
                 for msg in value.get('messages', []):
                     mid=str(msg['id']); stamp=int(msg['timestamp']); kind=msg.get('type','unsupported')
+                    # P10.8: a tap on a reply button, list row or template quick reply arrives as the text it showed.
+                    chosen=(msg.get('interactive') or {}).get(str((msg.get('interactive') or {}).get('type')),{}) if kind=='interactive' else msg.get('button') if kind=='button' else None
+                    if isinstance(chosen,dict) and isinstance(chosen.get('title') or chosen.get('text'),str):
+                        msg={**msg,'text':{'body':str(chosen.get('title') or chosen.get('text'))[:4000]}}; kind='text'
                     yield asset, 'message:'+mid, {'type':'message','id':mid,'user':str(msg['from']),
-                        'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None)}
+                        'at':stamp,'kind':kind,'body':msg.get('text',{}).get('body','') if kind=='text' else '[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]', 'direction':'in', 'media':({'id':str(msg[kind].get('id','')), 'mime_type':msg[kind].get('mime_type',''), 'sha256':msg[kind].get('sha256','')} if kind in {'image','document'} else None), 'name':names.get(str(msg['from'])) or None,
+                        'reply':str((msg.get('context') or {}).get('id',''))[:300]}
                 for status in value.get('statuses', []):
                     yield asset, f"status:{status['id']}:{status['status']}:{status['timestamp']}", {
                         'type':'status','id':str(status['id']),'status':status['status'],'at':int(status['timestamp'])}
@@ -100,6 +108,11 @@ def normalize(channel, payload):
                 yield asset, 'message:'+mid, {'type':'message','id':mid,'user':str(item['recipient' if echo else 'sender']['id']),
                     'at':int(item['timestamp'])//1000,'kind':'text' if 'text' in msg else 'unsupported',
                     'body':msg.get('text','[مرفق أو نوع غير مدعوم؛ لم يُنزّل الملف]'),'direction':'out' if echo else 'in', 'media':next(({'url':x.get('payload',{}).get('url','')} for x in msg.get('attachments',[]) if channel=='instagram' and x.get('type')=='image'),None)}
+    elif channel=='webchat':
+        # CH-08: built by labbily.webchat from an authenticated visitor session; the widget key is the asset.
+        mid=str(payload['id'])
+        yield str(payload['widget']), 'message:'+mid, {'type':'message','id':mid,'user':str(payload['visitor']),'at':int(payload['at']),
+            'kind':'text','body':str(payload['text'])[:4000],'direction':'in','media':None,'name':'Website visitor '+str(payload['visitor'])[:6]}
     else: raise ValueError('unsupported_channel')
 
 # OAuth completion binds the asset before the optional live messaging check.
@@ -119,15 +132,23 @@ def persist_events(channel, payload):
                        (uid(),account['id'],key,json.dumps(event),int(time.time())))
     return len(events)
 
-def choose_agent(db, tid, config):
+def choose_agent(db, tid, config, account_id=None, team=None):
+    from .access_policy import can_use_account, route_to_team, team_for
+    routing=team_for(db,tid,team) if team else None
+    if routing and routing['routing']!='none':
+        # A routing team owns assignment; no eligible member means unassigned.
+        return route_to_team(db,tid,routing,account_id,config['max_active'])
     available=config['available_agents']
     if not available: return None
-    agents=rows(db,"SELECT u.id,COUNT(t.id) load FROM users u LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved') WHERE u.tenant_id=? AND u.active=1 AND u.role IN ('sales','admin','supervisor') GROUP BY u.id ORDER BY load,u.id",(tid,))
+    # R11: members who stopped accepting conversations are skipped; a member's own limit caps their load.
+    agents=rows(db,"SELECT u.id,u.role,u.conversation_limit,COUNT(t.id) load FROM users u LEFT JOIN service_tickets t ON t.assignee_id=u.id AND t.status NOT IN ('closed','resolved') WHERE u.tenant_id=? AND u.active=1 AND u.accepting=1 AND u.role IN ('sales','admin','supervisor') GROUP BY u.id,u.role,u.conversation_limit ORDER BY load,u.id",(tid,))
     for a in agents:
         if a['id'] not in available:continue
+        if account_id and not can_use_account(db,a['id'],a['role'],account_id):continue
         if postgres():db.execute('SELECT id FROM users WHERE id=? FOR UPDATE',(a['id'],))
         load=db.execute("SELECT count(*) FROM service_tickets WHERE assignee_id=? AND status NOT IN ('closed','resolved')",(a['id'],)).fetchone()[0]
-        if load<config['max_active']:return a['id']
+        from .access_policy import member_limit
+        if load<member_limit(a,config['max_active']):return a['id']
     return None
 
 def apply_status(db, aid, pid, status, stamp):
@@ -136,6 +157,8 @@ def apply_status(db, aid, pid, status, stamp):
     message=one(db,'SELECT * FROM service_messages WHERE account_id=? AND provider_id=? AND direction=\'out\'',(aid,pid))
     if message and RANK.get(message['status'],-1)<RANK[status]:
         db.execute('UPDATE service_messages SET status=? WHERE id=?',(status,message['id']))
+        from .developer import emit
+        emit(db,message['tenant_id'],'message.status_changed',message['id'],{'message_id':message['id'],'conversation_id':message['ticket_id'],'status':status,'sequence':RANK[status]})
 
 def process_event():
     eid=None; attempts=0
@@ -157,30 +180,55 @@ def process_event():
             elif not one(db,'SELECT id FROM service_messages WHERE account_id=? AND provider_id=?',(aid,e['id'])):
                 identity=one(db,'SELECT * FROM service_identities WHERE account_id=? AND provider_user_id=?',(aid,e['user']))
                 if not identity:
-                    ident=uid(); db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(ident,tid,aid,e['user'],e['user'][:200],now()))
-                else: ident=identity['id']
+                    ident=uid(); db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(ident,tid,aid,e['user'],(e.get('name') or e['user'])[:200],now()))
+                else:
+                    ident=identity['id']
+                    # A profile name replaces only the phone-number placeholder, never a name someone chose.
+                    if e.get('name') and identity['name']==e['user']: db.execute('UPDATE service_identities SET name=? WHERE id=?',(e['name'][:200],ident))
                 ticket=one(db,'SELECT * FROM service_tickets WHERE identity_id=? ORDER BY created_at DESC LIMIT 1'+(' FOR UPDATE' if postgres() else ''),(ident,))
                 stamp=max(0,min(e['at'],clock)); config=settings(db,tid)
                 if not ticket:
                     ticket_id=uid(); category='complaint' if 'شكوى' in e['body'] else 'booking' if any(w in e['body'] for w in ('موعد','حجز')) else 'general'
                     team='supervisors' if category=='complaint' else 'booking' if category=='booking' else 'support'
                     db.execute('INSERT INTO service_tickets(id,tenant_id,identity_id,category,team,source,assignee_id,last_customer_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                        (ticket_id,tid,ident,category,team,a['channel'],choose_agent(db,tid,config),stamp,stamp,clock))
+                        (ticket_id,tid,ident,category,team,a['channel'],choose_agent(db,tid,config,aid,team),stamp,stamp,clock))
                 else:
                     ticket_id=ticket['id']
                     db.execute('DELETE FROM service_redactions WHERE ticket_id=?',(ticket_id,))
                     new_state='new' if ticket['status'] in {'closed','resolved'} and stamp>ticket['last_customer_at'] else ticket['status']
                     db.execute('UPDATE service_tickets SET last_customer_at=?,status=?,version=version+1,updated_at=?,resolved_at=? WHERE id=?',
                         (max(ticket['last_customer_at'],stamp),new_state,clock,None if new_state=='new' else ticket['resolved_at'],ticket_id))
-                message_id=uid()
+                blocked=one(db,"""SELECT p.contact_id FROM service_identities i JOIN contact_profiles p ON p.contact_id=i.customer_id
+                                 WHERE i.id=? AND p.blocked=1""",(ident,)) is not None
+                if ticket and ticket.get('archived_at') and not blocked:
+                    db.execute('UPDATE service_tickets SET archived_at=NULL WHERE id=?',(ticket_id,))
+                if not ticket or (ticket['status'] in {'resolved','closed'} and new_state=='new'):
+                    from .report_facts import ticket_event
+                    ticket_event(db, tid, ticket_id, ticket, actor_type='contact', stamp=stamp)
+                message_id=new_message_id()
                 db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,provider_id,direction,kind,body,status,occurred_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                            (message_id,tid,ticket_id,aid,e['id'],'in',e['kind'],str(e['body'])[:4000],'received',stamp,clock))
+                if e.get('reply'):
+                    db.execute('''UPDATE service_messages SET reply_to_id=(SELECT m.id FROM service_messages m
+                        JOIN service_tickets t ON m.ticket_id=t.id AND t.tenant_id=m.tenant_id
+                        WHERE m.tenant_id=? AND m.account_id=? AND m.provider_id=? AND m.direction='out'
+                        AND t.identity_id=? AND m.occurred_at<=?) WHERE id=? AND tenant_id=?''',
+                        (tid,aid,e['reply'],ident,stamp,message_id,tid))
                 if e.get('media'):
                     db.execute('INSERT INTO service_media_jobs(id,tenant_id,message_id,account_id,descriptor) VALUES(?,?,?,?,?)',(uid(),tid,message_id,aid,json.dumps(e['media'])))
                     db.execute("UPDATE service_messages SET body='[مرفق قيد الجلب والفحص]' WHERE id=?",(message_id,))
+                from .developer import emit
+                emit(db,tid,'message.received',message_id,{'conversation_id':ticket_id,'message_id':message_id,'channel_id':aid,'kind':e['kind'],'occurred_at':stamp},content=str(e['body'])[:4000])
                 from .agent_engine import handle_inbound
                 from .flow_runtime import on_inbound, requests_human
                 body=str(e['body'])[:4000]
+                from .campaign_delivery import on_reply as campaign_reply
+                campaign_reply(db,tid,ident)
+                if blocked:
+                    # A blocked contact's message is kept for the record only: no AI, workflow or notification.
+                    db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
+                    db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
+                    return True
                 text_event=e['kind']=='text' and not e.get('media')
                 human=text_event and requests_human(body)
                 if human:
@@ -211,7 +259,7 @@ def policy(db,a,ticket,payload):
         raise HTTPException(409,'meta_onboarding_incomplete')
     if not capabilities(a['channel'])['messaging']: raise HTTPException(409,'channel_not_supported_for_customer_messaging')
     if a['state']!='verified': raise HTTPException(409,'channel_requires_connection_check')
-    if not token(a): raise HTTPException(409,'channel_credentials_missing')
+    if a['channel']!='webchat' and not token(a): raise HTTPException(409,'channel_credentials_missing')
     if a['expires_at'] and a['expires_at']<=int(time.time()): raise HTTPException(409,'token_expired_reauthorize')
     if settings(db,a['tenant_id'])['sending_paused']: raise HTTPException(409,'sending_paused')
     if one(db,"""SELECT p.contact_id FROM service_identities i JOIN contacts c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id
@@ -221,8 +269,9 @@ def policy(db,a,ticket,payload):
     if ticket['status'] in {'closed','resolved'}: raise HTTPException(409,'reopen_ticket_before_reply')
     kind=payload.get('kind','text')
     if kind not in capabilities(a['channel'])['types']: raise HTTPException(422,'unsupported_message_type')
-    if kind=='text':
-        if int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
+    if kind in {'text','interactive'}:
+        # The website visitor reads replies whenever they return; there is no provider messaging window.
+        if a['channel']!='webchat' and int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
     elif kind=='template':
         template=one(db,"SELECT * FROM service_templates WHERE account_id=? AND name=? AND language=? AND status='APPROVED' AND checked_at>?",(a['id'],payload.get('template'),payload.get('language'),int(time.time())-86400))
         if not template: raise HTTPException(409,'approved_recent_template_required')
@@ -230,11 +279,21 @@ def policy(db,a,ticket,payload):
         components(db,json.loads(template['components']),payload,ticket)
         if not one(db,'SELECT id FROM service_consents WHERE identity_id=? AND purpose=? AND revoked_at IS NULL',(ticket['identity_id'],'template_messages')):
             raise HTTPException(409,'template_consent_required')
-    if kind in {'image','document'}:
+    if kind in {'image','document','audio','video'}:
         if int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
-        media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state='clean'",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
+        media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state IN ('attached','clean')",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
         if not media: raise HTTPException(422,'clean_attachment_required')
-        if (kind=='image') != media['mime_type'].startswith('image/'):raise HTTPException(422,'attachment_kind_mismatch')
+        from .media_policy import kind_of,limit
+        from .service_media import sendable
+        if kind_of(media['mime_type'])!=kind:raise HTTPException(422,'attachment_kind_mismatch')
+        # R12.2: only a file released for replies, of a type and size this channel carries, reaches the provider.
+        if not sendable(media):raise HTTPException(422,'internal_attachment_not_sendable')
+        ceiling=limit(a['channel'],'reply',media['mime_type'])
+        if ceiling is None:raise HTTPException(422,'unsupported_format_for_channel')
+        if media['size_bytes']>ceiling:raise HTTPException(422,'attachment_too_large')
+
+class _Stored(Exception):
+    pass
 
 def send_outbox():
     clock=int(time.time())
@@ -248,6 +307,8 @@ def send_outbox():
         m=one(db,'SELECT * FROM service_messages WHERE id=?',(o['message_id'],))
         a=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON a.tenant_id=t.id WHERE a.id=? AND t.status!='suspended'",(m['account_id'],))
         t=one(db,'SELECT * FROM service_tickets WHERE id=?',(m['ticket_id'],)); p=json.loads(o['payload'])
+        from .report_facts import dispatch
+        dispatch(db, m, p)
         try:
             if not a: raise HTTPException(409,'tenant_suspended')
             policy(db,a,t,p)
@@ -266,6 +327,9 @@ def send_outbox():
         if a['channel']=='whatsapp':
             body={'messaging_product':'whatsapp','to':identity['provider_user_id'],'type':p['kind']}
             if p['kind']=='text': body['text']={'body':m['body']}
+            elif p['kind']=='interactive':
+                from .service_templates import interactive_body
+                body['interactive']=interactive_body(p['interactive'])
             elif p['kind']=='template':
                 body['template']={'name':p['template'],'language':{'code':p['language']}}
                 from .service_templates import components
@@ -280,13 +344,27 @@ def send_outbox():
             else:
                 from .service_media import media_url
                 media=one(db,'SELECT * FROM service_media WHERE id=?',(p['attachment_id'],))
-                try:body[p['kind']]={'link':media_url(media),'caption':m['body']}
+                # Captions go with image, video and document; an attachment-only message has none.
+                try:body[p['kind']]={'link':media_url(media),**({'caption':m['body']} if m['body'] and p['kind']!='audio' else {})}
                 except HTTPException as exc:
                     db.execute("UPDATE service_outbox SET state='blocked',error=? WHERE id=?",(str(exc.detail),o['id']))
                     db.execute("UPDATE service_messages SET status='blocked' WHERE id=?",(m['id'],))
                     return True
 
+        elif a['channel']=='instagram' and p['kind'] in {'image','document','audio','video'}:
+            # Instagram sends an attachment by URL without a caption; the composer sends any text as its own message.
+            from .service_media import media_url
+            media=one(db,'SELECT * FROM service_media WHERE id=?',(p['attachment_id'],))
+            try:body={'recipient':{'id':identity['provider_user_id']},'message':{'attachment':{'type':{'document':'file'}.get(p['kind'],p['kind']),'payload':{'url':media_url(media)}}}}
+            except HTTPException as exc:
+                db.execute("UPDATE service_outbox SET state='blocked',error=? WHERE id=?",(str(exc.detail),o['id']))
+                db.execute("UPDATE service_messages SET status='blocked' WHERE id=?",(m['id'],))
+                return True
         else: body={'recipient':{'id':identity['provider_user_id']},'message':{'text':m['body']}}
+        if a['channel']=='whatsapp' and m.get('reply_to_id'):
+            # IN-08: WhatsApp quotes the customer-visible message when the provider knows its id.
+            quoted=one(db,'SELECT provider_id FROM service_messages WHERE id=? AND ticket_id=?',(m['reply_to_id'],m['ticket_id']))
+            if quoted and quoted['provider_id']: body['context']={'message_id':quoted['provider_id']}
         if p.get('flow_question'):
             db.execute('UPDATE workspace_flow_runs SET early_answer_id=NULL WHERE id=?',(p['flow_run_id'],))
         db.execute('UPDATE service_messages SET occurred_at=? WHERE id=?',(clock,m['id']))
@@ -294,27 +372,44 @@ def send_outbox():
     state='unknown'; error='dispatch_outcome_unknown'; pid=None; retry=0; reauth=False
     try:
         if a['channel']=='messenger':body['messaging_type']='RESPONSE'
+        if a['channel']=='webchat':
+            # CH-08: stored for the visitor's session; there is no provider to call.
+            raise _Stored()
         response=provider_request(a,'POST','/messages',body)
         if response.status_code==429:
             state='retry' if o['attempts']<4 else 'dead'; error='rate_limited'
             try: retry=min(86400,max(1,int(response.headers.get('Retry-After','60'))))
             except ValueError: retry=60
         elif response.status_code in (401,403): state='blocked'; error='authorization_revoked'; reauth=True
-        elif 400<=response.status_code<500: state='failed'; error='provider_rejected'
+        elif 400<=response.status_code<500:
+            # CH-14: permanent policy/recipient errors fail; only transient rate limits retry.
+            from .meta_errors import classify
+            try: category,transient,code=classify(response.json())
+            except ValueError: category,transient,code='provider_rejected',False,None
+            error='provider_rejected' if category=='provider_rejected' else 'meta_'+category
+            if code: error+=':'+str(code)
+            if transient and o['attempts']<4: state='retry'; retry=min(3600,30*2**o['attempts'])
+            else: state='failed' if not transient else 'dead'
         elif response.status_code<300:
             result=response.json()
             pid=(result.get('messages') or [{}])[0].get('id') if a['channel']=='whatsapp' else result.get('message_id')
             if pid: state='accepted'; error=''
         # 5xx/timeouts are ambiguous and require reconciliation, not blind retries.
+    except _Stored:
+        state='accepted'; error=''; pid='webchat:'+m['id']
     except httpx.ConnectError:
         state='retry' if o['attempts']<4 else 'dead'; error='connection_failed'; retry=min(3600,15*2**o['attempts'])
     except (httpx.HTTPError,ValueError,HTTPException): pass
     with transaction() as db:
         db.execute('UPDATE service_outbox SET state=?,error=?,next_attempt=? WHERE id=?',(state,error,int(time.time())+retry+random.randint(0,5),o['id']))
         db.execute('UPDATE service_messages SET status=?,provider_id=? WHERE id=?',(state,pid,m['id']))
-        if reauth: db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=? AND state!='disconnected'",(a['id'],))
+        if reauth and db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=? AND state NOT IN ('disconnected','reauthorize')",(a['id'],)).rowcount:
+            from .access_policy import alert_channel_reauthorization
+            alert_channel_reauthorization(db,a['id'])
         if pid:
             db.execute('UPDATE service_accounts SET last_outbound_at=? WHERE id=?',(now(),a['id']))
+            db.execute('UPDATE report_dispatch SET accepted_at=? WHERE tenant_id=? AND message_id=?',
+                       (int(time.time()),m['tenant_id'],m['id']))
             if 'flow_run_id' in p:
                 db.execute("""UPDATE workspace_flow_runs SET state=CASE WHEN ?=1 AND early_answer_id IS NULL THEN 'answer' ELSE 'queued' END,
                               inbound_id=COALESCE(early_answer_id,inbound_id),early_answer_id=NULL,due_at=0 WHERE id=? AND state='dispatch'""",
@@ -347,7 +442,7 @@ def drain(max_events=20, max_seconds=18):
 
 def business_seconds(start,end,config):
     if end<=start: return 0
-    zone=ZoneInfo('Asia/Riyadh'); first=datetime.fromtimestamp(start,zone); last=datetime.fromtimestamp(end,zone)
+    zone=ZoneInfo(config['timezone']); first=datetime.fromtimestamp(start,zone); last=datetime.fromtimestamp(end,zone)
     day=first.date(); total=0
     while day<=last.date():
         if day.weekday() in config['workdays'] and day.isoformat() not in config['holidays']:

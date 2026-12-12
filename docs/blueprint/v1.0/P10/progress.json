@@ -1,0 +1,760 @@
+{
+  "schema": 1,
+  "spec_sha256": "2c2f7b69b61b6efa395c62c833e3be914a7111436ebb3885e248d0284579671b",
+  "completed": {
+    "intake": {
+      "sha": "2a42f0fc581a77e460407fa019f4d5395f611739",
+      "gates": {
+        "git head and PR #58/#51": "docs/blueprint/v1.0/P10/INTAKE.md#git-and-prs: local=remote ccb1f99, #51 open, #58/#55-57/#60 merged (gh api pulls)",
+        "project instructions and current STATE": "AGENTS.md, CLAUDE.md, STATE.md (P9-R owner gate), START-P10, EXECUTION-POLICY read at ccb1f99",
+        "tool inventory and missing handover resolution": "docs/blueprint/v1.0/P10/INTAKE.md: DEVELOPMENT-HANDOVER.md absent -> STATE.md + project-knowledge/WORK_HANDOVER.md; runtime plugin/MCP table"
+      },
+      "evidence": "13853c4e9c324bb16fe06365d90f81d602affc7215414fd39907d12c72f2b36f"
+    },
+    "wp00": {
+      "sha": "a3af5720bd1dd6bd12bd1076abe96a7cf78cfb7c",
+      "gates": {
+        "engine self-tests": "report:qa-reports/ltees/20261205T234714.175147Z-wp00-gate.json (full Python 397 OK incl. 25 test_ltees behavioural tests, Node 13/13)",
+        "real environment pilot and measured usage": "docs/development/AI-TOOLCHAIN.md#fresh-session-pilot: 3 claude -p sessions with counters; transcript usage tracker; context 152412->17654 bytes",
+        "permission isolation and resume proof": "policy_guard hook live in client and in claude -p child (AI-TOOLCHAIN P10 section); test_ltees CheckpointResumeTest (new-process resume, stale/failing/lost-history rejection, reconcile, divergence)"
+      },
+      "evidence": "1811c4bdb6b8fb4a4bcb3db43160fbc2be55821508b8915d0d5372d381c80aec",
+      "task_digest": "44d9ad9622642edbdd2dc05a454e64b236d1151438b459a547865099b1595585",
+      "recorded": "2026-12-05T23:49:14+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261205T234714.175147Z-wp00-gate.json": {
+          "sha": "a3af5720bd1dd6bd12bd1076abe96a7cf78cfb7c",
+          "label": "wp00-gate",
+          "counts": [
+            {
+              "tests": 397,
+              "skipped": 28
+            },
+            {
+              "tests": 13,
+              "pass": 13,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "session_usage_until_checkpoint": {
+          "input_tokens": 174,
+          "output_tokens": 99227,
+          "cache_creation_input_tokens": 278469,
+          "cache_read_input_tokens": 17099393
+        },
+        "api_responses": 86,
+        "tool_calls": 102,
+        "pilot_sessions": 3,
+        "repair_attempts": {
+          "report_name_collision": 1,
+          "guard_self_block": 2
+        }
+      }
+    },
+    "architecture": {
+      "sha": "87e35454e83a865bb19c6635393d7ac84faae1d2",
+      "gates": {
+        "baseline measurements": "docs/blueprint/v1.0/P10/ARCHITECTURE-AUDIT.md section 1: npm run qa:lighthouse p10-baseline (13 screens, median of 3) + arch_metrics.py at ee41464; tooling tests report:qa-reports/ltees/20261205T235942.176007Z-architecture-gate.json",
+        "frontend/backend audit": "docs/blueprint/v1.0/P10/ARCHITECTURE-AUDIT.md sections 2-4 (F1-F8, B1-B6, legacy UI)",
+        "ADRs and migration/rollback plan": "docs/blueprint/v1.0/adr/ADR-002, ADR-003, ADR-004 (options, decision, migration, rollback)"
+      },
+      "evidence": "33c020adcb7a2ff7cdfdd9f635ca0105ab109ef83c50d3fb1eef1591c771b7e3",
+      "task_digest": "9742f178db17e406bf7b9d8921910bcd9e69eb7e212455fd2f2f52c87630e1ad",
+      "recorded": "2026-12-05T23:59:45+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261205T235942.176007Z-architecture-gate.json": {
+          "sha": "87e35454e83a865bb19c6635393d7ac84faae1d2",
+          "label": "architecture-gate",
+          "counts": [
+            {
+              "tests": 26
+            }
+          ]
+        }
+      }
+    },
+    "infra-evaluation": {
+      "sha": "6bdd2339d2f14ba7c482010e04f4082d5f5d33b6",
+      "gates": {
+        "cost and alternatives comparison": "docs/blueprint/v1.0/P10/INFRA-EVALUATION.md (measured connections per screen, connection cost floor, idle trigger cost, alternatives table); profiler tooling tests report:qa-reports/ltees/20261206T000832.342375Z-infra-eval-gate.json",
+        "isolation and migration ADR": "docs/blueprint/v1.0/adr/ADR-005-infrastructure-evolution.md (isolation, migration, rollback by flag)",
+        "no actual paid or production changes": "Vercel get_project/list_projects and Neon list_projects reads only; no SQL, deploy or setting change; policy guard active (denies MCP writes)"
+      },
+      "evidence": "fc4e1884d567f8c3cf81e6ec02da36529d9feed4660b22439836eac99e87b680",
+      "task_digest": "39a48bbb79b5aeeeb11bd5e8d9f85b8707a70773bbf5cdd6e9d19d863a58e445",
+      "recorded": "2026-12-06T00:08:48+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T000832.342375Z-infra-eval-gate.json": {
+          "sha": "6bdd2339d2f14ba7c482010e04f4082d5f5d33b6",
+          "label": "infra-eval-gate",
+          "counts": [
+            {
+              "tests": 26
+            }
+          ]
+        }
+      }
+    },
+    "design": {
+      "sha": "aa494cae2f9e0198a22bdbe146a4205c6ca65dfe",
+      "gates": {
+        "tokens and typography": "report:qa-reports/ltees/20261206T004930.696763Z-design-gate.json ADR-006; type_scale.py --check; tests/browser/workspace-type.spec.cjs (3 engines); qa-reports/design/final-1440-390.json",
+        "RTL/LTR, themes, responsive": "report:qa-reports/ltees/20261206T004930.696763Z-design-gate.json axe 168/168 (ar/en, light/dark, desktop/mobile); Firefox 139, WebKit 134; design metrics 1440/390 no overflow",
+        "before/after visual evidence": "qa-reports/evidence/index.html (scripts/qa/evidence.sh 4ce1afb vs 7a9973b, 140 pairs); qa-reports/design/before-1440.json vs final-1440-390.json; ADR-006 'Measured after'"
+      },
+      "evidence": "ab01d9dbded3c5e26919067183f8295d7fe94b11944077761b9471dd1cd081de",
+      "task_digest": "d295365453b3ec1c044a69fa9dd5f712087a25aa44a7d2457cfae9cd81dab952",
+      "recorded": "2026-12-06T01:37:40+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T004930.696763Z-design-gate.json": {
+          "sha": "7a9973b9dff11ac88c03cfc614918baac97b688a",
+          "label": "design-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {
+              "tests": 368,
+              "skipped": 28
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 145
+            },
+            {
+              "skipped": 7,
+              "passed": 139
+            },
+            {
+              "skipped": 12,
+              "passed": 134
+            },
+            {}
+          ]
+        }
+      },
+      "metrics": {
+        "max_font_sizes_per_screen": "11 -> 7",
+        "page_title_px": "26 -> 22",
+        "topbar_px": "56 -> 48",
+        "rail_px": "244 -> 232",
+        "card_padding_px": "20-23 -> 16",
+        "control_heights_distinct": "17 -> 12",
+        "a11y_checks": "168/168"
+      }
+    },
+    "components": {
+      "sha": "22e803888ee7b78c38b538ceeaa5da5ee08e6a35",
+      "gates": {
+        "accessible combobox and shared primitives": "report:qa-reports/ltees/20261206T015342.711070Z-components-gate.json people-picker.spec, form-dialog.spec, components-v3.spec, component-gallery.spec on Chromium/Firefox/WebKit; axe 168/168",
+        "tenant and keyboard tests": "report:qa-reports/ltees/20261206T015342.711070Z-components-gate.json test_workspace_foundation.test_mentions_reach_only_eligible_active_teammates_of_the_tenant; keyboard search/Escape/Delete/focus return in people-picker.spec and form-dialog.spec"
+      },
+      "evidence": "859f981b306aa53bf559edf0a89da8706be8de197a63a5ebd6561f144a552019",
+      "task_digest": "fd742191d33ea4c2293e98af2bf9ad208da61c9eca58df13c5903201babfbb08",
+      "recorded": "2026-12-06T04:31:59+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T015342.711070Z-components-gate.json": {
+          "sha": "3a824b5e953e646f32a72cd4bc277c07eacf677c",
+          "label": "components-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {
+              "tests": 44
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 149
+            },
+            {
+              "passed": 19
+            },
+            {
+              "passed": 19
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "a11y_checks": "168/168",
+        "workspace_field_height_px": "46 -> 36",
+        "legacy_dialog_callers_migrated": "all openFormDialog/modal() callers (one shared implementation)"
+      }
+    },
+    "navigation": {
+      "sha": "c933699fcd68928c333a8864ad599dcb257c1473",
+      "gates": {
+        "rapid navigation and abort tests": "report:qa-reports/ltees/20261206T051235.138500Z-navigation-gate.json navigation.spec, route-lifecycle.spec, smooth-scroll.spec, route-placeholder.spec on Chromium/Firefox/WebKit",
+        "route latency and CLS": "report:qa-reports/ltees/20261206T051235.138500Z-navigation-gate.json route-placeholder.spec Channels CLS < 0.05 (old code 0.273); qa-reports/lighthouse/p10-nav-before.json vs p10-nav-after.json (Channels CLS 0.276 -> 0, perf 83 -> 97); qa-reports/design/route-latency-before.json vs -after.json"
+      },
+      "evidence": "8a2543671e9d78f9c40bb57fca099c4dd905bc0978f819160d1b104566b72ad4",
+      "task_digest": "09bf0fc199333eede14eefc82099c4317d890d89398f8143a755508782b92c63",
+      "recorded": "2026-12-06T05:36:40+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261206T051235.138500Z-navigation-gate.json": {
+          "sha": "8cc5735dc788c9fe4ef9ea236cbec4b591f5dda5",
+          "label": "navigation-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 152
+            },
+            {
+              "skipped": 3,
+              "passed": 25
+            },
+            {
+              "skipped": 2,
+              "passed": 26
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "channels_cls": "0.276 -> 0",
+        "channels_lighthouse_performance": "83 -> 97",
+        "placeholder_title_px": "65 -> 22",
+        "route_latency_warm_ms": "unchanged within 20 ms (API-bound)",
+        "a11y_checks": "168/168"
+      }
+    },
+    "inbox": {
+      "sha": "1915a7ab8885d2a42f8e163b596534d119fe192f",
+      "gates": {
+        "composer and conversation metrics": "report:qa-reports/ltees/20261208T205301.485725Z-inbox-gate.json inbox-conversation-space.spec + inbox-composer.spec on Chromium/Firefox/WebKit (old code fails: empty height, WebKit mobile send off screen); tools/ai-engineering/inbox_metrics.cjs: composer 141->73px, messages share 72->77% (1440) and 65-67->73% (390)",
+        "inbox regression and accessibility": "report:qa-reports/ltees/20261208T205301.485725Z-inbox-gate.json Python 419 (incl. test_message_order: concurrency, processes, clock skew, identical clocks, delayed webhooks, pagination, mixed legacy/new ids; old code fails 3/3), Chromium 162, Firefox 31, WebKit 25 (incl. one-separator-per-day live update), axe 168/168; limits in P10/MESSAGE-ORDERING.md"
+      },
+      "evidence": "d5b6d0eb11f147e679890bc6008d2eb7f482071a458f39abf4e3b55ee7e0cd01",
+      "task_digest": "dc1ffe900595f44f85718197c25effc6ec041550dc0a23009d8946be91644145",
+      "recorded": "2026-12-08T21:21:37+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261208T205301.485725Z-inbox-gate.json": {
+          "sha": "1915a7ab8885d2a42f8e163b596534d119fe192f",
+          "label": "inbox-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {
+              "tests": 419,
+              "skipped": 28
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 162
+            },
+            {
+              "skipped": 1,
+              "passed": 31
+            },
+            {
+              "skipped": 7,
+              "passed": 25
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "composer_one_line_desktop_px": "141 -> 73",
+        "thread_header_px": "64 -> 56",
+        "messages_share_of_viewport": "72% -> 77% at 1440px; 65-67% -> 73% at 390px",
+        "send_button_390px": "20px (shrunk) -> 40px touch target",
+        "a11y_checks": "168/168",
+        "migrations_added": "0 (database sequence per conversation recorded for P10.10)"
+      }
+    },
+    "calendar": {
+      "sha": "671e59a3cd9ce1e0e9e61f90e449010ea1cb8d49",
+      "gates": {
+        "date/time timezone and keyboard tests": "report:qa-reports/ltees/20261208T215138.238568Z-calendar-gate.json Python 425 (test_org_timezone: org zone drives /api/me, business hours, reports, quiet hours, recurring tasks; unknown zone 422), Node 7/7 (incl. test_org_time), Chromium 163, Firefox 28, WebKit 28 (components-v3 keyboard date/time picker in ar/en with a no-sideways-overflow assertion that fails on the old CSS with a 999775px scroll; org-timezone.spec with the browser in New York and the organization in Tokyo), axe 168/168"
+      },
+      "evidence": "84446c53aa7f06925f48c3471ad8b34d107495aefc3363ddc776d9e7f4711e64",
+      "task_digest": "90267f3946ed4dfa993dc7a01aa4e6b1de5bdbb120f48e9b0efc3c01fb851999",
+      "recorded": "2026-12-08T22:19:00+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261208T215138.238568Z-calendar-gate.json": {
+          "sha": "671e59a3cd9ce1e0e9e61f90e449010ea1cb8d49",
+          "label": "calendar-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 425,
+              "skipped": 28
+            },
+            {
+              "tests": 7,
+              "pass": 7,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 163
+            },
+            {
+              "passed": 28
+            },
+            {
+              "passed": 28
+            },
+            {
+              "passed": 168
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "date_time_popover_px": "470x388 -> 414x322",
+        "date_popover_px": "300x383 -> 266x293",
+        "time_popover_px": "280x388 -> 230x290",
+        "phone_date_time_sheet_height_px": "580 -> 437",
+        "day_cell_px": "33-38 -> 32 (40 on coarse pointers)",
+        "time_option_px": "34 -> 28 (36 on coarse pointers)",
+        "en_820_time_picker_inside_viewport": "false -> true",
+        "a11y_checks": "168/168",
+        "migrations_added": "0 (tenants.timezone already existed)"
+      }
+    },
+    "templates": {
+      "sha": "d9e2abae18db4c0442675f6acbef3a6f7fe4cd29",
+      "gates": {
+        "variable validation and XSS tests": "report:qa-reports/ltees/20261209T001708.872051Z-templates-gate.json Python 438 (test_template_library: named and positional variables, missing/extra/mixed values 422, header and URL examples, favourites, tenant isolation; test_service_v2, test_graph_runtime, test_campaign_delivery), Node 13/13 (test_template_engine: rendering escapes markup, variable extraction, button and header contracts), Chromium 167 (template-library.spec: filters, keyboard peek, 'Use as a draft', reload race keeps filters, last sync), Firefox 38, WebKit 39, axe 168/168",
+        "channel contract and integration tests": "report:qa-reports/ltees/20261209T001708.872051Z-templates-gate.json META-CONTRACT.md (official Cloud API template create/send contract: parameter_format named, body_text_named_params, header_text_named_params, URL button examples, 24-hour window); submit sends named examples for body, header and URL (test_submit_sends_meta_named_examples_for_body_header_and_url, 422 on a missing header example and on mixed formats); approved templates in the inbox sender, automations (graph template node) and campaigns (named values); PostgreSQL 28 on migration 034 (version 33)"
+      },
+      "evidence": "997e4f20fec9c5195fb41d97be7b77e506b8398d152ec4d3eb45afbc51cb48be",
+      "task_digest": "09a343be644d903acc4801355d03cf81815ae1632c9998dbccef112f57ad912d",
+      "recorded": "2026-12-09T00:49:06+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T001708.872051Z-templates-gate.json": {
+          "sha": "d9e2abae18db4c0442675f6acbef3a6f7fe4cd29",
+          "label": "templates-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "postgres",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 438,
+              "skipped": 28
+            },
+            {
+              "tests": 13,
+              "pass": 13,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 167
+            },
+            {
+              "skipped": 3,
+              "passed": 38
+            },
+            {
+              "skipped": 2,
+              "passed": 39
+            },
+            {
+              "passed": 168
+            },
+            {
+              "tests": 28
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "migrations_added": "1 (034_template_library.sql, additive, deferred to release per D3)",
+        "a11y_checks": "168/168",
+        "previous_gate_firefox": "one unexplained failure (template-library.spec:12 line 37, keyboard peek) on 20261208T234129; not reproduced in 6 isolated runs nor in this rerun on the same sha"
+      }
+    },
+    "functional": {
+      "sha": "10fffc4e12fb6c995ec5dfd29f47be885aad893b",
+      "gates": {
+        "blueprint gap matrix and prioritized implementation": "docs/blueprint/v1.0/P10/GAP-MATRIX.md: all 99 catalogued features classified (69 verified, 16 partial, 11 gated on Meta, payments, Google OAuth or an owner decision on models, 3 missing) with evidence and a prioritized backlog; P1 items implemented: AU-01 / AI-01 duplicate as draft (workflows with graph or steps and gate; agents with draft and saved scenarios), plus IN-03 inbox campaign filter kept in saved filters. report:qa-reports/ltees/20261209T052658.911032Z-functional-gate.json",
+        "negative tenant and regression tests": "report:qa-reports/ltees/20261209T052658.911032Z-functional-gate.json Python 445 (test_duplicate_drafts: copy is inactive/untested, another organization 404, sales 403, agent cap 409 under the organization lock, audit entries; test_inbox_campaign_filter: exact match, other organization's tickets excluded, 422 over 120 characters, saved filter keeps it), Chromium 170, Firefox 25, WebKit 25 (duplicate-drafts.spec en/ar incl. 390 px and an axe scan of the dialog; service.spec campaign filter), axe 168/168, PostgreSQL 28"
+      },
+      "evidence": "9d3ec1db3aa745141a5da026cea7ee9fc3ea5c2037474bd8c9441e28024ea37f",
+      "task_digest": "20d51fef349b4a398ebb6ce5f8c9b5ea9ffb503c74e38209ca168376eb065452",
+      "recorded": "2026-12-09T05:49:23+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T052658.911032Z-functional-gate.json": {
+          "sha": "10fffc4e12fb6c995ec5dfd29f47be885aad893b",
+          "label": "functional-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "checks",
+            "firefox",
+            "node",
+            "postgres",
+            "python",
+            "webkit"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 445,
+              "skipped": 28
+            },
+            {
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 170
+            },
+            {
+              "passed": 25
+            },
+            {
+              "passed": 25
+            },
+            {
+              "passed": 168
+            },
+            {
+              "tests": 28
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "features_verified": "66 -> 69 of 99",
+        "migrations_added": "0",
+        "a11y_checks": "168/168"
+      }
+    },
+    "infrastructure": {
+      "sha": "c89d95e916e42df0adaece5daa5082ca3daf236c",
+      "gates": {
+        "isolated migration and rollback evidence": "report:qa-reports/ltees/20261209T091023.013094Z-infrastructure-gate.json Disposable local PostgreSQL 16 only (no staging or production access). ADR-005 decisions 1-2 implemented: per-thread connection reuse with LABBILY_DB_REUSE=0 rollback (no schema or data change). PostgreSQL suite 28/28 with reuse off on its own fresh database and 36/36 with reuse on (incl. test_pg_connection_reuse: separate transactions, rollback, nested commit independence, server-terminated connection replaced before the first statement, idle replacement, flag off, thread bound, two organizations on one connection); Python 454, Node 22/22, Chromium 170",
+        "load, cost and resource comparison": "report:qa-reports/ltees/20261209T091023.013094Z-infrastructure-gate.json pg_reuse_bench.py in the gate: new connections per inbox screen 20 -> 0, median 11.9 -> 3.4 ms, p95 15.6 -> 4.9 ms per request; 8 parallel callers 131 -> 253 requests/s with the same peak of 9 server backends; three earlier runs on the same machine agree (INFRA-EVALUATION.md, implementation result). No new service, subscription or paid resource"
+      },
+      "evidence": "7adacd73a9e52c92c3ab59c7ed18a37c2d12f7c98a49a77e8e6eeb6648481e54",
+      "task_digest": "ce4592f584401767c193c7a8346747d4533ae69f0abc944ce40ef5d0de7119ed",
+      "recorded": "2026-12-09T09:24:07+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T091023.013094Z-infrastructure-gate.json": {
+          "sha": "c89d95e916e42df0adaece5daa5082ca3daf236c",
+          "label": "infrastructure-gate",
+          "suites": [
+            "bench",
+            "browser",
+            "node",
+            "postgres",
+            "postgres-flag-off",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 454,
+              "skipped": 36
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 170
+            },
+            {
+              "tests": 36
+            },
+            {
+              "tests": 28
+            },
+            {}
+          ]
+        }
+      },
+      "metrics": {
+        "connections_per_screen": "20 -> 0",
+        "median_request_ms": "11.9 -> 3.4",
+        "throughput_8_clients_rps": "131 -> 253",
+        "peak_server_backends": "9 -> 9",
+        "migrations_added": "0",
+        "cost_change": "none"
+      }
+    },
+    "quality": {
+      "sha": "dcf3fab77739895a998935cb0985a31a6de2ce01",
+      "gates": {
+        "full existing suites and 168 accessibility checks": "report:qa-reports/ltees/20261209T154754.638696Z-quality-gate.json Python 454 (36 PostgreSQL-only skips), Node 22/22, Chromium 171, Firefox 165, WebKit 160, axe 168/168, visual 168/168 against baselines rebuilt at 2fec078 after a side-by-side review of the intended P10 differences against ee41464 (166/168 differ 2-8 %, no size change). The first run at f94c341 found a real defect (resting pointer took the template preview from keyboard focus; P10.8 Firefox one-off, now WebKit), fixed in 2fec078 with a regression test failing 3/3 engines on old code (QUALITY-AUDIT row 15). CI on 2fec078 green in all nine jobs",
+        "three engines, PG, security, performance evidence": "report:qa-reports/ltees/20261209T154754.638696Z-quality-gate.json Chromium, Firefox and WebKit full suites pass; PostgreSQL 36/36 with connection reuse and 28/28 with LABBILY_DB_REUSE=0 on a fresh database. Security review of P10.8-P10.10 server changes (0a75d88..f94c341): no blocking issue; favourites cap check-then-insert recorded as follow-up. Performance against ee41464 on the same machine (Lighthouse median of 3, 13 screens; route_latency 5 rounds): score 98 -> 98, Channels CLS 0.297 -> 0, LCP 1068 -> 1071 ms, requests 40 -> 40, JS 285 -> 298 KB, CSS 305 -> 337 KB, route transitions unchanged within noise; API/DB from P10.10 bench (20 -> 0 new connections per screen, 131 -> 253 requests/s). INP, memory, DOM size and background jobs not measured (P10/QUALITY-GATE.md)"
+      },
+      "evidence": "13d3d17ab83363654d3410a3e8d9ee50ded58c07ee68ec5959e7bd3103714dea",
+      "task_digest": "f0dd7d234b2dc162b1dc2d48b608022306d1384ec6623459fa47a921c3882001",
+      "recorded": "2026-12-09T16:48:08+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T154754.638696Z-quality-gate.json": {
+          "sha": "2fec078f8c6819cf4ef5acc796bc1e149f94b4d4",
+          "label": "quality-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "firefox",
+            "node",
+            "postgres",
+            "postgres-flag-off",
+            "python",
+            "visual",
+            "webkit"
+          ],
+          "counts": [
+            {
+              "tests": 454,
+              "skipped": 36
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 171
+            },
+            {
+              "skipped": 7,
+              "passed": 165
+            },
+            {
+              "skipped": 12,
+              "passed": 160
+            },
+            {
+              "passed": 168
+            },
+            {
+              "passed": 168
+            },
+            {
+              "tests": 36
+            },
+            {
+              "tests": 28
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "python": "454",
+        "chromium_firefox_webkit": "171 / 165 / 160",
+        "axe": "168/168",
+        "visual": "168/168",
+        "postgres_reuse_on_off": "36 / 28",
+        "lighthouse_performance_median": "98 -> 98",
+        "channels_cls": "0.297 -> 0",
+        "lcp_median_ms": "1068 -> 1071",
+        "js_kb_median": "285 -> 298",
+        "css_kb": "305 -> 337",
+        "defects_fixed": "1",
+        "gated_code_sha": "2fec078 (HEAD adds docs only)"
+      }
+    },
+    "staging": {
+      "sha": "d83073874706585be1059331396f23e3ada1e07c",
+      "gates": {
+        "owner/standing authorization verified": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json Owner approved P10.14 and the scoped guard rule on 2026-12-09. The rule (d3a9a8d) asks only for project labbily, branch docs/blueprint-v1.0 and the SHA in P10/staging-authorization.json with green CI. A live check returned ask for the exact request and deny for target=production and for another SHA. The owner confirmed the exact request. LTEES 37/37, including 35 guard cases",
+        "protected isolated staging and exact SHA": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json Deployment dpl_FXfALe3mZ1oAwtwwPUa6RZD13nFc is READY, githubCommitSha 788c670e15a8fd9245884492ec2d4bce483249e0, ref docs/blueprint-v1.0, target preview, branch alias only, SSO protection on for previews. Database labbily_p9_preview (wasla-v2-staging) is at v33: 034 applied once before the deploy and not repeated, 128 tables equal to local migrate(), synthetic data only. pg_stat_activity shows the DML-only labbily_p9_runtime, which cannot truncate, create schemas or elevate. Health is 200 with a DB round trip and security headers; signed out, /api/me and favourites return 401; the inbox shell returns 200; asset hashes equal the candidate; no runtime errors. The signed-in journeys behind SSO are left to the owner (COMPLETION-REPORT section 21). The inbox spec passed 11/11 locally on the gated code",
+        "PR #51 remains open": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json GitHub API: #51 is open and not merged, base main, head docs/blueprint-v1.0; main is at 4a2bf5f, unchanged",
+        "no production changes": "report:qa-reports/ltees/20261209T190101.908855Z-staging-gate.json No production deployment, alias, domain, environment variable, project setting or database change. The production deployment dpl_5Bfg... (main 4a2bf5f) still holds the production domains. The disabled production DB endpoint was recorded as an observation only"
+      },
+      "evidence": "2d4691af52ba774f8f6624ef94f098287810b7ff9b4cebe2dceb225aba66ee28",
+      "task_digest": "08a91563346e0cac0f3926d63282730def37f5d0c8fe8195e37daf56ea888104",
+      "recorded": "2026-12-09T19:03:51+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T190101.908855Z-staging-gate.json": {
+          "sha": "d3a9a8d5726573e173af4d3c2b7c81144d0247c5",
+          "label": "staging-gate",
+          "suites": [
+            "browser",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 37
+            },
+            {
+              "passed": 11
+            }
+          ]
+        }
+      },
+      "metrics": {
+        "deployment": "dpl_FXfALe3mZ1oAwtwwPUa6RZD13nFc",
+        "deployed_sha": "788c670",
+        "staging_schema": "33",
+        "ltees_tests": "37",
+        "inbox_spec": "11/11"
+      }
+    },
+    "report": {
+      "sha": "2ddb0d56e504c4e7a970d277609bdb6417de4b40",
+      "gates": {
+        "all 23 deliverables or explicit blockers": "report:qa-reports/ltees/20261209T190402.319713Z-report-gate.json P10/COMPLETION-REPORT.md covers deliverables 1-23. Explicit limits it states: no hosted load test (15, cost and shared staging); INP, memory and DOM not measured (14); screenshots in qa-reports/CI, not Git (20); staging URL in chat only (21); signed-in staging journeys left to the owner (21)",
+        "traceability reconciliation": "report:qa-reports/ltees/20261209T190402.319713Z-report-gate.json GAP-MATRIX.md has a 'Traceability after P10.14' section: 99 features (70 verified, 16 partial, 11 gated, 2 missing) are unchanged since P10.9; verified rows ran in the P10.12 full gate; staging serves the gated code, and P10 rows map to the owner journeys",
+        "remaining development backlog": "report:qa-reports/ltees/20261209T190402.319713Z-report-gate.json GAP-MATRIX.md backlog (AI-11, IN-03, AU-11, CRM-05, AI-09, WS-11, CH-12, P3 items), STATE.md follow-ups, and owner decisions (merge #51, production migrations 022-034, production deploy, the production DB endpoint) in COMPLETION-REPORT section 23"
+      },
+      "evidence": "ec307a7d6e2c98964aaefb332f5a95ae63da5073275a708fe2028620c248ebfe",
+      "task_digest": "fdee959676626b5d4df364378868ea07b93064b24a51df011f1e50d9a3988c35",
+      "recorded": "2026-12-09T19:04:13+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T190402.319713Z-report-gate.json": {
+          "sha": "2ddb0d56e504c4e7a970d277609bdb6417de4b40",
+          "label": "report-gate",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 37
+            }
+          ]
+        }
+      }
+    }
+  }
+}

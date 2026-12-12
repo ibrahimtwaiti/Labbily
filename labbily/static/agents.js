@@ -1,14 +1,41 @@
 'use strict';
 const studioLabel=sv('وكلاء الذكاء الاصطناعي','AI agents');
-function renderCustomerContext(main,t){
+// P8e-R (reference layout): the details column is a stack of collapsible cards: contact fields, tags,
+// notes, attachments and related conversations, then a button that starts a new conversation.
+function renderCustomerContext(main,t,latest=()=>t){
  const panel=main.querySelector('#customer-context');if(!panel)return;
  const contact=t.contact, identity=t.identity;
- panel.hidden=false;
- panel.innerHTML=`<details open><summary>${sv('ملف العميل','Customer profile')}</summary><h3 dir="auto">${esc(contact?.name||identity.name)}</h3>
- <dl><dt>${sv('القناة','Channel')}</dt><dd>${esc(t.account.label||t.account.channel)}</dd><dt>${sv('الهوية على القناة','Channel identity')}</dt><dd><bdi>${esc(identity.provider_user_id)}</bdi></dd>
- ${contact?`<dt>${sv('مرحلة العميل','Customer stage')}</dt><dd>${esc(({new:sv('جديد','New'),interested:sv('مهتم','Interested'),payment:sv('بانتظار الدفع','Awaiting payment'),customer:sv('عميل','Customer'),uninterested:sv('غير مهتم','Not interested')})[contact.stage]||contact.stage)}</dd><dt>${sv('رقم التواصل','Phone')}</dt><dd><bdi>${esc(contact.phone)}</bdi></dd><dt>${sv('التصنيفات','Tags')}</dt><dd>${esc(contact.tags||'—')}</dd>`:''}
- <dt>${sv('الفريق','Team')}</dt><dd>${esc(t.team||'—')}</dd></dl>${t.summary?`<p dir="auto">${esc(t.summary)}</p>`:''}
- ${(t.linked_tasks||[]).map(x=>`<p>${esc(x.title)} · ${esc(x.status)}</p>`).join('')}</details><details id="contact-history"><summary>${sv('سجل المحادثات المرتبطة','Linked conversation history')}</summary><div role="status"></div></details>`;
+ const name=contact?.name||identity.name;
+ let tags=(contact?.tags||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const card=(key,title,body,{count='',action='',open=true}={})=>`<details class="context-card" data-card="${key}"${open?' open':''}><summary><span>${title}${count!==''?` <b class="card-count">${count}</b>`:''}</span>${icon('chevron-down')}</summary>${action}<div class="card-body">${body}</div></details>`;
+ const row=(label,value,ltr=false)=>`<div class="field-row"><dt>${label}</dt><dd${ltr?' dir="ltr"':''}>${value}</dd></div>`;
+ const fields=`<dl class="field-list">${row(sv('الهاتف','Phone'),contact?.phone?`<bdi>${esc(contact.phone)}</bdi>`:'<span class="muted">—</span>')}${row(sv('البريد','Email'),contact?.email?`<bdi>${esc(contact.email)}</bdi>`:`<span class="muted">${sv('غير مضاف','Not added')}</span>`)}${row(sv('القناة','Channel'),`<span class="channel-label">${channelBadge(t.account.channel,{decorative:true})}<span>${esc(t.account.label||channelName(t.account.channel))}</span></span>`)}${row(sv('المعرّف','ID'),`<bdi>${esc(identity.provider_user_id)}</bdi>`)}${contact?row(sv('المرحلة','Stage'),stagePill(contact.stage_id||'new')):''}${t.summary?row(sv('الملخص','Summary'),`<span dir="auto">${esc(t.summary)}</span>`):''}</dl>${contact?`<a class="card-link" href="/app/contacts?q=${encodeURIComponent(contact.phone||name)}&profile=${encodeURIComponent(contact.id)}">${sv('عرض كل الحقول','View all fields')}${icon('arrow')}</a>`:`<p class="muted">${sv('لم تُربط المحادثة بجهة اتصال بعد.','This conversation is not linked to a contact yet.')}</p>`}`;
+ const tasks=(t.linked_tasks||[]).map(x=>`<p class="context-task">${icon('check')}<span dir="auto">${esc(x.title)}</span><small>${esc(x.status)}</small></p>`).join('');
+ const files=t.attachments.map(a=>`<button type="button" class="file-chip" data-download="${a.id}">${icon('file-text')}<span>${esc(a.mime_type)}</span><small>${Math.ceil(a.size_bytes/1024)} KB</small></button>`).join('');
+ const addFile=`<button type="button" class="card-action" data-add-file>${icon('plus')}${sv('إضافة','Add')}</button>`;
+ panel.innerHTML=`<header class="context-tabs"><h2>${sv('التفاصيل','Details')}</h2></header><div class="context-scroll">
+ ${card('contact',sv('حقول جهة الاتصال','Contact fields'),`<div class="context-head">${avatarMarkup(name,t.account.channel)}<div><h3 dir="auto">${esc(name)}</h3>${contact?.phone?`<p><bdi>${esc(contact.phone)}</bdi></p>`:''}</div></div>`+fields)}
+ ${contact?card('tags',sv('الوسوم','Tags'),`<div class="context-tags" data-tag-list></div><form class="tag-add" data-tag-form><input name="tag" maxlength="60" aria-label="${sv('وسم جديد','New tag')}" placeholder="${sv('أضف وسمًا','Add a tag')}"><button type="submit" class="ws-icon-button" aria-label="${sv('إضافة الوسم','Add tag')}">${icon('plus')}</button></form>`):''}
+ ${contact&&typeof contactNotes==='function'?card('notes',sv('الملاحظات','Notes'),'<div data-notes></div>',{open:false}):''}
+ ${tasks?card('tasks',sv('المهام','Tasks'),tasks,{count:t.linked_tasks.length}):''}
+ ${card('files',sv('المرفقات','Attachments'),files||`<p class="muted">${sv('لا توجد مرفقات.','No attachments yet.')}</p>`,{count:t.attachments.length,action:addFile,open:t.attachments.length>0})}
+ <details id="contact-history" class="context-card" data-card="history"><summary><span>${sv('المحادثات المرتبطة','Related conversations')}</span>${icon('chevron-down')}</summary><div class="card-body" role="status"></div></details>
+ </div><footer class="context-foot"><button type="button" class="light" id="context-new-conversation">${icon('plus')}${sv('محادثة جديدة','Create new conversation')}</button></footer>`;
+ const tagList=panel.querySelector('[data-tag-list]');
+ const paintTags=()=>{if(!tagList)return;tagList.innerHTML=tags.map(x=>`<span class="tag-chip"><bdi>${esc(x)}</bdi><button type="button" data-tag-remove="${esc(x)}" aria-label="${sv('إزالة الوسم','Remove tag')} ${esc(x)}">×</button></span>`).join('')||`<p class="muted">${sv('لا توجد وسوم.','No tags yet.')}</p>`};
+ paintTags();
+ const changeTag=async(action,tag)=>{
+  try{await send('/v2/inbox-actions','POST',{action,tag,tickets:[{id:t.id,version:latest().version}]});
+   tags=tags.filter(x=>x.toLowerCase()!==tag.toLowerCase());if(action==='tag_add')tags.push(tag);paintTags();
+  }catch(e){toast(serviceError(e));if(action==='tag_add'&&tagForm&&!tagForm.elements.tag.value)tagForm.elements.tag.value=tag}
+ };
+ tagList?.addEventListener('click',event=>{const b=event.target.closest('[data-tag-remove]');if(b)changeTag('tag_remove',b.dataset.tagRemove)});
+ const tagForm=panel.querySelector('[data-tag-form]');
+ if(tagForm) tagForm.onsubmit=event=>{event.preventDefault();const tag=tagForm.elements.tag.value.trim();if(!tag)return;tagForm.elements.tag.value='';changeTag('tag_add',tag)};
+ const notes=panel.querySelector('[data-notes]');
+ if(notes) contactNotes(notes,'/v2/crm/contacts/'+encodeURIComponent(contact.id));
+ panel.querySelector('[data-add-file]').onclick=()=>document.querySelector('#service-composer #attach-file:not([hidden])')?.click();
+ panel.querySelector('#context-new-conversation').onclick=()=>startConversation().catch(e=>toast(e.message));
  const history=panel.querySelector('#contact-history');
  let pending=false,loaded=false;
  history.addEventListener('toggle',async()=>{
@@ -17,14 +44,14 @@ function renderCustomerContext(main,t){
   pending=true;region.classList.add('loading-inline');region.textContent=sv('جارٍ تحميل السجل…','Loading history…');
   try{
    const events=await api('/v2/tickets/'+t.id+'/customer-timeline');
-   region.innerHTML=events.map(e=>`<article><strong>${esc(e.channel)} · ${e.direction==='note'?sv('ملاحظة داخلية','Internal note'):e.direction==='in'?sv('من العميل','From customer'):sv('من الفريق','From team')}</strong><p dir="auto">${esc(e.excerpt)}</p><small><bdi>${epoch(e.occurred_at)}</bdi></small></article>`).join('')||esc(sv('لا توجد رسائل مرتبطة بعد.','No linked messages yet.'));
+   region.innerHTML=events.map(e=>`<article><strong>${esc(e.channel)} · ${e.direction==='note'?sv('ملاحظة داخلية','Internal note'):e.direction==='in'?sv('من العميل','From customer'):sv('من الفريق','From team')}</strong><p dir="auto">${esc(e.excerpt)}</p><small><bdi>${epoch(e.occurred_at)}</bdi></small></article>`).join('')||`<p class="muted">${sv('لا توجد محادثات أخرى.','No other conversations.')}</p>`;
    loaded=true;
   }catch(err){region.textContent=err.message;}finally{pending=false;region.classList.remove('loading-inline');}
  });
 }
 function mountCopilot(form,t){
  const panel=document.createElement('details');panel.className='copilot';
- panel.innerHTML=`<summary>✦ ${sv('مساعد الصياغة','Writing assistant')}</summary><div></div>`;form.elements.body.closest('label').after(panel);
+ const assistLabel=sv('مساعد الصياغة','Writing assistant');panel.innerHTML=`<summary class="ws-icon-button" aria-label="${assistLabel}" title="${assistLabel}">${icon('ai-assistant')}</summary><div class="composer-pop"></div>`;(form.querySelector('.composer-tools #template-reply')||form.elements.body.closest('label')).after(panel);
  const root=panel.querySelector('div');
  panel.ontoggle=async()=>{
   if(!panel.open||root.dataset.ready)return;
@@ -77,7 +104,7 @@ async function agentPolicyView(main){
       sv('تقديرات الاستخدام بالدولار وفق أسعار المنصة المسجلة وقت القياس.','USD estimates use the configured platform rates at metering time.')+'</p>'+agentCostTable(costs);
     }catch(error){
      if(!current()||error.name==='AbortError')return;
-     usage.innerHTML=errorState(serviceError(error),button('',sv('إعادة المحاولة','Retry'),'light'));
+     usage.innerHTML=errorState(error,button('',sv('إعادة المحاولة','Retry'),'light'));
      usage.querySelector('button').onclick=loadCosts;
     }
    }
@@ -95,7 +122,7 @@ async function agentPolicyView(main){
    });
   }catch(error){
    if(!current() || error.name==='AbortError')return;
-   root.innerHTML=errorState(serviceError(error),button('',tr("إعادة المحاولة"),'light'));
+   root.innerHTML=errorState(error,button('',tr("إعادة المحاولة"),'light'));
    root.querySelector('button').onclick=loadPolicy;
   }
  }
@@ -129,16 +156,16 @@ function renderAgentPlayground(root,a,base){
  root.innerHTML=`<p class="agent-simulation-note">${sv(
   'استخدم رسالة اصطناعية. تختبر المحاكاة قرار المسودة ومعرفتها من دون تشغيل القناة أو الأدوات.',
   'Use a synthetic message. The simulation tests draft decisions and knowledge without running channels or tools.')}</p>`+
-  '<div class="agent-playground">'+studioForm('agent-play',
+  '<div class="agent-playground"><div class="agent-card">'+studioForm('agent-play',
    area('question',sv('رسالة المحاكاة','Simulated customer message'))+
-   select('channel',sv('قناة المحاكاة','Simulated channel'),['whatsapp','instagram','messenger'])+
-   select('language',sv('لغة المحاكاة','Test language'),['ar','en'],LANG)+
-   select('priority',sv('أولوية المحاكاة','Test priority'),['normal','low','high','urgent'])+
+   select('channel',sv('قناة المحاكاة','Simulated channel'),agentChannels)+
+   select('language',sv('لغة المحاكاة','Test language'),[['ar','العربية'],['en','English']],LANG)+
+   select('priority',sv('أولوية المحاكاة','Test priority'),[['normal',sv('عادية','Normal')],['low',sv('منخفضة','Low')],['high',sv('عالية','High')],['urgent',sv('عاجلة','Urgent')]])+
    select('expected',sv('حفظ كحالة اختبار','Save as a test case'),[['',sv('تجربة فقط','Run once')],
-    ...agentOpts(['answer','review','handover','followup','availability','order','webhook'])]),
+    ...agentOpts(['answer','review','handover','followup','availability','order','webhook','workflow'])]),
    sv('اختبر المسودة','Test draft'))+
-   '<div class="agent-preview" role="status" aria-live="polite"></div></div>'+
-   '<section class="agent-scenarios"><h3>'+sv('حالات الاختبار المحفوظة','Saved test cases')+'</h3><div></div></section>';
+   '</div><div class="agent-card agent-result"><div class="agent-preview" role="status" aria-live="polite"></div></div></div>'+
+   '<section class="agent-card agent-scenarios"><header class="agent-card-head"><h4>'+sv('حالات الاختبار المحفوظة','Saved test cases')+'</h4></header><div></div></section>';
  const form=root.querySelector('form');
  const result=root.querySelector('.agent-preview');
  const cases=root.querySelector('.agent-scenarios > div');
@@ -148,7 +175,7 @@ function renderAgentPlayground(root,a,base){
   cases.innerHTML=items.length ? table([sv('رسالة الاختبار','Test message'),sv('النتيجة المتوقعة','Expected outcome'),''],
    items.map(c=>`<tr><td dir="auto">${esc(c.question)}</td><td>${esc(aw(c.expected))}</td>
     <td><button type="button" class="light small" data-case="${esc(c.id)}">${sv('إزالة','Remove')}</button></td></tr>`)) :
-   '<p>'+sv('لم تُحفظ حالات اختبار بعد.','There are no saved test cases.')+'</p>';
+   '<p class="agent-card-hint">'+sv('لم تُحفظ حالات اختبار بعد. اختر نتيجة متوقعة عند الاختبار لحفظ حالة.','No saved test cases yet. Pick an expected outcome when testing to save one.')+'</p>';
   for(const el of cases.querySelectorAll('[data-case]')){
    el.onclick=studioActions(cases,async()=>{
     await send(base+'/scenarios/'+encodeURIComponent(el.dataset.case),'DELETE',{});
@@ -194,30 +221,114 @@ function agentStudioError(error){
   agent_revision_changed:sv('تغيّرت نسخة المسودة. افتح الوكيل مجددًا لتحميل أحدث إصدار.','The draft changed. Reopen the agent to load the current revision.'),
   agent_capacity_reached:sv('بلغت الشركة حد الوكلاء في خطتها.','This workspace reached its agent limit.'),
   live_deployment_disabled:sv('يلزم نشر الوكيل وإتاحة التشغيل من مدير المنصة.','Publish the agent and enable live operation in the provider console.'),
-  channel_ai_paused:sv('تشغيل الذكاء متوقف لهذه القناة.','AI operation is paused for this channel.')
+  channel_ai_paused:sv('تشغيل الذكاء متوقف لهذه القناة.','AI operation is paused for this channel.'),
+  agent_workflow_not_published:sv('اختر سير عمل منشورًا يبدأ كمسار فرعي.','Choose a published workflow that starts as a sub-workflow.'),
+  document_in_use:sv('المصدر مستخدم في مسودة أو إصدار منشور. افصله أولًا.','A draft or published agent still uses this source. Detach it first.')
  };
- return messages[error.message] || (['test_current_draft_first','approved_document_required','knowledge_changed_retest_required','agent_archived'].includes(error.message)
-  ? agentReleaseStatus(error.message) : serviceError(error));
+ const code=error.code||error.message;
+ return messages[code] || (['test_current_draft_first','approved_document_required','knowledge_changed_retest_required','agent_archived'].includes(code)
+  ? agentReleaseStatus(code) : serviceError(error));
+}
+
+// P8h: the agent studio. The directory lists agents and templates; the editor keeps a section rail, the configuration and a live test chat side by side.
+const agentSections={
+ build:['file-text',sv('الاسم والتعليمات والنبرة ومتى يحوّل المحادثة لموظف.','Name, instructions, tone and when to hand a conversation to a person.')],
+ knowledge:['book-open',sv('إجابات معتمدة ومصادر الشركة التي يستند إليها الوكيل.','Approved answers and workspace sources the agent relies on.')],
+ actions:['api-connection',sv('الأدوات والأنظمة التي يُسمح للوكيل باستخدامها.','Tools and systems the agent is allowed to use.')],
+ rules:['sliders',sv('قواعد مرتبة تُقيَّم عند وصول كل رسالة.','Ordered rules checked on every incoming message.')],
+ playground:['chat',sv('اختبر المسودة واحفظ حالات اختبار قبل النشر.','Test the draft and save test cases before publishing.')],
+ deploy:['send',sv('انشر المسودة المختبرة واربطها بقنواتك.','Publish the tested draft and connect it to your channels.')],
+ analytics:['analytics',sv('الاستهلاك ونتائج التشغيل على القنوات.','Usage and results on live channels.')]
+};
+const agentChannels=[['whatsapp','WhatsApp'],['instagram','Instagram'],['messenger','Messenger']];
+const agentHue=name=>[...String(name)].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
+function agentAvatar(name,cls='agent-avatar'){
+ const el=`<span class="${cls}" aria-hidden="true" data-hue="${agentHue(name)}">${icon('ai-assistant')}</span>`;
+ return el;
+}
+
+// A chat beside the configuration: each message runs the saved draft once, nothing is stored.
+function mountAgentChat(aside,a,base,rev,beforeSend){
+ aside.innerHTML='<header class="agent-sim-head"><div><h3>'+sv('جرّب الوكيل','Try your agent')+'</h3><p>'+sv('رسائل اصطناعية تختبر المسودة الحالية فقط.','Synthetic messages test the current draft only.')+'</p></div>'+
+  '<button type="button" class="ws-icon-button" data-sim-clear aria-label="'+sv('مسح المحادثة','Clear chat')+'">'+icon('history')+'</button></header>'+
+  '<div class="agent-sim-log" role="log" aria-live="polite" aria-label="'+sv('محادثة الاختبار','Test chat')+'"></div>'+
+  '<form class="agent-sim-compose" id="agent-sim">'+errorBox+'<label class="visually-hidden" for="agent-sim-text">'+sv('رسالة العميل','Customer message')+'</label>'+
+  '<textarea id="agent-sim-text" name="sim" rows="1" dir="auto" maxlength="3000" required placeholder="'+sv('اكتب رسالة كأنك العميل…','Write as the customer…')+'"></textarea>'+
+  '<div class="agent-sim-tools"><label class="visually-hidden" for="agent-sim-channel">'+sv('القناة','Channel')+'</label><select id="agent-sim-channel" name="sim_channel">'+agentChannels.map(([c,t])=>'<option value="'+c+'">'+t+'</option>').join('')+'</select>'+
+  '<button type="submit" class="agent-sim-send" aria-label="'+sv('إرسال','Send')+'">'+icon('send')+'</button></div></form>';
+ const log=aside.querySelector('.agent-sim-log'),form=aside.querySelector('form'),text=form.elements.sim;
+ const intro=()=>{log.innerHTML='<div class="agent-sim-empty"><span>'+icon('chat')+'</span><p>'+sv('اكتب سؤالًا يطرحه عملاؤك لترى كيف يرد الوكيل ومن أي مصدر.','Ask something your customers ask to see how the agent replies and which source it uses.')+'</p></div>'};
+ intro();
+ aside.querySelector('[data-sim-clear]').onclick=()=>{intro();text.focus()};
+ text.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
+ text.addEventListener('input',()=>{text.style.blockSize='auto';text.style.blockSize=Math.min(text.scrollHeight,140)+'px'});
+ bindForm(form,async d=>{
+  const question=d.sim.trim();if(!question)return;
+  log.querySelector('.agent-sim-empty')?.remove();
+  log.insertAdjacentHTML('beforeend',messageBubble({direction:'in',body:question}));const asked=log.lastElementChild;
+  const wait=document.createElement('p');wait.className='agent-sim-typing';wait.textContent=sv('يكتب الوكيل…','Agent is typing…');log.append(wait);
+  text.value='';text.style.blockSize='';log.scrollTop=log.scrollHeight;
+  try{
+   if(beforeSend)await beforeSend();
+   const r=await send(base+'/playground','POST',{question,channel:d.sim_channel,language:/[؀-ۿ]/.test(question)?'ar':'en',priority:'normal',revision:rev.value,save:false,expected:null});
+   if(!log.isConnected)return;
+   wait.remove();
+   const kind=r.kind==='handover'?sv('سيحوّل المحادثة إلى موظف','Would hand off to a teammate'):aw(r.kind);
+   log.insertAdjacentHTML('beforeend',(r.answer?messageBubble({direction:'out',sender:esc(a.name),body:r.answer,source:r.source}):'')+
+    '<p class="agent-sim-meta" data-kind="'+esc(r.kind)+'">'+esc(kind)+' · <bdi>'+r.elapsed_ms+' ms</bdi></p>');
+  }catch(error){
+   // The question was not answered: take it back out of the log and return it to the box so nothing typed is lost.
+   wait.remove();asked?.remove();if(!text.value)text.value=question;
+   error.message=agentStudioError(error);throw error;
+  }
+  log.scrollTop=log.scrollHeight;
+ });
+}
+
+async function agentDirectory(main,list,createAgent){
+ setWideWorkspace(false);
+ const live=list.agents.filter(x=>x.state==='published').length,used=list.usage.runs,cap=list.policy.monthly_runs||0;
+ main.innerHTML='<div class="agents-page"><header class="page-heading agents-head"><div><h1>'+studioLabel+' <span class="flows-count">'+list.agents.length+'</span></h1><p>'+sv('أنشئ دليل العمل، اختبر الإجابات، ثم اختر قناة التشغيل.','Build a playbook, test its answers, then select a channel.')+'</p></div>'+
+  '<div class="page-actions">'+button('agent-new',icon('plus')+' '+esc(sv('إنشاء وكيل','Create agent')))+'</div></header>'+
+  '<dl class="agents-stats"><div><dt>'+sv('الوكلاء','Agents')+'</dt><dd><bdi>'+list.agents.length+'</bdi></dd></div><div><dt>'+sv('منشور','Published')+'</dt><dd><bdi>'+live+'</bdi></dd></div>'+
+  '<div class="agents-meter"><dt>'+sv('عمليات هذا الشهر','Runs this month')+'</dt><dd><bdi>'+used+' / '+cap+'</bdi><span class="agents-meter-bar"><span></span></span></dd></div></dl>'+
+  '<section class="agent-create" id="agent-body" aria-live="polite"></section>'+
+  (list.agents.length?'<div class="flows-toolbar"><label class="flows-search">'+icon('search')+'<input type="search" id="agent-search" placeholder="'+sv('ابحث عن وكيل…','Search agents…')+'" aria-label="'+sv('بحث الوكلاء','Search agents')+'"></label></div><div class="agents-grid" id="agent-index"></div>':'')+
+  '<section class="agents-templates"><h2>'+(list.agents.length?sv('ابدأ من نموذج','Start from a template'):sv('أنشئ وكيلك الأول من نموذج','Create your first agent from a template'))+'</h2>'+
+  '<div class="agents-template-grid">'+Object.entries(agentPresets).map(([key,p],i)=>'<article class="agent-template"><span class="tile-icon '+['violet','blue','mint'][i%3]+'">'+icon(['customer-support','analytics','messages','calendar','workflow','bot'][i]||'bot')+'</span><h3>'+p.name+'</h3><p>'+p.instructions+'</p><button type="button" class="light" data-preset="'+key+'">'+sv('استخدام النموذج','Use template')+'</button></article>').join('')+'</div></section></div>';
+ const bar=main.querySelector('.agents-meter-bar span');if(bar)bar.style.inlineSize=Math.min(100,cap?used/cap*100:0)+'%';
+ main.querySelector('#agent-new').onclick=studioActions(main,()=>createAgent());
+ main.querySelectorAll('[data-preset]').forEach(b=>b.onclick=studioActions(main,()=>createAgent(b.dataset.preset)));
+ const index=main.querySelector('#agent-index');
+ if(!index)return;
+ const draw=()=>{
+  const q=main.querySelector('#agent-search').value.toLowerCase().trim(),items=list.agents.filter(x=>x.name.toLowerCase().includes(q));
+  index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3 title="'+esc(x.name)+'">'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
+   '<span class="flow-pill" data-active="'+(x.state==='published'?1:0)+'">'+esc(aw(x.state))+'</span><div class="agent-tile-actions"><button type="button" class="light" data-copy="'+esc(x.id)+'" aria-label="'+esc(sv('إنشاء نسخة من ','Duplicate ')+x.name)+'">'+sv('إنشاء نسخة','Duplicate')+'</button>'+
+   '<button type="button" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></div></article>').join('')||
+   '<p class="directory-empty">'+sv('لا توجد نتائج','No results')+'</p>';
+  index.querySelectorAll('[data-agent]').forEach(b=>b.onclick=studioActions(main,()=>agentStudioView(main,b.dataset.agent)));
+  index.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{const x=list.agents.find(y=>y.id===b.dataset.copy);
+   duplicateDialog(dialog,x.name,async name=>{const r=await send('/v2/agents/'+x.id+'/duplicate','POST',{name});await agentStudioView(main,r.id)})});
+ };
+ main.querySelector('#agent-search').oninput=draw;draw();
 }
 
 async function agentStudioView(main,selected=null,tab='build'){
  const list=await api('/v2/agents');
  const a=selected?await api('/v2/agents/'+selected):null;
- main.innerHTML=heading(studioLabel,sv('أنشئ دليل العمل، اختبر الإجابات، ثم اختر قناة التشغيل.','Build a playbook, test its answers, then select a channel.'),studioButton('agent-new',sv('إنشاء وكيل','Create agent'),false))+
- `<div class="agent-shell"><aside class="agent-list"><p>${sv('عمليات هذا الشهر','Runs this month')} <bdi>${list.usage.runs} / ${list.policy.monthly_runs}</bdi></p>${list.agents.map(x=>`<button type="button" class="agent-item ${x.id===selected?'selected':''}" data-agent="${esc(x.id)}"><strong>${esc(x.name)}</strong><small>${aw(x.state)}${x.published?' · v'+x.published:''}</small></button>`).join('')}</aside>
- <section class="agent-board"><div id="agent-body"></div></section></div>`;
  let flushBuild=null;
  const refresh=async(id=selected,key=tab)=>{if(flushBuild)await flushBuild();await agentStudioView(main,id,key)};
- const click=(id,fn)=>{main.querySelector('#'+id).onclick=studioActions(main,fn)};
  async function createAgent(preset=''){
   const root=main.querySelector('#agent-body');
-  if(flushBuild){await flushBuild();flushBuild=null}
-  root.innerHTML='<h2>'+sv('وكيل جديد','New agent')+'</h2>'+studioForm('create-agent',
+  root.innerHTML='<div class="agent-create-card"><header><h2>'+sv('وكيل جديد','New agent')+'</h2><button type="button" class="ws-icon-button" data-create-close aria-label="'+sv('إغلاق','Close')+'">'+icon('close')+'</button></header>'+studioForm('create-agent',
    select('preset',sv('قالب البداية','Starting template'),[['',sv('مسودة فارغة','Blank draft')],...Object.entries(agentPresets).map(([key,p])=>[key,p.name])])+
-   field('name',sv('اسم الوكيل','Agent name'))+area('instructions',sv('تعليمات الصياغة','Editorial instructions'),'',false),sv('إنشاء المسودة','Create draft'));
+   field('name',sv('اسم الوكيل','Agent name'))+area('instructions',sv('تعليمات الصياغة','Editorial instructions'),'',false),sv('إنشاء المسودة','Create draft'))+'</div>';
   const form=root.querySelector('form');
+  root.querySelector('[data-create-close]').onclick=()=>{root.replaceChildren();main.querySelector('#agent-new')?.focus()};
   form.elements.preset.onchange=()=>{const p=agentPresets[form.elements.preset.value];form.elements.name.value=p?.name||'';form.elements.instructions.value=p?.instructions||''};
-  form.elements.preset.value=preset;form.elements.preset.onchange();root.scrollIntoView({block:'start'});
+  form.elements.preset.value=preset;form.elements.preset.onchange();
+  root.scrollIntoView({block:'nearest'});form.elements.name.focus({preventScroll:true});
   bindForm(form,async ({preset,name,instructions})=>{
    const p=agentPresets[preset],draft={name,instructions,tone:p?.tone||'professional',handover_terms:p?.terms||[]};
    try{
@@ -226,51 +337,49 @@ async function agentStudioView(main,selected=null,tab='build'){
    }catch(error){error.message=agentStudioError(error);throw error}
   });
  }
- click('agent-new',()=>createAgent());
- for(const el of main.querySelectorAll('[data-agent]'))el.onclick=studioActions(main,()=>refresh(el.dataset.agent,'build'));
- const root=main.querySelector('#agent-body');
- if(!a){
-  const shell=main.querySelector('.agent-shell');
-  shell.classList.add('directory-shell');
-  const side=shell.querySelector('.agent-list');
-  side.innerHTML='<div class="studio-tools"><input type="search" class="search" id="agent-search" placeholder="'+sv('ابحث عن وكيل…','Search agents…')+'" aria-label="'+sv('بحث الوكلاء','Search agents')+'"><small>'+sv('عمليات هذا الشهر','Runs this month')+' <bdi>'+list.usage.runs+' / '+list.policy.monthly_runs+'</bdi></small></div><div class="catalog-grid" id="agent-index"></div>';
-  const index=side.querySelector('#agent-index');
-  function draw(){
-    const q=side.querySelector('input').value.toLowerCase().trim(),items=list.agents.filter(x=>x.name.toLowerCase().includes(q));
-    index.innerHTML=items.map(x=>uiCard(`<div class="card-line"><span class="tile-icon violet">${icon('ai-assistant')}</span>${uiBadge(aw(x.state),x.state)}</div>
-      <h2>${esc(x.name)}</h2><p>${sv('إصدار المسودة','Draft revision')} ${x.revision}</p>
-      <button type="button" class="light" data-agent="${esc(x.id)}">${sv('فتح الوكيل','Open agent')}</button>`,'catalog-card')).join('')||'<p class="directory-empty">'+(q?sv('لا توجد نتائج','No results'):sv('ابدأ بأحد النماذج أدناه لإنشاء وكيلك الأول.','Choose a template below to create your first agent.'))+'</p>';
-    index.querySelectorAll('[data-agent]').forEach(b=>b.onclick=studioActions(main,()=>refresh(b.dataset.agent)));
-  }
-  side.querySelector('input').oninput=draw;draw();
-  root.innerHTML='<h2>'+sv('نماذج الوكلاء الجاهزة','Agent templates')+'</h2><div class="catalog-grid">'+Object.entries(agentPresets).map(([key,p],i)=>'<article class="catalog-card"><span class="tile-icon '+['violet','blue','mint'][i%3]+'">'+icon(['customer-support','analytics','messages','calendar','workflow','bot'][i])+'</span><h3>'+p.name+'</h3><p>'+p.instructions+'</p><button class="light" data-preset="'+key+'">'+sv('استخدام النموذج','Use template')+'</button></article>').join('')+'</div>';
-  root.querySelectorAll('[data-preset]').forEach(b=>b.onclick=studioActions(main,()=>createAgent(b.dataset.preset)));
-  return;
- }
- root.before(Object.assign(document.createElement('h2'),{textContent:a.name}));
- const release=document.createElement('div');
- release.className='agent-release';
- release.innerHTML=uiBadge(aw(a.state),a.state)+
+ if(!a)return agentDirectory(main,list,createAgent);
+ setWideWorkspace(true);
+ const base='/v2/agents/'+a.id,cfg=a.draft,rev={value:a.revision};
+ const withChat=['build','knowledge','actions','rules'].includes(tab);
+ main.innerHTML='<div class="agent-board agent-studio"><header class="agent-bar">'+
+  '<button type="button" class="ws-icon-button" id="agent-back" aria-label="'+sv('كل الوكلاء','All agents')+'">'+icon('arrow')+'</button>'+agentAvatar(a.name)+
+  '<div class="agent-bar-title"><h2>'+esc(a.name)+'</h2><div class="agent-release">'+uiBadge(aw(a.state),a.state)+
   '<span>'+sv('مراجعة المسودة','Draft revision')+' <bdi data-draft-revision>'+a.revision+'</bdi></span>'+
-  (a.published ? '<span>'+sv('النسخة المنشورة','Published version')+' <bdi>v'+a.published+'</bdi></span>' : '')+
-  '<span data-agent-release>'+esc(agentReleaseStatus(a.publish_status))+'</span>';
- root.before(release);
- const tabs=['build','knowledge','actions','rules','playground','deploy','analytics'];
- root.before(viewSwitch(studioLabel,tabs.map(key=>({
-  text:aw(key),selected:key===tab,choose:studioActions(main,async ()=>{
-   await refresh(selected,key);
-   if (document.activeElement===document.body) main.querySelector('.agent-tabs [aria-pressed=true]')?.focus({preventScroll:true});
-  })
- })),'agent-tabs'));
- const base='/v2/agents/'+a.id,cfg=a.draft;
- const save=async value=>{await send(base,'PUT',{revision:a.revision,config:value});await refresh()};
+  (a.published?'<span>'+sv('النسخة المنشورة','Published version')+' <bdi>v'+a.published+'</bdi></span>':'')+
+  '<span data-agent-release>'+esc(agentReleaseStatus(a.publish_status))+'</span></div></div>'+
+  '<div class="agent-bar-actions">'+(tab==='playground'?'':studioButton('agent-goto-test',sv('اختبار','Test'),true,'pulse'))+(tab==='deploy'?'':button('agent-goto-deploy',esc(sv('مراجعة ونشر','Review & publish'))))+'</div></header>'+
+  '<div class="agent-studio-grid'+(withChat?' has-chat':'')+'"><nav class="agent-nav" aria-label="'+sv('أقسام الوكيل','Agent sections')+'"></nav>'+
+  '<section class="agent-main"><header class="agent-section-head"><span class="agent-section-icon">'+icon(agentSections[tab][0])+'</span><div><h3>'+esc(aw(tab))+'</h3><p>'+agentSections[tab][1]+'</p></div></header><div id="agent-body"></div></section>'+
+  (withChat?'<aside class="agent-sim" aria-label="'+sv('تجربة الوكيل','Try your agent')+'"></aside>':'')+'</div></div>';
+ const go=key=>studioActions(main,async()=>{
+  await refresh(selected,key);
+  if(document.activeElement===document.body)main.querySelector('.agent-tabs [aria-pressed=true]')?.focus({preventScroll:true});
+ });
+ const tabs=viewSwitch(studioLabel,Object.keys(agentSections).map(key=>({text:aw(key),selected:key===tab,choose:go(key)})),'agent-tabs');
+ tabs.querySelectorAll('button').forEach((b,i)=>b.insertAdjacentHTML('afterbegin',icon(agentSections[Object.keys(agentSections)[i]][0])));
+ main.querySelector('.agent-nav').append(tabs);
+ main.querySelector('#agent-back').onclick=studioActions(main,async()=>{if(flushBuild)await flushBuild();await agentStudioView(main)});
+ if(main.querySelector('#agent-goto-test'))main.querySelector('#agent-goto-test').onclick=go('playground');
+ if(main.querySelector('#agent-goto-deploy'))main.querySelector('#agent-goto-deploy').onclick=go('deploy');
+ const click=(id,fn)=>{main.querySelector('#'+id).onclick=studioActions(main,fn)};
+ const root=main.querySelector('#agent-body');
+ const save=async value=>{await send(base,'PUT',{revision:rev.value,config:value});await refresh()};
+ if(withChat)mountAgentChat(main.querySelector('.agent-sim'),a,base,rev,()=>flushBuild&&flushBuild());
  if(tab==='build'){
-  root.innerHTML=studioForm('agent-build',field('name',sv('اسم الوكيل','Agent name'),'text',cfg.name)+area('instructions',sv('تعليمات الصياغة للمساعد','Copilot editorial playbook'),cfg.instructions,false)+select('language',sv('اللغة','Language'),[['auto',sv('لغة العميل','Customer language')],['ar','العربية'],['en','English']],cfg.language)+select('tone',sv('النبرة','Tone'),[['professional',sv('مهنية','Professional')],['friendly',sv('ودية','Friendly')],['concise',sv('مختصرة','Concise')]],cfg.tone)+area('terms',sv('عبارات التحويل للموظف، كل عبارة في سطر','Handover phrases, one per line'),cfg.handover_terms.join('\n'),false)+select('follow',sv('إنشاء مهمة عند طلب المتابعة','Create a task when follow-up is requested'),[['0',sv('معطل','Off')],['1',sv('مسموح','Allowed')]],String(Number(cfg.tools.includes('followup')))),sv('حفظ المسودة','Save draft'));
-  flushBuild=wirePlaybook(root.querySelector('form'),cfg,a.revision,base);
+  root.innerHTML='<form class="agent-form agent-cards" id="agent-build">'+errorBox+
+   '<section class="agent-card" role="group" aria-label="'+sv('الهوية','Identity')+'"><header class="agent-card-head"><h4>'+sv('الهوية','Identity')+'</h4></header>'+field('name',sv('اسم الوكيل','Agent name'),'text',cfg.name)+
+   '<div class="agent-row">'+select('language',sv('اللغة','Language'),[['auto',sv('لغة العميل','Customer language')],['ar','العربية'],['en','English']],cfg.language)+select('tone',sv('النبرة','Tone'),[['professional',sv('مهنية','Professional')],['friendly',sv('ودية','Friendly')],['concise',sv('مختصرة','Concise')]],cfg.tone)+'</div></section>'+
+   '<section class="agent-card" role="group" aria-label="'+sv('التعليمات','Instructions')+'"><header class="agent-card-head"><h4>'+sv('التعليمات','Instructions')+'</h4></header><p class="agent-card-hint">'+sv('صف دور الوكيل وما يجب أن يسأل عنه وما يجب تجنّبه. يجيب الوكيل من المعرفة المعتمدة فقط.','Describe the role, what to ask and what to avoid. The agent answers from approved knowledge only.')+'</p>'+area('instructions',sv('تعليمات الصياغة للمساعد','Copilot editorial playbook'),cfg.instructions,false)+'</section>'+
+   '<section class="agent-card" role="group" aria-label="'+sv('التحويل والمتابعة','Handover and follow-up')+'"><header class="agent-card-head"><h4>'+sv('التحويل والمتابعة','Handover and follow-up')+'</h4></header>'+area('terms',sv('عبارات التحويل للموظف، كل عبارة في سطر','Handover phrases, one per line'),cfg.handover_terms.join('\n'),false)+
+   select('follow',sv('إنشاء مهمة عند طلب المتابعة','Create a task when follow-up is requested'),[['0',sv('معطل','Off')],['1',sv('مسموح','Allowed')]],String(Number(cfg.tools.includes('followup'))))+'</section>'+
+   '<div class="agent-form-foot">'+studioSubmit(sv('حفظ المسودة','Save draft'))+'</div></form>';
+  flushBuild=wirePlaybook(root.querySelector('form'),cfg,rev,base);
  }else if(tab==='knowledge'){
-  root.innerHTML=cfg.sources.map((s,i)=>`<details class="source-row"><summary>${esc(s.title)}</summary><p>${esc(s.answer)}</p><button type="button" class="light" data-remove="${i}">${sv('إزالة من المسودة','Remove from draft')}</button></details>`).join('')+studioForm('agent-source',field('title',sv('سؤال معتمد','Approved question'))+area('answer',sv('الإجابة المعتمدة','Approved answer'))+area('aliases',sv('صيغ أخرى للسؤال، كل صيغة في سطر','Alternative questions, one per line'),'',false),sv('إضافة إلى المعرفة','Add to knowledge'));
+  root.innerHTML='<section class="agent-card"><header class="agent-card-head"><h4>'+sv('إجابات معتمدة','Approved answers')+'</h4><span class="flows-count">'+cfg.sources.length+'</span></header>'+
+   (cfg.sources.length?'<div class="agent-answers">'+cfg.sources.map((s,i)=>`<details class="source-row"><summary><span dir="auto">${esc(s.title)}</span>${icon('chevron-down')}</summary><p dir="auto">${esc(s.answer)}</p>${(s.aliases||[]).length?'<p class="agent-aliases">'+s.aliases.map(x=>'<span dir="auto">'+esc(x)+'</span>').join('')+'</p>':''}<button type="button" class="light small" data-remove="${i}">${sv('إزالة من المسودة','Remove from draft')}</button></details>`).join('')+'</div>':'<p class="agent-card-hint">'+sv('لا توجد إجابات بعد. أضف أول سؤال وإجابته.','No answers yet. Add the first question and its answer.')+'</p>')+
+   '<div class="agent-subform">'+studioForm('agent-source',field('title',sv('سؤال معتمد','Approved question'))+area('answer',sv('الإجابة المعتمدة','Approved answer'))+area('aliases',sv('صيغ أخرى للسؤال، كل صيغة في سطر','Alternative questions, one per line'),'',false),sv('إضافة إلى المعرفة','Add to knowledge'))+'</div></section>';
   root.querySelectorAll('[data-remove]').forEach(el=>el.onclick=studioActions(root,()=>save({...cfg,sources:cfg.sources.filter((_,i)=>i!==Number(el.dataset.remove))})));
-  bindForm(root.querySelector('form'),d=>save({...cfg,sources:[...cfg.sources,{title:d.title,answer:d.answer,aliases:d.aliases.split('\n').map(x=>x.trim()).filter(Boolean)}]}));
+  bindForm(root.querySelector('#agent-source'),d=>save({...cfg,sources:[...cfg.sources,{title:d.title,answer:d.answer,aliases:d.aliases.split('\n').map(x=>x.trim()).filter(Boolean)}]}));
   await mountKnowledge(root,cfg,save,refresh);
  }else if(tab==='actions'){
   await agentToolsView(root,cfg,save,refresh,list.policy);
@@ -279,91 +388,127 @@ async function agentStudioView(main,selected=null,tab='build'){
  }else if(tab==='playground'){
   renderAgentPlayground(root,a,base);
  }else if(tab==='deploy'){
-  root.innerHTML=`<p>${sv('النسخة المنشورة','Published version')} <bdi>${a.published||'—'}</bdi> · ${aw(a.state)}</p>`+studioButton('agent-publish',sv('نشر المسودة المختبرة','Publish tested draft'),false)+studioButton('agent-pause',sv('إيقاف التشغيل','Pause agent'))+studioButton('agent-archive',sv('أرشفة','Archive'))+
-   (a.versions.length?studioForm('agent-restore',select('version',sv('الإصدارات','Versions'),a.versions.map(v=>[v.version,'v'+v.version+' · '+date(v.created_at)])),sv('استعادة كمسودة','Restore as draft')):'')+
-   (list.accounts.length&&list.policy.live_enabled&&a.state==='published'?studioForm('agent-route',select('account_id',sv('حساب القناة','Channel account'),list.accounts.map(c=>[c.id,c.label+' · '+c.channel]))+select('mode',sv('وضع التشغيل','Operating mode'),agentOpts(['suggest','internal','auto','hybrid'])),sv('ربط الحساب','Connect account')):`<p>${sv('يتطلب الربط إصدارًا منشورًا وحساب قناة متحققًا وإتاحة التشغيل من مدير المنصة.','Live routing requires a published version, a verified channel and workspace authorization.')}</p>`)+a.deployments.map(d=>`<p>${esc(d.label)} · ${aw(d.mode)} <button class="light small" data-unbind="${esc(d.account_id)}">${sv('فصل','Disconnect')}</button></p>`).join('');
+  const tested=a.publish_status==='ready',steps=[
+   [true,sv('المسودة محفوظة','Draft saved'),sv('المراجعة','Revision')+' <bdi>'+a.revision+'</bdi>'],
+   [tested,sv('اجتازت الاختبار','Passed its tests'),tested?sv('كل حالات الاختبار ناجحة','All saved test cases pass'):esc(agentReleaseStatus(a.publish_status))],
+   [!!a.published,sv('منشور','Published'),a.published?'<bdi>v'+a.published+'</bdi>':sv('لم يُنشر بعد','Not published yet')]];
+  root.innerHTML='<section class="agent-card"><header class="agent-card-head"><h4>'+sv('الإصدار','Release')+'</h4></header><ol class="agent-steps">'+steps.map(([done,title,body])=>'<li data-done="'+(done?1:0)+'"><span>'+(done?icon('check'):'')+'</span><div><strong>'+title+'</strong><small>'+body+'</small></div></li>').join('')+'</ol>'+
+   `<p class="agent-release-line">${sv('النسخة المنشورة','Published version')} <bdi>${a.published||'—'}</bdi> · ${aw(a.state)}</p><div class="agent-actions">`+button('agent-publish',esc(sv('نشر المسودة المختبرة','Publish tested draft')))+'</div></section>'+
+   '<section class="agent-card"><header class="agent-card-head"><h4>'+sv('القنوات','Channels')+'</h4></header>'+
+   (a.deployments.length?'<ul class="agent-deployments">'+a.deployments.map(d=>`<li><span>${esc(d.label)}</span><span class="flow-pill" data-active="1">${aw(d.mode)}</span><button type="button" class="light small" data-unbind="${esc(d.account_id)}">${sv('فصل','Disconnect')}</button></li>`).join('')+'</ul>':'')+
+   (list.accounts.length&&list.policy.live_enabled&&a.state==='published'?studioForm('agent-route',select('account_id',sv('حساب القناة','Channel account'),list.accounts.map(c=>[c.id,c.label+' · '+c.channel]))+select('mode',sv('وضع التشغيل','Operating mode'),agentOpts(['suggest','internal','auto','hybrid'])),sv('ربط الحساب','Connect account')):`<p class="agent-card-hint">${sv('يتطلب الربط إصدارًا منشورًا وحساب قناة متحققًا وإتاحة التشغيل من مدير المنصة.','Live routing requires a published version, a verified channel and workspace authorization.')}</p>`)+'</section>'+
+   (a.versions.length?'<section class="agent-card"><header class="agent-card-head"><h4>'+sv('الإصدارات','Versions')+'</h4></header>'+studioForm('agent-restore',select('version',sv('الإصدارات','Versions'),a.versions.map(v=>[v.version,'v'+v.version+' · '+date(v.created_at)])),sv('استعادة كمسودة','Restore as draft'))+'</section>':'')+
+   '<section class="agent-card agent-danger"><header class="agent-card-head"><h4>'+sv('التشغيل','Operation')+'</h4></header><p class="agent-card-hint">'+sv('الإيقاف يوقف الردود على كل القنوات. الأرشفة تخفي الوكيل.','Pausing stops replies on every channel. Archiving hides the agent.')+'</p><div class="agent-actions">'+studioButton('agent-pause',sv('إيقاف التشغيل','Pause agent'))+studioButton('agent-archive',sv('أرشفة','Archive'))+'</div></section>';
   main.querySelector('#agent-publish').disabled=a.publish_status!=='ready';
   click('agent-publish',async()=>{
    try{await send(base+'/publish','POST',{revision:a.revision});await refresh()}
    catch(error){error.message=agentStudioError(error);throw error}
   });
   for(const action of ['pause','archive'])click('agent-'+action,async()=>{await send(base+'/state','POST',{action,revision:a.revision});await refresh()});
-  if(root.querySelector('#agent-restore')){const preview=document.createElement('details');preview.innerHTML='<summary>'+sv('مقارنة بالمسودة','Compare with draft')+'</summary><pre class="document-preview"></pre>';root.querySelector('#agent-restore').after(preview);preview.ontoggle=async()=>{if(!preview.open)return;try{const v=root.querySelector('#agent-restore select').value;const diff=await api(base+'/versions/'+v);preview.querySelector('pre').textContent=Object.keys(diff).length?JSON.stringify(diff,null,2):sv('لا توجد اختلافات','No differences')}catch(e){preview.querySelector('pre').textContent=serviceError(e)}}}
+  if(root.querySelector('#agent-restore')){const preview=document.createElement('details');preview.className='agent-compare';preview.innerHTML='<summary>'+sv('مقارنة بالمسودة','Compare with draft')+'</summary><pre class="document-preview"></pre>';root.querySelector('#agent-restore').after(preview);preview.ontoggle=async()=>{if(!preview.open)return;try{const v=root.querySelector('#agent-restore select').value;const diff=await api(base+'/versions/'+v);preview.querySelector('pre').textContent=Object.keys(diff).length?JSON.stringify(diff,null,2):sv('لا توجد اختلافات','No differences')}catch(e){preview.querySelector('pre').textContent=serviceError(e)}}}
   if(root.querySelector('#agent-restore'))bindForm(root.querySelector('#agent-restore'),async d=>{await send(base+'/state','POST',{action:'restore',version:Number(d.version),revision:a.revision});await refresh(selected,'build')});
   if(root.querySelector('#agent-route'))bindForm(root.querySelector('#agent-route'),async d=>{await send(base+'/deployment','PUT',d);await refresh()});
   root.querySelectorAll('[data-unbind]').forEach(el=>el.onclick=studioActions(root,async()=>{await send(base+'/deployment/'+el.dataset.unbind,'DELETE',{});await refresh()}));
  }else{
   root.innerHTML='<dl class="agent-usage">'+[
-   [sv('عمليات الشركة هذا الشهر','Workspace runs this month'),list.usage.runs+' / '+list.policy.monthly_runs],
-   [sv('الرموز الواردة / الصادرة للشركة','Workspace input / output tokens'),list.usage.input_tokens+' / '+list.usage.output_tokens],
-   [sv('مرات تحويل هذا الوكيل','Agent handoffs'),a.metrics.find(row=>row.result==='handover')?.count||0]
-  ].map(([label,count])=>'<div><dt>'+label+'</dt><dd><bdi>'+count+'</bdi></dd></div>').join('')+'</dl>';
-  root.innerHTML+=a.metrics.length?table([sv('النتيجة','Result'),sv('العدد','Count'),sv('متوسط المعالجة','Mean processing time')],a.metrics.map(m=>`<tr><td>${aw(m.result)}</td><td>${m.count}</td><td>${Math.round(m.mean_ms)} ms</td></tr>`)):empty(sv('لم يسجل الوكيل عمليات على القنوات بعد','No channel runs yet'));
-  const costs=await api('/v2/agent-costs');if(costs.length)root.innerHTML+=`<h3>${sv('استهلاك الشركة هذا الشهر','Workspace usage this month')}</h3>`+table([sv('النموذج','Model'),sv('المهمة','Operation'),sv('رموز الإدخال / الإخراج','Input / output tokens'),sv('التقدير بالدولار','Estimated USD')],costs.map(c=>`<tr><td>${esc(c.model)}</td><td>${esc(c.operation)}</td><td>${esc(c.inputs)} / ${esc(c.outputs)}</td><td>${Number(c.priced)===Number(c.calls)?Number(c.cost).toFixed(6):'—'}</td></tr>`));
-  root.innerHTML+=a.activity.length ? '<h3>'+sv('آخر عمليات القنوات','Recent channel runs')+'</h3>'+
+   ['pulse',sv('عمليات الشركة هذا الشهر','Workspace runs this month'),list.usage.runs+' / '+list.policy.monthly_runs],
+   ['analytics',sv('الرموز الواردة / الصادرة للشركة','Workspace input / output tokens'),list.usage.input_tokens+' / '+list.usage.output_tokens],
+   ['customer-support',sv('مرات تحويل هذا الوكيل','Agent handoffs'),a.metrics.find(row=>row.result==='handover')?.count||0]
+  ].map(([sym,label,count])=>'<div><dt>'+icon(sym)+label+'</dt><dd><bdi>'+count+'</bdi></dd></div>').join('')+'</dl>';
+  root.innerHTML+='<section class="agent-card"><header class="agent-card-head"><h4>'+sv('النتائج','Results')+'</h4></header>'+(a.metrics.length?table([sv('النتيجة','Result'),sv('العدد','Count'),sv('متوسط المعالجة','Mean processing time')],a.metrics.map(m=>`<tr><td>${aw(m.result)}</td><td>${m.count}</td><td>${Math.round(m.mean_ms)} ms</td></tr>`)):empty(sv('لم يسجل الوكيل عمليات على القنوات بعد','No channel runs yet')))+'</section>';
+  const costs=await api('/v2/agent-costs');if(costs.length)root.innerHTML+=`<section class="agent-card"><header class="agent-card-head"><h4>${sv('استهلاك الشركة هذا الشهر','Workspace usage this month')}</h4></header>`+table([sv('النموذج','Model'),sv('المهمة','Operation'),sv('رموز الإدخال / الإخراج','Input / output tokens'),sv('التقدير بالدولار','Estimated USD')],costs.map(c=>`<tr><td>${esc(c.model)}</td><td>${esc(c.operation)}</td><td>${esc(c.inputs)} / ${esc(c.outputs)}</td><td>${Number(c.priced)===Number(c.calls)?Number(c.cost).toFixed(6):'—'}</td></tr>`))+'</section>';
+  root.innerHTML+=a.activity.length ? '<section class="agent-card"><header class="agent-card-head"><h4>'+sv('آخر عمليات القنوات','Recent channel runs')+'</h4></header>'+
    table([sv('الوقت','Time'),sv('الإصدار','Version'),sv('النتيجة','Result'),sv('المصدر','Source'),sv('زمن التنفيذ','Duration'),sv('المحادثة','Conversation')],
     a.activity.map(r=>`<tr><td><bdi>${esc(date(r.created_at))}</bdi></td><td><bdi>v${r.version}</bdi></td>
      <td>${esc(aw(r.result))}</td><td dir="auto">${esc(r.source_title||'—')}</td><td><bdi>${r.elapsed_ms} ms</bdi></td>
-     <td>${r.ticket_id ? `<a href="/app/inbox?ticket=${encodeURIComponent(r.ticket_id)}">${sv('فتح المحادثة','Open conversation')}</a>` : '—'}</td></tr>`)) : '';
+     <td>${r.ticket_id ? `<a href="/app/inbox?ticket=${encodeURIComponent(r.ticket_id)}">${sv('فتح المحادثة','Open conversation')}</a>` : '—'}</td></tr>`))+'</section>' : '';
  }
 }
 
 function addInboxControls(main,data,views,list){
- const toolbar=main.querySelector('.service-toolbar');
+ const toolbar=main.querySelector('.inbox-search');
  const advanced=document.createElement('details');
  advanced.className='inbox-options';
- advanced.innerHTML='<summary>'+sv('فلاتر المحادثات','Conversation filters')+'</summary>';
+ const filterLabel=sv('فلاتر المحادثات','Conversation filters');
+ advanced.innerHTML=`<summary class="ws-icon-button" aria-label="${filterLabel}" title="${filterLabel}">${icon('filter')}</summary>`;
  toolbar.append(advanced);
- const controls=document.createElement('div');controls.className='service-toolbar inbox-filters';advanced.append(controls);
- const widths=document.createElement('details');widths.className='inbox-widths';widths.innerHTML='<summary>'+sv('عرض الأعمدة','Column widths')+'</summary><label>'+sv('القائمة','List')+'<input type="range" min="170" max="320" value="225" name="list"></label><label>'+sv('ملف العميل','Customer profile')+'<input type="range" min="155" max="260" value="195" name="profile"></label>';advanced.append(widths);
- for(const range of widths.querySelectorAll('input')){const key='labbily-inbox-'+range.name;try{range.value=localStorage.getItem(key)||(range.name==='list'?300:range.value)}catch{}const resize=()=>main.querySelector('.service-workspace').style.setProperty('--inbox-'+range.name,Number(range.value)+'px');resize();range.oninput=()=>{resize();try{localStorage.setItem(key,range.value)}catch{}}}
+ const controls=document.createElement('div');controls.className='inbox-filters';advanced.append(controls);
+ const widths=document.createElement('details');widths.className='inbox-widths';widths.innerHTML='<summary>'+sv('عرض الأعمدة','Column widths')+'</summary><label>'+sv('القائمة','List')+'<input type="range" min="240" max="420" value="272" name="list"></label><label>'+sv('ملف العميل','Customer profile')+'<input type="range" min="240" max="420" value="288" name="profile"></label>';advanced.append(widths);
+ // R12 D: the compact density tokens set the default widths; only a width the member chose overrides them.
+ for(const range of widths.querySelectorAll('input')){const key='labbily-inbox-'+range.name;let saved=null;try{saved=localStorage.getItem(key)}catch{}const resize=()=>main.querySelector('.service-workspace').style.setProperty('--inbox-'+range.name,Number(range.value)+'px');if(saved){range.value=saved;resize()}range.oninput=()=>{resize();try{localStorage.setItem(key,range.value)}catch{}}}
  const channels=[['',sv('كل القنوات','All channels')],['whatsapp','WhatsApp'],['messenger','Messenger'],
-  ['instagram','Instagram'],['snapchat','Snapchat'],['tiktok','TikTok']];
- const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')]];
- controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'');
+  ['instagram','Instagram'],['snapchat','Snapchat'],['tiktok','TikTok'],['webchat',sv('دردشة الموقع','Website chat')]];
+ const scopeOptions=[['all',sv('الكل','All')],['mine',sv('محادثاتي','Mine')],['unread',sv('غير مقروء','Unread')],['unassigned',sv('غير مسند','Unassigned')],['human',sv('للموظفين','Human-owned')],['snoozed',sv('مؤجل','Snoozed')],['not_replied',sv('بانتظار ردنا','Not replied')],['ai',sv('مع الذكاء الاصطناعي','With AI')],['archived',sv('المؤرشفة','Archived')]];
+ const people=[['',sv('أي مسؤول','Any assignee')],['none',sv('غير مسند','Unassigned')],...(inboxPeople||[]).map(p=>[p.id,p.name])];
+ controls.innerHTML=select('scope',sv('العرض','View'),scopeOptions)+select('channel',sv('القناة','Channel'),channels)+field('team_filter',sv('اسم الفريق','Team name'),'text','',false)+select('assignee',sv('المسؤول','Assignee'),people)+field('tag',sv('وسم العميل','Customer tag'),'text','',false)+field('campaign_filter',sv('اسم الحملة','Campaign name'),'text','',false)+select('order',sv('الترتيب','Sort'),[['recent',sv('الأحدث','Newest first')],['oldest',sv('الأقدم','Oldest first')]])+select('saved_view',sv('فلاتري','My filters'),[['','—'],...views.map(v=>[v.id,v.name])])+studioButton('save-inbox-view',sv('حفظ الفلتر','Save filter'))+(me.role!=='sales'?studioButton('inbox-bulk',sv('إجراء جماعي','Bulk action')):'')+button('legacy-inbox',sv('سجل V1','V1 archive'),'light small');
+ // The filter sheet covers the list; its header closes it, as does Escape.
+ const sheetHead=document.createElement('header');sheetHead.className='sheet-head';
+ sheetHead.innerHTML=`<h3>${filterLabel}</h3><button type="button" class="ws-icon-button" data-sheet-close aria-label="${sv('إغلاق','Close')}">${icon('close')}</button>`;
+ sheetHead.querySelector('button').onclick=()=>{advanced.open=false;advanced.querySelector('summary').focus()};
+ advanced.addEventListener('keydown',event=>{if(event.key==='Escape'&&advanced.open){event.stopPropagation();advanced.open=false;advanced.querySelector('summary').focus()}});
+ const stateLabel=document.createElement('label');stateLabel.className='field';stateLabel.append(sv('الحالة','Status'),main.querySelector('#service-state'));controls.prepend(stateLabel);
+ advanced.append(widths);controls.before(sheetHead);
  main.querySelector('#service-search').oninput=list;main.querySelector('#service-state').onchange=list;
  const scope=controls.querySelector('[name=scope]'),saved=controls.querySelector('[name=saved_view]');
  const channel=controls.querySelector('[name=channel]');
  const team=controls.querySelector('[name=team_filter]'),order=controls.querySelector('[name=order]');
+ const owner=controls.querySelector('[name=assignee]'),tag=controls.querySelector('[name=tag]');tag.maxLength=80;
+ const campaign=controls.querySelector('[name=campaign_filter]');campaign.maxLength=120;
  const search=main.querySelector('#service-search'),status=main.querySelector('#service-state');
  function edited(){saved.value='';list()}
  search.maxLength=100;team.maxLength=120;
- search.oninput=team.oninput=edited;
- status.onchange=scope.onchange=channel.onchange=order.onchange=edited;
+ search.oninput=team.oninput=tag.oninput=campaign.oninput=edited;
+ status.onchange=scope.onchange=channel.onchange=order.onchange=owner.onchange=edited;
  saved.onchange=()=>{
   const v=views.find(v=>v.id===saved.value);
   if(!v) return;
   search.value=v.criteria.query;status.value=v.criteria.status;scope.value=v.criteria.scope;
   team.value=v.criteria.team||'';order.value=v.criteria.order||'recent';channel.value=v.criteria.channel||'';
+  owner.value=v.criteria.assignee||'';tag.value=v.criteria.tag||'';campaign.value=v.criteria.campaign||'';
   list();
  };
  controls.querySelector('#save-inbox-view').onclick=()=>modal(sv('حفظ فلتر','Save filter'),field('name',sv('اسم الفلتر','Filter name')),
   d=>send('/v2/inbox-views','POST',{name:d.name,criteria:{scope:scope.value,channel:channel.value,team:team.value.trim(),
-   order:order.value,status:status.value,query:search.value.trim()}}));
+   order:order.value,status:status.value,query:search.value.trim(),assignee:owner.value,tag:tag.value.trim(),campaign:campaign.value.trim()}}));
  if(controls.querySelector('#inbox-bulk'))controls.querySelector('#inbox-bulk').onclick=()=>{
-  const visible=[...main.querySelectorAll('.service-ticket')].map(x=>data.find(t=>t.id===x.dataset.ticket)).slice(0,50);
+  // IN-11: up to 100 visible conversations; the server reports each item.
+  const visible=[...main.querySelectorAll('.service-ticket')].map(x=>data.find(t=>t.id===x.dataset.ticket)).filter(Boolean).slice(0,100);
   if(!visible.length)return;
-  const fields='<fieldset><legend>'+sv('اختر المحادثات','Select conversations')+'</legend>'+visible.map((t,i)=>`<label class="bulk-choice"><input type="checkbox" name="ticket_${i}">${esc(t.name)}</label>`).join('')+'</fieldset>'+select('action',sv('الإجراء','Action'),[['take',sv('تولّي المحادثات','Take ownership')],['wake',sv('إنهاء التأجيل','Clear snooze')],['close',sv('إغلاق','Close')]])+field('resolution',sv('سبب الإغلاق','Closure reason'),'text','',false);
-  modal(sv('إجراء جماعي','Bulk action'),fields,d=>send('/v2/inbox-actions','POST',{tickets:visible.flatMap((t,i)=>d['ticket_'+i]?[{id:t.id,version:t.version}]:[]),action:d.action,resolution:d.resolution}));
+  const actions=[['take',sv('تولّي المحادثات','Take ownership')],['assign',sv('إسناد إلى','Assign to')],['read',sv('تعليم كمقروءة','Mark as read')],
+   ['tag_add',sv('إضافة وسم للعميل','Add customer tag')],['tag_remove',sv('إزالة وسم','Remove customer tag')],['archive',sv('أرشفة','Archive')],
+   ['unarchive',sv('إلغاء الأرشفة','Unarchive')],['wake',sv('إنهاء التأجيل','Clear snooze')],['close',sv('إغلاق','Close')]];
+  const fields='<fieldset><legend>'+sv('اختر المحادثات','Select conversations')+'</legend><label class="bulk-choice"><input type="checkbox" data-bulk-all>'+sv('تحديد الكل','Select all')+'</label>'+visible.map((t,i)=>`<label class="bulk-choice"><input type="checkbox" name="ticket_${i}"><bdi>${esc(t.name)}</bdi></label>`).join('')+'</section>'+
+   select('action',sv('الإجراء','Action'),actions)+select('assignee_id',sv('المسؤول عند الإسناد','Assignee when assigning'),[['',sv('بدون مسؤول','Nobody')],...(inboxPeople||[]).map(p=>[p.id,p.name])])+
+   field('tag',sv('الوسم','Tag'),'text','',false)+field('resolution',sv('سبب الإغلاق','Closure reason'),'text','',false);
+  modal(sv('إجراء جماعي','Bulk action'),fields,async d=>{
+   const tickets=visible.flatMap((t,i)=>d['ticket_'+i]?[{id:t.id,version:t.version}]:[]);
+   if(!tickets.length)throw new Error(sv('اختر محادثة واحدة على الأقل.','Select at least one conversation.'));
+   const result=await send('/v2/inbox-actions','POST',{tickets,action:d.action,resolution:d.resolution,assignee_id:d.assignee_id,tag:d.tag,partial:true});
+   const refused=(result.items||[]).filter(item=>item.result!=='updated').length;
+   toast(sv(`تم تحديث ${result.updated}`,`Updated ${result.updated}`)+(refused?sv(` · تعذّر ${refused} (تغيرت أو لا يمكن الوصول إليها)`,` · ${refused} skipped (changed or unavailable)`):''));
+  });
+  const all=document.querySelector('dialog [data-bulk-all]');
+  if(all)all.onchange=()=>document.querySelectorAll('dialog .bulk-choice input[name^=ticket_]').forEach(box=>{box.checked=all.checked});
  };
 }
 function inboxTicketActions(main,t,latest){
- const slot=main.querySelector('#customer-context details');
+ // P8e-R: ownership, archive and snooze live in the conversation's overflow menu.
+ const slot=main.querySelector('#thread-actions');
  if(!slot)return;
- const buttons=document.createElement('div');buttons.className='agent-form';slot.append(buttons);
- const change=(label,action,extra={})=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.className='light small';buttons.append(b);b.onclick=studioActions(buttons,async()=>{await send('/v2/inbox-actions','POST',{action,tickets:[{id:t.id,version:latest().version}],...extra});if(main.isConnected) await renderDashboard('inbox')})};
- if(!t.automation_paused||!t.assignee_id)change(sv('تولّي المحادثة','Take ownership'),'take');
- if(t.automation_paused&&me.role!=='sales')change(sv('إعادة المحادثة إلى الأتمتة','Release to automation'),'resume');
- if(t.snoozed_until>Date.now()/1000)change(sv('إنهاء التأجيل','Clear snooze'),'wake');
- else{const b=document.createElement('button');b.type='button';b.textContent=sv('تأجيل المحادثة','Snooze conversation');b.className='light small';buttons.append(b);
-  b.onclick=()=>modal(b.textContent,field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(new Date(d.until).getTime()/1000)}));}
+ const add=(label,glyph,run)=>{const b=document.createElement('button');b.type='button';b.innerHTML=icon(glyph)+esc(label);slot.append(b);b.onclick=run;return b};
+ const change=(label,glyph,action,extra={})=>add(label,glyph,studioActions(slot,async()=>{await send('/v2/inbox-actions','POST',{action,tickets:[{id:t.id,version:latest().version}],...extra});if(main.isConnected) await renderDashboard('inbox')}));
+ if(!t.automation_paused||!t.assignee_id)change(sv('تولّي المحادثة','Take ownership'),'user-profile','take');
+ if(t.automation_paused&&me.role!=='sales')change(sv('إعادة المحادثة إلى الأتمتة','Release to automation'),'automation','resume');
+ if(me.role!=='sales')change(t.archived_at?sv('إلغاء الأرشفة','Unarchive'):sv('أرشفة المحادثة','Archive conversation'),'history',t.archived_at?'unarchive':'archive');
+ if(t.snoozed_until>Date.now()/1000)change(sv('إنهاء التأجيل','Clear snooze'),'clock','wake');
+ else add(sv('تأجيل المحادثة','Snooze conversation'),'clock',()=>modal(sv('تأجيل المحادثة','Snooze conversation'),field('until',sv('حتى','Until'),'datetime-local'),d=>send('/v2/inbox-actions','POST',{action:'snooze',tickets:[{id:t.id,version:latest().version}],until:Math.floor(wallInstant(d.until)/1000)})));
 }
 async function renderRules(root,cfg,save){
  const rules=cfg.rules||[];
  const fields=[['text',sv('نص الرسالة','Message contains')],['channel',sv('القناة','Channel')],['language',sv('اللغة','Language')],['priority',sv('الأولوية','Priority')]];
- const actions=[['knowledge',aw('knowledge')],...agentOpts(['handover','followup','availability','order','webhook'])];
- root.innerHTML=`<p>${sv('تُقيَّم القواعد بالترتيب عند وصول الرسالة. اسحب لتغيير الترتيب أو استخدم الأسهم.','Rules run in order on incoming messages. Drag or use the arrows to reorder.')}</p>`+rules.map((r,i)=>`<div draggable="true" data-rule="${i}" class="rule-block"><strong>${esc(fields.find(f=>f[0]===r.field)?.[1])} · ${esc(r.value)}</strong><span>↳ ${aw(r.action)} · ${sv('وإلا','Else')} ${r.otherwise==='continue'?sv('القاعدة التالية','Next rule'):aw(r.otherwise)}</span><div><button class="light small" data-move="-1" aria-label="${sv('أعلى','Move up')}" ${i===0?'disabled':''}>↑</button><button class="light small" data-move="1" aria-label="${sv('أسفل','Move down')}" ${i===rules.length-1?'disabled':''}>↓</button><button class="light small" data-remove-rule>${sv('إزالة','Remove')}</button></div></div>`).join('')+
- studioForm('rule-form',select('field',sv('إذا كان','If'),fields)+field('value',sv('القيمة','Value'))+select('action',sv('نفّذ','Then'),actions)+select('otherwise',sv('وإلا','Else'),[['continue',sv('القاعدة التالية','Next rule')],...agentOpts(['knowledge','handover'])]),sv('إضافة قاعدة للمسودة','Add draft rule'));
+ const actions=[['knowledge',aw('knowledge')],...agentOpts(['handover','followup','availability','order','webhook','workflow'])];
+ root.innerHTML=`<section class="agent-card"><header class="agent-card-head"><h4>${sv('القواعد','Rules')}</h4><span class="flows-count">${rules.length}</span></header><p class="agent-card-hint">${sv('تُقيَّم القواعد بالترتيب عند وصول الرسالة. اسحب لتغيير الترتيب أو استخدم الأسهم.','Rules run in order on incoming messages. Drag or use the arrows to reorder.')}</p><div class="agent-rules">`+rules.map((r,i)=>`<div draggable="true" data-rule="${i}" class="rule-block"><span class="rule-index">${i+1}</span><strong>${esc(fields.find(f=>f[0]===r.field)?.[1])} · <bdi dir="auto">${esc(r.value)}</bdi></strong><span class="rule-then">${aw(r.action)} · ${sv('وإلا','Else')} ${r.otherwise==='continue'?sv('القاعدة التالية','Next rule'):aw(r.otherwise)}</span><div><button class="light small" data-move="-1" aria-label="${sv('أعلى','Move up')}" ${i===0?'disabled':''}>↑</button><button class="light small" data-move="1" aria-label="${sv('أسفل','Move down')}" ${i===rules.length-1?'disabled':''}>↓</button><button class="light small" data-remove-rule>${sv('إزالة','Remove')}</button></div></div>`).join('')+'</div><div class="agent-subform">'+
+ studioForm('rule-form',select('field',sv('إذا كان','If'),fields)+field('value',sv('القيمة','Value'))+select('action',sv('نفّذ','Then'),actions)+select('otherwise',sv('وإلا','Else'),[['continue',sv('القاعدة التالية','Next rule')],...agentOpts(['knowledge','handover'])]),sv('إضافة قاعدة للمسودة','Add draft rule'))+'</div></section>';
  const move=(i,j)=>{if(i===j||j<0||j>=rules.length)return;const next=[...rules];next.splice(j,0,...next.splice(i,1));return save({...cfg,rules:next})};
  let from=null;
  root.querySelectorAll('[data-rule]').forEach(el=>{
@@ -374,22 +519,23 @@ async function renderRules(root,cfg,save){
  bindForm(root.querySelector('form'),r=>save({...cfg,rules:[...rules,r]}));
 }
 async function agentToolsView(root,cfg,save,refresh,policy){
- const [connections,approvals]=await Promise.all([api('/v2/agent-connections'),api('/v2/agent-approvals')]);
+ const [connections,approvals,flows]=await Promise.all([api('/v2/agent-connections'),api('/v2/agent-approvals'),api('/v2/workflows')]);
+ const subflows=[['',sv('اختر','Choose')],...flows.filter(f=>f.format==='graph'&&f.active_trigger==='subflow:'+f.id).map(f=>[f.id,f.name])];
  const yesno=[['0',sv('معطل','Off')],['1',sv('مسموح','Allowed')]];
- root.innerHTML=(policy.external_enabled ? '' : '<p class="agent-simulation-note">'+sv(
+ root.innerHTML=(policy.external_enabled ? '' : '<p class="agent-simulation-note agent-notice">'+sv(
   'مطابقة النموذج الخارجي تتطلب إتاحة المعالجة من مدير المنصة.',
-  'External model matching requires approval from the platform administrator.')+'</p>')+studioForm('allowed-tools',select('model_routing',sv('استخدام النموذج المعتمد لمطابقة الأسئلة غير المعروفة','Use the approved model to match unfamiliar questions'),yesno,String(Number(!!cfg.model_routing)))+['followup','availability','order','webhook'].map(k=>select(k,aw(k),yesno,String(Number(cfg.tools.includes(k))))).join(''),sv('حفظ صلاحيات المسودة','Save draft permissions'))+
- `<h3>${sv('الأنظمة المرتبطة بالشركة','Workspace connections')}</h3>`+connections.map(c=>`<p><strong>${aw(c.kind)}</strong> · <bdi>${esc(c.endpoint)}</bdi> ${me.role==='admin'?`<button type="button" class="light" data-disconnect="${esc(c.kind)}">${sv('فصل','Disconnect')}</button>`:''}</p>`).join('')+
- (me.role==='admin'?studioForm('connect-tool',select('kind',sv('نوع الاستعلام','Lookup type'),agentOpts(['availability','order','webhook']))+field('endpoint',sv('رابط واجهة القراءة HTTPS','Read-only HTTPS endpoint'),'url')+`<label class="field">${sv('رمز القراءة أو مفتاح توقيع Webhook','Read token or webhook signing secret')}<input type="password" autocomplete="off" name="token"></label>`,sv('حفظ الاتصال','Save connection')):'');
+  'External model matching requires approval from the platform administrator.')+'</p>')+'<section class="agent-card"><header class="agent-card-head"><h4>'+sv('الأدوات المسموحة','Allowed tools')+'</h4></header>'+studioForm('allowed-tools',select('model_routing',sv('استخدام النموذج المعتمد لمطابقة الأسئلة غير المعروفة','Use the approved model to match unfamiliar questions'),yesno,String(Number(!!cfg.model_routing)))+['followup','availability','order','webhook','workflow'].map(k=>select(k,aw(k),yesno,String(Number(cfg.tools.includes(k))))).join('')+select('workflow_id',sv('سير العمل المسموح (مسار فرعي منشور)','Allowed workflow (published sub-workflow)'),subflows,cfg.workflow_id||'')+select('workflow_approval',sv('موافقة موظف قبل التشغيل','Staff approval before it starts'),[['1',sv('مطلوبة','Required')],['0',sv('غير مطلوبة','Not required')]],String(Number(cfg.workflow_approval!==false))),sv('حفظ صلاحيات المسودة','Save draft permissions'))+'</section>'+
+ `<section class="agent-card"><header class="agent-card-head"><h4>${sv('الأنظمة المرتبطة بالشركة','Workspace connections')}</h4></header>`+connections.map(c=>`<p class="agent-connection"><strong>${aw(c.kind)}</strong> · <bdi>${esc(c.endpoint)}</bdi> ${me.role==='admin'?`<button type="button" class="light" data-disconnect="${esc(c.kind)}">${sv('فصل','Disconnect')}</button>`:''}</p>`).join('')+
+ (me.role==='admin'?studioForm('connect-tool',select('kind',sv('نوع الاستعلام','Lookup type'),agentOpts(['availability','order','webhook']))+field('endpoint',sv('رابط واجهة القراءة HTTPS','Read-only HTTPS endpoint'),'url')+`<label class="field">${sv('رمز القراءة أو مفتاح توقيع Webhook','Read token or webhook signing secret')}<input type="password" autocomplete="off" name="token"></label>`,sv('حفظ الاتصال','Save connection')):'')+'</section>';
  const queue=document.createElement('div');root.append(queue);
- if(approvals.length)queue.innerHTML='<h3>'+sv('موافقات الإجراءات','Action approvals')+'</h3>'+approvals.map(j=>`<div class="source-row"><b>${esc(j.name)}</b> · ${aw('webhook')} · <bdi>${esc(j.ticket_id)}</bdi><p>${esc(connections.find(c=>c.kind==='webhook')?.endpoint||'—')}</p>${j.state==='approval'?'<button class="light" data-yes="'+esc(j.id)+'">'+sv('موافقة على الإرسال','Approve dispatch')+'</button><button class="light" data-no="'+esc(j.id)+'">'+sv('رفض','Decline')+'</button>':sv('الحصيلة غير مؤكدة؛ راجع النظام المستلم','Outcome unknown. Reconcile with the receiver.')}</div>`).join('');
+ if(approvals.length)queue.className='agent-card';queue.innerHTML='<header class="agent-card-head"><h4>'+sv('موافقات الإجراءات','Action approvals')+'</h4></header>'+approvals.map(j=>`<div class="source-row"><b>${esc(j.name)}</b> · ${aw(j.job_type||'webhook')} · <bdi>${esc(j.ticket_id)}</bdi><p>${j.job_type==='workflow'?esc(flows.find(f=>f.id===cfg.workflow_id)?.name||'—'):esc(connections.find(c=>c.kind==='webhook')?.endpoint||'—')}</p>${j.state==='approval'?'<button class="light" data-yes="'+esc(j.id)+'">'+sv('موافقة على الإرسال','Approve dispatch')+'</button><button class="light" data-no="'+esc(j.id)+'">'+sv('رفض','Decline')+'</button>':sv('الحصيلة غير مؤكدة؛ راجع النظام المستلم','Outcome unknown. Reconcile with the receiver.')}</div>`).join('');
  queue.querySelectorAll('button').forEach(b=>b.onclick=studioActions(queue,async()=>{await send('/v2/agent-approvals/'+(b.dataset.yes||b.dataset.no),'POST',{approve:!!b.dataset.yes});await refresh()}));
- bindForm(root.querySelector('#allowed-tools'),d=>save({...cfg,model_routing:d.model_routing==='1',tools:['followup','availability','order','webhook'].filter(k=>d[k]==='1')}));
+ bindForm(root.querySelector('#allowed-tools'),d=>save({...cfg,model_routing:d.model_routing==='1',tools:['followup','availability','order','webhook','workflow'].filter(k=>d[k]==='1'),workflow_id:d.workflow_id||'',workflow_approval:d.workflow_approval!=='0'}));
  if(root.querySelector('#connect-tool'))bindForm(root.querySelector('#connect-tool'),async d=>{await send('/v2/agent-connections/'+d.kind,'PUT',{endpoint:d.endpoint,token:d.token});await refresh()});
  root.querySelectorAll('[data-disconnect]').forEach(b=>b.onclick=studioActions(root,async()=>{await send('/v2/agent-connections/'+b.dataset.disconnect,'DELETE',{});await refresh()}));
 }
-function wirePlaybook(form,initial,revision,base){
- const out=document.createElement('small');out.setAttribute('role','status');form.append(out);
+function wirePlaybook(form,initial,rev,base){
+ const out=document.createElement('small');out.setAttribute('role','status');(form.querySelector('.agent-form-foot')||form).append(out);
  let timer,saving=Promise.resolve(),signature=null;
  const routeSignal=routeReads.signal;
  routeSignal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
@@ -405,7 +551,7 @@ function wirePlaybook(form,initial,revision,base){
    if(signature===next || routeSignal.aborted || !form.isConnected)return;
    if(!form.reportValidity())throw Error(sv('أكمل الحقول المطلوبة','Complete required fields'));
    out.classList.add('loading-inline');out.textContent=sv('جارٍ حفظ المسودة…','Saving draft…');
-   try{const r=await send(base,'PUT',{revision,config});revision=r.revision;signature=next;out.textContent=sv('حُفظت المسودة','Draft saved');release.textContent=agentReleaseStatus('test_current_draft_first');form.closest('.agent-board')?.querySelector('[data-draft-revision]').replaceChildren(String(revision))}
+   try{const r=await send(base,'PUT',{revision:rev.value,config});rev.value=r.revision;signature=next;out.textContent=sv('حُفظت المسودة','Draft saved');release.textContent=agentReleaseStatus('test_current_draft_first');form.closest('.agent-board')?.querySelector('[data-draft-revision]').replaceChildren(String(rev.value))}
    catch(e){e.message=agentStudioError(e);out.textContent=e.message;throw e}
    finally{out.classList.remove('loading-inline')}
   });return saving;
@@ -415,9 +561,10 @@ function wirePlaybook(form,initial,revision,base){
 }
 async function mountKnowledge(root,cfg,save,refresh){
  const docs=await api('/v2/agent-knowledge');
- const block=document.createElement('section');block.className='agent-library';root.append(block);
- block.innerHTML=`<h3>${sv('مكتبة الشركة','Workspace library')}</h3>`+docs.map(d=>`<details class="source-row" data-doc="${esc(d.id)}"><summary>${esc(d.title)} · ${d.status==='approved'?sv('معتمد','Approved'):sv('قيد المراجعة','Needs review')}</summary><div></div></details>`).join('')+
- studioForm('import-source',field('title',sv('عنوان المصدر','Source title'))+area('text',sv('نص المقالة','Article text'),'',false)+field('url',sv('أو رابط صفحة عامة','Or a public page URL'),'url','',false)+`<label class="field">${sv('أو ملف PDF أو Word أو نص حتى 1 MB','Or a PDF, Word or text file up to 1 MB')}<input type="file" name="attachment" accept=".pdf,.docx,.txt"></label>`,sv('استيراد للمراجعة','Import for review'));
+ const block=document.createElement('section');block.className='agent-card agent-library';root.append(block);
+ const used=cfg.document_ids||[];
+ block.innerHTML=`<header class="agent-card-head"><h4>${sv('مكتبة الشركة','Workspace library')}</h4><span class="flows-count">${docs.length}</span></header><p class="agent-card-hint">${sv('مقالات وصفحات وملفات تُراجع وتُعتمد قبل أن يستخدمها أي وكيل.','Articles, pages and files are reviewed and approved before any agent uses them.')}</p>`+docs.map(d=>`<details class="source-row" data-doc="${esc(d.id)}"><summary><span dir="auto">${esc(d.title)}</span><span class="flow-pill" data-active="${d.status==='approved'?1:0}">${d.status==='approved'?sv('معتمد','Approved'):sv('قيد المراجعة','Needs review')}</span>${used.includes(d.id)?'<span class="flow-pill" data-active="1">'+sv('في المسودة','In draft')+'</span>':''}${icon('chevron-down')}</summary><div></div></details>`).join('')+
+ '<div class="agent-subform">'+studioForm('import-source',field('title',sv('عنوان المصدر','Source title'))+area('text',sv('نص المقالة','Article text'),'',false)+field('url',sv('أو رابط صفحة عامة','Or a public page URL'),'url','',false)+`<label class="field">${sv('أو ملف PDF أو Word أو نص حتى 1 MB','Or a PDF, Word or text file up to 1 MB')}<input type="file" name="attachment" accept=".pdf,.docx,.txt"></label>`,sv('استيراد للمراجعة','Import for review'))+'</div>';
  block.querySelector('textarea').maxLength=18000;
  for(const element of block.querySelectorAll('[data-doc]')){
   element.ontoggle=async()=>{
@@ -431,6 +578,7 @@ async function mountKnowledge(root,cfg,save,refresh){
     action(sv('فهرسة دلالية','Build semantic index'),async()=>{await send('/v2/agent-knowledge/'+doc.id+'/index','POST',{});await refresh()});
     if(doc.source_url){const selectBox=document.createElement('div');selectBox.innerHTML=select('sync',sv('تكرار المزامنة','Refresh schedule'),[['0',sv('يدوي','Manual')],['24',sv('يومي','Daily')],['168',sv('أسبوعي','Weekly')]],String(doc.sync_hours||0));pane.append(selectBox);selectBox.querySelector('select').onchange=async e=>{try{await send('/v2/agent-knowledge/'+doc.id+'/schedule','PUT',{hours:Number(e.target.value)});toast(tr('تم الحفظ بنجاح'))}catch(err){toast(err.message)}}}
     if(doc.source_url)action(sv('مزامنة الصفحة','Refresh page'),async()=>{await send('/v2/agent-knowledge/'+doc.id+'/refresh','POST',{});await refresh()});
+    action(sv('حذف المصدر','Delete source'),async()=>{if(!await askConfirm(sv('حذف هذا المصدر نهائيًا؟','Delete this source permanently?')))return;try{await send('/v2/agent-knowledge/'+doc.id,'DELETE',{})}catch(e){toast(agentStudioError(e));return}await refresh()});
    }catch(e){pane.textContent=serviceError(e)}
   };
  }

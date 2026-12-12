@@ -1,0 +1,216 @@
+{
+  "schema": "p11-revision3-authoring",
+  "tasks": {
+    "P11.0": {
+      "read": [
+        "workpacks/P11.0.md",
+        "reference/VIDEO-INVENTORY.md",
+        "LTEES-TRANSITION.md",
+        "EXECUTION-POLICY.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md",
+        "reference/OWNER-NOTES-AR.md",
+        "reference/CHANNEL-CAPABILITIES.md"
+      ],
+      "skills": [
+        "labbily-token-efficiency"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.1": {
+      "read": [
+        "workpacks/P11.1.md",
+        "SYSTEMS-ARCHITECTURE.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-saas-security"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.2": {
+      "read": [
+        "workpacks/P11.2.md",
+        "contracts/report-api.md",
+        "SYSTEMS-ARCHITECTURE.md",
+        "METRICS.md",
+        "QA-GATES.md",
+        "reference/CHANNEL-CAPABILITIES.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-saas-security"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.3": {
+      "read": [
+        "workpacks/P11.3.md",
+        "DESIGN-SPEC.md",
+        "reference/VIDEO-INVENTORY.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reports/lifecycle.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.4": {
+      "read": [
+        "workpacks/P11.4.md",
+        "reports/lifecycle.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.5": {
+      "read": [
+        "workpacks/P11.5.md",
+        "reports/users.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.6": {
+      "read": [
+        "workpacks/P11.6.md",
+        "reports/messages.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.7": {
+      "read": [
+        "workpacks/P11.7.md",
+        "reports/conversations.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.8": {
+      "read": [
+        "workpacks/P11.8.md",
+        "reports/responses.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.9": {
+      "read": [
+        "workpacks/P11.9.md",
+        "reports/campaigns.md",
+        "METRICS.md",
+        "contracts/report-api.md",
+        "QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.10": {
+      "read": [
+        "workpacks/P11.10.md",
+        "previous-overview/MASTER.md",
+        "previous-overview/DESIGN-SPEC.md",
+        "previous-overview/METRICS.md",
+        "previous-overview/contracts/dashboard-api.md",
+        "MASTER.md",
+        "QA-GATES.md"
+      ],
+      "skills": [
+        "labbily-dashboard-engineering",
+        "frontend-design",
+        "labbily-ui-engineering"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.11": {
+      "read": [
+        "workpacks/P11.11.md",
+        "SYSTEMS-ARCHITECTURE.md",
+        "QA-GATES.md",
+        "previous-overview/SECURITY-PERFORMANCE.md",
+        "QA-GATES.md"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-saas-security"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    },
+    "P11.12": {
+      "read": [
+        "workpacks/P11.12.md",
+        "QA-GATES.md",
+        "MASTER.md",
+        "reference/VIDEO-INVENTORY.md",
+        "previous-overview/QA-GATES.md",
+        "reference/PARITY-EVIDENCE.md"
+      ],
+      "skills": [
+        "labbily-qa",
+        "labbily-quality-engineering"
+      ],
+      "repository_discovery": "Use LTEES find/deps and actual paths from intake; no whole repo scans."
+    }
+  }
+}

@@ -26,7 +26,7 @@ class Source(Input):
 class Rule(Input):
     field:Literal['text','channel','language','priority']
     value:Tiny
-    action:Literal['knowledge','handover','followup','availability','order','webhook']
+    action:Literal['knowledge','handover','followup','availability','order','webhook','workflow']
     otherwise:Literal['continue','knowledge','handover']='continue'
 
 class Playbook(Input):
@@ -36,8 +36,11 @@ class Playbook(Input):
     language:Literal['ar','en','auto']='auto'
     tone:Literal['professional','friendly','concise']='professional'
     handover_terms:list[Tiny]=Field(default_factory=list,max_length=20)
-    tools:list[Literal['followup','availability','order','webhook']]=Field(default_factory=list,max_length=4)
+    tools:list[Literal['followup','availability','order','webhook','workflow']]=Field(default_factory=list,max_length=5)
     model_routing:bool=False
+    # T06: one allowlisted published sub-workflow the agent may start; approval is on unless switched off.
+    workflow_id:str=Field(default='',max_length=64)
+    workflow_approval:bool=True
     document_ids:list[Tiny]=Field(default_factory=list,max_length=12)
     sources:list[Source]=Field(default_factory=list,max_length=60)
 
@@ -48,7 +51,7 @@ class Edit(Input):
 class Question(Input):
     question:Body
     revision:int|None=Field(default=None,ge=1)
-    expected:Literal['answer','review','handover','followup','availability','order','webhook']|None=None
+    expected:Literal['answer','review','handover','followup','availability','order','webhook','workflow']|None=None
     save:bool=False
     channel:Literal['whatsapp','messenger','instagram']='whatsapp'
     language:Literal['ar','en']='ar'
@@ -117,18 +120,37 @@ def agent_list(u=Depends(user)):
                 'accounts':rows(db,"SELECT id,label,channel FROM service_accounts WHERE tenant_id=? AND state='verified' AND channel IN ('whatsapp','instagram','messenger') ORDER BY label",(tid,)),
                 'policy':engine.limits(db,tid),'usage':engine.monthly_usage(db,tid)}
 
+def reserve_agent(db,tid):
+    """Locks the organization so two concurrent creations cannot both pass the agent cap."""
+    db.execute('SELECT id FROM tenants WHERE id=?'+(' FOR UPDATE' if postgres() else ''),(tid,))
+    if db.execute("SELECT count(*) FROM ai_agents WHERE tenant_id=? AND state!='archived'",(tid,)).fetchone()[0]>=engine.limits(db,tid)['max_agents']:
+        raise HTTPException(409,'agent_capacity_reached')
+
 @router.post('/api/v2/agents',status_code=201)
 def create_agent(data:Playbook,u=Depends(user)):
     manager(u)
     with transaction() as db:
-        tid=u['tenant_id']
-        db.execute('SELECT id FROM tenants WHERE id=?'+(' FOR UPDATE' if postgres() else ''),(tid,))
-        if db.execute("SELECT count(*) FROM ai_agents WHERE tenant_id=? AND state!='archived'",(tid,)).fetchone()[0]>=engine.limits(db,tid)['max_agents']:
-            raise HTTPException(409,'agent_capacity_reached')
+        tid=u['tenant_id'];reserve_agent(db,tid)
         ident=uid()
         db.execute('INSERT INTO ai_agents(id,tenant_id,name,draft,updated_at) VALUES(?,?,?,?,?)',(ident,tid,data.name,dump(data.model_dump()),now()))
         audit(db,u,'agent.created',ident)
     return {'id':ident}
+
+class Copy(Input):
+    name:Tiny
+
+@router.post('/api/v2/agents/{ident}/duplicate',status_code=201)
+def duplicate_agent(ident:str,data:Copy,u=Depends(user)):
+    """AI-01: copy the draft and its saved test scenarios into a new, untested draft; never versions or channels."""
+    manager(u)
+    with transaction() as db:
+        tid=u['tenant_id'];a=get(db,'ai_agents',ident,u);reserve_agent(db,tid)
+        draft={**json.loads(a['draft']),'name':data.name};copy=uid()
+        db.execute('INSERT INTO ai_agents(id,tenant_id,name,draft,updated_at) VALUES(?,?,?,?,?)',(copy,tid,data.name,dump(draft),now()))
+        for case in rows(db,'SELECT question,expected FROM agent_scenarios WHERE agent_id=? AND tenant_id=? ORDER BY id',(ident,tid)):
+            db.execute('INSERT INTO agent_scenarios(id,tenant_id,agent_id,question,expected) VALUES(?,?,?,?,?)',(uid(),tid,copy,case['question'],case['expected']))
+        audit(db,u,'agent.duplicated',copy,ident)
+    return {'id':copy}
 
 @router.get('/api/v2/agents/{ident}')
 def agent_detail(ident:str,u=Depends(user)):
@@ -205,6 +227,11 @@ def delete_scenario(ident:str,case:str,u=Depends(user)):
         db.execute('UPDATE ai_agents SET tested_revision=0 WHERE id=?',(ident,))
         return {'ok':True}
 
+def agent_workflow(db,tenant,flow_id):
+    """The workflow an agent may start: same workspace, a graph published with a sub-workflow trigger."""
+    if not flow_id:return None
+    return one(db,"SELECT * FROM workspace_flows WHERE id=? AND tenant_id=? AND active_trigger=?",(flow_id,tenant,'subflow:'+flow_id))
+
 @router.post('/api/v2/agents/{ident}/publish')
 def publish(ident:str,data:Publish,u=Depends(user)):
     manager(u)
@@ -213,6 +240,9 @@ def publish(ident:str,data:Publish,u=Depends(user)):
         if a['state']=='archived' or a['tested_revision']!=a['revision']: raise HTTPException(409,'test_current_draft_first')
         from .agent_knowledge import snapshot, verify_test_snapshot
         verify_test_snapshot(db,a)
+        draft=json.loads(a['draft'])
+        if 'workflow' in draft.get('tools',[]) and not agent_workflow(db,u['tenant_id'],draft.get('workflow_id','')):
+            raise HTTPException(409,'agent_workflow_not_published')
         if a['state']=='published' and a['published']:
             old=one(db,'SELECT config FROM agent_versions WHERE agent_id=? AND version=?',(ident,a['published']))
             if old and json.loads(old['config'])==snapshot(db,u['tenant_id'],json.loads(a['draft'])):return {'version':a['published']}

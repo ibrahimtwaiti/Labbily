@@ -1,0 +1,120 @@
+# Development handover — start here (Blueprint V1.0, 2026-12-05)
+
+The entry point for a new Claude Code session. Short on purpose: follow the links for detail and check every SHA
+against `git log` before relying on it. No secrets, credentials, preview URLs or customer data are in this file or in Git.
+
+## 1. Where things stand
+| Item | State |
+|---|---|
+| Development branch | `docs/blueprint-v1.0`. Approved head: see the "Last update" line in `STATE.md` (`git log -1 origin/docs/blueprint-v1.0`) |
+| Last code commit that passed full CI | `19eba8f` (PR #58 head: 9/9 checks), merged as `b54651e` |
+| PR #51 | `docs/blueprint-v1.0` → `main`, **open, not merged**. Merge, deploy and production migrations are owner decisions |
+| Merged into the development branch | #55 route loader + WebKit stabilization (`e90630c`), #56 route lifecycle (`a173c19`), #57 widget preview a11y race (`e6210a4`), #58 quality engineering + coverage A–D (`b54651e`) |
+| Phases | P0–P9 and P9-R delivered, plus quality engineering (P9-Q). Per-phase SHAs and evidence: `STATE.md` |
+| **Current phase** | **P11 Revision 3 intake on `docs/blueprint-v1.0` only (PR #51).** See the 2026-12-12 intake in `STATE.md` for the verified package, phase checkpoints and tested report changes. P10-R / UX reset (the corrective increment that completes P10 on this branch) is `OWNER_APPROVED_AND_CLOSED` (2026-12-12, candidate `df96b19`; `P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). Production-readiness items open, not verified: live R2 media, Google Calendar OAuth, permanent production environment |
+
+## 2. Read first (in this order, targeted)
+1. `AGENTS.md` and `CLAUDE.md` (rules, gates, tool routing).
+2. This file, then `STATE.md` → "P9-Q", "P10" and "Next"; for P10 work, `P10/START-P10.md`.
+3. `RELEASE-READINESS.md` → "External blockers" and "Known limitations".
+4. `.claude/skills/labbily-quality-engineering/SKILL.md` before touching tests, timers, fetches, animations or dialogs.
+5. The spec for the area in hand (`specs/01`–`11`); for UI also `specs/10-visual-transformation.md` and `p8/EVALUATION.md`.
+
+## 3. Architecture (current)
+- **Backend:** Python 3.12, FastAPI (`labbily/main.py` routes and shell), SQLite locally and PostgreSQL on Neon. Migrations in
+  `labbily/db.py` (schema v32, migrations up to 033). Domain modules: `inbox_workspace.py`, `customer_workspace.py`,
+  `flows.py` + `graph_runtime.py` (durable workflow runtime), `agent_*.py` (AI agents, knowledge, retrieval, jobs),
+  `campaign_delivery.py`, `task_engine.py`, `wa_widget.py`, `access_policy.py`, `entitlements.py`, `identity.py`.
+- **Frontend:** a static SPA with no build step. `labbily/static/app.js` is the shell (routing, role menus, `api()`,
+  session); route chunks are loaded on demand by `route-loader.js` (`routeScripts` map, ordered `async=false`, no preload
+  hints). Each workspace screen is a module, e.g. `service.js` (inbox), `customers.js` (CRM), `agents.js`, `workflows.js` +
+  `workflow-graph.js` + `studio-directory.js`, `wa-widget-builder.js`, `provider-console.js`.
+- **Requests, navigation, cancellation** (keep this contract):
+  - every GET goes through `api()` with `routeReads.signal`; `beginWorkspaceRoute()` aborts it on each route change;
+  - `workspaceCache.read` rejects a superseded caller even if the network answers later;
+  - `routeVersion` plus `main.isConnected` checks after each `await` in `renderDashboard`;
+  - each route renders into its own cloned `#main`, and `aria-busy` marks the route while it renders;
+  - in-app links use `history.pushState`, then `scrollTo(0,0)` and focus `#main` (`preventScroll`);
+  - drafts saved on `pagehide` use `keepalive`;
+  - session switches announce `identity-pending` before a 401 may redirect.
+- **Embeds:** `wa-widget.js` (shadow DOM, the same code in the builder preview and on customer sites), `webchat.js`.
+
+## 4. Design system and shared components
+- Design System V2 "Signal": tokens and component rules in `labbily/static/workspace-controls.css`, scoped to
+  `body:not(:has(.public-site))`; contrast pairs enforced by `tests/test_design_tokens.cjs`. Base: `workspace.css`,
+  `product-identity.css`, motion in `motion.css` + `motion.js` (reduced motion respected everywhere).
+- Shared Components V3 (`components.js`, loaded before every workspace route; `ui-components.js`): select/combobox,
+  date & time, menu, confirm dialog, drawer (`dialog.v3-drawer`, a bottom sheet below 600px), popover (`.v3-pop`, a sheet on
+  phones). Gallery for tests: `/__test__/components`. Icons: one semantic registry (`p8/P8c-iconography.md`).
+- Do not edit marketing files (list in `STATE.md` header and `AGENTS.md`).
+
+## 5. RTL/LTR rules
+Arabic first (RTL) and English (LTR) everywhere: logical CSS properties (`inset-inline-*`, `margin-inline-*`), `[dir=rtl]`
+variants for directional motion, icons that point with the reading direction, `<bdi>` around names and numbers, Arabic
+copy for every label and node name. `node scripts/i18n/check.cjs` must pass; skill `labbily-rtl-localization`.
+
+## 6. Fixes to preserve (do not reopen without new evidence)
+| Area | Fix | Where |
+|---|---|---|
+| WebKit pointer stability | instant scrolling by default in tests; specs opt in with `test.use({smoothScroll:true})` | `tests/browser/fixture.cjs` |
+| WebKit cancelled-fetch `pageerror` | `page.goto` waits for `aria-busy` to clear | `fixture.cjs`, `route-lifecycle.spec.cjs` |
+| Route chunks | ordered loading, no preload reuse | `route-loader.js` |
+| Widget preview | skip unchanged renders; Escape closes only the widget panel | `wa-widget-builder.js`, `wa-widget.js` |
+| Reduced-motion events (Chromium) | second `MediaQueryList` for reads | `motion.js` |
+| Session switch race | `identity-pending` window | `app.js` |
+| Clock-dependent policy test | frozen clock | `tests/test_channel_policy.py` |
+Full root-cause history (12 classes): `QUALITY-AUDIT.md`.
+
+## 7. Lessons from the engines
+- WebKit: smooth scrolling moves the page between press and release; console errors from cancelled fetches become
+  `pageerror`; a failed preload is never retried; Linux WebKit has no `navigator.mediaDevices`.
+- Firefox runs the tablet layout (820×1180): master-detail inbox and a floating rail, so tests must follow that layout.
+- Chromium: `MediaQueryList` change events can be swallowed after a `.matches` read.
+- All engines: scan accessibility at rest (reduced motion, or after `getAnimations()` finish), never mid-animation.
+
+## 8. Tests and commands
+| Suite | Command |
+|---|---|
+| Python unit + acceptance | `python -m unittest discover -s tests -v` |
+| Node (tokens, i18n helpers) | `node --test tests/test_*.cjs` and `node scripts/i18n/check.cjs` |
+| Browser, three engines | `npx playwright test --project chromium-desktop\|firefox-tablet\|webkit-mobile` (locally add `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`; Firefox and WebKit are installed through `npx playwright install firefox webkit`, with `cdn.playwright.dev` allowed) |
+| Accessibility (WCAG 2.2 AA, 168 checks) | `npm run qa:a11y` |
+| Visual / performance | `npm run qa:visual`, `npm run qa:lighthouse -- <label> <screens>` |
+CI (`.github/workflows/ci.yml`, pull requests only): scope, acceptance, postgres, evidence, browser per project, a
+conditional `accessibility` job (interface changes only), and the required `browser` check. Budget: ≤10 targeted
+repeats per scenario, then one full CI run.
+
+## 9. Skills, agents and tools (use the minimum)
+- Project skills in `.claude/skills/`: `labbily-quality-engineering`, `labbily-qa`, `labbily-ui-engineering`,
+  `labbily-rtl-localization`, `labbily-saas-security`, `labbily-task-engineering`, `labbily-widget-engineering`,
+  `labbily-workflow-engineering`, `labbily-token-efficiency`, plus the design skills (`frontend-design`, `design-critique`,
+  `design-system`, `accessibility-review`, `ux-copy`) and `playwright-cli`. Routing: `CLAUDE.md`.
+- Agents in `.claude/agents/`: code-reviewer, code-architect, code-explorer, code-simplifier, silent-failure-hunter,
+  pr-test-analyzer, comment-analyzer, type-design-analyzer, playwright-test-planner/generator/healer (healer patched).
+- MCP (`.mcp.json`): Playwright MCP, `playwright-test` (Test Agents), Context7.
+- Superpowers (optional, not required): enable the "Superpowers" plugin (upstream `obra/superpowers`) from the Anthropic
+  plugin directory in Claude settings; the quality skill names which of its skills to use. Details: `AI-TOOLCHAIN.md`.
+
+## 10. Staging and data
+- Protected Vercel preview of `docs/blueprint-v1.0` (Vercel Authentication). URL and demo credentials are given in chat
+  only. Database `labbily_p9_preview` on the staging endpoint (not production), DML-only runtime role, schema v32,
+  synthetic data only (two tenants, seven users). The preview has no media storage, worker, AI key or Meta tokens.
+- Before merging PR #51: remove or review the branch-scoped preview variables and the preview pair in `db.pg_url()`.
+
+## 11. Incomplete, partial or deferred
+- Owner decisions: merge of PR #51 and production deployment; production migrations 022–033; Meta app review and live
+  channels; payment gateway and referral payouts; Google login (deferred); AI model and pricing changes.
+- Partial: website chat (text only, polling); campaigns (WhatsApp templates only); notifications (in-app only); task
+  attachments need private storage and scanning approval.
+- Operations: scheduled production workflows on `main` are failing (health, queue health, retention, backup). Recorded in
+  `OPERATIONS-OBSERVATIONS.md`, not investigated; an operational audit needs owner authorization.
+- Housekeeping: the temporary branch `claude/diag-gallery-webkit` could not be deleted from the agent session (refused by
+  the proxy); the owner can delete it on GitHub.
+
+## 12. Resuming
+1. `git fetch` and check `origin/docs/blueprint-v1.0` against the "Last update" line in `STATE.md`; read `git log` since.
+2. P10 commits go directly on `docs/blueprint-v1.0` (owner directive, see `CLAUDE.md`); other approved batches use one PR into it.
+3. P10: follow `P10/START-P10.md` and `ltees.py status`/`context` (binding scope `P10/MASTER-ORIGINAL.md`); route UI work
+   through `frontend-design` + `labbily-ui-engineering` + `labbily-rtl-localization`, with `labbily-quality-engineering` for tests.
+4. Never: merge into `main`, deploy, run production migrations, touch production infrastructure or marketing files, or
+   weaken a test.

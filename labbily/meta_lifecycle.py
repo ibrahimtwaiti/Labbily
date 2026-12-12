@@ -55,6 +55,8 @@ def token_health(ident:str,u=Depends(user)):
             disconnect_local(db,ident,'meta_grant_invalid')
             db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=?",(ident,))
             db.execute("UPDATE meta_grants SET health='reauthorize' WHERE account_id=?",(ident,))
+            from .access_policy import alert_channel_reauthorization
+            alert_channel_reauthorization(db,ident)
         else:db.execute('UPDATE service_accounts SET expires_at=?,checked_at=? WHERE id=?',(expires,now(),ident))
         audit(db,u,'meta.token.checked',ident,health)
     return {'health':health,'expires_at':expires,'refresh_supported':False,'next_action':'none' if health=='valid' else 'embedded_signup'}

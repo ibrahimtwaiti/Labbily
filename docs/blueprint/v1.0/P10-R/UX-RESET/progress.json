@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "spec_sha256": "cc9ab8c92b71062cc42c9737437528c677fe22ba894f1cacf1d3bb2ad69ce436",
+  "completed": {
+    "ux1-shell-general": {
+      "sha": "1f3d52c2b21fc234cb8bf2553831acfae91df443",
+      "gates": {
+        "56px icon rail and vertical contextual settings sidebar on the two pilot routes only; tokens and IBM Plex Sans Arabic/Inter per the contract": "report:qa-reports/ltees/20261210T104733.043704Z-ux-pilot-final-gate.json ux-pilot.spec General tests (Chromium 12/12, WebKit 12/12 locally; CI 48524450782 three engines green); rail 56, menu 232, other routes keep tabs",
+        "organization profile fields persisted, validated and tenant/role restricted (Python negative tests)": "report:qa-reports/ltees/20261210T104733.043704Z-ux-pilot-final-gate.json test_organization_profile: persistence, validation, sales/reader 403, admin-b isolated",
+        "General page: centered 704-760 stack at 1440/1920, single column at 390, dirty/saving/error/success, unsaved-navigation warning, reload persistence (browser test)": "report:qa-reports/ltees/20261210T104733.043704Z-ux-pilot-final-gate.json browser 225 passed incl. ux-pilot.spec: stack 720 centred 216/216 at 1440, 456/456 at 1920; one column at 390; states, guard, reload"
+      },
+      "evidence": "ceb494e284eed7fe01b6f60791981933697856cc4e447708091f42687296562f",
+      "task_digest": "d309b6a8a109c27b8beba65064800056b821a4ec020aba2d24b71685287ddf5e",
+      "recorded": "2026-12-10T10:51:10+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T104733.043704Z-ux-pilot-final-gate.json": {
+          "sha": "1f3d52c2b21fc234cb8bf2553831acfae91df443",
+          "label": "ux-pilot-final-gate",
+          "suites": [
+            "node",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 470,
+              "skipped": 37
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            }
+          ]
+        }
+      }
+    },
+    "ux2-template-library": {
+      "sha": "28106905045c0e41eceee15e9f3802ad4e228132",
+      "gates": {
+        "external preview pane removed; card grid with in-card WhatsApp preview and full-width use action": "report:qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) ux-pilot.spec: no .tpl-lib-stage/.tpl-phone; cards with in-card preview and full-width Use template",
+        "regression: hover/focus swaps placeholders only in that card, geometry unchanged within 1px, rest state restored": "report:qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) ux-pilot.spec regression: hover/focus swap in that card only, geometry within 1px, scroll unchanged, rest restored, touch toggle",
+        "category list counts, filters, favorites, use-as-draft and 390/768/1440/1920 layouts verified; axe passes": "report:qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) ux-pilot.spec: category counts, filters, favourite after reload, draft from card; 1/2/3 columns at 390/1440/1920; axe 0 light/dark"
+      },
+      "evidence": "fc1d6965172c386632037cbffebadba13cc1692b3a3142a8f4c1e7d3cf360db9",
+      "task_digest": "21de44f8ead82d6134ac6762ee4ea24a0bd5be5ad7ac6edaaba7d864dcaf7d53",
+      "recorded": "2026-12-10T10:51:54+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T105138.466565Z-ux-pilot-progress-ux2.json": {
+          "sha": "28106905045c0e41eceee15e9f3802ad4e228132",
+          "label": "ux-pilot-progress-ux2",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "ux3-pilot-checkpoint": {
+      "sha": "6176ad78c4557e5e1c7fbc21602651148dc7ea52",
+      "gates": {
+        "CI green at the deployed SHA; staging migration applied; protected Preview verified (SHA, SSO, health, role)": "report:qa-reports/ltees/20261210T105155.142185Z-ux-pilot-progress-ux3.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) CI 48524450782 green at e6f95d6; staging migration 036 (v35); Preview dpl_7QoZ1xAnm5fHaGVhVukoZ9zEFhB1 READY at e6f95d6, SSO, health 200 with DB, 401 signed out, asset hashes match, runtime role seen",
+        "pilot report written; state PILOT_AWAITING_OWNER_APPROVAL; rollout not started": "report:qa-reports/ltees/20261210T105155.142185Z-ux-pilot-progress-ux3.json (progress-only delta since full gate 20261210T104733.043704Z-ux-pilot-final-gate.json at 1f3d52c: Python 470 OK, Node 22/22) P10-R/UX-RESET/PILOT-REPORT.md; PILOT_AWAITING_OWNER_APPROVAL; ROLLOUT.md not read"
+      },
+      "evidence": "3a4bb2c03202cbccacdfb63c49dcd66a6374b6e22928ca4da5db0bb44f6dd156",
+      "task_digest": "b2247e2f17132a2ea8a3eefb9e63106b71d5ac898f09ac442d543a1a9348b948",
+      "recorded": "2026-12-10T10:52:04+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T105155.142185Z-ux-pilot-progress-ux3.json": {
+          "sha": "6176ad78c4557e5e1c7fbc21602651148dc7ea52",
+          "label": "ux-pilot-progress-ux3",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "ux4-owner-corrections": {
+      "sha": "8cb8074dc460d6cdac704cd7946cd5462108c4e6",
+      "gates": {
+        "F01 flag and dial-code picker, F02 blank workflow menu fixed at source, F03 template library contract, F04 canvases, F05 Tajawal: browser tests in three engines": "report:qa-reports/ltees/20261210T153559.772027Z-ux4-owner-corrections-gate.json (docs/progress delta since gates pilot-corrections-gate at e76ec2b: Node 8/8, Chromium 239 passed 1 skipped; pilot-corrections-specfix at 5ae11c1: 15 passed) pilot-corrections.spec F01-F05, ux-pilot.spec, test_template_starters 5/5; F02 regression failed 2/2 before fix; CI 48554498854 green chromium/firefox/webkit",
+        "CI green at the deployed SHA; protected Preview verified (SHA, health, 401 signed out, asset hashes); report addendum; state PILOT_AWAITING_OWNER_APPROVAL": "report:qa-reports/ltees/20261210T153559.772027Z-ux4-owner-corrections-gate.json CI 48554498854 + visual 48554498809 green at 5ae11c1; Preview dpl_GfvT2pkiNoYUAXAN1my3RjZWr8VN READY target preview at 5ae11c1, health 200 with DB, 401 signed out, 5 asset hashes match, flags and Tajawal served, no runtime errors on this deployment; PILOT-REPORT addendum; PILOT_AWAITING_OWNER_APPROVAL; ROLLOUT.md not read"
+      },
+      "evidence": "4cc1f77f96a65b63e49a2a3de635c92edf02757ddcbd79685a4fef065d0820d0",
+      "task_digest": "4bc8d07a7ba37d5053cf6b1f161f446382f559abb5d3c9852a064a2f454ba118",
+      "recorded": "2026-12-10T15:36:12+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T153559.772027Z-ux4-owner-corrections-gate.json": {
+          "sha": "8cb8074dc460d6cdac704cd7946cd5462108c4e6",
+          "label": "ux4-owner-corrections-gate",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    }
+  },
+  "reconciliations": [
+    {
+      "date": "2026-12-10T15:35:53+00:00",
+      "reason": "owner directive: consolidated pilot corrections F01-F05 added workpack ux4-owner-corrections; ux1-ux3 unchanged",
+      "from": "013a3c8c43ffb804e59cd2f1277a9b1836c93957737e32233749436b3d393fc6",
+      "to": "cc9ab8c92b71062cc42c9737437528c677fe22ba894f1cacf1d3bb2ad69ce436",
+      "reopened": []
+    }
+  ],
+  "superseded": {}
+}

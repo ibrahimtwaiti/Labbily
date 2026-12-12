@@ -1,0 +1,326 @@
+{
+  "schema": 1,
+  "spec_sha256": "d50168355dc9adac834c2d861e3a9c70239820133a21706c89f01173b525b448",
+  "completed": {
+    "r0-intake": {
+      "sha": "96e8b41e753e8316adebd1a2ce39f7a3d1fe83ac",
+      "gates": {
+        "template-library collapse reproduced with DOM geometry and root cause recorded": "report:qa-reports/ltees/20261209T220939.835228Z-r0-intake-gate.json P10-R/INTAKE.md: 34 items, card column 0-52 px at 390/768/1440, preview below the cards; cause: `.tpl-stage {grid-area:stage}` from the sender also matches the library preview, which creates implicit grid tracks",
+        "route, style, API and migration ownership recorded for R1-R7": "report:qa-reports/ltees/20261209T220939.835228Z-r0-intake-gate.json P10-R/INTAKE.md ownership table; next migration 035; lead pipeline reuses flow_runtime.on_contact_created; LTEES phase pointer, 38 tests"
+      },
+      "evidence": "2e0e9346aa0c60d8dcefdce69a48eeffc6f438eebdb54ae5ead72379921c16fd",
+      "task_digest": "38208302b1a487877d4c662725baefe0f803d5fd6961f83d96e64cd59556c879",
+      "recorded": "2026-12-09T22:09:54+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T220939.835228Z-r0-intake-gate.json": {
+          "sha": "96e8b41e753e8316adebd1a2ce39f7a3d1fe83ac",
+          "label": "r0-intake-gate",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "r1-design": {
+      "sha": "f2599c4cecd428270c84762000f9b63e4fe11113",
+      "gates": {
+        "light and dark semantic tokens refreshed with one accent; superseded rules removed": "report:qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json P10-R/DESIGN.md: Signal tokens moved to cool neutrals plus one deep-teal accent and slate-blue AI, in light and dark. Old radii, the gradient setup hero and stale blue fallbacks were folded onto tokens, and the accent-by-default status rule was replaced. Full affected Chromium selection at b6aa9d4 (qa-reports/ltees/20261209T221744.154550Z-r1-design-gate.json): 170 passed, 2 failed, both the gallery test pinning the old dark RGB values; that test now resolves the tokens and passes 4/4 here",
+        "one shared icon component with authorized brand icons": "report:qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json icon() is the one sprite component and channelBadge() the one brand-mark component, in brand colours at fixed 18/22/28 px (ui-components.js, workspace.css); the legacy .channel-mark is retired in R5",
+        "contrast, keyboard, RTL/LTR and reduced motion checked; affected browser and axe suites pass": "report:qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json Contrast table in DESIGN.md, AA for every pair. npm run qa:a11y passed 168/168 in light, dark, ar and en, including keyboard, reduced motion and RTL/LTR scans. The Chromium selection of 172 specs touched by the CSS passed except the pinned-colour test, which is now fixed"
+      },
+      "evidence": "7427f21ab7dc626ece1b6993b005029c615a72f2b984d8b399dd9d2b724b11f3",
+      "task_digest": "00504c6d2132c35079446396a572c53aa8e79f2453e7ca2cce95634214637946",
+      "recorded": "2026-12-09T22:29:20+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T222901.570280Z-r1-design-gate.json": {
+          "sha": "f2599c4cecd428270c84762000f9b63e4fe11113",
+          "label": "r1-design-gate",
+          "suites": [
+            "browser"
+          ],
+          "counts": [
+            {
+              "passed": 4
+            }
+          ]
+        }
+      }
+    },
+    "r2-templates": {
+      "sha": "74a297a88b70e9e93570ec25fec7f40ed2cbc91d",
+      "gates": {
+        "root cause fixed; every filtered item renders as a readable card with inline preview": "report:qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json",
+        "filters, counts, favourites, keyboard, mouse and draft tested": "report:qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json",
+        "geometry at 390, 768, 1440 and 1920 px in ar and en without page overflow": "report:qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json"
+      },
+      "evidence": "3cbd5d8935df1e4651441f6c0e7929770276fd1bd5bef2a369b47846e7ecce74",
+      "task_digest": "973c40f8ce02366448bc5a6e931a4da19a5ff0706a40fa4d8024e0f477d657ca",
+      "recorded": "2026-12-09T22:51:21+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T223917.210948Z-r2-templates-gate.json": {
+          "sha": "74a297a88b70e9e93570ec25fec7f40ed2cbc91d",
+          "label": "r2-templates-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 183
+            }
+          ]
+        }
+      }
+    },
+    "r3-settings": {
+      "sha": "ca2e84f3ce144f54d528609a70f3d45def9d1a64",
+      "gates": {
+        "grouped searchable settings overview with subnavigation, deep links and mobile navigation": "report:qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json",
+        "existing routes redirect or keep working; role checks unchanged": "report:qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json",
+        "representative routes, validation, unsaved changes and keyboard tested": "report:qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json"
+      },
+      "evidence": "072f5a28abf50c1ab7902399f8ea137db38354ca3224496adb9a4d5a39b5f892",
+      "task_digest": "3692e112433aeb87d747e75eadefc877e2532ee71cab33bb22b398759852d92e",
+      "recorded": "2026-12-09T23:21:57+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T230158.378464Z-r3-settings-gate.json": {
+          "sha": "ca2e84f3ce144f54d528609a70f3d45def9d1a64",
+          "label": "r3-settings-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 191
+            }
+          ]
+        }
+      }
+    },
+    "r4-lead-forms": {
+      "sha": "fe0cf80cc59b9dee144d9b08de961672f15f7fbe",
+      "gates": {
+        "additive migration; tenant-scoped forms, versions and submissions": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json",
+        "five-step persistent wizard with sample capture, field and answer mapping and validated activation": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json",
+        "public ingestion hardened: server-derived tenant, signature or revocable URL, limits, idempotency, dedup": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json",
+        "HTML, JSON and webhook, cross-tenant, role, rotation, duplicate and workflow tests pass": "report:qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json"
+      },
+      "evidence": "5f6897a09989b6b70a531e867a56bc5c6a599dc2ea316988951808b9d43f2767",
+      "task_digest": "a0ac5fb6183b5086979e8ae8ea81dd5939c30ea6c247f3a89eba37226da85b72",
+      "recorded": "2026-12-09T23:50:17+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T233742.428892Z-r4-lead-forms-gate.json": {
+          "sha": "fe0cf80cc59b9dee144d9b08de961672f15f7fbe",
+          "label": "r4-lead-forms-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 465,
+              "skipped": 37
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 197
+            }
+          ]
+        }
+      }
+    },
+    "r5-channels": {
+      "sha": "d728e13710e6d710695f3e0c79d8f7460f8953f3",
+      "gates": {
+        "grouped channel, site tool and integration cards with brand icons and state chips": "report:qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json",
+        "unavailable services marked without connect actions; live eligibility kept": "report:qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json",
+        "connected, disconnected, blocked and role tests pass without clipping": "report:qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json"
+      },
+      "evidence": "01a1649b03700feaa17a57aecc69989bdbc8b53e20a703a777499d70b82046bb",
+      "task_digest": "0eb7c3857210c860741e210e3e77f8d44a6fe7cf031c3ffdce829841ab1871c1",
+      "recorded": "2026-12-10T00:06:29+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261209T235215.647973Z-r5-channels-gate.json": {
+          "sha": "d728e13710e6d710695f3e0c79d8f7460f8953f3",
+          "label": "r5-channels-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 1
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 204
+            }
+          ]
+        }
+      }
+    },
+    "r6-widget": {
+      "sha": "ef5d3a3848475562b930476ad90c029366f5914e",
+      "gates": {
+        "dedicated builder page with grouped settings and stable preview": "report:qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json",
+        "one rendering engine for preview and embed; existing widgets and snippet keep working": "report:qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json",
+        "persistence, localization, validation, auto-open and phone field tested": "report:qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json"
+      },
+      "evidence": "16759fd715aece6d05d4385a0efdb457dc6fba63cbccf55946971a8a19941400",
+      "task_digest": "e93491da3c5e8256d7e1399958a341d970744c06e67c2017bc598e41ac2b5f03",
+      "recorded": "2026-12-10T00:45:10+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T002607.426239Z-r6-widget-gate.json": {
+          "sha": "ef5d3a3848475562b930476ad90c029366f5914e",
+          "label": "r6-widget-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 393,
+              "skipped": 37
+            },
+            {
+              "skipped": 1,
+              "passed": 206
+            }
+          ]
+        }
+      }
+    },
+    "r7-workflow-cards": {
+      "sha": "1d56c5e27894ca7962ea66b8a52d83a022aad359",
+      "gates": {
+        "compact chips, two-line titles and action hierarchy on workflow and agent cards": "report:qa-reports/ltees/20261210T004514.364951Z-r7-workflow-cards-gate.json",
+        "long names, widths, status, filtering, revision, open and duplicate tested": "report:qa-reports/ltees/20261210T004514.364951Z-r7-workflow-cards-gate.json"
+      },
+      "evidence": "51480aeadd5e057a63eac2b1138099eba5ee5b2590da2bd80467b035991b132b",
+      "task_digest": "2ff7504b9d00d886ae96ef11bddc33bdcf19b12b7425adf4262a15a748f604cf",
+      "recorded": "2026-12-10T01:01:16+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T004514.364951Z-r7-workflow-cards-gate.json": {
+          "sha": "1d56c5e27894ca7962ea66b8a52d83a022aad359",
+          "label": "r7-workflow-cards-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 213
+            }
+          ]
+        }
+      }
+    },
+    "r8-final": {
+      "sha": "406da83387f78b0b419b01342b0016ff92359433",
+      "gates": {
+        "final candidate green in every required CI job": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json b0525c1: scope, acceptance, postgres, accessibility, browser, chromium-desktop, firefox-tablet, webkit-mobile, evidence all success (gh check-runs); P10-R/REPORT.md",
+        "pending additive migrations applied once on isolated staging; schema and grants verified": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json 035 applied once on labbily_p9_preview (v33->v34, 128->131 tables); labbily_p9_runtime DML-only on the 3 new tables, not elevated; P10-R/REPORT.md",
+        "exact SHA on protected Preview; isolation and health verified; signed-in journeys run or PENDING_OWNER_ACCEPTANCE": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json dpl_AE1vMSKXgJ4Te3X3hBsqyRm47nVw READY at b0525c1, target preview, branch alias only; health 200 with db; 401s; asset hashes equal; runtime role in pg_stat_activity; signed-in journeys PENDING_OWNER_ACCEPTANCE; P10-R/REPORT.md",
+        "no production changes; PR #51 open; report, STATE and gap matrix updated": "report:qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json no production action; PR #51 open; P10-R/REPORT.md, STATE.md P10-R section, P10/GAP-MATRIX.md traceability at 406da83"
+      },
+      "evidence": "aa05ebfa94b1321600604ca99e13d30a12fd5ce93de76d826d266dcdb978f7ac",
+      "task_digest": "896782cf1a140db1e961ad598f2e65f01569f6893ad3e06e5fa73aef4551e431",
+      "recorded": "2026-12-10T07:44:03+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T074135.242409Z-r8-final-gate.json": {
+          "sha": "406da83387f78b0b419b01342b0016ff92359433",
+          "label": "r8-final-gate",
+          "suites": [
+            "node",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 467,
+              "skipped": 37
+            },
+            {
+              "tests": 22,
+              "pass": 22,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

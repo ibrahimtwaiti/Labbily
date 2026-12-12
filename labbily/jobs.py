@@ -5,7 +5,7 @@ from .db import transaction
 def tick(max_jobs=20,max_seconds=18):
     from .worker import process_one
     from .service import process_event,send_outbox
-    from .service_media import process_media
+    from .service_media import process_media,sweep_uploads
     from .email_verification import process_email
     from .privacy import process_deletion
     from .meta_data import process_lead
@@ -13,7 +13,12 @@ def tick(max_jobs=20,max_seconds=18):
     from .agent_jobs import process_job
     from .agent_retrieval import process_knowledge
     from .flow_runtime import process_flow
-    tasks=[('workflows',process_flow),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post)]
+    from .developer import deliver_webhooks
+    from .campaign_delivery import process_campaigns
+    from .graph_runtime import process_graph
+    from .task_engine import process_tasks
+    from .google_calendar import process_calendar
+    tasks=[('workflows',process_flow),('graphs',process_graph),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('uploads',sweep_uploads),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post),('webhooks',deliver_webhooks),('campaigns',process_campaigns),('tasks',process_tasks),('calendar',process_calendar)]
     cleanup_expired_security_metadata()
     result={name:0 for name,_ in tasks};end=time.monotonic()+max_seconds;empty=0
     # Rotate the starting queue once per tick. Queue claims still use their own
@@ -28,7 +33,7 @@ def tick(max_jobs=20,max_seconds=18):
         if fn():
             result[name]+=1;empty=0
             next_position = start + offset + 1
-            if name in {'email','deletions','media','agents','knowledge'}:break # Multipart network work uses its own bounded timeouts.
+            if name in {'email','deletions','media','agents','knowledge','webhooks','calendar'}:break # Multipart network work uses its own bounded timeouts.
         else:
             empty+=1
             if empty>=len(tasks):break
@@ -42,7 +47,7 @@ def tick(max_jobs=20,max_seconds=18):
 def cleanup_expired_security_metadata():
     clock=int(time.time())
     with transaction() as db:
-        for table in ['meta_signup_sessions','meta_page_sessions','meta_data_sessions','service_oauth_states']:
+        for table in ['meta_signup_sessions','meta_page_sessions','meta_data_sessions','service_oauth_states','calendar_oauth_states']:
             db.execute('DELETE FROM '+table+' WHERE state_hash IN (SELECT state_hash FROM '+table+' WHERE expires_at<=? LIMIT 500)',(clock,))
         db.execute('DELETE FROM sessions WHERE token_hash IN (SELECT token_hash FROM sessions WHERE expires_at<=? LIMIT 500)',(clock,))
         db.execute('DELETE FROM rate_limits WHERE key IN (SELECT key FROM rate_limits WHERE expires_at<=? LIMIT 500)',(clock,))

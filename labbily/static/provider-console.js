@@ -11,13 +11,13 @@ const integrationLabels={
  LABBILY_OAUTH_ORIGIN:['عنوان المنصة المعتمد للعودة بعد التفويض','Approved platform callback origin'],
  LABBILY_MEDIA_ENDPOINT:['عنوان مخزن الملفات الخاص','Private storage endpoint'],LABBILY_MEDIA_BUCKET:['اسم مخزن الملفات','Media bucket name'],
  LABBILY_MEDIA_ACCESS_KEY_ID:['مفتاح الوصول إلى مخزن الملفات','Storage access key'],LABBILY_MEDIA_SECRET_ACCESS_KEY:['سر مخزن الملفات','Storage secret key'],
- LABBILY_MEDIA_SCANNER_URL:['عنوان خدمة فحص الملفات','File scanner URL'],LABBILY_MEDIA_SCANNER_TOKEN:['رمز خدمة فحص الملفات','Scanner token']};
+ LABBILY_MEDIA_UPLOAD_ORIGINS:['عناوين المنصة المسموح لها بالرفع، مفصولة بفاصلة','Origins allowed to upload, comma separated']};
 const providerLaunchFields=new Set(['LABBILY_SELF_SIGNUP_MODE','LABBILY_SIGNUP_APPROVAL_REFERENCE','LABBILY_SIGNUP_TERMS_VERSION','META_SIGNUP_MODE','META_TEST_TENANTS','META_APPROVAL_REFERENCE','META_APPROVED_SERVICES']);
 const providerConfigGroups={
  launch:[sv('إعدادات الإطلاق وإتاحة الميزات','Launch settings and feature flags'),key=>providerLaunchFields.has(key)],
  ai:[sv('نماذج OpenAI والتسعير','OpenAI models and rates'),key=>key.startsWith('LABBILY_OPENAI_')||key.startsWith('LABBILY_EMBEDDING_')],
  email:[sv('إعدادات البريد','Email settings'),key=>key.startsWith('LABBILY_EMAIL_')||key.startsWith('LABBILY_SMTP_')],
- storage:[sv('الملفات والفحص','Storage and scanning'),key=>key.startsWith('LABBILY_MEDIA_')],
+ storage:[sv('تخزين الملفات','File storage'),key=>key.startsWith('LABBILY_MEDIA_')],
  apps:[sv('تطبيقات المنصات','Platform applications'),key=>key.startsWith('INSTAGRAM_')||key==='LABBILY_OAUTH_ORIGIN'||(key.startsWith('META_')&&!providerLaunchFields.has(key))]
 };
 const providerModeOptions=[['disabled',sv('معطل','Disabled')],['test',sv('اختبار','Test')],['enabled',sv('بعد الاعتماد','After approval')]];
@@ -36,8 +36,8 @@ function renderProviderIntegrations(main,r,tenants){
  const verified=r.accounts.filter(a=>a.state==='verified').length;
  main.innerHTML=heading(sv('مركز الربط والمنصات','Integrations center'),sv('أضف الحسابات، اربطها بالشركات، واختبر اتصالها من مكان واحد.','Add accounts, assign workspaces and check connections in one place.'),button('integration-add',sv('إضافة حساب منصة','Add platform account')))+
  `<div class="service-kpis"><div><strong>${r.accounts.length}</strong><span>${sv('الحسابات المسجلة','Registered accounts')}</span></div><div><strong>${verified}</strong><span>${sv('اجتازت فحص الوصول','Access verified')}</span></div><div><strong>${r.accounts.length-verified}</strong><span>${sv('تحتاج إعدادًا أو مراجعة','Need setup or review')}</span></div></div>
- ${!r.vault_ready?`<div class="notice">${sv('خزنة الأسرار لم تُهيأ بعد. لن تُحفظ أي مفاتيح دون تشفير.','Secret vault is not initialized. Credentials will not be stored without encryption.')}</div>`:''}
- <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',providerConfigGroups.storage[0],'light')}${button('integration-ai',providerConfigGroups.ai[0],'light')}${button('integration-email',providerConfigGroups.email[0],'light')}${button('integration-launch',providerConfigGroups.launch[0],'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
+ ${!r.vault_ready?alertBox({tone:'warning',body:sv('خزنة الأسرار لم تُهيأ بعد. لن تُحفظ أي مفاتيح دون تشفير.','Secret vault is not initialized. Credentials will not be stored without encryption.')}):''}
+ <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',providerConfigGroups.storage[0],'light')}${button('integration-media-verify',sv('التحقق من تخزين الملفات','Verify file storage'),'light')}${button('integration-ai',providerConfigGroups.ai[0],'light')}${button('integration-email',providerConfigGroups.email[0],'light')}${button('integration-launch',providerConfigGroups.launch[0],'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
  <div class="service-accounts">${['whatsapp','instagram','messenger','tiktok','snapchat'].map(c=>`<article class="card"><span class="service-channel">${c}</span><h2>${r.accounts.filter(a=>a.channel===c).length} ${sv('حساب','accounts')}</h2><p>${c==='tiktok'?sv('التفعيل مشروط باعتماد Business Messaging.','Requires Business Messaging approval.'):c==='snapchat'?sv('ملف عام وإحصاءات؛ لا رسائل دعم خاصة.','Public profile and metrics; no customer DMs.'):sv('بيانات اعتماد، فحص وصول، ثم اختبار حي.','Credentials, access check, then live verification.')}</p></article>`).join('')}</div>
  ${list.length?table([sv('الحساب والشركة','Account and workspace'),sv('الحالة','Status'),sv('بيانات الاعتماد','Credentials'),sv('آخر نشاط','Last activity'),sv('الإدارة','Manage')],list.map(a=>`<tr><td><b>${esc(a.label)}</b><small>${esc(a.workspace_name)} · ${esc(a.channel)}</small></td><td>${ss(a.state)}</td><td>${a.credentials_configured?sv('محفوظة ومشفرة','Stored encrypted'):sv('تحتاج ربطًا','Setup required')}</td><td><small>${sv('وارد','Inbound')}: ${a.last_inbound_at?date(a.last_inbound_at):'—'}</small><small>${sv('صادر','Outbound')}: ${a.last_outbound_at?date(a.last_outbound_at):'—'}</small></td><td><button class="light small" data-integration="${a.id}">${sv('إدارة الربط','Manage connection')}</button></td></tr>`)):empty(sv('لا توجد حسابات في هذا العرض','No accounts in this view'),sv('أنشئ مساحة الشركة ثم أضف حساب المنصة واربطه بها.','Create a workspace, then add its platform account.'))}
  <section class="card"><h2>${sv('كيف يعمل الربط؟','Connection steps')}</h2><ol><li>${sv('اضبط تطبيقات المنصات مرة واحدة، واحفظ أسرارها داخل اللوحة.','Configure platform applications once and save their credentials here.')}</li><li>${sv('أضف حسابًا وحدد الشركة المالكة له.','Add an account and choose its owning workspace.')}</li><li>${sv('احفظ رمز الوصول أو ابدأ تفويض إنستغرام، ثم افحص الاتصال.','Save an access token or authorize Instagram, then check access.')}</li><li>${sv('أكمل موافقة المنصة واشتراك الأحداث، ثم تحقق من الوارد والصادر.','Complete platform approval and event subscriptions, then verify inbound and outbound traffic.')}</li></ol><p class="micro">${sv('حفظ الإعدادات يطبقها على الخادم مباشرة. تبقى موافقات Meta وTikTok وSnap في بواباتها الرسمية.','Saved settings apply on the server immediately. Platform approvals remain in the official Meta, TikTok and Snap portals.')}</p></section>
@@ -55,6 +55,7 @@ function renderProviderIntegrations(main,r,tenants){
  main.querySelector('#integration-refresh').onclick=()=>withLoading(()=>providerIntegrationsView(main));
  main.querySelector('#integration-workspace').onclick=()=>providerWorkspaceSettings();
  main.querySelector('#integration-diagnostics').onclick=()=>providerDiagnostics();
+ main.querySelector('#integration-media-verify').onclick=e=>providerMediaVerify(e.currentTarget);
  for(const [group,[title,include]] of Object.entries(providerConfigGroups)){
   main.querySelector('#integration-'+group).onclick=()=>editProviderConfiguration(title,r.configuration.filter(f=>include(f.key)),group);
  }
@@ -105,7 +106,7 @@ async function providerWorkspaceSettings(){
  const checks=(name,items,selected)=>`<div class="full provider-checks">${items.map(([id,label])=>`<label><input type="checkbox" name="${name}" value="${esc(String(id))}" ${selected.includes(id)?'checked':''}> ${esc(label)}</label>`).join('')}</div>`;
  modal(sv('إعدادات الشركة والتشغيل','Workspace operations'),
  select('sending_paused',sv('الإرسال','Sending'),[['false',sv('متاح للقنوات التي اجتازت الفحص','Enabled for verified channels')],['true',sv('إيقاف مؤقت مع استمرار الاستقبال','Paused; incoming events retained')]],String(c.sending_paused))+
- field('start_hour',sv('بداية الدوام بتوقيت الرياض','Start hour in Riyadh'),'number',c.start_hour)+field('end_hour',sv('نهاية الدوام بتوقيت الرياض','End hour in Riyadh'),'number',c.end_hour)+field('sla_minutes',sv('هدف الرد بالدقائق','Response target in minutes'),'number',c.sla_minutes)+field('max_active',sv('سعة الموظف','Agent capacity'),'number',c.max_active)+
+ field('start_hour',sv('بداية الدوام بتوقيت المؤسسة','Start hour, organization time'),'number',c.start_hour)+field('end_hour',sv('نهاية الدوام بتوقيت المؤسسة','End hour, organization time'),'number',c.end_hour)+field('sla_minutes',sv('هدف الرد بالدقائق','Response target in minutes'),'number',c.sla_minutes)+field('max_active',sv('سعة الموظف','Agent capacity'),'number',c.max_active)+
  `<h3 class="full">${sv('أيام العمل','Working days')}</h3>`+checks('workday',days.map((d,i)=>[i,sv(...d)]),c.workdays)+
  area('holidays',sv('الإجازات: تاريخ YYYY-MM-DD في كل سطر','Holidays: one YYYY-MM-DD date per line'),c.holidays.join('\n'),false)+
  `<h3 class="full">${sv('الموظفون المتاحون للتوزيع','Agents available for assignment')}</h3><p class="full micro">${sv('عدم اختيار موظف يبقي الطلبات الجديدة دون إسناد.','With no selected agents, new tickets remain unassigned.')}</p>`+checks('available_agent',agents.map(a=>[a.id,a.name]),c.available_agents)+
@@ -117,6 +118,48 @@ async function providerWorkspaceSettings(){
  });
  }catch(e){toast(e.message)}
 }
+// R12.2: live check of this environment's private bucket and of the server's file validation. Nothing is simulated.
+// Owner decision 2026-12-12: no malware scanner; the panel says so instead of implying files are virus-free.
+async function providerMediaVerify(trigger){
+ const panel=document.querySelector('#integration-diagnostics-panel');
+ if(!panel)return;
+ trigger.disabled=true;trigger.setAttribute('aria-busy','true');
+ try{
+  const r=await send('/admin/integrations/media/verify','POST',{});
+  if(!panel.isConnected)return;
+  const st=r.storage,va=r.validation;
+  const state=(ok,label)=>`<span class="media-check" data-ok="${ok?'yes':'no'}">${label}</span>`;
+  const code=c=>c?`<small class="service-code">${esc(c)}</small>`:'';
+  const corsLabel={ok:sv('يسمح بالرفع من العناوين المحددة فقط','Allows uploads from the listed origins only'),missing:sv('ينقصه عنوان أو أكثر','Missing one or more origins'),wildcard:sv('يحتوي قاعدة مفتوحة لكل العناوين','Contains an open wildcard rule'),unreadable:sv('لا تسمح المفاتيح بقراءة الإعداد','The keys cannot read this setting'),not_run:sv('لم يُفحص','Not checked')}[st.cors.status]||st.cors.status;
+  const expect=(ok,label)=>state(ok,ok?label:sv('لا يعمل كما يجب','Not working as expected'));
+  const mb=n=>Math.round(n/1048576)+' MB';
+  const rows=[
+   [sv('مخزن الملفات','Storage'),state(st.configured,st.configured?esc(st.bucket)+' · '+esc(st.endpoint_host):sv('غير مُعد','Not configured')),code(st.error)],
+   [sv('الوصول والكتابة','Access and write test'),state(st.write_probe==='ok',st.write_probe==='ok'?sv('نجحت الكتابة ثم الحذف','Wrote and deleted a test object'):sv('لم ينجح','Did not succeed')),''],
+   [sv('قاعدة الرفع من المتصفح (CORS)','Browser upload rule (CORS)'),state(st.cors.status==='ok',corsLabel),code(st.cors.code)+(st.cors.missing?.length?`<small>${esc(st.cors.missing.join(', '))}</small>`:'')],
+   [sv('ملف صالح','Valid file'),expect(va.valid_image_accepted,sv('قُبل كما هو متوقع','Accepted, as expected')),''],
+   [sv('ملف تنفيذي','Executable file'),expect(va.executable_rejected,sv('رُفض كما هو متوقع','Rejected, as expected')),''],
+   [sv('نص برمجي','Script'),expect(va.script_rejected,sv('رُفض كما هو متوقع','Rejected, as expected')),''],
+   [sv('ملف PDF بمحتوى قابل للتشغيل','PDF with runnable content'),expect(va.active_pdf_rejected,sv('رُفض كما هو متوقع','Rejected, as expected')),''],
+   [sv('فحص البرمجيات الضارة','Malware scanning'),`<span class="media-check" data-ok="no">${sv('غير مستخدم','Not used')}</span>`,`<small>${sv('تتحقق المنصة من نوع الملف وحجمه وبصمته وتمنع المحتوى القابل للتشغيل. هذا ليس فحصًا للبرمجيات الضارة.','The platform checks file type, size and fingerprint and blocks runnable content. This is not a malware scan.')}</small>`]
+  ];
+  const limits=Object.entries(r.limits.channels).map(([c,kinds])=>`<tr><td>${esc(c)}</td><td>${Object.entries(kinds).map(([k,m])=>esc(k)+' '+mb(Math.max(...Object.values(m)))).join(' · ')}</td></tr>`);
+  panel.innerHTML=`<h2>${sv('تخزين الملفات','File storage')}</h2>`+
+   alertBox({tone:r.ready?'success':'warning',title:r.ready?sv('جاهز لرفع المرفقات','Ready for attachments'):sv('الرفع غير متاح بعد','Uploads are not available yet'),body:r.ready?sv('اجتاز التخزين والتحقق من الملفات كل الفحوص الحية.','Storage and file validation passed every live check.'):sv('أكمل البنود غير المكتملة أدناه. لا يُرسل أي ملف قبل التحقق منه.','Complete the items below. No file is sent before it is validated.')})+
+   table([sv('الفحص','Check'),sv('النتيجة','Result'),sv('التفاصيل','Details')],rows.map(([a,b,c])=>`<tr><td>${a}</td><td>${b}</td><td>${c||'—'}</td></tr>`))+
+   `<h3>${sv('عناوين الرفع المسموحة','Allowed upload origins')}</h3><p>${r.upload_origins.length?esc(r.upload_origins.join(', ')):sv('لا يوجد عنوان صالح.','No valid origin.')}</p>`+
+   (st.write_probe==='ok'&&st.cors.status!=='ok'&&r.upload_origins.length?`<p>${button('integration-media-cors',sv('تطبيق قاعدة الرفع لهذه العناوين','Apply the upload rule for these origins'),'light')}</p>`:'')+
+   `<h3>${sv('حدود الإرسال حسب القناة','Sending limits by channel')}</h3>`+table([sv('القناة','Channel'),sv('الحد الأقصى','Maximum')],limits);
+  panel.querySelector('#integration-media-cors')?.addEventListener('click',async e=>{
+   e.currentTarget.disabled=true;
+   try{await send('/admin/integrations/media/cors','POST',{});toast(sv('طُبقت قاعدة الرفع.','Upload rule applied.'));await providerMediaVerify(trigger)}
+   catch(error){toast(serviceError(error));e.currentTarget.disabled=false}
+  });
+  panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+ }catch(error){if(error.name!=='AbortError')toast(serviceError(error))}
+ finally{trigger.disabled=false;trigger.removeAttribute('aria-busy')}
+}
+
 async function providerDiagnostics(){
  const path=providerScope();
  const panel=document.querySelector('#integration-diagnostics-panel');
@@ -128,11 +171,11 @@ async function providerDiagnostics(){
  const recovery=(kind,id,label)=>`<button type="button" class="small light" data-recovery="${kind}" data-id="${esc(id)}">${label}</button>`;
  const rowsOrEmpty=(headers,items)=>items.length?table(headers,items):`<p>${sv('لا توجد عناصر تحتاج إجراءً.','No items require action.')}</p>`;
  panel.innerHTML=`<h2>${sv('التشخيص والجاهزية','Diagnostics and readiness')}</h2><p>${sv('فحص الوصول أو تسجيل الموافقة لا يثبت تسليم الرسائل ولا اعتماد الإنتاج. إعادة المعالجة تعيد العنصر للطابور؛ يحتاج العامل إلى التشغيل.','Access checks and approval records do not prove delivery or production approval. Recovery returns items to the queue; the worker must be running.')}</p>`+
- `<div class="notice">${sv('صحة الطوابير','Queue health')}: ${ops.health.healthy?sv('ضمن الحدود المحددة','Within configured thresholds'):sv('تحتاج مراجعة','Review required')}. ${sv('هذه قراءة للطابور وليست إثبات اتصال بالقنوات.','This is queue state, not proof of channel connectivity.')}</div>`+
+ alertBox({tone:ops.health.healthy?'success':'warning',title:sv('صحة الطوابير: ','Queue health: ')+(ops.health.healthy?sv('ضمن الحدود المحددة','Within configured thresholds'):sv('تحتاج مراجعة','Review required')),body:sv('هذه قراءة للطابور وليست إثبات اتصال بالقنوات.','This is queue state, not proof of channel connectivity.')})+
  rowsOrEmpty([sv('الطابور','Queue'),sv('بانتظار المعالجة','Pending'),sv('جاهز للمعالجة','Due'),sv('عمر الأقدم بالثواني','Oldest due seconds'),sv('الحالة','Status')],Object.entries(ops.health.queues).map(([k,q])=>`<tr><td>${esc(({agents:sv('الوكلاء','AI agents'),inbound:sv('الوارد','Inbound'),outbound:sv('الصادر','Outbound'),media:sv('المرفقات','Attachments'),email:sv('البريد','Email'),deletions:sv('الحذف','Deletion'),leads:sv('عملاء محتملون','Leads'),page_posts:sv('منشورات الصفحات','Page posts')})[k]||k)}</td><td>${q.pending}</td><td>${q.due}</td><td>${q.oldest_due_seconds}</td><td>${q.paused?sv('إرسال موقوف','Sending paused'):q.healthy?sv('طبيعي','Normal'):sv('تحتاج مراجعة','Review required')}</td></tr>`))+
  `<div class="service-kpis"><div><strong>${ops.dead_events.length}</strong><span>${sv('أحداث متعثرة','Failed events')}</span></div><div><strong>${ops.review.length}</strong><span>${sv('رسائل تحتاج مراجعة','Messages needing review')}</span></div><div><strong>${ops.overdue_followups.length}</strong><span>${sv('متابعات متأخرة','Overdue follow-ups')}</span></div></div>`+
  rowsOrEmpty([sv('الحساب','Account'),sv('اعتماد موثق','Approval evidence'),sv('وارد مرصود','Inbound observed'),sv('صادر مقبول','Outbound accepted')],ready.accounts.map(a=>`<tr><td>${esc(a.channel)}<small>${esc(a.id)}</small></td><td>${yes(a.approval_documented)}</td><td>${yes(a.inbound_observed)}</td><td>${yes(a.outbound_accepted)}</td></tr>`))+
- `<h3>${sv('جاهزية إعدادات الملفات','Media configuration readiness')}</h3><p>${sv('وجود الإعداد لا يثبت نجاح الفاحص الحي.','Configured values do not prove a successful live scanner test.')}</p>`+rowsOrEmpty([sv('الإعداد','Setting'),sv('الحالة','Status')],Object.entries(ready.media_configuration).map(([k,v])=>`<tr><td>${esc(sv(...integrationLabels[k]))}</td><td>${yes(v)}</td></tr>`))+
+ `<h3>${sv('جاهزية إعدادات الملفات','Media configuration readiness')}</h3><p>${sv('وجود الإعداد لا يثبت نجاح الاتصال بالتخزين. استخدم «التحقق من تخزين الملفات».','Configured values do not prove storage works. Use Verify file storage.')}</p>`+rowsOrEmpty([sv('الإعداد','Setting'),sv('الحالة','Status')],Object.entries(ready.media_configuration).map(([k,v])=>`<tr><td>${esc(sv(...integrationLabels[k]))}</td><td>${yes(v)}</td></tr>`))+
  `<h3>${sv('الأحداث المتعثرة','Failed events')}</h3>`+rowsOrEmpty([sv('المعرف','ID'),sv('المحاولات','Attempts'),sv('السبب','Reason'),sv('الإجراء','Action')],ops.dead_events.map(e=>`<tr><td>${esc(e.id)}</td><td>${e.attempts}</td><td>${esc(e.error)}</td><td>${recovery('event-retry',e.id,sv('إعادة معالجة','Reprocess'))}</td></tr>`))+
  `<h3>${sv('مرفقات قيد المتابعة','Attachments needing follow-up')}</h3>`+rowsOrEmpty([sv('المعرف','ID'),sv('الحالة','Status'),sv('السبب','Reason'),sv('الإجراء','Action')],ops.media_jobs.map(e=>`<tr><td>${esc(e.id)}</td><td>${ss(e.state)}</td><td>${esc(e.error)}</td><td>${e.state==='dead'?recovery('media-retry',e.id,sv('إعادة الفحص','Retry processing')):'—'}</td></tr>`))+
  `<h3>${sv('تسوية الإرسال','Outbound reconciliation')}</h3><p>${sv('تحقق لدى المنصة قبل التسوية. لا تعاد الرسائل مجهولة النتيجة تلقائيًا.','Check with the platform before reconciliation. Unknown sends are never automatically resent.')}</p>`+rowsOrEmpty([sv('المعرف','ID'),sv('الحالة','Status'),sv('السبب','Reason'),sv('الإجراء','Action')],ops.review.map(e=>`<tr><td>${esc(e.id)}</td><td>${ss(e.state)}</td><td>${esc(e.error)}</td><td>${recovery('reconcile',e.id,sv('تسوية موثقة','Record reconciliation'))}</td></tr>`));
@@ -200,21 +243,25 @@ async function providerMembers(main,id,name){
   const rights=Object.entries(labels).filter(([key])=>['admin','supervisor','sales','marketing','services','reader'].includes(key));
   const edit=(member)=>{
    const fields=select('role',sv('الدور','Role'),rights,member?.role||'reader');
-   modal(member?sv('تعديل صلاحيات المستخدم','Edit user access'):sv('إضافة مستخدم للشركة','Add workspace user'),
+   modal(member?sv('تعديل صلاحيات المستخدم','Edit user access'):sv('دعوة مستخدم للشركة','Invite workspace user'),
     '<p class="full">'+esc(name)+'</p>'+fields+
     (member?select('active',sv('حالة الدخول','Sign-in access'),[['true',sv('نشط','Active')],['false',sv('موقوف','Disabled')]],String(Boolean(member.active))):
-     field('name',tr("الاسم"))+field('email',tr("البريد الإلكتروني"),'email')+field('password',sv('كلمة مرور أولية من 16 حرفًا على الأقل','Initial password, at least 16 characters'),'password')),
+     field('email',tr("البريد الإلكتروني"),'email')+'<p class="full micro">'+sv('يختار المستخدم كلمة مروره بنفسه عند قبول الدعوة. انسخ الرابط وأرسله له.','The user sets their own password when accepting. Copy the link and send it to them.')+'</p>'),
     async data=>{
      try{
       if(member)await send(path+'/'+encodeURIComponent(member.id),'PATCH',{role:data.role,active:data.active==='true'});
-      else await send(path,'POST',data);
+      else{
+       const created=await send(path,'POST',{email:data.email,role:data.role});
+       const link=location.origin+created.accept_path;
+       setTimeout(()=>{dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('رابط الدعوة','Invitation link')+'</h2></div><p>'+sv('يظهر مرة واحدة ويُستخدم مرة واحدة وينتهي بعد 7 أيام.','Shown once, works once, expires after 7 days.')+'</p><input readonly dir="ltr" value="'+esc(link)+'" aria-label="'+sv('رابط الدعوة','Invitation link')+'"><div class="actions">'+button('close-invite-link',sv('إغلاق','Close'),'light')+'</div>';dialog.querySelector('#close-invite-link').onclick=()=>dialog.close();if(!dialog.open)dialog.showModal();dialog.querySelector('input').select()},0);
+      }
      }catch(error){throw Error(serviceError(error))}
     });
   };
   dialog.innerHTML='<div class="dialog-header"><h2 id="dialog-title">'+sv('مستخدمو الشركة','Workspace users')+' · '+esc(name)+'</h2>'+
    button('close-members',sv('إغلاق','Close'),'light')+'</div>'+
    filterBar(sv('فلاتر المستخدمين','User filters'),searchField('provider-member-search',sv('بحث بالاسم أو البريد','Search by name or email'))+
-    button('add-provider-member',sv('إضافة مستخدم','Add user')))+
+    button('add-provider-member',sv('دعوة مستخدم','Invite user')))+
    table([tr("الاسم"),tr("البريد"),sv('الدور','Role'),sv('حالة الدخول','Sign-in access'),''],users.map(member=>
     `<tr><td>${esc(member.name)}</td><td>${esc(member.email)}</td><td>${esc(labels[member.role]||member.role)}</td><td>${member.active?sv('نشط','Active'):sv('موقوف','Disabled')}</td><td><button class="light small" type="button" data-provider-member="${esc(member.id)}">${sv('تعديل','Edit')}</button></td></tr>`));
   dialog.querySelector('#close-members').onclick=()=>dialog.close();

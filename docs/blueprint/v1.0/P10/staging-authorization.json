@@ -1,0 +1,11 @@
+{
+ "purpose": "R12.3 global overlay and popover correction (owner directive 'R12.3 GLOBAL OVERLAY & POPOVER CORRECTION', 2026-12-12: one protected Preview at the exact CI-green SHA). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R12.2 no-ClamAV decision, df96b19.",
+ "authorized": "2026-12-12",
+ "sha": "9785d0f48391613323ecc8f70e8092474f8584c7",
+ "branch": "docs/blueprint-v1.0",
+ "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
+ "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
+ "target": "preview",
+ "database": "labbily_p9_preview on the wasla-v2-staging project (not production); no migration (schema stays v37)",
+ "excluded": "production, aliases and domains, environment variables, project and protection settings, deletions, paid resources"
+}

@@ -1,3 +1,24 @@
+async function passwordResetPage(){
+ let token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);
+ const invalid=sv('الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب رابطًا جديدًا.','This link is invalid, expired or already used. Request a new one.');
+ publicShell(`<section class="section auth-entry"><div><h1>${sv('إعادة تعيين كلمة المرور','Reset your password')}</h1><p>${token?sv('اختر كلمة مرور جديدة. سيتم تسجيل خروجك من كل الأجهزة.','Choose a new password. You will be signed out on every device.'):sv('أدخل بريدك وسنرسل رابطًا صالحًا لمدة 30 دقيقة إذا كان الحساب مؤهلًا.','Enter your email and, if the account is eligible, we will send a link valid for 30 minutes.')}</p>${conversationArtwork()}</div><div class="stack">${token
+  ?`<form id="reset-form" class="card">${errorBox}${field('password',sv('كلمة المرور الجديدة: 16 حرفًا على الأقل','New password: at least 16 characters'),'password')}<button type="submit">${sv('حفظ كلمة المرور','Save password')}</button><p role="status" id="reset-status"></p></form>`
+  :`<form id="reset-request" class="card">${errorBox}${field('email',sv('البريد الإلكتروني','Email'),'email')}<button type="submit">${sv('إرسال رابط إعادة التعيين','Send reset link')}</button><p role="status" id="reset-status"></p></form>`}<a href="/login?lang=${LANG}">${sv('العودة لتسجيل الدخول','Back to sign in')}</a></div></section>`);
+ const status=document.querySelector('#reset-status');
+ const request=document.querySelector('#reset-request');
+ if(request)bindForm(request,async d=>{await send('/auth/password-reset','POST',{email:d.email});status.textContent=sv('إذا كان الحساب مؤهلًا، ستصلك رسالة خلال دقائق.','If the account is eligible, an email will arrive within minutes.');request.querySelector('button').disabled=true});
+ const form=document.querySelector('#reset-form');
+ if(form){form.elements.password.autocomplete='new-password';form.elements.password.minLength=16;bindForm(form,async d=>{try{await send('/auth/password-reset/complete','POST',{token,password:d.password});token='';status.textContent=sv('تم تغيير كلمة المرور. سجّل الدخول الآن.','Password changed. Sign in now.');form.querySelector('button').remove();location.assign('/login?lang='+LANG)}catch(error){if(error.status===409){const e=new Error(invalid);e.status=409;throw e}throw error}})}
+}
+async function invitationPage(){
+ let token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);
+ const reason=sv('الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل. اطلب من مدير مساحة العمل رابطًا جديدًا.','This link is invalid, expired or already used. Ask your workspace administrator for a new one.');
+ let info=null;
+ if(token){try{info=await send('/auth/invitations/inspect','POST',{token})}catch(error){info=null}}
+ publicShell(`<section class="section auth-entry"><div><h1>${sv('الانضمام إلى مساحة العمل','Join a workspace')}</h1><p>${sv('اختر اسمك وكلمة مرورك. الرابط يُستخدم مرة واحدة فقط.','Choose your name and password. The link works only once.')}</p>${conversationArtwork()}</div><div class="stack">${info?`<form id="invite-form" class="card">${errorBox}<p>${sv('دعوة إلى','Invitation to')} <b>${esc(info.workspace)}</b> · ${esc(labels[info.role]||info.role)}</p><p class="small-text">${sv('البريد','Email')}: <bdi dir="ltr">${esc(info.email)}</bdi></p>${info.account==='existing'?`<p class="small-text">${sv('لديك حساب في Labbily. أدخل كلمة مرور حسابك الحالية لإضافة هذه المؤسسة إليه؛ تبقى عضوياتك الأخرى كما هي.','You already have a Labbily account. Enter its current password to add this organization; your other memberships stay as they are.')}</p>${field('password',sv('كلمة مرور حسابك الحالية','Your current password'),'password')}`:`${field('name',sv('الاسم','Name'))}${field('password',sv('كلمة المرور: 16 حرفًا على الأقل','Password: at least 16 characters'),'password')}`}<button type="submit">${sv('قبول الدعوة والدخول','Accept and sign in')}</button></form>`:`<div class="card" role="alert"><p>${reason}</p><a href="/login">${sv('تسجيل الدخول','Sign in')}</a></div>`}</div></section>`);
+ const form=document.querySelector('#invite-form');
+ if(form){const existing=info.account==='existing';form.elements.password.autocomplete=existing?'current-password':'new-password';if(!existing){form.elements.password.minLength=16;form.elements.name.autocomplete='name'}bindForm(form,async d=>{try{const r=await send('/auth/invitations/accept','POST',{token,name:d.name||'',password:d.password});token='';location.assign(r.next||'/app')}catch(error){if(error.status===403){const e=new Error(sv('كلمة المرور غير صحيحة.','The password is incorrect.'));e.status=403;throw e}if(error.status===404||error.status===409){const e=new Error(reason);e.status=error.status;throw e}throw error}})}
+}
 'use strict';
 async function verificationPage(){
  let token=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search);

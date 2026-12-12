@@ -6,62 +6,80 @@ menus.provider.push(['commerce',sv('الخطط والتسجيل','Plans and regi
 for (const role of Object.keys(menus)) {
   if (role !== 'provider') menus[role].push(['privacy',sv('الخصوصية وحذف البيانات','Privacy and deletion')]);
 }
+for (const role of Object.keys(menus)) menus[role].push(['support',role==='provider'?sv('مكتب الدعم','Support desk'):sv('الدعم والمساعدة','Help and support')]);
 menus.provider.push(['privacyops',sv('البريد وطلبات الحذف','Email and deletion jobs')]);
-menus.admin.push(['metadata',sv('الكتالوج والعملاء المحتملون والإعلانات','Catalogs, leads and ad reports')]);
+menus.admin.push(['metadata',sv('كتالوج Meta والإعلانات','Meta catalogue and ads')]);
 menus.provider.push(['metadata',sv('بيانات Meta للشركات','Workspace Meta data')]);
 for (const role of ['admin','supervisor']) {
   menus[role].splice(2,0,['agents',sv('وكلاء الذكاء الاصطناعي','AI agents')]);
   menus[role].splice(3,0,['workflows',sv('مسارات الأتمتة','Workflows')]);
 }
 menus.provider.push(['agentpolicy',sv('إتاحة الوكلاء','Agent access')]);
-menus.admin.splice(1,0,['setup',sv('قائمة الإعداد','Getting started')]);
+menus.admin.splice(1,0,['setup',sv('قائمة الإعداد','Setup')]);
 menus.admin.push(['campaigns',sv('الحملات','Campaigns')],['settings',sv('الإعدادات','Settings')]);
 for (const role of ['admin','supervisor','reader']) menus[role].push(['lifecycle',sv('دورة حياة العميل','Contact lifecycle')]);
 
 const routeScripts = Object.freeze({
-  account: ['studio-tools','workspace-settings'],
-  settings: ['studio-tools','workspace-settings'],
+  account: ['studio-tools','workspace-settings','account-center'],
+  settings: ['studio-tools','workspace-settings','account-center'],
+  team: ['studio-tools','workspace-settings','account-center'],
   contacts: ['studio-tools','customers'],
   tasks: ['calendar'],
   setup: ['studio-tools','onboarding','workspace-operations'],
   campaigns: ['studio-tools','workspace-operations'],
   lifecycle: ['studio-tools','workspace-operations'],
-  inbox: ['studio-tools','agents','service'],
+  inbox: ['studio-tools','agents','composer-attachments','service'],
   agents: ['studio-tools','agents'],
   agentpolicy: ['studio-tools','agents'],
-  workflows: ['studio-tools','workflows','studio-directory'],
-  channels: ['studio-tools','service-channels','meta-sdk','meta-integrations','channel-directory'],
-  metadata: ['meta-sdk','meta-data'],
+  workflows: ['studio-tools','workflows','studio-directory','workflow-graph'],
+  audit: ['studio-tools','workspace-settings'],
+  channels: ['studio-tools','workspace-settings','service-channels','meta-sdk','meta-integrations','channel-directory'],
+  metadata: ['studio-tools','workspace-settings','meta-sdk','meta-data'],
   integrations: ['provider-console'],
   tenants: ['provider-console'],
   operations: ['provider-console'],
-  reports: ['studio-tools','service-reports'],
-  privacy: ['completion'],
+  reports: ['analytics'],
+  privacy: ['studio-tools','workspace-settings','completion'],
   privacyops: ['completion'],
+  support: ['support'],
   commerce: ['commerce'],
-  billing: ['commerce']
+  billing: ['studio-tools','workspace-settings','commerce']
 });
 const publicScripts = Object.freeze({
   '/': ['marketing'], '/platform': ['marketing'], '/pricing': ['marketing'],
-  '/signup': ['commerce'], '/verify-email': ['completion'], '/deletion-status': ['completion'],
+  '/signup': ['commerce'], '/verify-email': ['completion'], '/accept-invite': ['completion'], '/reset-password': ['completion'], '/deletion-status': ['completion'],
   '/privacy': ['policies'], '/terms': ['policies']
 });
 const chunkFiles = JSON.parse(document.currentScript.dataset.assets);
+const analyticsStyleURL = document.currentScript.dataset.reportHref;
 const loadedChunks = new Map();
 const chunkHints = new Map();
+// Modules that ran after an earlier module of the same batch failed. They cannot run twice, so a route needing one reloads.
+const staleChunks = new Set();
 
 function chunkURL(name) {
   if (!Object.hasOwn(chunkFiles,name)) throw new Error('Unknown application asset');
   return chunkFiles[name];
 }
 
-function loadChunk(name) {
+// Scripts inserted with async=false share one ordered queue per document. Insert a batch that way only when no other
+// script is in flight, so a stalled module of an abandoned route never holds back the next route.
+let scriptsInFlight = 0;
+
+function loadChunk(name, ordered = false) {
   if (loadedChunks.has(name)) return loadedChunks.get(name);
   const script = document.createElement('script');
   script.src = chunkURL(name);
+  // Dynamically inserted scripts with async=false download in parallel and run in insertion order.
+  script.async = !ordered;
+  scriptsInFlight++;
   const pending = new Promise((resolve,reject) => {
-    script.onload = resolve;
+    script.onload = () => {
+      scriptsInFlight--;
+      resolve();
+    };
     script.onerror = () => {
+      scriptsInFlight--;
       loadedChunks.delete(name);
       script.remove();
       reject(new Error(sv('تعذر تحميل أدوات الصفحة. أعد المحاولة أو حدّث الصفحة لاستلام أحدث إصدار.','Page tools could not load. Retry or refresh for the latest version.')));
@@ -87,14 +105,41 @@ function hintChunk(name, rel) {
 }
 
 async function loadScripts(files) {
-  // Download independent bytes together, then evaluate the legacy modules in dependency order.
-  for (const name of files.slice(1)) hintChunk(name,'preload');
-  for (const name of files) await loadChunk(name);
+  // Insert every script at once instead of preloading: each script element fires load or error, while a script that
+  // reused a failed preload could leave WebKit waiting forever. Wait for the whole batch before reporting a failure,
+  // so that a retry cannot queue the failed module behind modules that are still downloading.
+  if (files.some(name => staleChunks.has(name))) {
+    location.reload();
+    return new Promise(() => {});
+  }
+  if (scriptsInFlight) {
+    for (const name of files) await loadChunk(name);
+    return;
+  }
+  const inserted = files.map(name => !loadedChunks.has(name));
+  const results = await Promise.allSettled(files.map(name => loadChunk(name, true)));
+  const failed = results.findIndex(result => result.status === 'rejected');
+  if (failed < 0) return;
+  // Later modules of this batch ran without the failed one and may have wrapped globals it was meant to define first.
+  results.forEach((result, index) => {
+    if (index > failed && inserted[index] && result.status === 'fulfilled') staleChunks.add(files[index]);
+  });
+  throw results[failed].reason;
 }
 
+// P9-R4: Shared Components V3 (selects, pickers, date and time, dialogs, drawers) load before any workspace screen.
 function loadRouteAssets(view) {
-  if(view==='overview'&&me.role==='provider')return loadScripts(['provider-console']);
-  return loadScripts(Object.hasOwn(routeScripts,view) ? routeScripts[view] : []);
+  if(['overview','reports'].includes(view)&&menus[me.role].some(([key])=>key==='reports')&&!document.querySelector('link[data-analytics]')){
+    const link=document.createElement('link');
+    link.rel='stylesheet';
+    link.dataset.analytics='';
+    link.href=analyticsStyleURL;
+    link.onerror=()=>link.remove();
+    document.head.append(link);
+  }
+  if(view==='overview'&&me.role==='provider')return loadScripts(['components','provider-console']);
+  if(view==='overview'&&menus[me.role].some(([key])=>key==='reports'))return loadScripts(['components','analytics','dashboard']);
+  return loadScripts(['components',...(Object.hasOwn(routeScripts,view) ? routeScripts[view] : [])]);
 }
 
 function loadPublicAssets(path) {

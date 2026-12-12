@@ -7,14 +7,14 @@ for(const lang of ['ar','en']){
   await page.locator('[name=password]').fill('service-test-password');
   await page.locator('button[type=submit]').click();
   await page.waitForURL(url=>url.pathname==='/app/overview');
-  const tiles=page.locator('.overview-metric');
+  const tiles=page.locator('[data-widget=volume] .ar-tile');
   await expect(tiles).toHaveCount(4);
   const reportResponse=await page.request.get('/api/v2/reports');
   expect(reportResponse.ok()).toBeTruthy();
   const report=await reportResponse.json();
   const formatted=await page.evaluate(({lang,count})=>new Intl.NumberFormat(lang).format(count),{lang,count:report.tickets});
-  await expect(tiles.first().locator('bdi')).toHaveText(formatted);
-  await expect(page.locator('.overview-header img')).toHaveCount(0);
+  await expect(tiles.first().locator('strong')).toHaveText(formatted);
+  await expect(page.locator('.overview-header,.recent-activity,.quick-routes')).toHaveCount(0);
   await expect(page.locator('.workspace-summary h1')).toBeVisible();
   await page.locator('.workspace-summary a[href="/app/inbox"]').click();
   await expect(page).toHaveURL(url=>url.pathname==='/app/inbox');
@@ -24,20 +24,30 @@ for(const lang of ['ar','en']){
   const draft=lang==='ar'?'سأراجع تفاصيل المحادثة\nوأعود إليك بالخطوة التالية.':'I will review the conversation\nand follow up.';
   await composer.fill(draft);
   const toggle=page.locator('#sidebar-toggle');
+  // UX reset: the desktop icon rail has no menu toggle; narrower screens still open the menu without losing the draft.
+  if(await toggle.isVisible()){
   await toggle.click();
   await expect(composer).toHaveValue(draft);
-  await toggle.click();
+  // Below 1200px the open rail floats over the toggle: phones close it with Escape, tablets with the rail's own close button.
+  if(testInfo.project.name.includes('mobile')){await page.keyboard.press('Escape');await expect(toggle).toHaveAttribute('aria-expanded','false')}
+  else if(testInfo.project.name.includes('tablet')){await page.locator('.ws-rail-close').click();await expect(toggle).toHaveAttribute('aria-expanded','false');await expect(toggle).toBeFocused()}
+  else await toggle.click();
+  }
   await expect(composer).toHaveValue(draft);
   await page.locator('.service-thread-head').scrollIntoViewIfNeeded();
   await testInfo.attach('labbily-inbox-'+lang,{body:await page.screenshot(),contentType:'image/png'});
-  const note='Internal QA '+Date.now();await page.locator('#service-composer [name=body]').fill(note);await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('.service-messages')).toContainText(note);
+  const note='Internal QA '+Date.now();await page.locator('#service-composer [data-mode=note]').click();await expect(page.locator('#service-composer')).toHaveClass(/mode-note/);await page.locator('#service-composer [name=body]').fill(note);await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('.service-messages')).toContainText(note);
   await expect(page.locator('.service-messages .note').last()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-  await page.locator('#service-composer [name=direction]').selectOption('out');await page.locator('#service-composer [name=body]').fill('Must not send');await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('#service-composer .error')).toBeVisible();
-  await page.goto('/app/channels?lang='+lang);await expect(page.locator('.service-accounts .card')).toHaveCount(5);await expect(page.locator('#main')).toContainText('QA WhatsApp');
+  await page.locator('#service-composer [data-mode=out]').click();await page.locator('#service-composer [name=body]').fill('Must not send');await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('#service-composer .error')).toBeVisible();
+  await page.goto('/app/channels?lang='+lang);await expect(page.locator('[aria-labelledby=apps-channels] .app-card')).toHaveCount(5);await expect(page.locator('#main')).toContainText('QA WhatsApp');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-  await page.goto('/app/reports?lang='+lang);await expect(page.locator('.service-kpis')).toBeVisible();await expect(page.locator('#main')).toContainText('CSAT');
-  await page.locator('#service-report-filters [name=channel]').selectOption('whatsapp');await page.locator('#service-report-filters button[type=submit]').click();await expect(page.locator('#service-report-filters [name=channel]')).toHaveValue('whatsapp');
+  await page.goto('/app/reports?report=conversations&lang='+lang);
+  await page.locator('[data-filter=channel_type]').click();
+  await page.locator('[data-value=whatsapp]').click();
+  await expect(page).toHaveURL(/channel_type=whatsapp/);
+  await expect(page.locator('.ar-body')).not.toHaveAttribute('aria-busy','true');
+  await expect(page.locator('.ar-body')).toContainText('WhatsApp');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   expect(errors).toEqual([]);
  });
@@ -87,8 +97,10 @@ test('the native ticket stream reconciles a missed note after reconnect without 
   return messages.isConnected && firstVisible.isConnected && draft.isConnected &&
    Math.abs(firstVisible.getBoundingClientRect().top-top)<=2 && window.forcedSource!==serviceStream.source;
  })).toBe(true);
+ await page.locator('#service-composer [data-mode=note]').click();
  await draft.fill('A note sent after receiving the new version');
- await page.locator('#service-composer button[type=submit]').click();
+ // Enter sends (P8e-R); Shift+Enter would add a line.
+ await draft.press('Enter');
  await expect(messages.getByText('A note sent after receiving the new version',{exact:true})).toHaveCount(1);
  await expect(draft).toHaveValue('');
 });
@@ -114,4 +126,30 @@ test('channel filtering uses the current ticket list and saves through the inbox
  await expect(channel).toHaveValue('instagram');
  await channel.selectOption('whatsapp');
  await expect(page.locator('.service-ticket')).toHaveCount(1);
+});
+
+test('P10.9 IN-03: the campaign filter narrows the list, is saved and comes back with the saved filter', async ({page,baseURL})=>{
+ const login=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email:'service@example.test',password:'service-test-password'}});
+ expect(login.ok()).toBe(true);
+ await page.goto('/app/inbox?lang=en');
+ await expect(page.locator('.service-ticket')).toHaveCount(1);
+ await page.locator('.inbox-options summary').first().click();
+ const campaign=page.locator('.inbox-filters [name=campaign_filter]');
+ await expect(campaign).toHaveAccessibleName('Campaign name');
+ const narrowed=page.waitForResponse(r=>r.url().includes('/api/v2/tickets?')&&new URL(r.url()).searchParams.get('campaign')==='Spring sale');
+ await campaign.fill('Spring sale');
+ await narrowed;
+ await expect(page.locator('.service-ticket')).toHaveCount(0);
+ await page.locator('#save-inbox-view').click();
+ await page.locator('#dialog [name=name]').fill('Spring sale');
+ await page.locator('#dialog [type=submit]').click();
+ await expect(page.locator('#dialog')).toBeHidden();
+ const filters=await (await page.request.get('/api/v2/inbox-views')).json();
+ expect(filters[0].criteria.campaign).toBe('Spring sale');
+ if(!await campaign.isVisible()) await page.locator('.inbox-options summary').first().click();
+ await campaign.fill('');
+ await expect(page.locator('.service-ticket')).toHaveCount(1);
+ await page.locator('.inbox-filters [name=saved_view]').selectOption({label:'Spring sale'});
+ await expect(campaign).toHaveValue('Spring sale');
+ await expect(page.locator('.service-ticket')).toHaveCount(0);
 });

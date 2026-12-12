@@ -20,7 +20,7 @@ class DatabaseStartupTests(unittest.TestCase):
 
     def test_schema_gate_caches_success_but_refuses_missing_version(self):
         adapter = Mock()
-        adapter.execute.return_value = [{'version': i} for i in range(1, 21)]
+        adapter.execute.return_value = [{'version': i} for i in range(1, 39)]
         with patch.object(db, '_verified_target', None), patch.object(db, '_verified_until', 0):
             db.check_schema(adapter, 'first')
             db.check_schema(adapter, 'first')
@@ -48,3 +48,10 @@ class DatabaseStartupTests(unittest.TestCase):
             response = TestClient(app).post('/api/internal/drain-webhooks', json={})
             self.assertEqual(response.status_code, 403)
             tick.assert_not_called()
+
+    def test_migration_comments_have_no_statement_separator(self):
+        # The PostgreSQL migrator splits files on ';', so a semicolon inside a comment breaks the statement after it.
+        for path in sorted((db.ROOT / 'migrations').glob('*.sql')):
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                comment = line.split('--', 1)[1] if '--' in line else ''
+                self.assertNotIn(';', comment, f'{path.name}:{number}')

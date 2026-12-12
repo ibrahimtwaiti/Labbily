@@ -11,9 +11,8 @@ for(const lang of ['ar','en']){
     await page.goto('/app/contacts?lang='+lang);
     const card=page.locator('#contacts-table > .empty');
     await expect(card.locator('h3')).toHaveText(lang==='ar'?'لا توجد جهات اتصال':'No contacts');
-    const icon=card.locator('img');
-    await expect(icon).toHaveAttribute('src','/static/labbily/contact-book.svg');
-    await icon.evaluate(el=>el.decode());
+    const icon=card.locator('svg.state-art');
+    await expect(icon).toHaveAttribute('data-scene','people');
     await expect(icon).toHaveCSS('width','88px');
     await expect(card).toHaveCSS('background-color','rgb(255, 255, 255)');
     const contrast=async (selector,background)=>page.evaluate(({selector,background})=>{
@@ -29,7 +28,7 @@ for(const lang of ['ar','en']){
     for(const selector of ['#contacts-table h3','#contacts-table p']){
       expect(await contrast(selector,'#contacts-table .empty')).toBeGreaterThanOrEqual(4.5);
     }
-    const exportSelector='.toolbar [href="/api/contacts/export"]';
+    const exportSelector='.crm-head #export-csv';
     await expect(page.locator(exportSelector)).toBeVisible();
     expect(await contrast(exportSelector,exportSelector)).toBeGreaterThanOrEqual(4.5);
     if(testInfo.project.name==='webkit-mobile'){
@@ -39,6 +38,8 @@ for(const lang of ['ar','en']){
       await page.locator('#contact-search').focus();
       await page.keyboard.press('Tab');
       await expect(page.locator('#contact-customers')).toBeFocused();
+      // P8f: import and export sit in the page header, before the toolbar.
+      await page.locator('#import-csv').focus();
       await page.keyboard.press('Tab');
     }
     await expect(page.locator(exportSelector)).toBeFocused();
@@ -46,12 +47,11 @@ for(const lang of ['ar','en']){
     if(lang==='ar')await testInfo.attach('contacts-empty',{body:await page.screenshot(),contentType:'image/png'});
     await page.locator('#contact-search').fill('999');
     await expect(card.locator('h3')).toHaveText(lang==='ar'?'لا توجد نتائج مطابقة':'No matching contacts');
+    await expect(card.locator('svg.state-art')).toHaveAttribute('data-scene','search');
     await page.locator('#contact-search').fill('');
     await expect(card.locator('h3')).toHaveText(lang==='ar'?'لا توجد جهات اتصال':'No contacts');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
-    const art=await page.request.get('/static/labbily/digital/light/empty.svg');
-    expect(art.ok()).toBeTruthy();
-    expect(await art.text()).not.toContain('<text');
+    expect(await card.locator('svg.state-art').evaluate(el=>el.querySelector('text')===null&&el.getAttribute('aria-hidden')==='true')).toBe(true);
   });
 }
 
@@ -94,14 +94,15 @@ test('Kanban uses readable theme colors and opens an authorized conversation fro
   const moved=page.locator('.stage-board section[aria-label="Interested"]').locator('.contact-tile');
   await expect(moved).toHaveText(/Linked customer/);
   await moved.click();
-  await dialog.locator('details.contact-activity summary').click();
+  await dialog.locator('details.contact-activity summary').first().click();
   await dialog.locator('#crm-conversations a').click();
   await expect(page).toHaveURL(new RegExp('ticket='+ticket.id));
   await expect(page.locator('.service-messages .message')).toBeVisible();
+  await page.locator('.thread-more summary').click();
   await page.locator('#ticket-manage').click();
   await dialog.locator('[name=assignee_id]').selectOption({label:'Controls QA'});
   await dialog.locator('button[type=submit]').click();
-  await expect(page.locator('#ticket-overview')).toContainText('Controls QA');
+  await expect(page.locator('#assignee-pick [data-owner-name]')).toHaveText('Controls QA');
   await page.goBack();
   await expect(moved).toBeVisible();
 });

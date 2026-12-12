@@ -1,0 +1,261 @@
+{
+  "schema": "p11-revision3-authoring",
+  "note": "Not a drop-in LTEES config; adapt to actual runner after P10 closure with tested phase scoping.",
+  "tasks": [
+    {
+      "id": "P11.0",
+      "title": "Intake / transition",
+      "deps": [],
+      "file": "workpacks/P11.0.md",
+      "requirements": [
+        "R01",
+        "R02",
+        "R36"
+      ],
+      "gates": [
+        "Q01",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.1",
+      "title": "Telemetry & metric contracts",
+      "deps": [
+        "P11.0"
+      ],
+      "file": "workpacks/P11.1.md",
+      "requirements": [
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07"
+      ],
+      "gates": [
+        "Q02",
+        "Q03"
+      ]
+    },
+    {
+      "id": "P11.2",
+      "title": "Shared report read layer",
+      "deps": [
+        "P11.1"
+      ],
+      "file": "workpacks/P11.2.md",
+      "requirements": [
+        "R08",
+        "R09",
+        "R10",
+        "R37"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q06"
+      ]
+    },
+    {
+      "id": "P11.3",
+      "title": "Shared Reports UI",
+      "deps": [
+        "P11.2"
+      ],
+      "file": "workpacks/P11.3.md",
+      "requirements": [
+        "R11",
+        "R12",
+        "R13",
+        "R38",
+        "R39",
+        "R40",
+        "R41"
+      ],
+      "gates": [
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.4",
+      "title": "Contact lifecycle report",
+      "deps": [
+        "P11.3"
+      ],
+      "file": "workpacks/P11.4.md",
+      "requirements": [
+        "R14",
+        "R15",
+        "R16",
+        "R42",
+        "R43"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.5",
+      "title": "Users report",
+      "deps": [
+        "P11.4"
+      ],
+      "file": "workpacks/P11.5.md",
+      "requirements": [
+        "R17",
+        "R18",
+        "R44"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.6",
+      "title": "Messages report",
+      "deps": [
+        "P11.5"
+      ],
+      "file": "workpacks/P11.6.md",
+      "requirements": [
+        "R19",
+        "R20",
+        "R21",
+        "R45",
+        "R46"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.7",
+      "title": "Conversations report",
+      "deps": [
+        "P11.6"
+      ],
+      "file": "workpacks/P11.7.md",
+      "requirements": [
+        "R22",
+        "R23",
+        "R47"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.8",
+      "title": "Responses report",
+      "deps": [
+        "P11.7"
+      ],
+      "file": "workpacks/P11.8.md",
+      "requirements": [
+        "R24",
+        "R25",
+        "R48",
+        "R49"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.9",
+      "title": "Campaigns report",
+      "deps": [
+        "P11.8"
+      ],
+      "file": "workpacks/P11.9.md",
+      "requirements": [
+        "R26",
+        "R27",
+        "R28",
+        "R50",
+        "R51",
+        "R52"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q08"
+      ]
+    },
+    {
+      "id": "P11.10",
+      "title": "Overview & operational intelligence",
+      "deps": [
+        "P11.9"
+      ],
+      "file": "workpacks/P11.10.md",
+      "requirements": [
+        "R29",
+        "R30",
+        "R31"
+      ],
+      "gates": [
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05"
+      ]
+    },
+    {
+      "id": "P11.11",
+      "title": "Performance, security and resilience",
+      "deps": [
+        "P11.10"
+      ],
+      "file": "workpacks/P11.11.md",
+      "requirements": [
+        "R32",
+        "R33"
+      ],
+      "gates": [
+        "Q03",
+        "Q06"
+      ]
+    },
+    {
+      "id": "P11.12",
+      "title": "Final integrated acceptance",
+      "deps": [
+        "P11.11"
+      ],
+      "file": "workpacks/P11.12.md",
+      "requirements": [
+        "R34",
+        "R35",
+        "R53"
+      ],
+      "gates": [
+        "Q07",
+        "Q08"
+      ]
+    }
+  ]
+}

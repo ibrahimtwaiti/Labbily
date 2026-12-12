@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y", "@playwright/mcp@0.0.86",
+        "--headless", "--isolated", "--no-sandbox",
+        "--browser", "chromium",
+        "--executable-path", "${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}",
+        "--viewport-size", "1440x1000",
+        "--output-dir", ".playwright-mcp"
+      ]
+    },
+    "playwright-test": {
+      "command": "npx",
+      "args": ["playwright", "run-test-mcp-server"]
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    }
+  }
+}

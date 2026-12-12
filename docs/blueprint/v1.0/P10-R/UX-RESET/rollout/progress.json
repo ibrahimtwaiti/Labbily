@@ -1,0 +1,317 @@
+{
+  "schema": 1,
+  "spec_sha256": "45616468a66ceaf0d1a65cb39be1ab4f006e7d49f5ec11ac0422e1fb75beff2a",
+  "completed": {
+    "u1-workspace-settings": {
+      "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
+      "gates": {
+        "every settings destination in the contextual tree shell, no horizontal settings tabs; route coverage matrix by destination and role": "report:qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json settings-parity.spec ROUTES matrix (25 destinations by layout; admin roles, provider audit outside settings), settings-ia, ux-pilot R02, navigation; Chromium 260 passed; Firefox-tablet locally 31 passed",
+        "form pages centred 704-760px in the content width (gutters differ <=16px at 1440/1920), single column at 390; tables and libraries use the width (DOM assertions)": "report:qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json settings-parity.spec at 390/768/1440/1920 in ar/en: form 720 centred within 16px, lists <=1040, wide = content width, one column and overlay menu with Escape on narrow screens",
+        "R03: phone country stored apart from organization country, flag and LTR prefix in the closed field, shared prefixes, validation, roles and tenants tested": "report:qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json test_organization_profile.PhoneCountry (shared +1/+7, invalid, mismatch, clearing, sales/reader 403, tenant B isolated); pilot-corrections F01 reload and locale, R03 legacy ambiguous +1 record; migration 037 additive, staging v36"
+      },
+      "evidence": "f7e91fa0034b4bdad20655ed207fd06b5e47c4fcd7c5f3c0bf3dc498e4e07840",
+      "task_digest": "1ec22a6391eec30507b33eca1ffe2dedd1f7aca16469261693ac93349f8dfad0",
+      "recorded": "2026-12-10T21:00:07+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json": {
+          "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
+          "label": "u1-u5-rollout",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 473,
+              "skipped": 37
+            },
+            {
+              "tests": 6,
+              "pass": 6,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 260
+            }
+          ]
+        }
+      }
+    },
+    "u2-lead-forms": {
+      "sha": "3b9c24f32652714b12f32edaa8efc7d5468f6203",
+      "gates": {
+        "list, 5-step wizard 704-760px with stepper, real backend (migration 035), ingestion, dedupe, roles and tenants verified": "report:qa-reports/ltees/20261210T210033.933564Z-cp-u2-lead-forms.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json lead-forms.spec (five resumable steps, real sample, activation, axe at 390/1440 ar/en) and settings-parity wizard test: form layout 704-760 centred, stepper visible, list keeps list width; backend and migration 035 unchanged; tenant/role tests in Python suite (473 OK)"
+      },
+      "evidence": "8016633f5d33615e7c792f72ec11337a1d7f1a3abd674f6361011df9238f3988",
+      "task_digest": "f5a32e5a5059a1f1e525ac7a845e62d847411ea34578a7511771da06c5bdd5a4",
+      "recorded": "2026-12-10T21:00:43+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210033.933564Z-cp-u2-lead-forms.json": {
+          "sha": "3b9c24f32652714b12f32edaa8efc7d5468f6203",
+          "label": "cp-u2-lead-forms",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "u3-channels": {
+      "sha": "28f5601bc29c45228af7ad5fa36f28c7451cf598",
+      "gates": {
+        "grouped responsive catalog, horizontal card header, real states, one bottom action, permissions preserved": "report:qa-reports/ltees/20261210T210044.064669Z-cp-u3-channels.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json channel-cards.spec: Messaging channels, Site tools and Integrations groups, one card shape with horizontal header and one bottom action, fit at 390/820/1440 ar/en and axe; settings-parity: /app/channels in the settings shell with wide layout; provider/role routes unchanged"
+      },
+      "evidence": "8e234348dbe274f0264f53341baeb02507af8235ea799d0898ccbb07671117a5",
+      "task_digest": "ccff60dc9b3c02aa5935785b4d2e5ccb349bbf144ff179dc153fe688d9aa2e5a",
+      "recorded": "2026-12-10T21:00:53+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210044.064669Z-cp-u3-channels.json": {
+          "sha": "28f5601bc29c45228af7ad5fa36f28c7451cf598",
+          "label": "cp-u3-channels",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "u4-widget-builder": {
+      "sha": "eb5a3850bc4c249c6addf80de26b0176d09ec15a",
+      "gates": {
+        "dedicated page, settings column and sticky shared-renderer preview, persistence, phone modes and locales, a11y and no overflow": "report:qa-reports/ltees/20261210T210053.217826Z-cp-u4-widget-builder.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json wa-widget-builder.spec and wa-widget.spec (validation, persistence, phone modes, auto-open, locales, sticky preview while scrolling, visitor round trip) and settings-parity builder test: sticky preview 320-380px beside the settings column, wide layout, no overflow"
+      },
+      "evidence": "e6c3659be011625a24e24953c9621daebe47a117d3ec4308ee7823f97d792443",
+      "task_digest": "cb94539fa4987491cbc69e1f1a8c269fdc293e3a5a7a2897dac72d103cbbf94d",
+      "recorded": "2026-12-10T21:01:02+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210053.217826Z-cp-u4-widget-builder.json": {
+          "sha": "eb5a3850bc4c249c6addf80de26b0176d09ec15a",
+          "label": "cp-u4-widget-builder",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "u5-workflow-agent-cards": {
+      "sha": "e4a7c1e40ef3e426f2511bf5462f3d92ed56ff15",
+      "gates": {
+        "card grid with header, two-line titles, compact state chip, footer actions, duplicate as draft, RTL/bidi": "report:qa-reports/ltees/20261210T210102.430678Z-cp-u5-workflow-agent-cards.json (LTEES self-tests after progress commit); full gate run at 38c0400: qa-reports/ltees/20261210T203904.375367Z-u1-u5-rollout.json flow-agent-cards.spec (header with state chip, two-line titles, Open primary and Duplicate secondary, duplicate as draft, RTL/bidi at 390/820/1440 en/ar), flows, agents and workflow-graph specs in the approved shell"
+      },
+      "evidence": "fd456846469d6373b0eb6288b01b2ac39ee3453ee2ab14e586d278f18ee2131a",
+      "task_digest": "3198a936c58126b573dfdb87357536a8f73bd3df142e8b5e9c2500403eb20c7b",
+      "recorded": "2026-12-10T21:01:11+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T210102.430678Z-cp-u5-workflow-agent-cards.json": {
+          "sha": "e4a7c1e40ef3e426f2511bf5462f3d92ed56ff15",
+          "label": "cp-u5-workflow-agent-cards",
+          "suites": [
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            }
+          ]
+        }
+      }
+    },
+    "u6-consolidation-gate": {
+      "sha": "53c3d5f0955644797e7a547f535781634b09a2ee",
+      "gates": {
+        "approved tokens, Tajawal/Inter and primitives across workspace pages; marketing unchanged; obsolete CSS removed": "report:qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json workspace-type (Tajawal/Inter files loaded, scale), workspace-design, settings-parity dialog/toast fonts and tokens, ux-pilot; obsolete settings tabs/crumbs/head CSS removed (no consumers); marketing files untouched; phone rail targets 44px (WebKit finding)",
+        "R01: composer gutters and bottom on the conversation canvas in light and dark (computed-style regression test)": "report:qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json inbox-canvas.spec: composer gutters, below and above on the conversation canvas, wrap transparent, light and dark, ar/en at 1440 and ar at 390, details pane and focus/long text (old code failed: white gutter)",
+        "final gate, CI green at the exact SHA, protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "report:qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json CI run 48650271919 green at candidate 84e220b (scope, acceptance, postgres, accessibility, chromium-desktop, firefox-tablet, webkit-mobile); protected Preview dpl_6Z8B5tvHF5mTayQPdyJMdXKQHZqp verified signed out (health 200 with DB, 401, asset hashes, no runtime errors); migration 037 on staging only (v36); ROLLOUT-REPORT.md and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "9f9e0e2b9ba5847c24274e776477301d021bcb62be0ef2a347aaedeef4fa3c31",
+      "task_digest": "1a01a72e2a7ecef620526f909798635e1075830ffcd2f8fff03c619bed487cb4",
+      "recorded": "2026-12-10T22:16:12+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261210T215726.401175Z-u6-consolidation-gate.json": {
+          "sha": "53c3d5f0955644797e7a547f535781634b09a2ee",
+          "label": "u6-consolidation-gate",
+          "suites": [
+            "browser",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 38
+            },
+            {
+              "tests": 3,
+              "pass": 3,
+              "fail": 0,
+              "cancelled": 0,
+              "skipped": 0,
+              "todo": 0
+            },
+            {
+              "skipped": 1,
+              "passed": 260
+            }
+          ]
+        }
+      }
+    },
+    "r11-calendar-account-profile": {
+      "sha": "58ad5089168b065c6821153a93be7c3960744ee4",
+      "gates": {
+        "Google Calendar: admin-enabled app per organization, per-member OAuth (server-side code flow, PKCE, single-use session-bound state, encrypted tokens), bidirectional sync worker with bounded import, sync tokens, etags, backoff and reauth; mocked-provider and PostgreSQL tests": "mocked Google suite test_google_calendar (17) + PostgreSQL concurrency/import tests; CI postgres green at 687cfad",
+        "Avatar menu and My account in the settings shell; member profile (details, availability, channel access, teams, calendar status); role and tenant negative tests; browser tests ar/en, light/dark, 390/820/1440/1920; axe": "account-profile.spec ar/en, light/dark, 390/1920; test_member_profiles negative tests; axe account/member-profile; CI three engines green",
+        "final gate: CI green at the exact SHA, staging migration 038 after checks, protected Preview verified; report, STATE and Google setup checklist; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48784634663 green at 687cfad; staging labbily_p9_preview v37; Preview dpl_57xrgMDi6GhwHaBSw4jD1yhem6iS verified signed out; report 58ad508; Google live E2E blocked on owner configuration (documented)"
+      },
+      "evidence": "3466b1cc1dea34b2849fb514c30b05c81bf0059c7f0f9387045cf669a3b4b2b6",
+      "task_digest": "c953e9b9553f65d7b2da6c17d2aad7e78c1023d694b4dc6fdee8addae4892307",
+      "recorded": "2026-12-11T13:06:33+00:00"
+    },
+    "r12-workspace-density-sidebar-setup": {
+      "sha": "cc4a39adb41731b76ed19936ab026148fcac041f",
+      "gates": {
+        "Density: workspace-scoped tokens (no zoom, transform or root font hacks), before/after geometry at 1440x900 and 1920x1080 on seeded data, fine-pointer 32-34px controls, touch targets >= 44px, marketing unchanged": "ROLLOUT-REPORT §R12 D table; tests/browser/r12-density.spec.cjs; workspace-controls.css D tokens; CI 48838128023",
+        "Sidebar: root cause with a regression test that fails before the fix; phone drawer full-width rows, labels and scroll lock; Escape and route close; icon rail on tablet and desktop; matrix 320-2560 in ar/en; resize reconcile": "ROLLOUT-REPORT §R12 N; tests/browser/r12-navigation.spec.cjs (fails on old CSS); CI 48838128023 three engines",
+        "Setup Hub: real counts and percent, a separate onboarding step, one next task with Continue setup, resume and all-done states, grouped task cards; regression fails on the old structure; 390/820/1440/1920, ar/en, light/dark, keyboard, axe": "ROLLOUT-REPORT §R12 S; tests/browser/r12-setup-hub.spec.cjs (fails on old workspace-operations.js); qa:a11y 192/192",
+        "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48838128023 green at 14bcfce; staging-authorization 5ea28c9; staging v37 unchanged; Preview dpl_DujqbV2Zg5FVBgPwA2UGYWZ1jfWH verified; STATE + ROLLOUT-REPORT cc4a39a"
+      },
+      "evidence": "4aefe6d18023d78321ca9fbadea041a5e8f8123b9b7b37d6110194a7e38f0bc9",
+      "task_digest": "8238009ba707d2d71397a9e6ae910a31109071aee0c9e93fbc9150d83db189f5",
+      "recorded": "2026-12-11T18:11:38+00:00"
+    },
+    "r12-1-compact-density-desktop-nav": {
+      "sha": "6fa799123cde45351525cfa192fb4c6d3e9e5a5c",
+      "gates": {
+        "Density: owner targets met through shared tokens and components (rail 44, menu 184-192, controls 30-32, inbox 248/264, conversation rows 78-80, table rows 40-42, drawer 480, page title 18, body 12-13), no zoom, transform or global font hacks, touch targets 44px, before/after geometry at 1440x900 and 1920x1080, marketing unchanged": "r12-density green at 1440x900 and 1920x1080 on the R12.1 targets (rail 44, tree 188, control 32/compact 30, inbox 248/264, row 78, table 41, drawer 480, title 18, body 13); tokens only, no zoom/transform/root font; coarse pointer 44; marketing files untouched; geometry qa-reports/r12-geometry-r121-{before,after}.json",
+        "Sidebar: measured root causes fixed with a regression test that fails before the fix (one icon axis, one item size, visible active indicator, uniform spacing, logo, tooltips on hover and keyboard focus with Escape), ar/en, light/dark, 1280-1920": "r121-rail fails on the old code (rail 48) and passes en/ar x light/dark at 1280/1440/1920; tooltip hover/focus/Tab/Escape/open-menu guard (guard case fails without the fix); root causes in ROLLOUT-REPORT R12.1",
+        "No regressions: affected browser specs on Chromium and WebKit moved to the R12.1 contract without loosening behaviour, no clipping or overflow in inbox, settings and module pages": "Full local suite chromium+webkit triaged; stale R12 contracts moved to exact R12.1 values; product fixes (R06 selected token kept, send 32, headings 18, trigger avatar); affected specs green on both engines; QA axe 192/192",
+        "final gate: CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48859238667 + visual 48859238653 green at 8c3964c; staging v37 (37) unchanged; authorization 2764cf5; Preview dpl_GkVMcBM2nbwkKRXqJ3XFMBuExZsH READY, health 200, setup API 401, asset hashes match, no runtime errors; ROLLOUT-REPORT and STATE updated; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "ffaf537efeeaec8efe4b5cd820a1caa20d6d48a70e9ff8876569a09fd1d9fa53",
+      "task_digest": "47d6d5b8e288e3ae67f63c431dce2ded8dad76ed0a737f93388fa96d06e64c28",
+      "recorded": "2026-12-11T20:00:00+00:00"
+    },
+    "r12-2-attachment-experience": {
+      "sha": "4263e960289da67dde791ca48898bd97db0de0c9",
+      "gates": {
+        "Composer: popover, dropdown, visible file input, 2 MB label and scan button removed; paperclip opens the picker; tray shows real preparing, upload (percent, bytes, remaining, measured ETA), checking, ready and failed states with cancel, remove and retry; never auto-sends; attachment-only, captions, multiple files as a queue, drag and drop and paste; files stay with their conversation; note files never sent to customers": "Composer unchanged except honest labels: state 'checking' and copy 'Checking the file…'; r122-attachments + inbox-composer 13/13 on chromium, firefox and webkit locally and in CI 48904674619",
+        "Limits: one channel and media-type table (WhatsApp 5/16/16/100 MB, Instagram, internal notes) verified against current provider documentation, applied identically by browser and server; Messenger and Webchat offer no media": "Limits unchanged (media_policy.py); browser and server share the table; tests/test_attachments_r122.py passes",
+        "Security: direct presigned PUT to private R2 quarantine bound to size, type and checksum; server-side size, type, signature, executable, runnable-content and SHA-256 checks before release; tenant, role and conversation isolation; single claim; cleanup sweep; rate limits; safe download headers; Base64 upload endpoint removed; missing storage is a real 503": "Validation without a scanner: executables, scripts, runnable PDFs and Office macros refused; SHA-256 recomputed; download headers attachment + private,no-store; negative tests in test_attachments_r122, test_service_completion, test_service_v2; full Python suite 481 passed",
+        "Media infrastructure: existing staging bucket and encrypted runtime configuration reused (no new bucket, key or paid service); provider-only live verification of storage, CORS and the validation self-test without exposing secrets; owner decision 2026-12-12: no malware scanner (ClamAV dependency, scanner settings and console blockers removed), validation never labelled as malware scanning; permanent staging and production contract documented": "Owner decision 2026-12-12 applied: scanner gateway, image, settings and console blockers removed; Verify file storage runs storage, CORS and a validation self-test and reports malware_scan not_performed (test_media_admin_r122 + browser panel test); no secret in the response",
+        "final gate: Python suite, affected browser specs on Chromium and WebKit, axe; CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; infra blocker reported; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "CI 48904674619 + Visual 48904674669 green at df96b19; authorization 046f410; Preview dpl_99kXSv66arE4DXcuR6j5ZJoNW34e READY with health 200, setup 401, 7 asset hashes matched; staging v37; owner configuration blocker reported; ROLLOUT-REPORT and STATE updated; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "3800155376d3d9cc983bf1da6f489369a6ad12260b486f7cd9527e9227a012f0",
+      "task_digest": "c4220771a6e7402b5681f510c669a29c5c04eeb5f2bd24123cc7da481a590e55",
+      "recorded": "2026-12-12T01:01:51+00:00"
+    },
+    "r12-3-overlay-correction": {
+      "sha": "081540fd8f0ccebcc60ca1063f497caa2c19e8ab",
+      "gates": {
+        "Root cause: workspace disclosure menus rendered through one shared floating layer (browser top layer, no DOM move, no z-index escalation, no page patch) that flips, shifts and clamps inside the viewport and beside the rail and contextual sidebar, repositions on scroll and resize, uses logical RTL/LTR placement, closes nested menus with their parent, keeps keyboard, focus restoration, Escape and outside click; V3 popovers use the same rail-aware boundary; phone sheets and modal layering unchanged": "9785d0f ui-components.js floating layer, components.js boundary, app.js; R12.3-OVERLAY-POPOVER-CORRECTION.md",
+        "Compact quick filters: 260-280 px wide, 10-12 px padding, 8-10 px option spacing, 13 px heading and labels, 12 px descriptions, compact switch with an accessible hit area, all Arabic and English text visible, every filter still works": "workspace-controls.css 272px/10px/13-12px/28x16 switch in 40px rows; asserted in r123-overlays table test",
+        "Global consistency: the fix applies across the authenticated workspace; approved density, sidebar, Setup Hub, attachment experience and marketing website unchanged": "layer applies to all .app-layout/dialog details menus; no marketing or density files changed; neighbour specs chromium 61 passed, webkit 49 passed",
+        "Quality gate: regression test fails on the old code; table-driven geometry across phone, tablet and desktop, RTL and LTR, light and dark, viewport edges, scroll and resize, nested menus and dialogs; targeted engines green; mandatory CI green at the exact SHA; one protected Preview at that SHA verified; STATE, ROLLOUT-REPORT and LTEES updated; stop at owner acceptance": "old code fails desktop/laptop quick-filter cases; local wk 100/100, cr 40/40, ff 40/40; CI 48920067536 + visual 48920067534 green at 9785d0f; Preview dpl_DGNvad6UBxtFPdT92NvxfesJ75j4 verified (200/401/hashes/no errors/v37); ROLLOUT-REPORT and STATE at 081540fd8f0ccebcc60ca1063f497caa2c19e8ab"
+      },
+      "evidence": "b4464477e919ce5e17595db11e27770b050ab8e0b8963bdc3614428664dcddb3",
+      "task_digest": "279239f9160eb3fd44f5b30d634f341574c1680e119c9cca07b938286b32f8d2",
+      "recorded": "2026-12-12T08:46:47+00:00"
+    }
+  },
+  "reconciliations": [
+    {
+      "date": "2026-12-11T12:13:49+00:00",
+      "reason": "owner directive R11 final corrections: calendar, account, member profile",
+      "from": "49e12d400cf19f93bee2886ec50a33d8477d00a902b06f8da9ce37cf9ec6344d",
+      "to": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-11T15:35:27+00:00",
+      "reason": "R12 workpack added by owner directive (density, sidebar, Setup Hub)",
+      "from": "a86b0dc27e35891ec3a433fc9ae7bd4d436f5b6976f5a4e24403c01e87adb294",
+      "to": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-11T19:32:05+00:00",
+      "reason": "R12.1 workpack added (owner directive R12.1 compact density and desktop navigation)",
+      "from": "8452eab314144a9a675306bafaf17ea311cacca8c985c00c186c50a7fb994bb9",
+      "to": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-11T23:34:00+00:00",
+      "reason": "R12.2 workpack gains the media infrastructure gate (owner directive R12.2 final media infrastructure)",
+      "from": "60426368147ccab1e17ec5a0d8455cf566f96869184fcd248c03a5f7ad401b9c",
+      "to": "0022f88759a21813cac8d4fccd4881de072ddf0f3d8028cb14720ba1602111cf",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-12T00:17:12+00:00",
+      "reason": "owner decision: remove mandatory ClamAV dependency",
+      "from": "0022f88759a21813cac8d4fccd4881de072ddf0f3d8028cb14720ba1602111cf",
+      "to": "db6193b7f88620346c434792914c867cf43a61420eff3bd50da0a9bc9ab67946",
+      "reopened": [
+        "r12-2-attachment-experience"
+      ]
+    },
+    {
+      "date": "2026-12-12T01:16:25+00:00",
+      "reason": "owner final approval 2026-12-12 of df96b19: P10-R / UX reset OWNER_APPROVED_AND_CLOSED; all workpacks closed; P11 next, not started",
+      "from": "db6193b7f88620346c434792914c867cf43a61420eff3bd50da0a9bc9ab67946",
+      "to": "2761f05d39a5054beca059d29c6ae3db13cf7d1f5c7485ed14708284b3155adb",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-12T02:34:10+00:00",
+      "reason": "R12.3 overlay and popover correction (owner directive 2026-12-12): isolated defect workpack after the final approval",
+      "from": "2761f05d39a5054beca059d29c6ae3db13cf7d1f5c7485ed14708284b3155adb",
+      "to": "868942ddd72bcfeace3ef8e1e5775b321958cf5ee3c99391ee6024af3d308e68",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-12T08:53:02+00:00",
+      "reason": "R12.3 owner acceptance at 9785d0f (2026-12-12): documentation-only closeout, all workpacks kept",
+      "from": "868942ddd72bcfeace3ef8e1e5775b321958cf5ee3c99391ee6024af3d308e68",
+      "to": "45616468a66ceaf0d1a65cb39be1ab4f006e7d49f5ec11ac0422e1fb75beff2a",
+      "reopened": []
+    }
+  ],
+  "superseded": {
+    "r12-2-attachment-experience": {
+      "sha": "7d7f8c3f9e5b5901ac2a507b2098aefa44a3b9ee",
+      "gates": {
+        "Composer: popover, dropdown, visible file input, 2 MB label and scan button removed; paperclip opens the picker; tray shows real preparing, upload (percent, bytes, remaining, measured ETA), scanning, ready and failed states with cancel, remove and retry; never auto-sends; attachment-only, captions, multiple files as a queue, drag and drop and paste; files stay with their conversation; note files never sent to customers": "Composer tray as specified: r122-attachments (9) green on chromium, firefox and webkit in CI 48894854578 (picker, real progress, scanning, cancel/retry, never auto-send, queue, captions, drag/drop/paste, per-conversation tray, note privacy); axe WCAG 2.2 AA of every tray state ar/light and en/dark",
+        "Limits: one channel and media-type table (WhatsApp 5/16/16/100 MB, Instagram, internal notes) verified against current provider documentation, applied identically by browser and server; Messenger and Webchat offer no media": "media_policy.py single table (WhatsApp 5/16/16/100 MB, Instagram 8/25 MB, notes 16/100 MB) checked against Meta docs 2026-12-11; same table drives API, grant, send policy and picker accept; Messenger/Webchat offer no media (tests/test_attachments_r122.py, test_channel_policy)",
+        "Security: direct presigned PUT to private R2 quarantine bound to size, type and checksum; server-side size, type, signature and checksum checks; streamed scan before release; tenant, role and conversation isolation; single claim; cleanup sweep; rate limits; Base64 upload endpoint removed; missing storage or scanner is a real 503": "Presigned PUT bound to size/type/sha256 into private quarantine; HEAD size/type, signature and checksum checks; streamed scan before release; tenant/role/conversation isolation, single claim, sweep, rate limits; Base64 endpoint removed; missing storage or scanner is 503 (17 tests + PostgreSQL job green); manual saas-security checklist applied",
+        "Media infrastructure: existing staging bucket and encrypted runtime configuration reused (no new bucket, key or paid service); provider-only live verification of storage, CORS, scanner health, clean and EICAR tests without exposing secrets; reusable pinned ClamAV scanner image with authenticated health, 100 MB limits and signature updates verified locally; permanent staging and production contract documented": "Existing staging bucket and encrypted runtime configuration reused, nothing created; provider-only verify/CORS endpoints with no secret in responses (tests/test_media_admin_r122.py, 6); deploy/scanner pinned ClamAV image verified locally: clean/60 MB/100 MB clean, EICAR infected, 413/422/401, authenticated health, no TCP listener, freshclam every 2 h configured; R12.2-MEDIA-INFRASTRUCTURE.md documents staging and production",
+        "final gate: Python suite, affected browser specs on Chromium and WebKit, axe; CI green at the exact SHA, no migration (staging v37 unchanged), protected Preview verified; infra blocker reported; report and STATE; ROLLOUT_AWAITING_OWNER_APPROVAL": "Python 482 passed; CI 48894854578 + visual 48894854608 green at 33a5543; no migration (staging v37, 37 rows); authorization e01997a; Preview dpl_8xHdJ5zNBqzPvJQHVURzBUVbo5un READY, health 200, setup API 401, asset hashes match, no runtime errors; live media blocked by unconfigured storage and scanner (reported); ROLLOUT-REPORT and STATE updated; ROLLOUT_AWAITING_OWNER_APPROVAL"
+      },
+      "evidence": "fbbdcc6d14c121e9ad5d2cd76f5fe58e81bc8dde3214769b739af7a23701e4fd",
+      "task_digest": "904e364f489724e508c3934630441466e4d476d8edefde3c0e67e8cc595d9fa5",
+      "recorded": "2026-12-11T23:34:23+00:00"
+    }
+  }
+}

@@ -91,7 +91,7 @@ function mountOnboarding(outlet, account, onSaved) {
           else {step=position;render(true);}
         } catch (err) {
           error.textContent=err.status===409 ?
-            sv('حُفظ تقدم أحدث في تبويب آخر. أعد فتح قائمة الإعداد لمتابعته.','A newer draft exists in another tab. Reopen Getting started to resume it.') :
+            sv('حُفظ تقدم أحدث في تبويب آخر. أعد فتح قائمة الإعداد لمتابعته.','A newer draft exists in another tab. Reopen Setup to resume it.') :
             sv('تعذر حفظ المسودة. حاول مجددًا.','Could not save your draft. Try again.');
         } finally {
           form.removeAttribute('aria-busy');

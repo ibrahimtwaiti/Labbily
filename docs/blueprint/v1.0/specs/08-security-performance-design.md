@@ -1,0 +1,28 @@
+# 08 | Security, performance and workspace design system
+R: S3 visual reference pp1–4; S4/S5 indicators client cache/RSC/WebSocket; S9 §§17–23. P: targets/controls below. Browser CPU ≠ Vercel/Neon compute. Do not compare immature Labbily vs mature Flovoo using unmatched recordings.
+
+## Security gates
+- Tenant isolation at each data access, API/WS/subscription, storage key, background job, cache key, retrieval search, tool, export, logs; negative tests with two tenants + multiple roles.
+- Session cookie Secure/HttpOnly/SameSite as appropriate, CSRF for cookie mutations, bounded login/reset/OTP attempts, signed OAuth state/nonce + exact redirect + PKCE when supported. Role change/revocation immediate; no hardcoded admin.
+- Validate signed incoming provider webhook raw bytes, dedup source IDs, confirm webhook challenge, acknowledge quickly only after durable accept. Public widget/rate limits abuse controls.
+- Secret storage scoped, no logs, rotate/revoke. Attachment scan/quarantine/limits, safe filename/type detection, signed download short TTL, prevent XSS through message rendering; CSV export formula escaping. HTTP/website nodes: HTTPS allowlist, block private/loopback/link-local/metadata, DNS/redirect revalidation, limits on payload/response/timeout, no arbitrary credential/header injection.
+- AI: untrusted input/document/tool results not privileged instructions; tool authorization and schema validation at server, tenant RAG, prompt injection adversarial tests, no raw chain-of-thought capture; trace outputs and tool outcomes only, redacted. Human approval on irreversible actions, budget enforced across parent/child. Opt-out/consent, retention, erase/export gates; legal compliance reviewed before go-live, no assumed legal conclusions.
+
+## Workspace design system
+Keep Labbily tokens, brand and approved typography; use Flovoo as reference for clarity, hierarchy and component consistency only. S3 p3: radii input 6px, control 10px, card 16px; buttons 36/40/44px; durations 150/200/280ms, easing cubic-bezier(.16,1,.3,1). P: adopt equivalent dimensions only after matching existing system; these are not Flovoo color/brand copies. Source p4 illustrates inbound/outbound/AI differentiated message styles, dark mode toggle and RTL/LTR. Use semantic color roles `surface`, `foreground`, `muted`, `border`, `primary`, `success`, `warning`, `danger`, `channel-*`, `ai`, resolved to Labbily existing palette (verify actual values, no new branding). Font IBM Plex Sans Arabic/Inter. Components: buttons primary/secondary/outline/ghost/link/destructive/disabled, inputs/select/textarea/search/combobox, dialog/drawer/popover/toast, badges status, tabs/table/kanban/pagination, skeleton/error/empty, unified loader, tooltip/focus ring, accessible menus, workflow nodes/ports, composer/messaging bubbles. Use accessible labels and keyboard navigation, reduced motion, high contrast, light/dark + RTL/LTR, numbers/phone/code direction isolated, layouts mobile drawer vs desktop 3-pane. No global CSS changes affecting public marketing pages.
+
+## Performance / FinOps design
+| Area | Initial proposed acceptance target (calibrate in P0) |
+|---|---|
+| Internal navigation | zero unnecessary document reload; warm content p95 <= 200ms on defined local baseline fixture |
+| User input | measured INP <= 200ms under matched representative workload; use p75 field only when actual field data exists |
+| API | p95 <= 500ms for indexed basic reads on defined region/warm dataset, cold and provider latency separately reported |
+| Realtime | p95 event committed to eligible client <= 1s in healthy reference environment; reconnection catches up |
+| Idle | no repeated global polling or periodic per-tenant worker when no pending work; measure actual network/DB/CPU baseline |
+| Cost | ordinary deterministic workflow 0 AI calls; scoped retrieval/token cap; avoid re-index unchanged files; compare cost per accepted execution |
+| Scale | load test staged data e.g. 30–100 tenants, 100–1000 messages/day/tenant (planning assumption, burst scenario separately), no production load tests |
+
+Do not claim SLA from synthetic tests. Measure with stable seeds, same browser/device/settings/scenario; store aggregated results not raw HAR screenshots. Profile request waterfalls, long tasks, query count/DB time, cold starts, cache hit, queue lag, provider latency, AI tokens. Batch queries, indexes on hot paths, cursor pagination, virtualized large lists, cache invalidation by events, lazy-load heavy editors, avoid large bundles/synchronous transformations. Job runner finite and durable, wakeup/event-based where supported, minimal reconciliation with backoff if necessary; don't disable existing critical Neon/Vercel jobs. For serverless choose compatible realtime adapter rather than hosting always-on sockets in request functions; paid service G. No new service solely for parity.
+
+## Token economy: development and product
+Codex: short task-specific context; script extraction, formatting, linters, deterministic schema validation, tests, grep; no re-reading full PDFs/HAR/trace or repeating repo audit per ticket. Read current diff and saved state; only escalate reasoning for design conflicts, race/security/data migration. Keep summaries terse. Product: small economical approved models for suitable tasks; deterministic rule first; only retrieve relevant chunks, compact summaries cached by version, capped output/context, budget reservations, no multi-agent per message by default, no unnecessary background AI. Test Playground uses stub tools by default, actual model calls optional within approved quota. Report measured usage and cost, don't promise token-free model operations.

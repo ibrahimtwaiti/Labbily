@@ -38,6 +38,21 @@ class ServiceV2(unittest.TestCase):
     def enqueue(self,t,**extra):
         return self.client.post('/api/v2/tickets/'+t['id']+'/messages',json={'version':t['version'],'body':'Test human reply','direction':'out',**extra},headers={'Idempotency-Key':str(uuid4())})
 
+    def test_whatsapp_profile_name_names_the_customer(self):
+        aid=self.account()
+        def send(mid,contacts):
+            value={'metadata':{'phone_number_id':'12345'},'messages':[{'id':mid,'from':'966500000003','timestamp':str(int(time.time())),'type':'text','text':{'body':'hello'}}]}
+            if contacts is not None: value['contacts']=contacts
+            raw=json.dumps({'object':'whatsapp_business_account','entry':[{'changes':[{'value':value}]}]}).encode()
+            r=self.client.post('/api/webhooks/v2/whatsapp',content=raw,headers={'X-Hub-Signature-256':'sha256='+hmac.new(b'test-webhook-secret',raw,hashlib.sha256).hexdigest(),'Content-Type':'application/json'})
+            self.assertEqual(r.status_code,200,r.text); self.assertTrue(s.process_event())
+            with transaction() as db: return one(db,'SELECT name FROM service_identities WHERE account_id=?',(aid,))['name']
+        self.assertEqual(send('n1',None),'966500000003')  # no profile: the number stays as the placeholder
+        self.assertEqual(send('n2',[{'wa_id':'966500000004','profile':{'name':'Other'}}]),'966500000003')  # another sender's profile is ignored
+        self.assertEqual(send('n3',[{'wa_id':'966500000003','profile':{'name':'ريم'}}]),'ريم')  # placeholder upgraded
+        with transaction() as db: db.execute("UPDATE service_identities SET name='Chosen' WHERE account_id=?",(aid,))
+        self.assertEqual(send('n4',[{'wa_id':'966500000003','profile':{'name':'New profile'}}]),'Chosen')  # a chosen name is kept
+
     def test_raw_signature_four_failure_modes(self):
         raw=b'{"x": 1}'
         valid='sha256='+hmac.new(b'secret',raw,hashlib.sha256).hexdigest()
@@ -100,6 +115,13 @@ class ServiceV2(unittest.TestCase):
             db.execute('UPDATE service_outbox SET next_attempt=0')
         with patch('labbily.service.provider_request',return_value=httpx.Response(401)):s.send_outbox()
         with transaction() as db:self.assertEqual(one(db,'SELECT state FROM service_accounts')['state'],'reauthorize')
+        # SU-01: the tenant's admins are alerted once; sales users and other tenants are not.
+        with transaction() as db:
+            alerts=db.execute("SELECT n.title,u.tenant_id,u.role FROM notifications n JOIN users u ON u.id=n.user_id WHERE n.kind='channel'").fetchall()
+            self.assertTrue(alerts);self.assertEqual({(a[1],a[2]) for a in alerts},{('a','admin')})
+            self.assertTrue(all('reauthorization' in a[0] and 'token' not in a[0].lower() for a in alerts))
+            from labbily.access_policy import alert_channel_reauthorization
+            self.assertEqual(alert_channel_reauthorization(db,aid),0)              # same day: no duplicate
 
     def test_worker_crash_stale_claim_requires_reconciliation(self):
         aid,t,*_=self.incoming();self.enqueue(t)
@@ -155,7 +177,7 @@ class ServiceV2(unittest.TestCase):
         aid,t,*_=self.incoming(stamp=int(time.time())-90000)
         payload={'kind':'template','template':'hello','language':'ar'}
         self.assertEqual(self.enqueue(t,**payload).status_code,409)
-        with transaction() as db:db.execute('INSERT INTO service_templates VALUES(?,?,?,?,?,?,?,?)',('tpl','a',aid,'hello','ar','APPROVED','[]',int(time.time())))
+        with transaction() as db:db.execute('INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,?,?,?,?,?,?,?)',('tpl','a',aid,'hello','ar','APPROVED','[]',int(time.time())))
         self.assertEqual(self.enqueue(t,**payload).status_code,409)
         self.assertEqual(self.client.post('/api/v2/identities/'+t['identity_id']+'/consents',json={'purpose':'template_messages','source':'Customer explicit signed request'}).status_code,200)
         self.assertEqual(self.enqueue(t,**payload).status_code,201)
@@ -228,31 +250,81 @@ class ServiceV2(unittest.TestCase):
         self.assertEqual(r.status_code,409)
         with transaction() as db:self.assertIsNone(one(db,'SELECT * FROM service_secrets'))
 
-    def test_attachment_mime_size_and_scanner_failure(self):
-        from labbily.service_media import validate,scan
+    def test_attachment_mime_size_and_validation_failure(self):
+        from labbily.service_media import validate,check_bytes
         from fastapi import HTTPException
-        for raw,mime in [(b'MZevil','image/png'),(b'','application/pdf'),(b'%PDF-'+b'0'*(5*1024*1024),'application/pdf'),(b'<svg>','image/svg+xml')]:
-            with self.assertRaises(HTTPException):validate(raw,mime)
-        with self.assertRaises(HTTPException):scan(b'%PDF-1.4 test','application/pdf')
-        os.environ.update(LABBILY_MEDIA_SCANNER_URL='https://scanner.example/scan',LABBILY_MEDIA_SCANNER_TOKEN='test')
-        with patch('labbily.service_media.httpx.post',return_value=httpx.Response(200,json={'verdict':'infected','sha256':'wrong'},request=httpx.Request('POST','https://scanner.example/scan'))):
-            with self.assertRaises(HTTPException):scan(b'%PDF-1.4 test','application/pdf')
+        # R12.2: limits are per type (media_policy), not a universal 2 MB; content must match the declared type.
+        for raw,mime,ceiling in [(b'MZevil','image/png',None),(b'','application/pdf',None),(b'%PDF-'+b'0'*64,'application/pdf',32),(b'<svg>','image/svg+xml',None)]:
+            with self.assertRaises(HTTPException):validate(raw,mime,ceiling)
+        validate(b'%PDF-'+b'0'*(5*1024*1024),'application/pdf')
+        # No scanner (owner decision 2026-12-12): a valid PDF passes validation, runnable content does not.
+        self.assertEqual(len(check_bytes(b'%PDF-1.4 test','application/pdf')),64)
+        with self.assertRaises(HTTPException) as caught:check_bytes(b'%PDF-1.4 /OpenAction <</S /JavaScript>>','application/pdf')
+        self.assertEqual(caught.exception.detail,'attachment_active_content_rejected')
 
-    def test_attachment_scoped_upload_and_download(self):
-        import base64
+    def test_attachment_download_is_scoped_and_base64_upload_is_gone(self):
         from unittest.mock import MagicMock
-        aid,t,*_=self.incoming();raw=b'%PDF-1.4 synthetic';storage=MagicMock();storage.generate_presigned_url.return_value='https://private.example/short-lived'
-        with patch('labbily.service_media.client',return_value=storage),patch('labbily.service_media.scan',return_value=hashlib.sha256(raw).hexdigest()),patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'isolated-test'}):
-            r=self.client.post('/api/v2/tickets/'+t['id']+'/attachments',json={'mime_type':'application/pdf','base64':base64.b64encode(raw).decode()});self.assertEqual(r.status_code,201,r.text)
-            mid=r.json()['id'];self.assertEqual(self.client.get('/api/v2/attachments/'+mid+'/download').status_code,200)
-            self.login('admin-b');self.assertEqual(self.client.get('/api/v2/attachments/'+mid+'/download').status_code,404)
-            self.assertEqual(self.client.post('/api/v2/tickets/'+t['id']+'/attachments',json={'mime_type':'application/pdf','base64':base64.b64encode(raw).decode()}).status_code,404)
-            storage.put_object.assert_called_once()
+        aid,t,*_=self.incoming();storage=MagicMock();storage.generate_presigned_url.return_value='https://private.example/short-lived'
+        with transaction() as db:
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('file1','a',t['id'],'tenants/a/attachments/file1','application/pdf',18,'h','clean',1))
+        with patch('labbily.service_media.client',return_value=storage),patch.dict(os.environ,{'LABBILY_MEDIA_BUCKET':'isolated-test'}):
+            self.assertEqual(self.client.get('/api/v2/attachments/file1/download').status_code,200)
+            # R12.2: files are uploaded straight to private storage; the Base64 route no longer exists.
+            self.assertIn(self.client.post('/api/v2/tickets/'+t['id']+'/attachments',json={'mime_type':'application/pdf','base64':'JVBERi0='}).status_code,{404,405})
+            self.login('admin-b');self.assertEqual(self.client.get('/api/v2/attachments/file1/download').status_code,404)
+
+    def test_media_message_names_its_attachment_only_inside_the_tenant(self):
+        aid,t,*_=self.incoming()
+        with transaction() as db:
+            # R12.2: a released draft upload ("ready") is claimed by the message that sends it.
+            db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',('photo','a',t['id'],'tenants/a/attachments/photo','image/png',2048,'h','ready',1))
+        r=self.enqueue(t,kind='image',attachment_id='photo',body='Your receipt');self.assertEqual(r.status_code,201,r.text)
+        t=self.client.get('/api/v2/tickets/'+t['id']).json()
+        sent=[m for m in t['messages'] if m['body']=='Your receipt'][0]
+        self.assertEqual(sent['attachment'],{'id':'photo','mime_type':'image/png','size_bytes':2048})
+        self.assertNotIn('attachment',[m for m in t['messages'] if m['direction']=='in'][0])
+        # Another tenant reaches neither the conversation nor the file reference.
+        self.login('admin-b');self.assertEqual(self.client.get('/api/v2/tickets/'+t['id']).status_code,404)
+
+    def test_voice_note_signatures_channel_rule_and_audio_payload(self):
+        from labbily.service_media import validate
+        from fastapi import HTTPException
+        for raw,mime in [(b'OggS'+b'\x00'*24+b'OpusHead voice','audio/ogg'),(b'\x00\x00\x00\x18ftypM4A voice','audio/mp4'),(b'ID3voice','audio/mpeg'),(b'\x1a\x45\xdf\xa3voice','audio/webm')]:
+            validate(raw,mime)
+        validate(b'\xff\xfb\x90\x64voice','audio/mpeg')  # MPEG-1 layer III, 128 kbit/s, 44.1 kHz
+        for raw,mime in [(b'MZevil','audio/ogg'),(b'OggS','audio/mp4'),(b'\x00\x00\x00\x18ftyp','audio/wav'),
+                         (b'\xff\xfe<\x00h\x00t\x00','audio/mpeg'),(b'\xff\xd8\xff\xe0JFIF','audio/mpeg'),(b'\xff\xfb','audio/mpeg'),
+                         (b'\x00\x00\x00\x18ftypheic','audio/mp4'),(b'\x00\x00\x00','audio/mp4')]:
+            with self.assertRaises(HTTPException,msg=(raw,mime)):validate(raw,mime)
+        aid,t,*_=self.incoming()
+        row=lambda mid,mime,state='ready',tenant='a',ticket=None:(mid,tenant,ticket or t['id'],'tenants/'+tenant+'/attachments/'+mid,mime,10,'h',state,1)
+        with transaction() as db:
+            for item in [row('voice-ogg','audio/ogg'),row('voice-webm','audio/webm'),row('voice-pending','audio/ogg','pending')]:
+                db.execute('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',item)
+        # Mis-scoped rows cannot exist through the API (the foreign key ties a file to its ticket and tenant), so they are
+        # planted with foreign keys off to prove the claim query refuses them on its own.
+        import sqlite3
+        planted=sqlite3.connect(os.environ['LABBILY_DB'])
+        try:
+            planted.execute('PRAGMA foreign_keys=OFF')
+            planted.executemany('INSERT INTO service_media VALUES(?,?,?,?,?,?,?,?,?)',[row('voice-other-tenant','audio/ogg',tenant='b'),row('voice-other-ticket','audio/ogg',ticket='another-ticket')])
+            planted.commit()
+        finally:planted.close()
+        for attachment in ('voice-other-tenant','voice-pending','voice-other-ticket'):
+            r=self.enqueue(t,kind='audio',attachment_id=attachment)
+            self.assertEqual((r.status_code,r.json()['detail']),(409,'attachment_unavailable'),attachment)
+        # WhatsApp plays Ogg/Opus, MP4, AAC, AMR and MPEG audio; a WebM recording is refused for this channel.
+        self.assertEqual(self.enqueue(t,kind='audio',attachment_id='voice-webm').json()['detail'],'unsupported_format_for_channel')
+        # R12.2: the kind comes from the stored file; a client that calls the voice file an image still sends audio.
+        r=self.enqueue(t,kind='image',attachment_id='voice-ogg');self.assertEqual(r.status_code,201,r.text)
+        with patch('labbily.service_media.media_url',return_value='https://private.example/voice'),patch('labbily.service.provider_request',return_value=httpx.Response(200,json={'messages':[{'id':'voice'}]})) as provider:
+            s.send_outbox();body=provider.call_args.args[3]
+        self.assertEqual(body['type'],'audio');self.assertEqual(body['audio'],{'link':'https://private.example/voice'})
 
     def test_template_parameter_count_and_provider_payload(self):
         aid,t,*_=self.incoming(stamp=int(time.time())-90000)
         with transaction() as db:
-            db.execute('INSERT INTO service_templates VALUES(?,?,?,?,?,?,?,?)',('param-template','a',aid,'hello_name','ar','APPROVED',json.dumps([{'type':'BODY','text':'Hello {{1}}'}]),int(time.time())))
+            db.execute('INSERT INTO service_templates(id,tenant_id,account_id,name,language,status,components,checked_at) VALUES(?,?,?,?,?,?,?,?)',('param-template','a',aid,'hello_name','ar','APPROVED',json.dumps([{'type':'BODY','text':'Hello {{1}}'}]),int(time.time())))
             db.execute('INSERT INTO service_consents VALUES(?,?,?,?,?,?,NULL)',('consent-template','a',t['identity_id'],'template_messages','test evidence',int(time.time())))
         self.assertEqual(self.enqueue(t,kind='template',template='hello_name',language='ar').status_code,422)
         r=self.enqueue(t,kind='template',template='hello_name',language='ar',parameters=['Customer']);self.assertEqual(r.status_code,201,r.text)

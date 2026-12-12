@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import uuid
 import secrets
 import sqlite3
 import psycopg
@@ -17,12 +18,13 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
 from .static_assets import ApplicationAssets
-from .db import DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres
+from .db import DB_STATS, REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres, tenant_zone
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
 from .catalog_en import SERVICES_EN, CONSENT_EN
 from .legal import DEFAULT_LEGAL_CONTENT
 from . import brand
+from . import task_engine
 
 STATIC=Path(__file__).parent/'static'
 REQUEST_STATES={'new','review','information','quoted','accepted','rejected','closed'}
@@ -49,9 +51,13 @@ async def incompatible_database(request, exc):
 
 async def validated_response(request, call_next):
     if request.method in {'POST','PATCH','PUT','DELETE'}:
-        if len(await request.body())>(8*1024*1024 if request.url.path.startswith('/api/v2/tickets/') and request.url.path.endswith('/attachments') else 2200000 if request.url.path in ('/api/admin/brand','/api/v2/agent-knowledge/import') else 1500000 if request.url.path.startswith('/api/v2/campaigns') else 512000 if request.url.path.startswith('/api/v2/agents/') and request.method=='PUT' else 65536):
+        if len(await request.body())>(8*1024*1024 if request.url.path.startswith('/api/v2/tickets/') and request.url.path.endswith('/attachments') else 2200000 if request.url.path in ('/api/admin/brand','/api/v2/agent-knowledge/import') or (request.url.path.startswith('/api/v2/support/') and request.url.path.endswith('/attachments')) else 1500000 if request.url.path.startswith('/api/v2/campaigns') else 512000 if request.url.path.startswith('/api/v2/agents/') and request.method=='PUT' else 65536):
             return JSONResponse({'detail':'حجم الطلب أكبر من المسموح'},413)
-        if not (request.url.path.startswith('/api/webhooks/') or request.url.path == '/api/internal/drain-webhooks'):
+        # The key-authenticated public API carries no cookies, so a browser Origin does not apply; JSON still does.
+        # Lead forms also take plain HTML form posts (urlencoded); lead_forms.py checks its own content types and size.
+        if request.url.path.startswith('/api/public/') and not request.url.path.startswith('/api/public/lead-forms/') and 'application/json' not in request.headers.get('content-type',''):
+            return JSONResponse({'detail':'يجب إرسال JSON'},415)
+        if not (request.url.path.startswith('/api/webhooks/') or request.url.path.startswith('/api/public/') or request.url.path == '/api/internal/drain-webhooks'):
             origin=('https://' + request.headers.get('host','') if os.getenv('VERCEL_ENV') in ('preview','production') else os.getenv('LABBILY_ORIGIN','http://localhost:8000'))
             if request.headers.get('origin')!=origin:
                 return JSONResponse({'detail':'مصدر الطلب غير مسموح'},403)
@@ -63,15 +69,27 @@ async def validated_response(request, call_next):
 @app.middleware('http')
 async def protect(request, call_next):
     started = time.perf_counter()
+    supplied = request.headers.get('x-request-id', '')
+    request_id = supplied if re.fullmatch(r'[A-Za-z0-9-]{8,64}', supplied) else uuid.uuid4().hex
+    REQUEST_ID.set(request_id)
+    stats = {}
+    DB_STATS.set(stats)
     response = await validated_response(request, call_next)
+    response.headers['X-Request-ID'] = request_id
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['X-Frame-Options']='DENY'
     response.headers['Referrer-Policy']='same-origin'
     response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     if request.url.path.split('/')[1] in {'app','provider'} and request.url.path.rstrip('/') != '/provider/login':
         response.headers['Content-Security-Policy']="default-src 'self'; script-src 'self' https://connect.facebook.net; style-src 'self'; img-src 'self' data: https://www.facebook.com; connect-src 'self' https://www.facebook.com https://graph.facebook.com; frame-src https://www.facebook.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        # R12.2: the browser uploads attachments straight to the private bucket, so that endpoint (only) may be reached.
+        from .service_media import upload_origin
+        if upload_origin():
+            response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("connect-src 'self'","connect-src 'self' "+upload_origin(),1)
     if request.url.path.startswith('/api/'):
-        response.headers['Server-Timing'] = f'app;dur={(time.perf_counter() - started) * 1000:.1f}'
+        # ADR-005: show how many transactions and new database connections the request needed.
+        response.headers['Server-Timing'] = (f'app;dur={(time.perf_counter() - started) * 1000:.1f}, '
+            f'db;desc="{stats.get("transactions", 0)} transactions, {stats.get("connections", 0)} new connections"')
         public_styles_or_catalog = request.url.path in {'/api/catalog', '/api/brand.css'}
         if not (public_styles_or_catalog and response.status_code in {200, 304}):
             response.headers['Cache-Control']='no-store'
@@ -119,15 +137,17 @@ def session_hash(request):
 
 
 def session_identity(db, token_hash, timestamp):
-    record = one(db, """SELECT u.*, s.csrf, a.issued_at, a.last_seen_at, t.status AS tenant_status
+    # The session is bound to one membership row; the password comes from the platform identity (ADR-001).
+    record = one(db, """SELECT u.*, i.password_hash AS identity_password, s.csrf, s.expires_at AS session_expires_at, a.issued_at, a.last_seen_at, t.status AS tenant_status
         FROM sessions s JOIN session_activity a ON a.token_hash=s.token_hash
-        JOIN users u ON s.user_id=u.id LEFT JOIN tenants t ON t.id=u.tenant_id
+        JOIN users u ON s.user_id=u.id JOIN identities i ON i.id=u.identity_id LEFT JOIN tenants t ON t.id=u.tenant_id
         WHERE s.token_hash=? AND s.expires_at>? AND u.active=1""", (token_hash, timestamp))
     if not record:
         raise HTTPException(401, 'يرجى تسجيل الدخول')
     if (timestamp - record['last_seen_at'] >= SESSION_IDLE_SECONDS
             or timestamp - record['issued_at'] >= SESSION_ABSOLUTE_SECONDS):
         raise HTTPException(401, 'انتهت جلسة الدخول؛ سجّل الدخول مجددًا')
+    record['password_hash'] = record.pop('identity_password')
     status = record.pop('tenant_status')
     if record['tenant_id'] and status in {None, 'suspended'}:
         raise HTTPException(403, 'اشتراك الشركة معلق؛ تواصل مع الإدارة')
@@ -156,6 +176,16 @@ def scoped(db,table,ident,u):
 
 def owned(r,u):
     if u['role']=='sales' and r['owner_id']!=u['id']: raise HTTPException(403,'السجل غير مسند إليك')
+
+def legacy_restricted(db,u):
+    """WS-08: legacy channels predate channel grants and cannot be granted. Once a workspace
+    restricts any channel, non-admin members see only legacy conversations they own."""
+    if u['role'] in {'admin','provider'}: return False
+    return one(db,'SELECT 1 x FROM service_accounts WHERE tenant_id=? AND grants_restricted=1 LIMIT 1',(u['tenant_id'],)) is not None
+
+def owned_conversation(db,r,u):
+    owned(r,u)
+    if legacy_restricted(db,u) and r['owner_id']!=u['id']: raise HTTPException(404,'السجل غير موجود')
 
 def assignee(db,ident,u):
     r=one(db,'SELECT id FROM users WHERE id=? AND tenant_id=? AND active=1',(ident,u['tenant_id']))
@@ -256,8 +286,8 @@ def submit_request(data:dict,request:Request):
         db.execute('''INSERT INTO requests(id,reference,operation_key,payload_hash,name,company,phone,country,activity,email,service,need,source,contact_consent,marketing_consent,consented_at,owner_id,created_at,updated_at)
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',(ident,reference,key,payload_hash,normalized['name'],normalized['company'],normalized['phone'],normalized['country'],normalized['activity'],normalized['email'],normalized['service'],normalized['need'],normalized['source'],CONSENT,int(normalized['marketing_consent']),stamp,owner['id'],stamp,stamp))
         db.execute('INSERT INTO provider_opportunities(id,request_id,owner_id) VALUES(?,?,?)',(uid(),ident,owner['id']))
-        db.execute('INSERT INTO notifications VALUES(?,?,?,?,0,?)',(uid(),owner['id'],'طلب خدمة جديد '+reference,ident,stamp))
-        db.execute('INSERT INTO audit VALUES(?,NULL,NULL,?,?,?,?)',(uid(),'request.created',ident,'consent:v1',stamp))
+        db.execute('INSERT INTO notifications(id,user_id,title,entity_id,read,created_at,kind) VALUES(?,?,?,?,0,?,?)',(uid(),owner['id'],'طلب خدمة جديد '+reference,ident,stamp,'request'))
+        db.execute('INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at,correlation_id) VALUES(?,NULL,NULL,?,?,?,?,?)',(uid(),'request.created',ident,'consent:v1',stamp,REQUEST_ID.get()))
     return {'reference':reference}
 
 @app.post('/api/auth/setup',status_code=201)
@@ -280,7 +310,8 @@ def first_provider(data:dict,request:Request):
         if one(db,"SELECT id FROM users WHERE role='provider' LIMIT 1"):
             raise HTTPException(409,'تم تفعيل حساب الإدارة مسبقًا')
         ident=uid()
-        db.execute('INSERT INTO users VALUES(?,NULL,?,?,?,?,1,?)',(ident,address,name,encoded,'provider',now()))
+        from .identity import create_account
+        create_account(db,ident,None,address,name,encoded,'provider')
         audit(db,{'id':ident,'tenant_id':None},'provider.initialized',ident)
         for key,value in [('legal_entity',entity),('contact_email',contact)]:
             db.execute('INSERT INTO content VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',(key,value,now()))
@@ -293,11 +324,16 @@ def login(data:dict,request:Request,response:Response):
         limit(db,'login-ip:'+digest(request.client.host),30,900)
         limit(db,'login-email:'+digest(address),10,900)
     with transaction() as db:
-        u=one(db,'SELECT * FROM users WHERE email=? AND active=1',(address,))
+        from .identity import identity_by_email,login_membership
+        person=identity_by_email(db,address)
         # Run a real password KDF even for unknown identities.
-        encoded=u['password_hash'] if u else 'scrypt$invalid-user-salt$'+'0'*128
+        encoded=person['password_hash'] if person and person['password_hash'] else 'scrypt$invalid-user-salt$'+'0'*128
         ok=verify_password(password,encoded)
+        u=login_membership(db,person) if ok and person else None
         if not ok or not u: raise HTTPException(401,'بيانات الدخول غير صحيحة')
+        # R11: a member's default availability at login ('keep' leaves the current state as it is).
+        if u.get('accept_on_login') in ('on','off') and u.get('role') in ('admin','supervisor','sales'):
+            db.execute('UPDATE users SET accepting=? WHERE id=?',(int(u['accept_on_login']=='on'),u['id']))
         token=secrets.token_urlsafe(32); csrf=secrets.token_urlsafe(24)
         timestamp=int(time.time())
         db.execute('DELETE FROM sessions WHERE expires_at<?',(timestamp,))
@@ -309,7 +345,16 @@ def login(data:dict,request:Request,response:Response):
 
 @app.get('/api/me')
 def me(u=Depends(user)):
-    return {k:u[k] for k in ['id','tenant_id','name','email','role','csrf']}
+    body={k:u[k] for k in ['id','tenant_id','name','email','role','csrf']}
+    # R11: the account menu shows the member's real availability, and only to roles that receive conversations.
+    body['assignable']=u['role'] in {'admin','supervisor','sales'}
+    body['accepting']=bool(u.get('accepting',1))
+    body['locale']=u.get('locale','')
+    # P9-R4: date and time pickers show "today" and wall-clock times in the organization's timezone.
+    if u['tenant_id']:
+        with transaction() as db:
+            body['timezone']=tenant_zone(db,u['tenant_id'])
+    return body
 
 @app.post('/api/auth/logout')
 def logout(request:Request,response:Response,u=Depends(user)):
@@ -321,8 +366,8 @@ def password(data:dict,u=Depends(user)):
     if not verify_password(text(data,'current_password',1,128),u['password_hash']): raise HTTPException(400,'كلمة المرور الحالية غير صحيحة')
     new_hash=hash_password(text(data,'new_password',16,128))
     with transaction() as db:
-        db.execute('UPDATE users SET password_hash=? WHERE id=?',(new_hash,u['id']))
-        db.execute('DELETE FROM sessions WHERE user_id=?',(u['id'],)); audit(db,u,'auth.password',u['id'])
+        from .identity import set_password
+        set_password(db,u['identity_id'],new_hash); audit(db,u,'auth.password',u['id'])
     return {'ok':True}
 
 @app.get('/api/admin/requests')
@@ -360,7 +405,8 @@ def tenant_create(data:dict,u=Depends(user)):
     password_hash=hash_password(text(data,'password',12,128)); ident=uid()
     with transaction() as db:
         db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(ident,name,now()))
-        db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(uid(),ident,address,owner,password_hash,'admin',now()))
+        from .identity import create_account
+        create_account(db,uid(),ident,address,owner,password_hash,'admin')
         audit(db,u,'tenant.created',ident)
     return {'id':ident}
 
@@ -424,13 +470,10 @@ def team(u=Depends(user)):
 
 @app.post('/api/team',status_code=201)
 def team_create(data:dict,u=Depends(user)):
-    permit(u,'team'); name=text(data,'name'); address=email(text(data,'email')); role=choice(data,'role',ROLES)
-    password_hash=hash_password(text(data,'password',12,128)); ident=uid()
-    with transaction() as db:
-        from .entitlements import capacity
-        capacity(db,u['tenant_id'],'seat')
-        db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(ident,u['tenant_id'],address,name,password_hash,role,now())); audit(db,u,'user.created',ident,role)
-    return {'id':ident}
+    """Retired (owner decision 2026-12-04): members join only through invitations they accept
+    with their own password. The same answer for every email, so nothing reveals a registration."""
+    permit(u,'team')
+    raise HTTPException(410,'member_creation_uses_invitations')
 
 @app.patch('/api/team/{ident}')
 def team_update(ident:str,data:dict,u=Depends(user)):
@@ -445,9 +488,41 @@ def team_update(ident:str,data:dict,u=Depends(user)):
         if target['active'] and target['role']=='admin' and (not active or role!='admin'):
             remaining=one(db,"SELECT id FROM users WHERE tenant_id=? AND id<>? AND role='admin' AND active=1 LIMIT 1",(u['tenant_id'],ident))
             if not remaining:raise HTTPException(409,'last_workspace_admin_required')
+        successor=None
+        if data.get('transfer_to'):
+            successor=one(db,"SELECT id,role FROM users WHERE id=? AND tenant_id=? AND active=1 AND id<>? AND role IN ('admin','supervisor','sales')",(str(data['transfer_to']),u['tenant_id'],ident))
+            if not successor: raise HTTPException(422,'transfer_member_unavailable')
         db.execute('UPDATE users SET role=?,active=? WHERE id=?',(role,int(active),target['id']))
-        db.execute('DELETE FROM sessions WHERE user_id=?',(ident,)); audit(db,u,'user.updated',ident,role)
+        moved=release_responsibilities(db,u['tenant_id'],ident,successor) if not active and target['active'] else 0
+        db.execute('DELETE FROM sessions WHERE user_id=?',(ident,)); audit(db,u,'user.updated',ident,role+(' moved:'+str(moved) if moved else ''))
     return {'ok':True}
+
+def release_responsibilities(db,tenant_id,ident,successor=None):
+    """WS-06: a deactivated member keeps no grants, team seats or open assignments.
+
+    Open conversations go to the successor when they may use the channel, otherwise back
+    to the queue; open tasks move to the successor. Returns the number of records moved.
+    """
+    from .access_policy import can_use_account, notify, ticket_account
+    db.execute("DELETE FROM workspace_channel_grants WHERE tenant_id=? AND subject_type='user' AND subject_id=?",(tenant_id,ident))
+    db.execute('DELETE FROM workspace_team_members WHERE user_id=? AND team_id IN (SELECT id FROM workspace_teams WHERE tenant_id=?)',(ident,tenant_id))
+    db.execute('UPDATE workspace_teams SET manager_id=NULL WHERE tenant_id=? AND manager_id=?',(tenant_id,ident))
+    moved=0
+    clock=int(time.time())
+    for ticket in rows(db,"SELECT id,status,team,assignee_id FROM service_tickets WHERE tenant_id=? AND assignee_id=? AND status NOT IN ('closed','resolved')",(tenant_id,ident)):
+        owner=successor['id'] if successor and can_use_account(db,successor['id'],successor['role'],ticket_account(db,ticket['id'])) else None
+        db.execute('UPDATE service_tickets SET assignee_id=?,version=version+1,updated_at=? WHERE id=?',(owner,clock,ticket['id']))
+        from .report_facts import ticket_event
+        ticket_event(db, tenant_id, ticket['id'], ticket)
+        if owner: notify(db,owner,'محادثة جديدة مسندة إليك / Conversation assigned to you',ticket['id'],'assignment','handover:'+ticket['id']+':'+ident)
+        moved+=1
+    if successor:
+        # Private tasks imported from the member's own calendar are not handed to anyone.
+        for task in rows(db,"SELECT id FROM tasks WHERE tenant_id=? AND owner_id=? AND status='open' AND visibility='shared'",(tenant_id,ident)):
+            google_calendar.task_changed(db,task['id'],True)
+        moved+=db.execute("UPDATE tasks SET owner_id=? WHERE tenant_id=? AND owner_id=? AND status='open' AND visibility='shared'",(successor['id'],tenant_id,ident)).rowcount
+    google_calendar.forget_member(db,tenant_id,ident)
+    return moved
 
 @app.get('/api/contacts')
 def contacts(q:str='',u=Depends(user)):
@@ -459,6 +534,8 @@ def contact_create(data:dict,u=Depends(user)):
     permit(u,'contacts'); name=text(data,'name'); number=phone(text(data,'phone')); tags=text(data,'tags',0,400)
     consent=data.get('marketing_consent') is True; source=text(data,'consent_source',1 if consent else 0,400); ident=uid()
     with transaction() as db:
+        from .tags import canonical
+        tags=canonical(db,u['tenant_id'],tags)
         db.execute('INSERT INTO contacts VALUES(?,?,?,?,?,?,?,?,?,?)',(ident,u['tenant_id'],name,number,tags,int(consent),source,now() if consent else None,None,now()))
         from .flow_runtime import on_contact_created
         on_contact_created(db,u['tenant_id'],ident,'manual')
@@ -516,19 +593,33 @@ def opportunity_update(ident:str,data:dict,u=Depends(user)):
     return {'ok':True}
 
 @app.get('/api/tasks')
-def tasks(scope:str='mine',u=Depends(user)):
+def tasks(scope:str='mine',contact_id:str='',u=Depends(user)):
     permit(u,'crm')
     if scope not in {'mine','team'}: raise HTTPException(422,'نطاق المهام غير صالح')
     if scope=='team' and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'عرض الفريق للمشرف')
-    query = """SELECT t.*,u.name owner_name,COALESCE(p.priority,'normal') priority
+    query = """SELECT t.*,u.name owner_name,COALESCE(p.priority,'normal') priority,COALESCE(d.kind,'todo') kind,
+               COALESCE(d.duration_minutes,0) duration_minutes,d.series_id
                FROM tasks t JOIN users u ON u.id=t.owner_id AND u.tenant_id=t.tenant_id
-               LEFT JOIN task_priorities p ON p.task_id=t.id WHERE t.tenant_id=?"""
+               LEFT JOIN task_priorities p ON p.task_id=t.id LEFT JOIN task_details d ON d.task_id=t.id WHERE t.tenant_id=?"""
     params = [u['tenant_id']]
     if scope=='mine':
         query += ' AND t.owner_id=?'
         params.append(u['id'])
+    else:
+        # R11: tasks imported from a member's own Google calendar are visible to that member only.
+        query += " AND (t.visibility='shared' OR t.owner_id=?)"
+        params.append(u['id'])
+    if contact_id:
+        query += ' AND t.contact_id=?'
+        params.append(contact_id[:120])
     with transaction() as db:
         return rows(db,query+' ORDER BY t.due_at,t.id',params)
+
+def task_contact(db,data,u):
+    """CRM-08: a task may belong to one contact of the same organization."""
+    contact=text(data,'contact_id',0,120) or None
+    if contact and not one(db,'SELECT id FROM contacts WHERE id=? AND tenant_id=?',(contact,u['tenant_id'])):raise HTTPException(404,'record_not_found')
+    return contact
 
 def task_owner(db,data,u,default):
     owner = text(data,'owner_id',0) or default
@@ -543,33 +634,156 @@ def task_priority(db,data,ident):
         priority=choice(data,'priority',{'normal','high','low'})
         db.execute('INSERT INTO task_priorities(task_id,priority) VALUES(?,?) ON CONFLICT(task_id) DO UPDATE SET priority=excluded.priority',(ident,priority))
 
+def task_access(db,ident,u):
+    r=scoped(db,'tasks',ident,u)
+    # R11: a private (imported) task does not exist for anyone but its member, managers included.
+    if r.get('visibility')=='private' and r['owner_id']!=u['id']: raise HTTPException(404,'السجل غير موجود')
+    if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
+    return r
+
+def task_template(db,task,extra=None):
+    """P9-R5: the fields a series copies into each occurrence, read from a saved task."""
+    d=one(db,'SELECT kind,body,duration_minutes FROM task_details WHERE task_id=?',(task['id'],)) or {}
+    p=one(db,'SELECT priority FROM task_priorities WHERE task_id=?',(task['id'],))
+    reminders=[r['minutes_before'] for r in rows(db,'SELECT minutes_before FROM task_reminders WHERE task_id=? ORDER BY minutes_before',(task['id'],))]
+    base={'title':task['title'],'owner_id':task['owner_id'],'contact_id':task.get('contact_id'),'kind':d.get('kind','todo'),'body':d.get('body',''),
+          'duration':d.get('duration_minutes',0),'priority':(p or {}).get('priority','normal'),'reminders':reminders}
+    return {**base,**(extra or {})}
+
+@app.get('/api/tasks/{ident}')
+def task_detail(ident:str,u=Depends(user)):
+    permit(u,'crm')
+    with transaction() as db:
+        r=task_access(db,ident,u)
+        t=task_template(db,r)
+        owner=one(db,'SELECT name FROM users WHERE id=?',(r['owner_id'],))
+        d=one(db,'SELECT series_id FROM task_details WHERE task_id=?',(ident,)) or {}
+        series=one(db,'SELECT rule FROM task_series WHERE id=? AND tenant_id=?',(d.get('series_id'),u['tenant_id'])) if d.get('series_id') else None
+        rule=json.loads(series['rule']) if series else None
+        if rule and rule['end']['type']=='before': rule['end']={'type':'never'}
+        # R10.3: the drawer shows the linked contact by name, from the same organization only.
+        contact=one(db,'SELECT name,phone FROM contacts WHERE id=? AND tenant_id=?',(r['contact_id'],u['tenant_id'])) if r.get('contact_id') else None
+        return {'id':r['id'],'title':r['title'],'due_at':r['due_at'],'status':r['status'],'owner_id':r['owner_id'],'owner_name':(owner or {}).get('name',''),
+                'contact_id':r.get('contact_id'),'contact_name':(contact or {}).get('name',''),'contact_phone':(contact or {}).get('phone',''),'kind':t['kind'],'body':t['body'],'duration_minutes':t['duration'],'priority':t['priority'],
+                'reminders':t['reminders'],'series_id':d.get('series_id'),'recurrence':rule,'visibility':r.get('visibility','shared'),
+                'calendar':google_calendar.task_state(db,r,u)}
+
 @app.post('/api/tasks')
 def task_create(data:dict,u=Depends(user)):
-    permit(u,'crm'); title=text(data,'title'); due=valid_date(text(data,'due_at',1,40)); ident=uid()
+    permit(u,'crm'); title=text(data,'title'); due=task_engine.utc_text(valid_date(text(data,'due_at',1,40))); ident=uid()
     with transaction() as db:
         owner=task_owner(db,data,u,u['id'])
-        db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,status,created_at) VALUES(?,?,?,?,?,?,?)',(ident,u['tenant_id'],owner,title,due,'open',now()))
-        task_priority(db,data,ident)
-        audit(db,u,'task.created',ident)
-    return {'id':ident}
+        extra=task_engine.details_payload(db,u,data)
+        contact=task_contact(db,data,u)
+        series_id=None
+        if extra.get('rule'):
+            template={'title':title,'owner_id':owner,'contact_id':contact,'kind':extra.get('kind','todo'),'body':extra.get('body',''),
+                      'duration':extra.get('duration',0),'priority':data.get('priority') if data.get('priority') in {'normal','high','low'} else 'normal',
+                      'reminders':extra.get('reminders',[])}
+            series_id,created=task_engine.create_series(db,u,extra['rule'],template,due)
+            if not created: raise HTTPException(422,'recurrence_has_no_occurrences')
+            ident=created[0]
+        else:
+            db.execute('INSERT INTO tasks(id,tenant_id,owner_id,title,due_at,status,created_at,contact_id) VALUES(?,?,?,?,?,?,?,?)',(ident,u['tenant_id'],owner,title,due,'open',now(),contact))
+            task_priority(db,data,ident)
+            task_engine.save_details(db,u['tenant_id'],ident,extra)
+            task_engine.set_reminders(db,u['tenant_id'],ident,due,extra.get('reminders',[]))
+        task_engine.notify_assignment(db,ident,owner,u['id'],title,'create')
+        task_engine.notify_mentions(db,ident,extra.get('mentions',()),u['id'],title)
+        audit(db,u,'task.created',ident,'series' if series_id else '')
+    return {'id':ident,'series_id':series_id}
+
+TASK_FIELDS={'status','due_at','title','priority','owner_id','contact_id','kind','body','duration_minutes','reminders','recurrence'}
 
 @app.patch('/api/tasks/{ident}')
 def task_update(ident:str,data:dict,u=Depends(user)):
     permit(u,'crm')
-    if not set(data).intersection({'status','due_at','title','priority','owner_id'}): raise HTTPException(422,'حدّد التعديل')
+    scope=data.get('scope','this')
+    if scope not in {'this','following','series'}: raise HTTPException(422,'قيمة غير صالحة: scope')
+    if not set(data).intersection(TASK_FIELDS): raise HTTPException(422,'حدّد التعديل')
     with transaction() as db:
-        r=scoped(db,'tasks',ident,u)
-        if r['owner_id']!=u['id'] and u['role'] not in {'admin','supervisor'}: raise HTTPException(403,'المهمة لمستخدم آخر')
+        r=task_access(db,ident,u)
+        extra=task_engine.details_payload(db,u,data)
         values={}
-        if 'status' in data: values['status']=choice(data,'status',{'open','done'})
+        if 'status' in data:
+            # Done and cancelled stay in the record with their closing time; deleting is a separate action.
+            values['status']=choice(data,'status',{'open','done','cancelled'})
+            values['closed_at']=None if values['status']=='open' else (r.get('closed_at') if r['status']==values['status'] else now())
         if 'title' in data: values['title']=text(data,'title')
-        if 'due_at' in data: values['due_at']=valid_date(text(data,'due_at',1,40))
+        if 'due_at' in data: values['due_at']=task_engine.utc_text(valid_date(text(data,'due_at',1,40)))
         if 'owner_id' in data: values['owner_id']=task_owner(db,data,u,r['owner_id'])
+        if 'contact_id' in data: values['contact_id']=task_contact(db,data,u)
+        details=one(db,'SELECT series_id,occurrence_at FROM task_details WHERE task_id=?',(ident,)) or {}
+        series_id=details.get('series_id')
+        if series_id and scope!='this' or (not series_id and extra.get('rule')):
+            # A recurring change: rebuild the open occurrences from a new series; completed ones stay as history.
+            fields={k:v for k,v in values.items() if k in {'title','owner_id','contact_id'}}
+            if 'priority' in data: fields['priority']=choice(data,'priority',{'normal','high','low'})
+            for k in ('kind','body','reminders'):
+                if k in extra: fields[k]=extra[k]
+            if 'duration' in extra: fields['duration']=extra['duration']
+            template={**task_template(db,r),**fields}
+            start=values.get('due_at',r['due_at'])
+            if series_id:
+                old=one(db,'SELECT * FROM task_series WHERE id=? AND tenant_id=?',(series_id,u['tenant_id']))
+                rule=extra.get('rule') or json.loads(old['rule'])
+                if rule['end']['type']=='before': rule={**rule,'end':{'type':'never'}}
+                if scope=='following':
+                    boundary=details['occurrence_at'] or r['due_at']
+                    if (not extra.get('rule') or extra['rule']==json.loads(old['rule'])) and rule['end']['type']=='count':
+                        # Keep the total: the new series has only the occurrences the old one had left.
+                        before=db.execute('SELECT count(*) FROM task_details WHERE series_id=? AND occurrence_at<?',(series_id,boundary)).fetchone()[0]
+                        rule={**rule,'end':{'type':'count','count':max(1,rule['end']['count']-before)}}
+                    task_engine.end_series_before(db,series_id,boundary)
+                    task_engine.delete_tasks(db,[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'],boundary)])
+                    task_engine.create_series(db,u,rule,template,start)
+                else:
+                    first=one(db,"SELECT min(d.occurrence_at) AS first_at FROM task_details d JOIN tasks t ON t.id=d.task_id WHERE d.series_id=? AND t.status='open'",(series_id,))
+                    begin=task_engine.series_start(first and first["first_at"] or start,start,task_engine.tenant_zone(db,u['tenant_id']))
+                    task_engine.delete_tasks(db,[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'])])
+                    db.execute("UPDATE task_series SET rule=?,template=?,starts_at=?,generated_until='0',ended=0 WHERE id=?",(json.dumps(rule),json.dumps(template),begin,series_id))
+                    task_engine.generate(db,one(db,'SELECT * FROM task_series WHERE id=?',(series_id,)),task_engine.horizon(base=begin))
+            else:
+                task_engine.delete_tasks(db,[ident])
+                task_engine.create_series(db,u,extra['rule'],template,start)
+            audit(db,u,'task.series.updated',series_id or ident,scope)
+            return {'ok':True}
         if values:
             assignments=','.join(key+'=?' for key in values)
             db.execute('UPDATE tasks SET '+assignments+' WHERE id=? AND tenant_id=?',(*values.values(),ident,u['tenant_id']))
         task_priority(db,data,ident)
-        audit(db,u,'task.updated',ident)
+        task_engine.save_details(db,u['tenant_id'],ident,extra)
+        if 'due_at' in values:
+            db.execute('UPDATE task_details SET overdue_notified=0 WHERE task_id=?',(ident,))
+        if 'reminders' in extra or 'due_at' in values:
+            current=extra.get('reminders',[x['minutes_before'] for x in rows(db,'SELECT minutes_before FROM task_reminders WHERE task_id=?',(ident,))])
+            task_engine.set_reminders(db,u['tenant_id'],ident,values.get('due_at',r['due_at']),current)
+        if values.get('owner_id',r['owner_id'])!=r['owner_id']:
+            task_engine.notify_assignment(db,ident,values['owner_id'],u['id'],values.get('title',r['title']),now())
+        task_engine.notify_mentions(db,ident,extra.get('mentions',()),u['id'],values.get('title',r['title']))
+        if values.keys() & {'title','due_at','owner_id'} or 'duration' in extra or 'body' in extra:
+            google_calendar.task_changed(db,ident,values.get('owner_id',r['owner_id'])!=r['owner_id'])
+        audit(db,u,'task.updated',ident,values.get('status',''))
+    return {'ok':True}
+
+@app.delete('/api/tasks/{ident}')
+def task_delete(ident:str,scope:str='this',u=Depends(user)):
+    permit(u,'crm')
+    if scope not in {'this','following','series'}: raise HTTPException(422,'قيمة غير صالحة: scope')
+    with transaction() as db:
+        r=task_access(db,ident,u)
+        details=one(db,'SELECT series_id,occurrence_at FROM task_details WHERE task_id=?',(ident,)) or {}
+        series_id=details.get('series_id')
+        if series_id and scope=='following':
+            boundary=details['occurrence_at'] or r['due_at']
+            task_engine.end_series_before(db,series_id,boundary)
+            task_engine.delete_tasks(db,{ident,*[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'],boundary)]})
+        elif series_id and scope=='series':
+            db.execute('UPDATE task_series SET ended=1 WHERE id=?',(series_id,))
+            task_engine.delete_tasks(db,{ident,*[t['id'] for t in task_engine.open_occurrences(db,series_id,u['tenant_id'])]})
+        else:
+            task_engine.delete_tasks(db,[ident])
+        audit(db,u,'task.deleted',ident,r['title'][:80])
     return {'ok':True}
 
 @app.get('/api/reports')
@@ -619,7 +833,8 @@ def conversations(q:str='',status:str='',u=Depends(user)):
     permit(u,'inbox')
     sql='SELECT v.*,c.name contact_name,c.phone FROM conversations v JOIN contacts c ON c.id=v.contact_id WHERE v.tenant_id=?'
     args=[u['tenant_id']]
-    if u['role']=='sales': sql+=' AND v.owner_id=?'; args.append(u['id'])
+    with transaction() as db: restricted=legacy_restricted(db,u)
+    if u['role']=='sales' or restricted: sql+=' AND v.owner_id=?'; args.append(u['id'])
     if status: sql+=' AND v.status=?'; args.append(status)
     sql+=' AND (c.name LIKE ? OR c.phone LIKE ?) ORDER BY v.updated_at DESC LIMIT 200'; args.extend(['%'+q[:100]+'%']*2)
     with transaction() as db: return rows(db,sql,args)
@@ -628,7 +843,7 @@ def conversations(q:str='',status:str='',u=Depends(user)):
 def messages(ident:str,u=Depends(user)):
     permit(u,'inbox')
     with transaction() as db:
-        r=scoped(db,'conversations',ident,u); owned(r,u)
+        r=scoped(db,'conversations',ident,u); owned_conversation(db,r,u)
         return rows(db,'SELECT * FROM messages WHERE tenant_id=? AND conversation_id=? ORDER BY created_at LIMIT 1000',(u['tenant_id'],ident))
 
 @app.patch('/api/conversations/{ident}')
@@ -636,7 +851,7 @@ def conversation_update(ident:str,data:dict,u=Depends(user)):
     permit(u,'inbox'); status=choice(data,'status',{'open','waiting','closed'}); reason=text(data,'close_reason',0,1000)
     if status=='closed' and not reason: raise HTTPException(422,'سبب الإغلاق مطلوب')
     with transaction() as db:
-        r=scoped(db,'conversations',ident,u); owned(r,u); owner=text(data,'owner_id',0) or None
+        r=scoped(db,'conversations',ident,u); owned_conversation(db,r,u); owner=text(data,'owner_id',0) or None
         if owner: assignee(db,owner,u)
         if u['role']=='sales' and owner!=r['owner_id']: raise HTTPException(403,'الإسناد للمشرف')
         db.execute('UPDATE conversations SET status=?,owner_id=?,close_reason=?,updated_at=? WHERE id=?',(status,owner,reason,now(),ident)); audit(db,u,'conversation.updated',ident,status)
@@ -646,7 +861,7 @@ def conversation_update(ident:str,data:dict,u=Depends(user)):
 def send_message(ident:str,data:dict,request:Request,u=Depends(user)):
     permit(u,'inbox'); body=text(data,'body',1,4000); direction=choice(data,'direction',{'out','note'}); key=operation(request)
     with transaction() as db:
-        conv=scoped(db,'conversations',ident,u); owned(conv,u)
+        conv=scoped(db,'conversations',ident,u); owned_conversation(db,conv,u)
         old=one(db,'SELECT * FROM messages WHERE tenant_id=? AND operation_key=?',(u['tenant_id'],key))
         if old:
             if old['conversation_id']!=ident or old['body']!=body or old['direction']!=direction: raise HTTPException(409,'معرف عملية مستخدم لمحتوى آخر')
@@ -716,7 +931,8 @@ def sitemap(request:Request):
 
 from .service_api import router as service_router
 from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
-from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls
+from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset, support, developer, campaign_delivery, webchat, wa_widget, lead_forms, google_calendar, member_profiles
+from . import report_api, dashboard
 app.include_router(service_router)
 
 static_assets = ApplicationAssets(STATIC)
@@ -748,6 +964,10 @@ def provider_entry(request: Request):
         raise
     return None
 
+# Workspace and sign-in documents carry data-surface="workspace" from the first byte, so their
+# stylesheet scope (P10.2 type and density system) applies before any script runs.
+WORKSPACE_SURFACE = re.compile(r'(?:app|provider)(?:/.*)?|login|signup|setup|verify-email|accept-invite|reset-password')
+
 @app.get('/{path:path}')
 def shell(path:str,request:Request,restriction=Depends(provider_entry)):
     if restriction is not None:
@@ -758,6 +978,8 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
         lang = request.cookies.get('labbily_lang', request.cookies.get('wasla_lang', 'ar'))
     en = lang == 'en'
     source = static_assets.template if en else static_assets.arabic_template
+    if WORKSPACE_SURFACE.fullmatch(path.rstrip('/')):
+        source = source.replace('<html lang="ar"', '<html data-surface="workspace" lang="ar"', 1)
     public_origin = (os.getenv('LABBILY_ORIGIN') or str(request.base_url)).rstrip('/')
     image_path = '/static/labbily/digital/dark/open-graph.png'
     source = source.replace(f'content="{image_path}"', f'content="{html.escape(public_origin, quote=True)}{image_path}"')
@@ -784,8 +1006,8 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
             source = re.sub(fr'<meta {attribute} content="[^"]*">', f'<meta {attribute} content="{value}">', source)
         source = source.replace('</head>', f'<link rel="canonical" href="{canonical}"></head>')
     workspace = path.split('/',1)[0] in {'app','provider'}
-    private=workspace or path in {'login','setup'}
-    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
+    private=workspace or path in {'login','setup','accept-invite','reset-password'}
+    known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','accept-invite','reset-password','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
     if private or not known: source=source.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')
     return HTMLResponse(source,status_code=410 if service_id in RETIRED_IDS else (200 if known else 404),headers={'Cache-Control':'no-store','Vary':'Cookie'})
 

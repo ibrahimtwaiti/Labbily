@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from labbily.main import app
 from labbily.db import initialize, transaction, now, uid, path
 from labbily.security import hash_password
+from labbily.identity import create_account
 from labbily.worker import process_one
 from scripts.retention_cleanup import execute as apply_retention
 
@@ -29,7 +30,7 @@ class Acceptance(unittest.TestCase):
         with transaction() as db:
             for tid in ['a','b']: db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tid,'Company '+tid,now()))
             for ident,tid,role in [('provider',None,'provider'),('admin-a','a','admin'),('admin-b','b','admin'),('sales-a','a','sales'),('services-a','a','services'),('reader-a','a','reader')]:
-                db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(ident,tid,ident+'@example.test',ident,HASH,role,now()))
+                create_account(db, *(ident,tid,ident+'@example.test',ident,HASH,role,now()))
         self.client=TestClient(app); self.client.__enter__()
         self.client.headers.update({'Origin':'http://localhost:8000'})
     def tearDown(self):
@@ -56,6 +57,12 @@ class Acceptance(unittest.TestCase):
         for url in ['/api/health','/','/services','/login','/static/app.js','/static/styles.css']:
             self.assertEqual(self.client.get(url).status_code,200)
         self.assertEqual(self.client.get('/api/not-real').status_code,404)
+    def test_me_reports_the_organization_timezone_for_date_pickers(self):
+        # P9-R4: "today" in the date picker follows the organization's timezone; the provider has no organization.
+        with transaction() as db: db.execute("UPDATE tenants SET timezone='Africa/Cairo' WHERE id='a'")
+        self.login('admin-a');self.assertEqual(self.client.get('/api/me').json()['timezone'],'Africa/Cairo')
+        self.login('admin-b');self.assertEqual(self.client.get('/api/me').json()['timezone'],'Asia/Riyadh')
+        self.login('provider');self.assertNotIn('timezone',self.client.get('/api/me').json())
     def test_public_solution_catalog_and_retired_routes(self):
         for lang in ('ar', 'en'):
             services = self.client.get('/api/catalog', params={'lang': lang}).json()['services']
@@ -242,8 +249,8 @@ class Acceptance(unittest.TestCase):
         data=self.client.get('/api/projects').json();self.assertEqual(len(data),1);self.assertEqual(len(data[0]['milestones']),4)
     def test_tenant_and_user_provisioning(self):
         self.login('provider');r=self.post('/admin/tenants',{'name':'New company','owner':'Owner','email':'new@example.test','password':PASSWORD});self.assertEqual(r.status_code,201,r.text)
-        self.login();r=self.post('/team',{'name':'Member','email':'member@example.test','password':PASSWORD,'role':'marketing'});self.assertEqual(r.status_code,201,r.text)
-        self.assertEqual(self.patch('/team/'+r.json()['id'],{'role':'marketing','active':False}).status_code,200)
+        self.login();r=self.post('/team',{'name':'Member','email':'member@example.test','password':PASSWORD,'role':'marketing'});self.assertEqual(r.status_code,410,r.text)
+        self.assertEqual(self.patch('/team/sales-a',{'role':'marketing','active':False}).status_code,200)
     def test_suspended_tenant_blocks_existing_session(self):
         self.login()
         with transaction() as db:db.execute("UPDATE tenants SET status='suspended' WHERE id='a'")
