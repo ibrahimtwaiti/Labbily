@@ -852,8 +852,8 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread:has(>
 html[data-theme=dark] body:not(:has(.public-site)) .inbox.inbox .service-thread:has(> .service-messages) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132' fill='none' stroke='%23c9d4f0' stroke-opacity='.06' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 18h24a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H29l-7 6v-6h-6a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z'/%3E%3Cpath d='M82 76h26a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-4v6l-7-6H82a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z'/%3E%3Ccircle cx='92' cy='28' r='1.6'/%3E%3Ccircle cx='100' cy='28' r='1.6'/%3E%3Ccircle cx='108' cy='28' r='1.6'/%3E%3Cpath d='M18 96q7-7 14 0t14 0'/%3E%3C/svg%3E"); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-wrap { padding: 0 12px 8px; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer { margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 2px 6px rgb(13 21 48 / .06); overflow: visible; display: block; }
-html[data-theme] body:not(:has(.public-site)) .inbox-composer:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer.mode-note { background: var(--warning-surface); border-color: color-mix(in srgb, var(--warning-text) 40%, transparent); }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer:has(textarea:focus-visible) { outline: 1px solid color-mix(in srgb, var(--focus-ring) 65%, var(--panel)); outline-offset: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error:empty { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error { margin: 10px 12px 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-mention { padding: 8px 12px 0; }
@@ -947,7 +947,11 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list { display
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; align-items: center; min-block-size: var(--control-default); border-block-end: 1px solid var(--edge-soft); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-row:last-child { border-block-end: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list dt { color: var(--secondary); font-size: var(--fs-xs); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list dd { margin: 0; overflow-wrap: anywhere; }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .field-list dd { margin: 0; min-inline-size: 0; overflow-wrap: anywhere; }
+html[data-theme] body:not(:has(.public-site)) .inbox .context-card[data-card=contact] :is(.card-body, .field-list) { grid-template-columns: minmax(0, 1fr); }
+html[data-theme] body:not(:has(.public-site)) .inbox .context-head > div { min-inline-size: 0; overflow-wrap: anywhere; }
+html[data-theme] body:not(:has(.public-site)) .inbox .field-list :is(.channel-label, .stage-pill) { max-inline-size: 100%; white-space: normal; }
+html[data-theme] body:not(:has(.public-site)) .inbox .field-list .channel-label > span:last-child { min-inline-size: 0; white-space: normal; overflow: visible; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .card-link { display: inline-flex; align-items: center; gap: 4px; justify-self: start; color: var(--accent-text); font-weight: 600; text-decoration: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .card-link .ui-icon { inline-size: 14px; block-size: 14px; }
 [dir=ltr] body:not(:has(.public-site)) .inbox .card-link .ui-icon[data-icon=arrow] { transform: scaleX(-1); }
@@ -1551,6 +1555,7 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm tbody td { padding: var(-
 html[data-theme] body:not(:has(.public-site)) .crm.crm tbody tr:last-child td { border-block-end: 0; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm tbody tr:hover td { background: var(--panel-alt); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person { display: flex; align-items: center; gap: 10px; padding: 4px; margin: -4px; border: 0; border-radius: 8px; background: transparent; color: var(--text); box-shadow: none; text-align: start; font-weight: 400; min-block-size: var(--control-default); }
+html[data-theme] body:not(:has(.public-site)) #contacts-table .crm-person:is(:hover, :focus-visible, :active, [aria-pressed=true]) { background: var(--panel-alt); color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person:hover b { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person span { display: grid; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-person b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
