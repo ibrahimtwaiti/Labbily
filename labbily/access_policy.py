@@ -79,6 +79,22 @@ def can_use_account(db, user_id, role, account_id):
                       (account_id, account_id, user_id, user_id)).fetchone() is not None
 
 
+def require_identity_access(db, u, identity):
+    """Consent is identity-wide. Check the live channel and assignment or managed team."""
+    if identity['tenant_id'] != u['tenant_id'] or not can_use_account(
+            db, u['id'], u['role'], identity['account_id']):
+        raise HTTPException(404, 'record_not_found')
+    args = (u['tenant_id'], identity['id'])
+    query = 'SELECT 1 FROM service_tickets t WHERE t.tenant_id=? AND t.identity_id=?'
+    if u['role'] == 'sales':
+        if not db.execute(query + ' AND t.assignee_id=?', (*args, u['id'])).fetchone():
+            raise HTTPException(403, 'identity_not_assigned')
+    elif u['role'] == 'supervisor':
+        scope, params = managed_team_scope(u)
+        if not db.execute(query + scope, (*args, *params)).fetchone():
+            raise HTTPException(404, 'record_not_found')
+
+
 def ticket_account(db, ticket_id):
     row = one(db, 'SELECT i.account_id FROM service_tickets t JOIN service_identities i ON i.id=t.identity_id WHERE t.id=?', (ticket_id,))
     return row['account_id'] if row else None

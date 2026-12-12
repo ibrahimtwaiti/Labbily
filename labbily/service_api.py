@@ -7,12 +7,12 @@ import os
 import re
 import time
 from typing import Literal
-from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 import asyncio
-from .access_policy import ticket_scope
+from .access_policy import ticket_scope, require_identity_access
+from .service_settings import RoutingSettings, integer, save_routing
 from .db import transaction, one, rows, audit, now, uid, postgres, message_id
 from .main import user, text, choice, operation, assignee, session_hash, session_identity
 from .security import permit
@@ -33,11 +33,6 @@ def get(db,table,ident,u,lock=False):
 def version(data,current):
     if type(data.get('version')) is not int or data['version']!=current['version']:
         raise HTTPException(409,'ticket_changed_reload_before_action')
-
-def integer(data,key,lo,hi):
-    v=data.get(key)
-    if type(v) is not int or not lo<=v<=hi: raise HTTPException(422,'invalid_'+key)
-    return v
 
 @router.get('/api/v2/accounts')
 def accounts(u=Depends(user)):
@@ -357,12 +352,12 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
 def consent(ident:str,data:dict,u=Depends(user)):
     permit(u,'inbox'); purpose=choice(data,'purpose',{'template_messages','marketing','identity_link'}); source=text(data,'source',3,500)
     with transaction() as db:
-        get(db,'service_identities',ident,u)
-        if u['role']=='sales' and not one(db,'SELECT id FROM service_tickets WHERE identity_id=? AND assignee_id=?',(ident,u['id'])): raise HTTPException(403,'identity_not_assigned')
+        identity = get(db, 'service_identities', ident, u)
+        require_identity_access(db, u, identity)
         if data.get('revoke') is True:
-            db.execute('UPDATE service_consents SET revoked_at=? WHERE identity_id=? AND purpose=? AND revoked_at IS NULL',(int(time.time()),ident,purpose))
+            db.execute('UPDATE service_consents SET revoked_at=? WHERE tenant_id=? AND identity_id=? AND purpose=? AND revoked_at IS NULL',(int(time.time()),u['tenant_id'],ident,purpose))
         else: db.execute('INSERT INTO service_consents VALUES(?,?,?,?,?,?,NULL)',(uid(),u['tenant_id'],ident,purpose,source,int(time.time())))
-        audit(db,u,'service.consent.revoked' if data.get('revoke') else 'service.consent.recorded',ident,purpose)
+        audit(db,u,'service.consent.revoked' if data.get('revoke') is True else 'service.consent.recorded',ident,purpose)
     return {'ok':True}
 
 @router.post('/api/v2/identity-links')
@@ -389,22 +384,8 @@ def get_settings(u=Depends(user)):
 
 @router.put('/api/v2/settings')
 def put_settings(data:dict,u=Depends(user)):
-    permit(u,'settings'); config={**s.DEFAULT_SETTINGS}
-    for k,lo,hi in [('start_hour',0,23),('end_hour',1,24),('sla_minutes',1,1440),('max_active',1,200)]: config[k]=integer(data,k,lo,hi)
-    if config['end_hour']<=config['start_hour']: raise HTTPException(422,'invalid_working_hours')
-    days=data.get('workdays'); holidays=data.get('holidays',[]); agents=data.get('available_agents',[])
-    if not isinstance(days,list) or not days or any(type(x) is not int or not 0<=x<=6 for x in days): raise HTTPException(422,'invalid_workdays')
-    if not isinstance(holidays,list) or len(holidays)>366 or any(not isinstance(d,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}',d) for d in holidays): raise HTTPException(422,'invalid_holidays')
-    try:
-        for day in holidays: date.fromisoformat(day)
-    except ValueError: raise HTTPException(422,'invalid_holidays')
-    if not isinstance(agents,list) or len(agents)>200 or any(not isinstance(a,str) for a in agents): raise HTTPException(422,'invalid_agents')
-    config.update(workdays=days,holidays=holidays,available_agents=agents,sending_paused=data.get('sending_paused') is True)
-    with transaction() as db:
-        for aid in agents: assignee(db,aid,u)
-        db.execute('INSERT INTO service_settings VALUES(?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET settings=excluded.settings,updated_at=excluded.updated_at',(u['tenant_id'],json.dumps(config),now()))
-        audit(db,u,'service.settings.updated',u['tenant_id'])
-        return s.settings(db,u['tenant_id'])
+    permit(u, 'settings')
+    return save_routing(u, RoutingSettings.parse(data))
 
 @router.get('/api/v2/replies')
 def replies(u=Depends(user)):

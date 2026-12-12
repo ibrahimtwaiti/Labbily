@@ -81,3 +81,16 @@ for (const lang of ['ar','en']) for (const width of [390,820,1440]) test(`channe
     expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(', '))).toEqual([]);
   }
 });
+
+for(const lang of ['en','ar']) test('routing validation preserves inputs and explains hours in '+lang,async({page})=>{
+  await signIn(page,'service@example.test',lang);
+  await page.goto('/app/channels?lang='+lang);
+  await page.locator('#channel-accounts').click();
+  await page.locator('#service-hours').click();
+  const dialog=page.locator('dialog[open]');
+  await dialog.locator('[name=start_hour]').fill('16');
+  await dialog.locator('[name=end_hour]').fill('15');
+  await dialog.locator('button[type=submit]').click();
+  await expect(dialog.locator('.error')).toHaveText(lang==='en'?'Choose an end hour after the start hour.':'اختر ساعة انتهاء تلي ساعة البدء.');
+  await expect(dialog.locator('[name=start_hour]')).toHaveValue('16');
+});

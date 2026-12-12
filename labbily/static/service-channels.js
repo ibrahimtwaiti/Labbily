@@ -1,4 +1,14 @@
 'use strict';
+Object.assign(serviceErrors,{
+ invalid_start_hour:['أدخل ساعة بدء من 0 إلى 23.','Enter a start hour from 0 to 23.'],
+ invalid_end_hour:['أدخل ساعة انتهاء من 1 إلى 24.','Enter an end hour from 1 to 24.'],
+ invalid_working_hours:['اختر ساعة انتهاء تلي ساعة البدء.','Choose an end hour after the start hour.'],
+ invalid_workdays:['اختر يوم عمل واحدًا على الأقل من 0 إلى 6.','Choose at least one workday from 0 to 6.'],
+ invalid_holidays:['أدخل تواريخ إجازات صحيحة بصيغة YYYY-MM-DD.','Enter valid holiday dates in YYYY-MM-DD format.'],
+ invalid_sla_minutes:['أدخل هدف الاستجابة من دقيقة إلى 1440 دقيقة.','Set the response target between 1 and 1440 minutes.'],
+ invalid_max_active:['أدخل سعة الموظف من 1 إلى 200.','Set agent capacity between 1 and 200.'],
+ invalid_agents:['أدخل ما يصل إلى 200 معرّف موظف.','Enter up to 200 agent IDs.']
+});
 const connectionStates={
  disconnected:['مفصول','Disconnected'],valid:['صالح','Valid'],invalid:['غير صالح','Invalid'],expired:['منتهي','Expired'],
  pending:['قيد الإعداد','Pending'],subscribed:['مشترك','Subscribed'],registered:['مسجل','Registered'],
