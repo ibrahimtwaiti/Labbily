@@ -1,7 +1,7 @@
 {
- "purpose": "R12.2 attachment experience and media infrastructure protected Preview (owner directives 'R12.2 ATTACHMENT EXPERIENCE', 'R12.2 MEDIA INFRASTRUCTURE' and 'R12.2 FINAL MEDIA INFRASTRUCTURE', 2026-12-11: one protected Preview at the exact CI-green SHA, then stop at owner acceptance). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R12.1, 8c3964c.",
- "authorized": "2026-12-11",
- "sha": "33a55431c1488e2afd4ac0fde004870f8a21d421",
+ "purpose": "R12.2 owner decision: remove the mandatory ClamAV dependency (owner directive 'REMOVE MANDATORY CLAMAV DEPENDENCY', 2026-12-12: one protected Preview at the exact CI-green SHA). Read by tools/ai-engineering/policy_guard.py from the committed HEAD; a working-tree edit does not count. Previous: R12.2 final media infrastructure, 33a5543.",
+ "authorized": "2026-12-12",
+ "sha": "df96b195a18a50b33778a5cb2f42e91a8fa60e85",
  "branch": "docs/blueprint-v1.0",
  "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
  "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
