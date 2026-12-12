@@ -34,6 +34,39 @@
         "gate_reruns": "0",
         "repeated_reads": "unavailable"
       }
+    },
+    "P12.1": {
+      "sha": "02e1e43c789de2c4f1fa9053266b451051f2c0aa",
+      "gates": {
+        "E-Q02": "report:qa-reports/ltees/20261212T235059.196069Z-P12.1-gate.json A04–A06 baseline and workload decisions in P12/evidence/baseline.md and ADR-001. Python 553 including 39 skips. Separate disposable PG and browser results recorded."
+      },
+      "evidence": "e05adec6852fbb355882314a8b433ba776bd7558b5fa6ed0ed62f5a9044596a3",
+      "task_digest": "0b99bf8a4f3bd7ea2f1dccad77401775b45216ac8904417f61eaa41770874fe8",
+      "recorded": "2026-12-12T23:52:39+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T235059.196069Z-P12.1-gate.json": {
+          "sha": "02e1e43c789de2c4f1fa9053266b451051f2c0aa",
+          "label": "P12.1-gate",
+          "suites": [
+            "baseline",
+            "inventory",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 553,
+              "skipped": 39
+            },
+            {},
+            {}
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2457",
+        "gate_reruns": "0"
+      }
     }
   }
 }
