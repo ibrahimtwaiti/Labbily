@@ -47,9 +47,13 @@
 .ar-kpi[data-metric=replied] strong{color:var(--amber)}
 .ar-help{display:inline-flex;position:relative}
 #main .ar-root .ar-help button{border-radius:50%;min-block-size:24px;inline-size:24px;padding:0;font-size:14px;color:var(--secondary);flex:none}
-.ar-help [role=tooltip]{visibility:hidden;position:absolute;inset-block-start:100%;inset-inline-end:0;inline-size:min(255px,72vw);z-index:9;
- background:var(--text);color:var(--panel);border-radius:10px;padding:12px;font-size:14px;font-weight:500;box-shadow:var(--lift)}
-.ar-help:hover [role=tooltip],.ar-help button:is(:focus-visible,[aria-expanded=true])+[role=tooltip]{visibility:visible}
+.ar-root [role=tooltip]{position:absolute;inset-block-start:100%;inset-inline-start:0;inline-size:min(276px,82vw);overflow:auto;
+ white-space:normal;overflow-wrap:anywhere;background:var(--panel);color:var(--text);border:1px solid var(--stroke);
+ border-radius:10px;padding:12px;font-size:14px;font-weight:500;line-height:1.55;box-shadow:var(--lift)}
+.ar-root [role=tooltip][hidden]{display:none}
+.ar-pin{position:absolute;top:45%;inline-size:2px;height:1px}
+.ar-reading{pointer-events:none}
+html[dir=rtl] .ar-reading{direction:rtl}
 .ar-empty{min-block-size:115px;display:grid;justify-items:center;align-content:center;gap:10px;text-align:center;color:var(--secondary);flex:1}
 .ar-empty .ui-icon{inline-size:28px;block-size:28px}
 .ar-root [data-color="0"]{--series:var(--blue)}
@@ -125,7 +129,7 @@
  .ar-filter{flex-wrap:nowrap;overflow:auto;padding:4px}
  #main .ar-root .ar-filter>*{flex:none;white-space:nowrap}
  .ar-top{position:static}
- .ar-help [role=tooltip]{position:fixed;inset:auto 5% 20px;inline-size:90%}
+
  .ar-pages label{width:100%}
  .ar-journey{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ar-kpi strong{font-size:23px}

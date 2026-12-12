@@ -9,3 +9,7 @@ Compared with b4fd601. Sum of raw bytes and per-file gzip level 9 for app, route
 ## C02
 
 Retain route-lazy native SVG and HTML. No extra license, package, remote font or runtime. Chart.js (MIT) has tree-shakable canvas controllers but would still need an HTML keyboard and RTL data layer. ECharts (Apache 2.0) offers SVG, canvas and more layouts with a larger module surface and additional localization and accessibility integration. Neither was installed or benchmarked. Native geometry keeps exact discrete observations, null breaks and calendar direction under our control, at the cost of owning scale, collision and input tests. A single path per series replaces per-point circles. HTML rows are materialized on disclosure. Axis, legend and keyboard controls remain DOM text. Area starts at zero. Donuts require an exhaustive partition with positive total. The table includes hidden series.
+
+## C03
+
+At a433330 the AR edge reproducer inside a 60×55 scrollport failed the bounds / center hit test. Absolute positioning, nowrap inheritance and a local stacking context trapped the explanation. The chart had no floating overlay. Promote both through the existing R12.3 labbilyFloat, keeping the trigger and description in the original DOM. Remove the mobile fixed override. Test all four corners with both directions, resize, scroll, outside dismissal, touch, focus retention and Escape. Private before/after captures from the synthetic fixture in qa-reports/c03-before and c03-after. Chart values also remain available on the slider and data table.

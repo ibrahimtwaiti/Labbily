@@ -132,6 +132,11 @@ test('Chart gaps, measured zero, legend, pointer and data parity',async({page},i
  await expect(el.locator('.ar-cursor i')).toHaveCount(1);
  await slider.press('End');
  await expect(slider).toHaveAttribute('aria-valuetext',/9.*2.*25%/);
+ await expect(el.locator('[role=tooltip]')).toContainText('25%');
+ await expect(el.locator('[role=tooltip]')).toBeVisible();
+ await slider.press('Escape');
+ await expect(el.locator('[role=tooltip]')).toBeHidden();
+ await expect(slider).toBeFocused();
  await el.locator('[data-series="0"]').click();
  await expect(el.locator('g').first()).toBeHidden();
  const box=await slider.boundingBox();
@@ -141,4 +146,45 @@ test('Chart gaps, measured zero, legend, pointer and data parity',async({page},i
  await expect(el.locator('tbody tr').first().locator('td')).toHaveText(['0','—']);
  await expect(el.locator('tbody tr').last().locator('td')).toHaveText(['9','2']);
  await info.attach('gap-and-zero',{body:await page.screenshot(),contentType:'image/png'});
+});
+
+test('Analytics tooltip stays inside viewport and above table clipping',async({page},info)=>{
+ await login(page,'ar');
+ const trigger=page.locator('.ar-help button').first();
+ const tip=page.locator('.ar-help [role=tooltip]').first();
+ await page.setViewportSize({width:850,height:690});
+ await page.evaluate(()=>{
+  const container=document.createElement('div');
+  container.className='ar-scroll';
+  Object.assign(container.style,{overflow:'auto',width:'60px',height:'55px',position:'fixed'});
+  container.append(document.querySelector('.ar-help'));
+  document.querySelector('.ar-root').prepend(container);
+ });
+ for(const dir of ['rtl','ltr']){
+  await page.evaluate(dir=>document.documentElement.dir=dir,dir);
+  for(const side of ['left','right'])for(const edge of ['top','bottom']){
+   await trigger.evaluate((el,{side,edge})=>Object.assign(el.closest('.ar-scroll').style,
+    {inset:'auto',[edge]:'12px',[side]:'12px'}),{side,edge});
+   await trigger.focus();
+   await expect(tip).toBeVisible();
+   const visible=await tip.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   });
+   if(side==='left'&&edge==='top')await info.attach('edge-'+dir,{body:await page.screenshot(),contentType:'image/png'});
+   expect(visible).toBe(true);
+   await trigger.press('Escape');
+   await expect(tip).toBeHidden();
+   await expect(trigger).toBeFocused();
+   await trigger.evaluate(el=>el.blur());
+  }
+ }
+ await trigger.dispatchEvent('pointerdown',{pointerType:'touch'});
+ await trigger.dispatchEvent('click');
+ await expect(tip).toBeVisible();
+ await page.setViewportSize({width:380,height:660});
+ await page.mouse.wheel(0,180);
+ await expect.poll(async()=>tip.evaluate(el=>el.getBoundingClientRect().right<=innerWidth)).toBe(true);
+ await page.mouse.click(155,210);
+ await expect(tip).toBeHidden();
 });

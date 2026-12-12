@@ -97,7 +97,7 @@ const analyticsUI = (() => {
  function info(key,extra=''){
   if(!help[key])return '';
   const id='metric-help-'+(++counter);
-  return `<span class="ar-help"><button type="button" aria-label="${esc(labels(key))}" aria-describedby="${id}" aria-expanded="false">!</button><span role="tooltip" id="${id}">${esc(help[key]+extra)}</span></span>`;
+  return `<span class="ar-help"><button type="button" aria-label="${esc(labels(key))}" aria-describedby="${id}" aria-expanded="false">!</button><span role="tooltip" hidden id="${id}">${esc(help[key]+extra)}</span></span>`;
  }
  const emptyPanel=msg=>`<div class="ar-empty">${icon('search')}${msg||t('لا توجد بيانات ضمن هذه الفلاتر','No data matches these filters')}</div>`;
  const panel=(title,body,note='',key='')=>`<section class="ar-panel"><h2>${title}${info(key)}</h2>${note?`<p>${note}</p>`:''}${body}</section>`;
@@ -189,13 +189,13 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   const note=!series.flat().some(Number.isFinite)?t('غير متاح','Unavailable'):max===0?t('لا نشاط مسجّل','No recorded activity'):'';
   return `<div class="ar-chart" data-plot="${esc(JSON.stringify({days,keys,points,ceiling}))}">
    <div class="ar-legend">${legend}</div>
-   <div class="ar-reading" dir="auto">${note}</div>
+   ${note?`<small>${note}</small>`:''}
    <div class="ar-coords" dir="ltr">
     <div class="ar-scale" aria-hidden="true">${[4,3,2,1,0].map(i=>`<span>${n(ceiling*i/4)}</span>`).join('')}</div>
     <div class="ar-plot"><svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
      ${[0,40,80,120,160].map(y=>`<path d="M0 ${y}H600" stroke="var(--stroke)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`).join('')}
      ${series.map((values,i)=>`<g data-color="${i}">${line(values,ceiling,i===0)}</g>`).join('')}</svg>
-     <span class="ar-cursor" hidden></span>
+     <span class="ar-cursor" hidden></span><span class="ar-pin"><span class="ar-reading" role="tooltip" hidden></span></span>
      <input type="range" min="0" max="${last}" value="${last}" aria-label="${esc(title)}" aria-valuetext="${calendarDate(days[last])}">
     </div>
     <div class="ar-axis">${ticks.map(i=>`<span>${calendarDate(days[i])}</span>`).join('')}</div>
@@ -395,41 +395,78 @@ const iso=dt=>dt.toISOString().slice(0,10);
   root.addEventListener('toggle',e=>{
    if(e.target.matches('.ar-chart details[open]')&&!e.target.querySelector('table'))plotTable(e.target);
   },true);
-  root.addEventListener('focusin',e=>{
-   if(e.target.matches('.ar-plot input'))point(e.target,Number(e.target.value));
+  let active=null,timer;
+  const signal=routeReads.signal;
+  function close(){
+   clearTimeout(timer);
+   if(!active)return;
+   const {tip,control}=active;
+   active=null;
+   labbilyFloat.close(tip);
+   tip.hidden=true;
+   if(control.matches('button'))control.setAttribute('aria-expanded','false');
+   else control.parentNode.querySelector('.ar-cursor').hidden=true;
+  }
+  function show(control,index){
+   clearTimeout(timer);
+   if(active?.control!==control)close();
+   const chart=control.matches('input');
+   const anchor=chart?control.parentNode.querySelector('.ar-pin'):control;
+   const tip=chart?anchor.firstElementChild:control.nextElementSibling;
+   if(chart){
+    point(control,index??Number(control.value));
+    anchor.style.left=control.parentNode.querySelector('.ar-cursor').style.left;
+   }else control.setAttribute('aria-expanded','true');
+   tip.hidden=false;
+   if(active)return labbilyFloat.place(tip);
+   active={tip,control};
+   labbilyFloat.open(tip,anchor);
+  }
+  const observer=new MutationObserver(()=>{if(active&&!active.control.isConnected)close();});
+  observer.observe(root,{childList:true,subtree:true});
+  signal.addEventListener('abort',()=>{observer.disconnect();close();},{once:true});
+  document.addEventListener('pointerdown',e=>{
+   if(active&&!active.tip.contains(e.target)&&active.control!==e.target)close();
+  },{capture:true,signal});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();},{signal});
+  const controls='.ar-help button,.ar-plot input';
+  root.addEventListener('focusin',e=>{if(e.target.matches(controls))show(e.target);});
+  root.addEventListener('focusout',e=>{if(e.target===active?.control)close();});
+  root.addEventListener('pointerover',e=>{
+   if(active?.tip.contains(e.target))clearTimeout(timer);
+   if(e.pointerType==='mouse'&&e.target.matches('.ar-help button'))show(e.target);
   });
   root.addEventListener('pointerout',e=>{
-   if(e.target.matches('.ar-plot input')&&!e.target.matches(':focus-visible'))e.target.parentNode.querySelector('.ar-cursor').hidden=true;
+   if(!active||e.pointerType==='touch')return;
+   if(e.target===active.control||active.tip.contains(e.target)){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{if(!active?.control.matches(':focus-visible'))close();},140);
+   }
   });
-  root.addEventListener('click',e=>{
-   const b=e.target.closest('[data-series]');
-   if(!b)return;
-   const el=b.closest('.ar-chart'),input=el.querySelector('input');
-   const hide=b.getAttribute('aria-pressed')==='true';
-   if(hide&&el.querySelectorAll('[data-series][aria-pressed=true]').length===1)return;
-   b.setAttribute('aria-pressed',String(!hide));
-   el.querySelectorAll('svg g')[Number(b.dataset.series)].style.display=hide?'none':'';
-   point(input,Number(input.value));
-   el.querySelector('.ar-cursor').hidden=true;
-  });
-
-  root.addEventListener('pointerdown',e=>{
+  function move(e){
    if(!e.target.matches('.ar-plot input'))return;
    const box=e.target.getBoundingClientRect();
-   point(e.target,Math.round((e.clientX-box.left)*e.target.max/box.width));
-  });
-  root.addEventListener('pointermove',e=>{
-   if(!e.target.matches('.ar-plot input'))return;
-   const box=e.target.getBoundingClientRect();
-   point(e.target,Math.round((e.clientX-box.left)*e.target.max/box.width));
-  });
-  root.addEventListener('input',e=>{if(e.target.matches('.ar-plot input'))point(e.target,Number(e.target.value));});
-  root.addEventListener('keydown',e=>{
-   if(e.key==='Escape')root.querySelectorAll('.ar-help button').forEach(b=>{b.setAttribute('aria-expanded','false');b.blur();});
-  });
+   show(e.target,Math.round((e.clientX-box.left)*e.target.max/box.width));
+  }
+  root.addEventListener('pointerdown',move);
+  root.addEventListener('pointermove',move);
+  root.addEventListener('input',e=>{if(e.target.matches('.ar-plot input'))show(e.target);});
   root.addEventListener('click',e=>{
    const b=e.target.closest('button');
-   for(const el of root.querySelectorAll('.ar-help button'))el.setAttribute('aria-expanded',String(el===b&&el.getAttribute('aria-expanded')!=='true'));
+   if(b?.matches('.ar-help button')){
+    if(active?.control===b&&active.pinned)return close();
+    show(b);
+    active.pinned=true;
+    return;
+   }
+   if(b?.hasAttribute('data-series')){
+    close();
+    const el=b.closest('.ar-chart'),hide=b.getAttribute('aria-pressed')==='true';
+    if(hide&&el.querySelectorAll('[data-series][aria-pressed=true]').length===1)return;
+    b.setAttribute('aria-pressed',String(!hide));
+    el.querySelectorAll('svg g')[Number(b.dataset.series)].style.display=hide?'none':'';
+    return;
+   }
    if(!b?.matches('.ar-switch .ar-tabs button'))return;
    const wrap=b.closest('.ar-switch');
    [...b.parentNode.children].forEach((button,i)=>{

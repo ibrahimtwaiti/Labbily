@@ -405,7 +405,7 @@ function agentCostTable(costs){
 // shifts and clamps inside the viewport minus the rail, and follows scrolling and resizing. Phone sheets (a panel the CSS
 // already fixes to the viewport) stay as designed. Escape, outside click and focus stay with each component's handlers.
 {
-  const FLOAT_PANELS = ['drop-menu', 'thread-menu', 'profile-menu', 'composer-pop', 'saved-pop', 'emoji-pop', 'report-more-body', 'people-menu'];
+  const FLOAT_PANELS = ['drop-menu', 'thread-menu', 'profile-menu', 'composer-pop', 'saved-pop', 'emoji-pop', 'people-menu'];
   const KEEP = ['padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
     'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
     'background-color', 'color', 'overflow-x', 'overflow-y'];
