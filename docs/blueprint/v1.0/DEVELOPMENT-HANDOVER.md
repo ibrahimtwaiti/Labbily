@@ -1,5 +1,8 @@
 # Development handover — start here (Blueprint V1.0, 2026-12-05)
 
+## P12 preparation — 2026-12-13
+Owner requested Architecture, Engineering & Workspace Experience improvements. [P12/START.md](P12/START.md) is the prepared entry point (14 workpacks, 42 authored requirements, 14 gates). **PLAN_READY_NOT_STARTED**: P11 remains approved/closed, LTEES pointer remains P11; do not activate or implement until the explicit P12 start instruction. On authorization use the same development branch and PR #51, no production/release/cost authority. Preserve approved functionality while improving authenticated workspace design. Native phase integration is P12.0, not completed by this preparation.
+
 The entry point for a new Claude Code session. Short on purpose: follow the links for detail and check every SHA
 against `git log` before relying on it. No secrets, credentials, preview URLs or customer data are in this file or in Git.
 

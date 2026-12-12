@@ -1,0 +1,425 @@
+{
+  "schema": 1,
+  "requirements": [
+    {
+      "id": "A01",
+      "description": "P11 closure and authorized scope verified",
+      "workpack": "P12.0",
+      "gates": [
+        "E-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A02",
+      "description": "Phase-isolated LTEES activation, guard and resume tested",
+      "workpack": "P12.0",
+      "gates": [
+        "E-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A03",
+      "description": "Codex token instrumentation and context discipline",
+      "workpack": "P12.0",
+      "gates": [
+        "E-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A04",
+      "description": "Actual domain/import/API/job/asset graph and debt register",
+      "workpack": "P12.1",
+      "gates": [
+        "E-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A05",
+      "description": "Controlled baseline and fixed benchmark workload",
+      "workpack": "P12.1",
+      "gates": [
+        "E-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A06",
+      "description": "Prioritized ADR roadmap and rollback boundaries",
+      "workpack": "P12.1",
+      "gates": [
+        "E-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A07",
+      "description": "Cohesive domain boundaries and dependency contracts",
+      "workpack": "P12.2",
+      "gates": [
+        "E-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A08",
+      "description": "Validated inputs and consistent backward-compatible API/error semantics",
+      "workpack": "P12.2",
+      "gates": [
+        "E-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A09",
+      "description": "Centralized tenant/role/grant and security invariants",
+      "workpack": "P12.2",
+      "gates": [
+        "E-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A10",
+      "description": "Profile and optimize scoped queries, indexes and pagination",
+      "workpack": "P12.3",
+      "gates": [
+        "E-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A11",
+      "description": "Preserve exact mixed-load metric and transaction correctness",
+      "workpack": "P12.3",
+      "gates": [
+        "E-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A12",
+      "description": "Safe connection reuse, cache isolation and migration recovery",
+      "workpack": "P12.3",
+      "gates": [
+        "E-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A13",
+      "description": "Inventory and harden durable queue claims and effects",
+      "workpack": "P12.4",
+      "gates": [
+        "E-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A14",
+      "description": "Crash recovery, retry/DLQ/redrive and tenant fairness",
+      "workpack": "P12.4",
+      "gates": [
+        "E-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A15",
+      "description": "Bound idle work, backlog and scheduling pressure",
+      "workpack": "P12.4",
+      "gates": [
+        "E-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A16",
+      "description": "Bounded timeout, retry and provider circuit strategy",
+      "workpack": "P12.5",
+      "gates": [
+        "E-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A17",
+      "description": "Safe provider policy, quotas and error classification",
+      "workpack": "P12.5",
+      "gates": [
+        "E-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A18",
+      "description": "Deterministic adapter and outage recovery tests",
+      "workpack": "P12.5",
+      "gates": [
+        "E-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A19",
+      "description": "Efficient authorized realtime with recovery and teardown",
+      "workpack": "P12.6",
+      "gates": [
+        "E-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A20",
+      "description": "Coalesced requests, cache invalidation and preserved interaction state",
+      "workpack": "P12.6",
+      "gates": [
+        "E-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A21",
+      "description": "Measure event latency, idle requests and transport tradeoffs",
+      "workpack": "P12.6",
+      "gates": [
+        "E-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A22",
+      "description": "Token/component ownership and CSS architecture improvement",
+      "workpack": "P12.7",
+      "gates": [
+        "E-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A23",
+      "description": "Shared controls, overlays, typography and interaction consistency",
+      "workpack": "P12.7",
+      "gates": [
+        "E-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A24",
+      "description": "Real representative pilot with visual and functional evidence",
+      "workpack": "P12.7",
+      "gates": [
+        "E-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A25",
+      "description": "Improve inbox, contacts and navigation usability",
+      "workpack": "P12.8",
+      "gates": [
+        "E-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A26",
+      "description": "Refine tasks, channels, campaigns and shared data controls",
+      "workpack": "P12.8",
+      "gates": [
+        "E-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A27",
+      "description": "Improve reports and dashboards without changing accepted metrics/features",
+      "workpack": "P12.8",
+      "gates": [
+        "E-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A28",
+      "description": "Workflow/agent editor and template usability",
+      "workpack": "P12.9",
+      "gates": [
+        "E-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A29",
+      "description": "Settings, widgets, onboarding and provider UI consistency",
+      "workpack": "P12.9",
+      "gates": [
+        "E-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A30",
+      "description": "Preserve graph, configuration, authorization and feature semantics",
+      "workpack": "P12.9",
+      "gates": [
+        "E-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A31",
+      "description": "Reduce measured UI main-thread and asset cost",
+      "workpack": "P12.10",
+      "gates": [
+        "E-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A32",
+      "description": "Reduce redundant requests, idle CPU and DB work",
+      "workpack": "P12.10",
+      "gates": [
+        "E-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A33",
+      "description": "Matched budgets and defensible cost ledger",
+      "workpack": "P12.10",
+      "gates": [
+        "E-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A34",
+      "description": "Safe correlation, bounded metrics and operational diagnostics",
+      "workpack": "P12.11",
+      "gates": [
+        "E-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A35",
+      "description": "Disposable backup/restore and failure drills",
+      "workpack": "P12.11",
+      "gates": [
+        "E-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A36",
+      "description": "Runbooks and production-readiness blockers separated",
+      "workpack": "P12.11",
+      "gates": [
+        "E-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A37",
+      "description": "Representative mixed traffic, concurrency and fault verification",
+      "workpack": "P12.12",
+      "gates": [
+        "E-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A38",
+      "description": "Full existing and new quality/visual/a11y regressions",
+      "workpack": "P12.12",
+      "gates": [
+        "E-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A39",
+      "description": "Evidence matrix and before/after acceptance",
+      "workpack": "P12.12",
+      "gates": [
+        "E-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A40",
+      "description": "Exact candidate, ADRs, evidence and rollback package",
+      "workpack": "P12.13",
+      "gates": [
+        "E-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A41",
+      "description": "Owner review of improved interfaces and engineering results",
+      "workpack": "P12.13",
+      "gates": [
+        "E-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "A42",
+      "description": "Separate production readiness and authorization boundary",
+      "workpack": "P12.13",
+      "gates": [
+        "E-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    }
+  ]
+}
