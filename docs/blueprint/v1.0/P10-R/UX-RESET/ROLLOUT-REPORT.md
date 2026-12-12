@@ -830,4 +830,8 @@ force. Directive record, root cause and fix: `R12.3-OVERLAY-POPOVER-CORRECTION.m
   `/app/inbox` serves ui-components `4d67490cc5e9eed29db9`, app `5dea5847a24f3e06a076`, components
   `199f48f5c891f310ef6c`, workspace-controls `d627594bda899064619b` (sha256 of the committed files); no runtime errors in
   the last hour; staging database unchanged at v37 (no migration).
-- **State:** `R12_3_AWAITING_OWNER_ACCEPTANCE`. No merge, production deployment, migration or paid resource.
+- **State at delivery:** `R12_3_AWAITING_OWNER_ACCEPTANCE`. No merge, production deployment, migration or paid resource.
+- **Owner acceptance (2026-12-12):** the owner approved R12.3 at candidate `9785d0f`. State:
+  `R12_3_OWNER_ACCEPTED_AND_CLOSED`. Documentation-only closeout: no further tests, redeployment, production change or
+  merge. The P10-R / UX reset closure above (`OWNER_APPROVED_AND_CLOSED`, `df96b19`) is preserved; its open
+  production-readiness items stay open and not verified; next phase P11, not started.

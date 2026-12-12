@@ -462,5 +462,7 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   final approval of `df96b19` stands. Workspace menus now float through one shared top-layer layer (flip, rail-aware
   clamp, RTL/LTR, scroll and resize, nested menus); quick filters compact at 272 px. Regression spec
   `r123-overlays.spec.cjs`. CI green at `9785d0f` (48920067536); Preview `dpl_DGNvad6UBxtFPdT92NvxfesJ75j4` verified;
-  staging v37. Evidence: ROLLOUT-REPORT §R12.3. `R12_3_AWAITING_OWNER_ACCEPTANCE`.
-- Last update: 2026-12-12 (R12.3 overlay correction at `9785d0f`, awaiting owner acceptance; P10-R approval at `df96b19` preserved; P11 not started)
+  staging v37. Evidence: ROLLOUT-REPORT §R12.3. **Owner accepted R12.3 at `9785d0f` (2026-12-12): `R12_3_OWNER_ACCEPTED_AND_CLOSED`.**
+  The P10-R / UX reset closure (`OWNER_APPROVED_AND_CLOSED`, `df96b19`) stands unchanged; its open production-readiness
+  items remain open and not verified.
+- Last update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; next phase P11, not started)

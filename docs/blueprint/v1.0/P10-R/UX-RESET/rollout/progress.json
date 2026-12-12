@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "spec_sha256": "868942ddd72bcfeace3ef8e1e5775b321958cf5ee3c99391ee6024af3d308e68",
+  "spec_sha256": "45616468a66ceaf0d1a65cb39be1ab4f006e7d49f5ec11ac0422e1fb75beff2a",
   "completed": {
     "u1-workspace-settings": {
       "sha": "38c04001e3604def80de22daeb6d37514057c2fd",
@@ -289,6 +289,13 @@
       "reason": "R12.3 overlay and popover correction (owner directive 2026-12-12): isolated defect workpack after the final approval",
       "from": "2761f05d39a5054beca059d29c6ae3db13cf7d1f5c7485ed14708284b3155adb",
       "to": "868942ddd72bcfeace3ef8e1e5775b321958cf5ee3c99391ee6024af3d308e68",
+      "reopened": []
+    },
+    {
+      "date": "2026-12-12T08:53:02+00:00",
+      "reason": "R12.3 owner acceptance at 9785d0f (2026-12-12): documentation-only closeout, all workpacks kept",
+      "from": "868942ddd72bcfeace3ef8e1e5775b321958cf5ee3c99391ee6024af3d308e68",
+      "to": "45616468a66ceaf0d1a65cb39be1ab4f006e7d49f5ec11ac0422e1fb75beff2a",
       "reopened": []
     }
   ],
