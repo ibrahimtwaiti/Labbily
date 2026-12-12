@@ -421,6 +421,15 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   `dpl_GkVMcBM2nbwkKRXqJ3XFMBuExZsH`, staging v37 unchanged. Evidence: ROLLOUT-REPORT §R12.1.
   ROLLOUT_AWAITING_OWNER_APPROVAL.
 
+## P11 Revision 3 intake · 2026-12-12
+
+The owner requested execution. Independent report work started on local branch `feat/p11-revision-3` from `1aa6900` (PR #51). The P10 branch exception does not extend to this work. No merge, deployment, production access, provider traffic or new operating cost.
+
+- **Resume at package intake.** The approved ZIP and reference recordings were unavailable. Verify the original ZIP against the SHA-256 in the dated plan selection below. Stage privately without overwriting newer files. Read `P11/START-P11.md`, the three owner/reference documents and `SKILL-ROUTING.md` before starting P11.0. The current LTEES pointer still targets the closed P10-R rollout. No P11 checkpoints, visual comparisons, tooltip transcriptions or Q08 approval.
+- **Local code** `1c51d41be83ba67ed25539b9cddc02b28a388dc7` applies channel and managed-team scope to Messenger metrics, keeps accessible empty accounts, limits service report queries to necessary data and corrects the current SLA timezone and WhatsApp delivery descriptions. Existing report contracts only.
+- **Evidence** on Python 3.12.14 with synthetic data. `PYTHONPATH=.:tests python -m unittest -v test_report_channels test_service_v2 test_service_completion test_channel_policy test_channel_cards test_webchat test_wa_widget test_meta_onboarding test_meta_pages test_campaign_delivery test_p1_closure test_org_timezone test_completion test_workspace_foundation test_openapi_contract test_inbox_p2` passed 145 tests on SQLite. Local PostgreSQL 16.2 passed `PYTHONPATH=.:tests python -m unittest -v test_postgres` (31 tests) plus all six new cases run individually in fresh databases. `python -m scripts.benchmark_service --messages 1000 --workers 4 --output qa-reports/benchmark.json` passed with 1,000 duplicates, 1,000 distinct tickets and zero tickets visible across organizations. No full phase gate or hosted verification.
+- Verified event ingestion and channel filtering for WhatsApp, Instagram, Messenger and website chat locally. Simulated provider responses only. Snapchat profile sync remains read-only. TikTok messaging remains blocked pending approval and a provider contract. Both reject customer messaging. Reconcile this baseline with the original capability matrix when available.
+
 ## Next
 - **P10-R / UX reset: `OWNER_APPROVED_AND_CLOSED` (2026-12-12).** The owner approved candidate `df96b19` and every
   earlier correction (`P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). All rollout workpacks are closed in LTEES.
@@ -466,4 +475,4 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   staging v37. Evidence: ROLLOUT-REPORT §R12.3. **Owner accepted R12.3 at `9785d0f` (2026-12-12): `R12_3_OWNER_ACCEPTED_AND_CLOSED`.**
   The P10-R / UX reset closure (`OWNER_APPROVED_AND_CLOSED`, `df96b19`) stands unchanged; its open production-readiness
   items remain open and not verified.
-- Last update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; P11 Revision 3 plan approved, not started; P12 Architecture and Engineering Improvements follows P11 closure)
+- Last update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; P11 Revision 3 intake started, awaiting approved package; P12 Architecture and Engineering Improvements follows P11 closure)
