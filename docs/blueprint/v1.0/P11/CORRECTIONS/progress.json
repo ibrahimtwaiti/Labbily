@@ -51,6 +51,31 @@
           ]
         }
       }
+    },
+    "P11-C02": {
+      "sha": "4b994839a5eecc4f0c9f245e302e3c44d48d73bb",
+      "gates": {
+        "C-Q03": "report:qa-reports/ltees/20261212T144021.869742Z-P11-C02-gate.json Shared chart journeys in both locales with gap and zero parity, keyboard, touch and lazy tables"
+      },
+      "evidence": "6f986258c3001825c217608bbbcab12db997ed5e6ca7b00157918b21f74b248e",
+      "task_digest": "b4b1accded1e6da5f79803953fa6f0048e6d9143a6d4d367f2f6976a09b6a5ee",
+      "recorded": "2026-12-12T14:41:11+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T144021.869742Z-P11-C02-gate.json": {
+          "sha": "4b994839a5eecc4f0c9f245e302e3c44d48d73bb",
+          "label": "P11-C02-gate",
+          "suites": [
+            "check0",
+            "check1"
+          ],
+          "counts": [
+            {},
+            {
+              "passed": 4
+            }
+          ]
+        }
+      }
     }
   }
 }
