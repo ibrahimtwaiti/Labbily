@@ -1,0 +1,176 @@
+{
+  "schema": "p11-owner-corrections-authoring-v1",
+  "tasks": {
+    "P11-C00": {
+      "read": [
+        "workpacks/C00-AUDIT.md",
+        "../OWNER-REVIEW.md",
+        "../LTEES-TRANSITION.md",
+        "../IMPLEMENTATION.md",
+        "OWNER-GATE-AMENDMENT.md",
+        "EXECUTION-POLICY.md"
+      ],
+      "paths": [
+        "tools/ai-engineering/ltees.py",
+        "tools/ai-engineering/README.md",
+        "tests/test_ltees.py"
+      ],
+      "effort": "medium",
+      "skills": [
+        "labbily-token-efficiency"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C01": {
+      "read": [
+        "workpacks/C01-LEGACY-REMOVAL.md",
+        "../IMPLEMENTATION.md",
+        "../contracts/report-api.md"
+      ],
+      "paths": [
+        "labbily/static/analytics.js",
+        "labbily/static/dashboard.js",
+        "labbily/static/service-reports.js",
+        "labbily/static/route-loader.js",
+        "labbily/static/analytics.css",
+        "tests/browser/analytics.spec.cjs",
+        "tests/browser/dashboard.spec.cjs"
+      ],
+      "effort": "medium",
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C02": {
+      "read": [
+        "workpacks/C02-CHART-SYSTEM.md",
+        "DESIGN-SYSTEM.md",
+        "../DESIGN-SPEC.md",
+        "../METRICS.md",
+        "../contracts/report-api.md"
+      ],
+      "paths": [
+        "labbily/static/analytics.js",
+        "labbily/static/analytics.css",
+        "labbily/static/dashboard.js",
+        "tests/browser/analytics.spec.cjs"
+      ],
+      "effort": "high",
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C03": {
+      "read": [
+        "workpacks/C03-OVERLAYS.md",
+        "DESIGN-SYSTEM.md",
+        "../../P10-R/UX-RESET/ROLLOUT-REPORT.md"
+      ],
+      "paths": [
+        "labbily/static/analytics.js",
+        "labbily/static/analytics.css",
+        "tests/browser/r123-overlays.spec.cjs",
+        "tests/browser/analytics.spec.cjs",
+        "tests/browser/dashboard.spec.cjs"
+      ],
+      "effort": "medium",
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C04": {
+      "read": [
+        "workpacks/C04-DASHBOARD.md",
+        "DESIGN-SYSTEM.md",
+        "../previous-overview/METRICS.md",
+        "../previous-overview/contracts/dashboard-api.md",
+        "../METRICS.md"
+      ],
+      "paths": [
+        "labbily/dashboard.py",
+        "labbily/static/dashboard.js",
+        "labbily/static/analytics.js",
+        "tests/test_p11_dashboard.py",
+        "tests/browser/dashboard.spec.cjs"
+      ],
+      "effort": "high",
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C05": {
+      "read": [
+        "workpacks/C05-PERFORMANCE.md",
+        "../OWNER-REVIEW.md",
+        "../READS.md",
+        "../FACTS.md",
+        "../METRICS.md",
+        "../SYSTEMS-ARCHITECTURE.md"
+      ],
+      "paths": [
+        "labbily/report_reader.py",
+        "labbily/report_metrics.py",
+        "labbily/report_api.py",
+        "labbily/report_facts.py",
+        "labbily/dashboard.py",
+        "tests/test_p11_reports.py",
+        "tests/test_p11_facts.py",
+        "tests/test_p11_dashboard.py"
+      ],
+      "effort": "high",
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-saas-security"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C06": {
+      "read": [
+        "workpacks/C06-QUALITY.md",
+        "QUALITY-GATES.md",
+        "../QA-GATES.md",
+        "OWNER-GATE-AMENDMENT.md",
+        "../IMPLEMENTATION.md"
+      ],
+      "paths": [
+        "tests/qa/p11.spec.cjs",
+        "tests/browser/analytics.spec.cjs",
+        "tests/browser/dashboard.spec.cjs",
+        "tests/test_p11_reports.py",
+        "tests/test_p11_dashboard.py"
+      ],
+      "effort": "medium",
+      "skills": [
+        "labbily-qa",
+        "labbily-quality-engineering"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    },
+    "P11-C07": {
+      "read": [
+        "workpacks/C07-OWNER-REVIEW.md",
+        "OWNER-GATE-AMENDMENT.md",
+        "../OWNER-REVIEW.md",
+        "QUALITY-GATES.md"
+      ],
+      "paths": [
+        "docs/blueprint/v1.0/STATE.md",
+        "docs/blueprint/v1.0/P11/progress.json"
+      ],
+      "effort": "medium",
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering"
+      ],
+      "note": "Verify availability; load only relevant skills."
+    }
+  }
+}

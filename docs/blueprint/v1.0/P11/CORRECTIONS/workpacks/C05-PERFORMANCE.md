@@ -1,0 +1,5 @@
+# P11-C05 — PostgreSQL scale and frontend performance
+
+Implement validated scalable PostgreSQL aggregation based on OWNER-REVIEW: tenant/account/team predicates, bound filters before aggregation, logical send dedup/receipt eligibility, window functions for episodes and pending turns incl pre-window boundaries, local buckets and half-open UTC, correct sums and denominators. Selective columns, scoped keyset details and bounded CSV. EXPLAIN ANALYZE BUFFERS before indexes; safe bounded fallback until oracle parity. Do not raise cap blindly or delete observations. Compare SQLite/PG below cap and deterministic fixtures, 30k/90k events, 30/100 orgs, concurrent reads, revocation/switch/DST/erasure/retries/isolation. Record p95, memory, query plans, exact totals. No new worker/cache/paid infra. Optimize request coordination, shared/lazy charts, below-fold work and long tasks. Matched repeated runs for LCP/TBT/CLS/request/bundle metrics against baseline. Keep Q06 open unless evidence meets gates.
+
+Required gates: C-Q06. Record actual SHA, evidence, tests, limitations and handover. Use mapped files only; advance after technical success.

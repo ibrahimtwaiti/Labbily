@@ -7,6 +7,10 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - **Last implementation commit:** P6b `b423020` (usage/alerts), `a6a91a4` (CH-08), `22c7e18` (IN-12), `f7a8a15` (reports); P6a `c91fe34`; P5 `cdf5c32`; P4b `7ff6511`; P4a `803f240`; P3 `6bef7ae`; P2 `dbf7f30` (+ PG test `c658c9f`); P1 closure `c3067f2`, support `596fba7`, ADR-001 `fea409e`, P1b `14bb418`/`52b4642`, P1a `130c78b`. PR #51. This STATE file is in a later docs commit; see `git log`.
 - **Marketing exclusions (do not edit):** `labbily/static/{marketing.js,marketing.css,marketing-flow.js,styles.css,index.html,brand.*,policies.js}`, `labbily/catalog*.py`, `legal.py`, and the public routes in `main.shell` (`/`, `/services*`, `/platform`, `/how-it-works`, `/about`, `/faq`, `/pricing`, `/privacy`, `/terms`, `/request`). Auth pages (`/login`, `/signup`, `/verify-email`, `/accept-invite`) are in scope.
 
+## CURRENT P11 DIRECTIVE — 2026-12-12
+- **P11 Revision 3 correction package authorized**: [CORRECTIONS/START.md](P11/CORRECTIONS/START.md), F01–F04 and Q06 remediation. Same branch and PR #51. C00 next; no restart.
+- **Intermediate owner approval removed**: P11.3 is first historical unclosed technical checkpoint, not an owner-wait blocker. Apply [owner gate amendment](P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md) before any resume. No repeated intermediate approval; final Q08 and production authorization remain separate. Historical review status below is not current execution status. Original P11 checkpoints preserved. Native runner integration and actual corrective implementation are pending C00 onward.
+
 ## P0 inventory (at 4a2bf5f)
 Stack: FastAPI modular monolith (`labbily/*.py`, about 7.5k LOC) with a static SPA (route-loader chunks, content-addressed assets, scoped read cache, cross-tab invalidation). Data is SQLite locally and Neon PostgreSQL hosted. Migrations 001–021 are applied by `labbily.cli init`. The schema gate in `db.check_schema` holds the required versions.
 Baseline tests: unittest 277 OK (19 PostgreSQL tests skipped). CI also runs a PostgreSQL job, node tests, an i18n check and Playwright (chromium, firefox and webkit).

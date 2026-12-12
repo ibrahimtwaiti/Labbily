@@ -92,5 +92,17 @@
     },
     "scope": "P11.0–P11.2 are historical workpack checkpoints only. Later implementation evidence does not grant phase acceptance.",
     "record": "P11/OWNER-REVIEW.md"
+  },
+  "corrections": {
+    "status": "AUTHORIZED_NOT_STARTED",
+    "entry": "P11/CORRECTIONS/START.md",
+    "next": "P11-C00",
+    "intermediate_owner_approval": false,
+    "phase_gates": {
+      "Q06": "OPEN",
+      "Q08": "OPEN"
+    },
+    "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
+    "note": "Historical owner_review above is preserved; intermediate stop removed by owner. No new checkpoint or pointer change."
   }
 }
