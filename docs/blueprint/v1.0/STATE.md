@@ -443,4 +443,11 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   owner configures staging storage, CORS and lifecycle and approves scanner hosting; production contract documented in
   `P10-R/UX-RESET/R12.2-MEDIA-INFRASTRUCTURE.md`. CI green at `33a5543` (48894854578); Preview
   `dpl_8xHdJ5zNBqzPvJQHVURzBUVbo5un` verified. Evidence: ROLLOUT-REPORT §R12.2.
-- Last update: 2026-12-11 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1 + R12.2; ROLLOUT_AWAITING_OWNER_APPROVAL)
+- R12.2 owner decision 2026-12-12 ("REMOVE MANDATORY CLAMAV DEPENDENCY"): no malware scanner. ClamAV gateway, scanner
+  image, `LABBILY_MEDIA_SCANNER_*` settings and console blockers removed (supersedes the scanner items above). Server
+  validation strengthened: signature, executable and active-content refusal (PDF actions, Office macros), recomputed
+  SHA-256, safe download headers. States `checking`/`attached`; never labelled clean or virus-free
+  (`malware-scan: not-performed`). CI green at `df96b19` (48904674619); Preview `dpl_99kXSv66arE4DXcuR6j5ZJoNW34e`
+  verified; staging v37. Still blocked by owner configuration: staging storage, CORS and lifecycle. Evidence:
+  ROLLOUT-REPORT §"R12.2 — owner decision: no ClamAV".
+- Last update: 2026-12-12 (UX reset rollout U1–U6 + R04–R08 + R10 + R11 + R12 + R12.1 + R12.2 + no-scanner decision; ROLLOUT_AWAITING_OWNER_APPROVAL)

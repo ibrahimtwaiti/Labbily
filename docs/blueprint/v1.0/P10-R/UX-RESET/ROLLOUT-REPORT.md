@@ -695,10 +695,10 @@ provisioned; each option needs your explicit approval.
   - a separate private production media bucket (owner decision);
   - a key scoped to that one bucket, entered in the production console;
   - upload origins `https://www.labbily.com,https://labbily.com`;
-  - its own scanner token.
+  - its own scanner token (superseded 2026-12-12: no scanner, see below).
 
   Nothing was changed in production.
-- **Scanner hosting.** Approval of an option from the table above is still needed. The cheapest is a Hetzner CX22 at
+- **Scanner hosting** (superseded 2026-12-12 by the owner decision below; no longer needed). Approval of an option from the table above was needed. The cheapest is a Hetzner CX22 at
   about €4–6 a month. Until it is approved, uploads fail closed.
 
 **R12.2 candidate and Preview.**
@@ -718,3 +718,76 @@ provisioned; each option needs your explicit approval.
 - The Preview's workspace CSP carries no bucket origin, because this environment has no media storage configured yet.
   Uploads therefore fail closed (503 `private_media_storage_not_configured`) until the owner steps above are done. No
   functional media upload is claimed.
+
+## R12.2 — owner decision: no ClamAV (owner directive "REMOVE MANDATORY CLAMAV DEPENDENCY", 2026-12-12)
+
+**Decision.** The owner will not deploy or use ClamAV or any other external malware scanner. The mandatory scanner
+dependency is removed. Uploads, sending and downloads need only the existing private R2 storage and the encrypted
+runtime configuration. Both are unchanged and reused.
+
+**Removed.**
+- `scripts/media_scanner.py` and its tests, and the `deploy/scanner/` image.
+- The `LABBILY_MEDIA_SCANNER_URL` and `LABBILY_MEDIA_SCANNER_TOKEN` console fields and readiness entries.
+- The scanner health, clean-sample and EICAR checks.
+- Every `attachment_scanner_*` error and blocker.
+
+**Kept and strengthened** (`media_policy.py`, `service_media.py`):
+- **Size and type.** Channel- and type-specific size limits and the restricted allowlist are unchanged.
+- **Signature.** The file signature must match the declared type.
+- **Executables.** Executable headers (PE, ELF, Mach-O, WebAssembly, DEX) are refused under every type.
+- **Text.** A shebang or active markup in plain text is refused.
+- **Runnable content.** PDF actions (`/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia`, `/XFA`, `/AA`)
+  are refused, and so are Office macros (OOXML and legacy OLE).
+- **Office packages.** An OOXML file must be a real package of the declared kind, with bounded entries and size.
+- **SHA-256.** It is recomputed from the stored bytes and compared to the browser's declared value. R2 also checks it
+  on PUT.
+- **Downloads.** They are 120-second signed GETs with `Content-Disposition: attachment` and
+  `Cache-Control: private, no-store`.
+- **Unchanged.** Tenant and conversation isolation, the single-use claim, rate limits and the cleanup sweep.
+- **Inbound provider files** go through the same checks.
+
+**Honest labelling.**
+- States are `pending` → `checking` → `ready` → `attached` (or `rejected`).
+- Released objects carry `malware-scan: not-performed`.
+- The composer says "Checking the file…".
+- The Provider Console's **Verify file storage** runs storage, CORS and a validation self-test. It shows
+  "Malware scanning: Not used", with the explanation that validation is not a malware scan.
+- Legacy `clean` rows are still accepted as attached. No migration (staging stays v37).
+
+**Preserved.** All of these are unchanged:
+- the R12.1 designs;
+- the attachment tray;
+- automatic direct uploads with real progress;
+- multiple files, cancel and retry;
+- voice notes;
+- provider integrations.
+
+**Local tests.**
+- Python suite: 481 passed, 39 skipped.
+- Design tokens: passed.
+- `r122-attachments` and `inbox-composer` specs: 13/13 on each of chromium-desktop, firefox-tablet and webkit-mobile.
+- New negative tests cover executables in three types, scripts, shebangs, runnable and Launch PDFs, a macro DOCX, a
+  mismatched OOXML, an OLE macro, a checksum swap, inbound runnable PDF rejection, download headers, and the metadata
+  never claiming a scan.
+
+**Candidate and Preview.**
+- Candidate `df96b19`: CI run 48904674619 (scope, acceptance, postgres, accessibility, browser on chromium, firefox and
+  webkit) and Visual evidence 48904674669 were all green on the first run.
+- Authorization commit `046f410`.
+- One protected Preview, `dpl_99kXSv66arE4DXcuR6j5ZJoNW34e`, is READY at exactly `df96b19`:
+  - `/api/health/ready` returns 200; `/api/v2/workspace-setup` returns 401;
+  - the hashes of all seven changed assets match the commit (composer-attachments, provider-console,
+    workspace-common, service-channels, service, calendar, template-engine);
+  - staging schema `labbily_p9_preview` is still v37 (37 migrations).
+- The only runtime error group in the last hour is from an older, unrelated deployment
+  (`dpl_5BfgzJtVPSap5umtQJgZfFoeHnod`) whose database endpoint is disabled. None come from this Preview.
+
+**What remains for the owner.**
+- **No scanner decision is pending.** Scanner hosting is no longer needed, and the earlier scanner-hosting request
+  is withdrawn.
+- **Staging storage.** Uploads still fail closed with 503 `private_media_storage_not_configured` until the existing
+  staging bucket settings are made available to this environment. Use the Provider Console, or change the scope of
+  the four `WASLA_MEDIA_*` Vercel entries. Then apply the upload rule (CORS) and the `quarantine/` 1-day lifecycle
+  rule. No functional media upload is claimed on this Preview.
+- **Production (pending authorization).** It needs a separate private bucket, a key scoped to that bucket, the upload
+  origins, then **Verify file storage**. No scanner token is needed. Nothing was changed in production.
