@@ -48,22 +48,34 @@ def atomic_json(path, data):
 
 
 P11 = P10.with_name("P11")
+CORRECTIONS = P11 / "CORRECTIONS"
 
 
 def read_plan(root, phase):
     """Keep the authored graph intact. Map each workpack file into one virtual source."""
     directory = root / phase
     plan = load(directory / "workpacks.json")
-    if phase != P11:
+    if phase not in (P11, CORRECTIONS):
         return plan, (root / plan["source"]).read_text(encoding="utf-8").splitlines()
-    if plan["schema"] != "p11-revision3-authoring" or [t["id"] for t in plan["tasks"]] != [
-            f"P11.{n}" for n in range(13)]:
-        raise ValueError("Expected P11 Revision 3 workpacks in order")
+    if phase == CORRECTIONS:
+        names = [f"P11-C{i:02}" for i in range(8)]
+        expected = {"F00","F01","F02","F03","F05","F06","F07", *("F04"+x for x in "ABCDE")}
+        shared = {"QUALITY-GATES.md","OWNER-GATE-AMENDMENT.md","EXECUTION-POLICY.md","OWNER-FEEDBACK.md"}
+        if plan["schema"] != "p11-owner-corrections-authoring-v1" or [t["id"] for t in plan["tasks"]] != names:
+            raise ValueError("Invalid correction graph")
+        for i, task in enumerate(plan["tasks"]):
+            if task["deps"] != names[max(0,i-1):i] or task["gates"] != [f"C-Q{i+1:02}"]:
+                raise ValueError("Correction dependency or gate mismatch")
+    else:
+        expected = {f"R{i:02d}" for i in range(1,54)}
+        shared = {"QA-GATES.md","MASTER.md","SKILL-ROUTING.md"}
+        if plan["schema"] != "p11-revision3-authoring" or [t["id"] for t in plan["tasks"]] != [
+                f"P11.{n}" for n in range(13)]:
+            raise ValueError("Expected P11 Revision 3 workpacks in order")
     requirements = load(directory / "REQUIREMENTS-MATRIX.json")["requirements"]
     by_id = {r["id"]: r for r in requirements}
     ids = [rid for task in plan["tasks"] for rid in task["requirements"]]
-    if len(requirements) != 53 or len(ids) != 53 or set(ids) != set(by_id) or set(ids) != {
-            f"R{i:02d}" for i in range(1, 54)}:
+    if len(requirements) != len(expected) or len(ids) != len(expected) or set(ids) != set(by_id) or set(ids) != expected:
         raise ValueError("Expected each P11 requirement exactly once")
     routing = load(directory / "context-map.json")["tasks"]
     lines = []
@@ -79,7 +91,7 @@ def read_plan(root, phase):
         spec = routing[task["id"]]
         task["routing"] = spec
         task["references"] = {name: hashlib.sha256((directory / name).read_bytes()).hexdigest()
-                              for name in set(spec["read"]) | {"QA-GATES.md", "MASTER.md", "SKILL-ROUTING.md"}}
+                              for name in set(spec["read"]) | shared}
     return plan, lines
 
 
@@ -252,7 +264,7 @@ def checkpoint(root, plan, lines, task_id, evidence):
     if task is None or task["id"] != task_id:
         raise ValueError("Only the next dependency-ready workpack can be checkpointed")
     report = load(evidence)
-    if PHASE == P11 and report.get("plan") != fingerprint(plan, lines):
+    if PHASE in (P11, CORRECTIONS) and report.get("plan") != fingerprint(plan, lines):
         raise ValueError("Evidence belongs to a different phase or specification")
     if report.get("task") != task_id or report.get("sha") != git(root, "rev-parse", "HEAD"):
         raise ValueError("Evidence must identify this task and the actual committed HEAD")
@@ -269,7 +281,7 @@ def checkpoint(root, plan, lines, task_id, evidence):
     for gate, ref in gates.items():
         for token in re.findall(r"report:(\S+\.json)", ref):
             info = ltees_report.verify_report(root, token, report["sha"])
-            if PHASE == P11 and info["label"] != task_id + "-gate":
+            if PHASE in (P11, CORRECTIONS) and info["label"] != task_id + "-gate":
                 raise ValueError("Wrong workpack report")
             validity = evidence_status(root, info["sha"], info["suites"], report["sha"])
             if not validity["valid"]:
@@ -284,6 +296,8 @@ def checkpoint(root, plan, lines, task_id, evidence):
         record["verified_reports"] = verified
     if isinstance(report.get("metrics"), dict):
         record["metrics"] = report["metrics"]
+    if PHASE == CORRECTIONS and not verified:
+        raise ValueError("Correction checkpoint requires a verified test report")
     data["completed"][task_id] = record
     atomic_json(path, data)
     return path
@@ -414,6 +428,10 @@ def evidence_status(root, report_sha, suites, head=None):
 CANDIDATE = Path(".ltees") / "candidate.json"
 
 
+def candidate_path():
+    return CANDIDATE.with_name("p11-corrections.json") if PHASE == CORRECTIONS else CANDIDATE
+
+
 def make_candidate(root, base, closure=True, extra=()):
     """Freeze a clean, committed revision and its gate-level selection for comprehensive runs.
 
@@ -433,7 +451,7 @@ def make_candidate(root, base, closure=True, extra=()):
                  "suites": selection["suites"], "phase_gates": selection.get("phase_gates", []),
                  "changed_files": selection["changed_files"]}
     candidate["phase"] = str(PHASE)
-    atomic_json(root / CANDIDATE, candidate)
+    atomic_json(root / candidate_path(), candidate)
     return candidate
 
 
@@ -509,7 +527,7 @@ def build_evidence(root, plan, task_id, refs, metrics=None):
     gates = {g: refs[g].replace("{report}", "report:" + report if report else "") for g in task["gates"]}
     evidence = {"task": task_id, "sha": git(root, "rev-parse", "HEAD"), "status": "passed",
                 "blockers": [], "gates": gates}
-    if PHASE == P11:
+    if PHASE in (P11, CORRECTIONS):
         evidence["plan"] = fingerprint(*read_plan(root, PHASE))
     if metrics:
         evidence["metrics"] = metrics
@@ -637,7 +655,7 @@ def main():
         run_id = args.run or (all_runs[-1]["run_id"] if all_runs else None)
         if not run_id:
             parser.error("no runs recorded")
-        frozen = root / CANDIDATE
+        frozen = root / candidate_path()
         result = ltees_runs.wait(root, run_id, git(root, "rev-parse", "HEAD"),
                                  load(frozen)["sha"] if frozen.is_file() else None, args.timeout)
         if result.get("summary"):
@@ -655,7 +673,7 @@ def main():
     elif args.command == "test":
         candidate = base = None
         if args.candidate:
-            path = root / CANDIDATE
+            path = root / candidate_path()
             if not path.is_file():
                 parser.error("no candidate: run 'ltees candidate --base <sha>' first")
             frozen = load(path)

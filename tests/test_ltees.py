@@ -761,3 +761,32 @@ class SessionRunnerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class CorrectionsTest(unittest.TestCase):
+    def test_scope_and_resume(self):
+        phase = engine.CORRECTIONS
+        plan, lines = engine.read_plan(ROOT,phase)
+        engine.validate(plan,lines)
+        self.assertEqual(sum(len(t['criteria']) for t in plan['tasks']),12)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(engine,'PHASE',phase):
+            root = Path(tmp)
+            path,data = engine.get_progress(root,plan,lines)
+            self.assertNotEqual(engine.candidate_path(),engine.CANDIDATE)
+            self.assertEqual(path.parent,root/phase)
+            self.assertEqual(engine.next_task(plan,set())['id'],'P11-C00')
+            engine.atomic_json(path,data)
+            with self.assertRaisesRegex(ValueError,'Specification changed'):
+                engine.get_progress(root,plan,lines+['edit'])
+            report=root/'evidence.json'
+            head=engine.git(ROOT,'rev-parse','HEAD')
+            evidence=dict(task='P11-C00',plan=engine.fingerprint(plan,lines),sha=head,
+                          status='passed',blockers=[],gates={'C-Q01':'unverified'})
+            with patch.object(engine,'check_branch'),patch.object(engine,'git',side_effect=lambda r,*args: '' if args[0]=='status' else head):
+                for delta,msg in [({'plan':engine.fingerprint(*engine.read_plan(ROOT,engine.P11))},'different phase'),
+                                  ({'sha':'old'},'HEAD'),({'gates':{}},'acceptance gate'),({},'verified test')]:
+                    engine.atomic_json(report,{**evidence,**delta})
+                    with self.assertRaisesRegex(ValueError,msg):
+                        engine.checkpoint(root,plan,lines,'P11-C00',report)
+                with self.assertRaisesRegex(ValueError,'dependency-ready'):
+                    engine.checkpoint(root,plan,lines,'P11-C01',report)
+            self.assertEqual(engine.next_task(plan,{'P11-C00'})['id'],'P11-C01')

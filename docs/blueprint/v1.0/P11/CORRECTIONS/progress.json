@@ -1,15 +1,5 @@
 {
-  "schema": "p11-corrections-intake-v1",
-  "status": "AUTHORIZED_NOT_STARTED",
-  "baseline_sha": "424206887a24d1e3ce233133fba50b468822cefd",
-  "branch": "docs/blueprint-v1.0",
-  "pr": 51,
-  "completed": {},
-  "next": "P11-C00",
-  "intermediate_owner_approval": false,
-  "phase_gates": {
-    "Q06": "OPEN",
-    "Q08": "OPEN"
-  },
-  "note": "Intake record, not an LTEES accepted checkpoint. C00 initializes native progress with verified fingerprint; retain this record."
+  "schema": 1,
+  "spec_sha256": "b123337b14caaa1ff72ed82c13b1cd8ce1134f41edca2aed781dc623b209a5cf",
+  "completed": {}
 }
