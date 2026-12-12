@@ -114,3 +114,31 @@ test('Custom interval, retries, dependent account reset and idle reads',async({p
  await page.waitForTimeout(1000);
  expect(requests).toBe(count);
 });
+
+test('Chart gaps, measured zero, legend, pointer and data parity',async({page},info)=>{
+ await login(page,'en');
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(()=>{
+  const root=document.querySelector('.ar-body');
+  const series={'2026-01-01':{sent:0,read:null},'2026-01-02':{sent:null,read:1},'2026-01-03':{sent:9,read:2,read_rate:25}};
+  root.innerHTML=analyticsUI.chart(series,['sent','read'],'Test');
+ });
+ const el=page.locator('.ar-chart'),slider=el.locator('input');
+ await expect(el.locator('circle,table')).toHaveCount(0);
+ expect(await el.locator('g').first().locator('path').last().getAttribute('d')).toMatch(/^M[^L]+M/);
+ await slider.focus();
+ await slider.press('Home');
+ await expect(slider).toHaveAttribute('aria-valuetext',/0.*—/);
+ await expect(el.locator('.ar-cursor i')).toHaveCount(1);
+ await slider.press('End');
+ await expect(slider).toHaveAttribute('aria-valuetext',/9.*2.*25%/);
+ await el.locator('[data-series="0"]').click();
+ await expect(el.locator('g').first()).toBeHidden();
+ const box=await slider.boundingBox();
+ await slider.dispatchEvent('pointermove',{clientX:Math.ceil(box.x)+1,clientY:Math.ceil(box.y)+10,pointerType:'touch'});
+ await expect(slider).toHaveValue('0');
+ await el.locator('summary').click();
+ await expect(el.locator('tbody tr').first().locator('td')).toHaveText(['0','—']);
+ await expect(el.locator('tbody tr').last().locator('td')).toHaveText(['9','2']);
+ await info.attach('gap-and-zero',{body:await page.screenshot(),contentType:'image/png'});
+});

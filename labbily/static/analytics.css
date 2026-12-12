@@ -68,17 +68,32 @@
 .ar-journey li{display:grid;gap:5px;padding-block:12px;border-block-start:5px solid var(--series);overflow-wrap:anywhere}
 .ar-switch,.ar-chart,.ar-choice{min-inline-size:0}
 .ar-tabs{margin-block-end:14px}
-.ar-readings,.ar-reading:not([hidden]),.ar-axis{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.ar-reading span{color:var(--series);transition:color .15s}
-.ar-reading span::before{content:'';display:inline-block;margin-inline-end:5px;background:currentColor;border-radius:50%;inline-size:9px;block-size:9px}
-.ar-plot{position:relative;block-size:200px;margin-block-start:10px}
-.ar-plot svg{inline-size:100%;block-size:100%;color:var(--secondary)}
-.ar-plot g{color:var(--series);fill:currentColor}
-.ar-plot circle{transition:r .12s}
-.ar-plot circle.ar-highlight{r:6px;stroke:var(--panel);stroke-width:1.5px}
+.ar-legend,.ar-reading,.ar-axis{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+#main .ar-root .ar-legend button{border:0;background:none;padding:4px;color:var(--text);gap:6px}
+#main .ar-root .ar-legend button[aria-pressed=false]{text-decoration:line-through;color:var(--secondary)}
+.ar-legend small{color:var(--secondary);font-size:12px}
+.ar-legend button::before,.ar-reading span::before{content:'';display:inline-block;margin-inline-end:5px;background:var(--series);border-radius:3px;inline-size:11px;block-size:6px}
+.ar-reading{min-block-size:36px;color:var(--secondary);font-size:13px}
+.ar-coords{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;margin:14px 6px 0}
+.ar-scale,.ar-axis{font-size:12px;color:var(--secondary);justify-content:space-between}
+.ar-scale{display:flex;flex-direction:column;text-align:right;margin-block:-8px}
+.ar-axis{grid-column:2}
+.ar-axis span:only-child{margin-inline:auto}
+.ar-plot{position:relative;block-size:clamp(156px,19vw,225px)}
+.ar-plot svg{inline-size:100%;block-size:100%;overflow:visible}
+.ar-plot g{color:var(--series)}
+.ar-cursor{position:absolute;inset-block:0;border-left:1px dashed var(--secondary);pointer-events:none}
+.ar-cursor i{position:absolute;transform:translate(-55%,-50%);inline-size:11px;block-size:11px;border:2px solid var(--panel);background:var(--series);border-radius:50%}
+.ar-ring{position:relative;display:grid;place-items:center;margin:auto;width:124px}
+.ar-ring svg{width:100%;transform:rotate(-90deg);fill:none;stroke-width:14}
+.ar-ring circle{stroke:var(--series)}
+.ar-ring strong{position:absolute;font-size:21px}
+.ar-spark{width:100%;height:32px;color:var(--blue)}
+@media(prefers-reduced-motion:no-preference){.ar-plot g,.ar-ring circle{animation:ar-in .18s ease-out}
+ @keyframes ar-in{from{opacity:0}to{opacity:1}}}
 #main .ar-plot input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:crosshair}
 .ar-plot:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
-.ar-axis{justify-content:space-between;color:var(--secondary);font-size:12px}
+
 .ar-chart summary{margin-block:10px;color:var(--action);width:fit-content}
 .ar-scroll{overflow:auto;max-block-size:510px;max-inline-size:100%}
 #main .ar-root table{width:100%;margin:0;white-space:nowrap;text-align:start;border-collapse:separate;border-spacing:0}

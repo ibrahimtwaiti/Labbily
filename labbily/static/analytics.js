@@ -111,10 +111,10 @@ const analyticsUI = (() => {
     ${prior?`<p>${t('الفترة السابقة','Previous period')} · ${format(prior.value,m.unit)}</p>`:''}</section>`;
  }
  function bars(items,unit='',msg='',translate=labels){
-  const entries=Object.entries(items),max=Math.max(0,...Object.values(items));
+  const entries=Object.entries(items),max=Math.max(0,...Object.values(items).filter(Number.isFinite));
   if(!entries.length)return emptyPanel(msg);
   return `<ul class="ar-bars">${entries.map(([key,value],i)=>`<li data-color="${i%5}"><bdi>${esc(translate(key))}</bdi>
-    <progress aria-label="${esc(translate(key))}" value="${value}" max="${max||1}"></progress><b>${format(value,unit)}</b></li>`).join('')}</ul>`;
+    ${value==null?'<span></span>':`<progress aria-label="${esc(translate(key))}" value="${value}" max="${unit==='percent'?100:max||1}"></progress>`}<b>${format(value,unit)}</b></li>`).join('')}</ul>`;
  }
  function segments(items){
   const keys=Object.keys(items);
@@ -134,51 +134,97 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   }
   return result;
  }
+ // Keep the DOM proportional to series count. Expand rows only on demand.
+ const models=new WeakMap();
+ function model(el){
+  if(!models.has(el))models.set(el,JSON.parse(el.dataset.plot));
+  return models.get(el);
+ }
+ function line(values,ceiling,fill=false){
+  const x=i=>values.length===1?300:600*i/(values.length-1);
+  let path='',area='',first;
+  values.forEach((v,i)=>{
+   if(!Number.isFinite(v))return;
+   const start=!Number.isFinite(values[i-1]),end=!Number.isFinite(values[i+1]);
+   const left=x(i).toFixed(2),top=(160-160*v/ceiling).toFixed(2);
+   if(start)first=left;
+   const step=(start?'M':'L')+left+' '+top;
+   path+=step;
+   if(start&&end)path+=`h${i===values.length-1?-2:2}`;
+   if(fill)area+=step+(end?`V160H${first}Z`:'');
+  });
+  return (fill?`<path d="${area}" fill="currentColor" opacity=".09"/>`:'')+
+   `<path d="${path}" stroke="currentColor" fill="none" stroke-width="2.25" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+ }
+ function spark(values){
+  if(!values.some(Number.isFinite))return '';
+  return `<svg class="ar-spark" viewBox="0 -6 600 172" preserveAspectRatio="none" aria-hidden="true">${line(values,Math.max(1,...values),true)}</svg>`;
+ }
+ function donut(items,translate=labels){
+  const values=Object.values(items),total=values.reduce((a,b)=>a+b,0);
+  if(!total||values.some(v=>!Number.isFinite(v))||values.length>5)return bars(items,'','',translate);
+  let offset=0;
+  const arcs=values.map((v,i)=>{
+   const size=v*100/total;
+   offset+=size;
+   return `<circle data-color="${i}" cx="50" cy="50" r="41" pathLength="100" stroke-dasharray="${size} ${100-size}" stroke-dashoffset="${size-offset}" />`;
+  });
+  return `<div class="ar-ring"><svg viewBox="0 0 100 100" aria-hidden="true">${arcs.join('')}</svg>
+   <strong>${n(total)}</strong></div>${bars(items,'','',translate)}`;
+ }
  function chart(data,keys,title){
   if(!data)return emptyPanel(t('لا تتوفر بيانات لهذه الصلاحية','Unavailable for this access level'));
-  const days=Object.keys(data);
+  const days=Object.keys(data),last=days.length-1;
   if(!days.length)return emptyPanel();
-  const ceiling=Math.max(1,...days.flatMap(day=>keys.map(k=>data[day][k]||0)));
-  const x=i=>days.length===1?320:10+620*i/(days.length-1),y=v=>170-156*v/ceiling;
-  const rows=days.map((day,i)=>{
-   const values=keys.map((k,j)=>{
-    const v=data[day][k],r=data[day][percentFor[k]];
-    return `<span data-color="${j}">${labels(k)} <b>${format(v)}</b>${r==null?'':' · '+reportPercent(r)}</span>`;
-   }).join('');
-   return `<div class="ar-reading" data-point="${i}" ${i!==days.length-1?'hidden':''}><b>${calendarDate(day,{dateStyle:'medium'})}</b>${values}</div>`;
-  });
-  const plot=keys.map((key,j)=>{
-   let move=true,d='',dots='';
-   days.forEach((day,i)=>{
-    const value=data[day][key];
-    if(value==null){move=true;return;}
-    d+=(move?'M':'L')+x(i).toFixed(2)+' '+y(value).toFixed(2);
-    move=false;
-    dots+=`<circle cx="${x(i)}" cy="${y(value)}" r="${days.length>60?1:3}" data-dot="${i}"/>`;
-   });
-   return `<g data-color="${j}"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/>${dots}</g>`;
+  const series=keys.map(k=>days.map(day=>data[day][k]??null));
+  const max=Math.max(0,...series.flat()),ceiling=4*Math.max(1,Math.ceil(max/4));
+  const points=days.map((day,i)=>keys.map((k,j)=>[series[j][i],data[day][percentFor[k]]??null]));
+  const ticks=last?[0,last]:[0];
+  if(last>=4)ticks.splice(1,0,Math.round(last/2));
+  const legend=keys.map((k,j)=>{
+   const high=Math.max(...series[j].filter(Number.isFinite)),peak=series[j].indexOf(high);
+   return `<button type="button" data-series="${j}" data-color="${j}" aria-pressed="true">${esc(labels(k))}
+    ${high>0?`<small>↑ ${n(high)} · ${calendarDate(days[peak])}</small>`:''}</button>`;
   }).join('');
-  const ticks=[...new Set([0,Math.floor((days.length-1)/3),Math.floor(2*(days.length-1)/3),days.length-1])];
-  return `<div class="ar-chart"><div class="ar-readings" aria-live="polite">${rows.join('')}</div>
-    <div class="ar-plot" dir="ltr"><svg viewBox="0 0 640 182" preserveAspectRatio="none" aria-hidden="true">
-    ${[14,53,92,131,170].map(h=>`<path d="M10 ${h}H630" stroke="var(--stroke)" stroke-dasharray="4 4"/>`).join('')}
-    ${plot}<path class="ar-cursor" d="M${x(days.length-1)} 4v170" stroke="currentColor" stroke-dasharray="3 3"/></svg>
-    <input type="range" min="0" max="${days.length-1}" value="${days.length-1}" aria-label="${esc(title)}" aria-valuetext="${calendarDate(days.at(-1))}">
-    </div><div class="ar-axis" dir="ltr">${ticks.map(i=>`<span>${calendarDate(days[i])}</span>`).join('')}</div>
-    <details><summary>${t('عرض القيم في جدول','View chart data')}</summary><div class="ar-scroll"><table><thead><tr><th>${t('التاريخ','Date')}</th>${keys.map(k=>`<th>${labels(k)}</th>`).join('')}</tr></thead>
-    <tbody>${days.map(day=>`<tr><td>${day}</td>${keys.map(k=>`<td>${format(data[day][k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></div>`;
+  const note=!series.flat().some(Number.isFinite)?t('غير متاح','Unavailable'):max===0?t('لا نشاط مسجّل','No recorded activity'):'';
+  return `<div class="ar-chart" data-plot="${esc(JSON.stringify({days,keys,points,ceiling}))}">
+   <div class="ar-legend">${legend}</div>
+   <div class="ar-reading" dir="auto">${note}</div>
+   <div class="ar-coords" dir="ltr">
+    <div class="ar-scale" aria-hidden="true">${[4,3,2,1,0].map(i=>`<span>${n(ceiling*i/4)}</span>`).join('')}</div>
+    <div class="ar-plot"><svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+     ${[0,40,80,120,160].map(y=>`<path d="M0 ${y}H600" stroke="var(--stroke)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`).join('')}
+     ${series.map((values,i)=>`<g data-color="${i}">${line(values,ceiling,i===0)}</g>`).join('')}</svg>
+     <span class="ar-cursor" hidden></span>
+     <input type="range" min="0" max="${last}" value="${last}" aria-label="${esc(title)}" aria-valuetext="${calendarDate(days[last])}">
+    </div>
+    <div class="ar-axis">${ticks.map(i=>`<span>${calendarDate(days[i])}</span>`).join('')}</div>
+   </div>
+   <details><summary>${t('عرض القيم في جدول','View chart data')}</summary></details></div>`;
+ }
+ function plotTable(el){
+  const {days,keys,points}=model(el.closest('.ar-chart'));
+  el.insertAdjacentHTML('beforeend',`<div class="ar-scroll" role="region" tabindex="0" aria-label="${esc(el.querySelector('summary').textContent)}"><table>
+   <thead><tr><th>${t('التاريخ','Date')}</th>${keys.map(k=>`<th>${esc(labels(k))}</th>`).join('')}</tr></thead>
+   <tbody>${days.map((day,i)=>`<tr><th scope="row">${esc(day)}</th>${points[i].map(([v])=>`<td>${format(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
  }
  function point(input,i){
-  const chart=input.closest('.ar-chart'),max=Number(input.max);
-  i=Math.min(max,Math.max(0,i));
-  const row=chart.querySelector('[data-point="'+i+'"]');
+  const el=input.closest('.ar-chart'),{days,keys,points,ceiling}=model(el);
+  i=Math.min(days.length-1,Math.max(0,i));
   input.value=i;
-  chart.querySelector('[data-point]:not([hidden])').hidden=true;
-  row.hidden=false;
-  input.setAttribute('aria-valuetext',row.innerText);
-  chart.querySelectorAll('.ar-highlight').forEach(dot=>dot.classList.remove('ar-highlight'));
-  chart.querySelectorAll('[data-dot="'+i+'"]').forEach(dot=>dot.classList.add('ar-highlight'));
-  chart.querySelector('.ar-cursor').setAttribute('d','M'+(max?10+620*i/max:320)+' 4v170');
+  const reading=el.querySelector('.ar-reading'),cursor=el.querySelector('.ar-cursor');
+  cursor.hidden=false;
+  cursor.style.left=(days.length===1?50:100*i/(days.length-1))+'%';
+  let markers='',html=`<b>${calendarDate(days[i],{dateStyle:'medium'})}</b>`;
+  points[i].forEach(([v,r],j)=>{
+   if(el.querySelector('[data-series="'+j+'"]').getAttribute('aria-pressed')==='false')return;
+   html+=` <span data-color="${j}">${esc(labels(keys[j]))} <b>${format(v)}</b>${r==null?'':' · '+reportPercent(r)}</span>`;
+   if(v!=null)markers+=`<i data-color="${j}" data-top="${100-100*v/ceiling}"></i>`;
+  });
+  cursor.innerHTML=markers;
+  for(const marker of cursor.children)marker.style.top=marker.dataset.top+'%';
+  reading.innerHTML=html;
+  input.setAttribute('aria-valuetext',reading.textContent.trim());
  }
  function cell(key,v,zone){
   if(v==null)return no;
@@ -220,7 +266,7 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   switch(d.report_id){
    case 'lifecycle':{
     const ended=(g.outcomes.customer||0)+(g.outcomes.uninterested||0);
-    const outcomes=panel(words.outcomes,bars({[t('فوز','Won')]:g.outcomes.customer||0,[t('خسارة','Lost')]:g.outcomes.uninterested||0}),t('إجمالي المنتهية','Total ended')+' · '+n(ended),'outcomes');
+    const outcomes=panel(words.outcomes,donut({[t('فوز','Won')]:g.outcomes.customer||0,[t('خسارة','Lost')]:g.outcomes.uninterested||0}),t('إجمالي المنتهية','Total ended')+' · '+n(ended),'outcomes');
     const journey=`<ol class="ar-journey">${Object.entries(g.journey).map(([k,v],i)=>`<li data-color="${i%5}"><bdi>${esc(labels(k))}</bdi><strong>${n(v)}</strong>${k==='new'?t('افتراضية','Default'):k==='customer'?t('فوز','Won'):''}</li>`).join('')}</ol>`;
     const grouping=`<label>${t('التجميع','Group by')} <select data-grouping>${['day','week','month'].map(k=>`<option value="${k}" ${k===d.normalized_filters.grouping?'selected':''}>${labels(k)}</option>`).join('')}</select></label>`;
     return cards('conversion conversion_time churn churn_time')+grid(group('user_performance')+outcomes,'ar-wide')+panel(words.journey,journey,'','journey')+
@@ -228,7 +274,7 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
    }
    case 'users':return group('conversions',t('لا توجد جهات اتصال مكتسبة','No won contacts'))+panel(words.reply_ranking,bars(g.reply_ranking,'seconds',t('لا توجد ردود مسجّلة','No recorded replies'),v=>v+' · '+n(g.reply_samples[v])+' '+words.reply_count),'','reply_ranking')+tbl('performance');
    case 'messages':return grid(kpi(d,'inbound',t('الرسائل الواردة','Inbound messages'))+kpi(d,'outbound',t('الرسائل الصادرة','Outbound messages')))+
-    panel(t('الرسائل الواردة حسب نوع القناة','Inbound by channel type'),bars(g.inbound,'','',channelName))+
+    panel(t('الرسائل الواردة حسب نوع القناة','Inbound by channel type'),donut(g.inbound,channelName))+
     panel(t('تفصيل الرسائل الصادرة','Outbound breakdown'),segments({[words.channel]:bars(g.channel,'','',v=>v),[t('حسب المصدر','By origin')]:bars(g.origin),[words.type]:bars(g.kind),[words.subtype]:bars(g.subtype)}))+
     panel(t('القوالب حسب الفئة','Templates by category'),bars(g.template_categories))+tbl('templates')+delivery()+tbl('failures');
    case 'conversations':return cards('opened closed')+trend(t('المحادثات المفتوحة مقابل المغلقة','Opened vs closed'),['opened','closed'])+group('opened_by_channel')+group('closed_by_user')+tbl('conversations');
@@ -346,6 +392,32 @@ const iso=dt=>dt.toISOString().slice(0,10);
   return notes.length?`<p class="ar-notice">${esc(notes.join(' · '))}</p>`:'';
  }
  function events(root){
+  root.addEventListener('toggle',e=>{
+   if(e.target.matches('.ar-chart details[open]')&&!e.target.querySelector('table'))plotTable(e.target);
+  },true);
+  root.addEventListener('focusin',e=>{
+   if(e.target.matches('.ar-plot input'))point(e.target,Number(e.target.value));
+  });
+  root.addEventListener('pointerout',e=>{
+   if(e.target.matches('.ar-plot input')&&!e.target.matches(':focus-visible'))e.target.parentNode.querySelector('.ar-cursor').hidden=true;
+  });
+  root.addEventListener('click',e=>{
+   const b=e.target.closest('[data-series]');
+   if(!b)return;
+   const el=b.closest('.ar-chart'),input=el.querySelector('input');
+   const hide=b.getAttribute('aria-pressed')==='true';
+   if(hide&&el.querySelectorAll('[data-series][aria-pressed=true]').length===1)return;
+   b.setAttribute('aria-pressed',String(!hide));
+   el.querySelectorAll('svg g')[Number(b.dataset.series)].style.display=hide?'none':'';
+   point(input,Number(input.value));
+   el.querySelector('.ar-cursor').hidden=true;
+  });
+
+  root.addEventListener('pointerdown',e=>{
+   if(!e.target.matches('.ar-plot input'))return;
+   const box=e.target.getBoundingClientRect();
+   point(e.target,Math.round((e.clientX-box.left)*e.target.max/box.width));
+  });
   root.addEventListener('pointermove',e=>{
    if(!e.target.matches('.ar-plot input'))return;
    const box=e.target.getBoundingClientRect();
@@ -478,5 +550,5 @@ const iso=dt=>dt.toISOString().slice(0,10);
   };
   await refresh({},false,false);
  }
- return {render,chart,events,panel,bars,grid,format,stamp,labels,emptyPanel};
+ return {render,chart,donut,spark,events,panel,bars,grid,format,stamp,labels,emptyPanel};
 })();
