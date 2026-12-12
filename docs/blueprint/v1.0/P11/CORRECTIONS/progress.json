@@ -181,9 +181,9 @@
     }
   },
   "handover": {
-    "status": "C06_IN_PROGRESS",
+    "status": "C07_IN_PROGRESS",
     "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
-    "next": "P11-C06",
+    "next": "P11-C07",
     "ci_run": 49001951907,
     "visual_run": 49001951931,
     "evidence": "evidence/verification.md",
@@ -191,6 +191,8 @@
     "phase_gates": {
       "Q06": "PASSED",
       "Q08": "OPEN"
-    }
+    },
+    "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
+    "staging_schema": 38
   }
 }

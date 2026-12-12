@@ -313,18 +313,20 @@
     "record": "P11/OWNER-REVIEW.md"
   },
   "corrections": {
-    "status": "C06_IN_PROGRESS",
+    "status": "C07_IN_PROGRESS",
     "entry": "P11/CORRECTIONS/START.md",
-    "next": "P11-C06",
+    "next": "P11-C07",
     "intermediate_owner_approval": false,
     "phase_gates": {
       "Q06": "PASSED",
       "Q08": "OPEN"
     },
     "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
-    "note": "C00–C05 checkpointed. Matched two-CPU lab Q06 passed. Unpinned timings vary. Integrated checks pending.",
+    "note": "C00–C06 checkpointed, P11.3–P11.11 technically reconciled. Protected preview verified. Delivery verification pending.",
     "candidate_sha": "ff2ee1ad453350e38421292ee9ae6b7dfc899441",
     "progress": "P11/CORRECTIONS/progress.json",
-    "evidence": "P11/CORRECTIONS/evidence/verification.md"
+    "evidence": "P11/CORRECTIONS/evidence/verification.md",
+    "preview_id": "dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP",
+    "staging_schema": 38
   }
 }

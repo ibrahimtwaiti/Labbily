@@ -2,6 +2,16 @@
 
 The correction phase is active under PR #51, with C00–C04 checkpointed on the same branch. Their exact commits, runner suite counts and evidence digests are in progress.json. The original 53 requirements and 13 workpacks retain their original identifiers. The owner amendment supersedes the P11.3 approval pause. It does not waive performance, security, quality or final review.
 
+## Integrated review · ff2ee1ad453350e38421292ee9ae6b7dfc899441
+
+The tested application and preview share the same commit. Subsequent commits only record evidence or move the phase pointer. [Checks 49001951907](https://github.com/ibrahimtwaiti/Labbily/actions/runs/49001951907) and [Visual evidence 49001951931](https://github.com/ibrahimtwaiti/Labbily/actions/runs/49001951931) succeeded. Acceptance, PostgreSQL, JS/i18n, accessibility, Chromium desktop, Firefox tablet and WebKit mobile passed. The legacy visual workflow supplements the P11-specific matrix.
+
+Local `playwright test -c playwright.qa.config.cjs p11.spec.cjs` passed 12 cases, 120 synthetic full-page checks, zero horizontal overflow and zero scoped axe violations. All ten views × desktop/tablet/mobile × AR/EN × light/dark, reduced motion, default zoom. Private screenshots and checks under qa-reports/p11, ordered capture digest from the local audit be0b3920c77d925d769fd7172b32a998219529206840332a4707d7b2eba79ba7. No baseline refresh. LTEES `20261212T174201.688066Z-P11-C06-gate` additionally verified the evidence and 43 runner tests. Each original .3–.11 report validates the exact candidate history, CI job conclusions, relevant view evidence and checkpoint continuity, reusing the integrated runs. See progress.json for the task-specific labels and digests.
+
+Protected preview `dpl_8REX6FM6VRC5VJHSbGRYwKvAhNhP` is READY for docs/blueprint-v1.0. Anonymous requests redirect to Vercel SSO. Protected /api/health/ready and the two app documents returned 200. /api/v2/analytics/options required application sign-in (401). Read-only staging verification found two synthetic tenants, schema 38 and all five migration 039 tables with runtime DML and no public schema CREATE for that role. No reapplication. Hosted signed-in verification remains with the owner. The fixture may lack post-migration history. No live-channel or exact visual certification.
+
+The [written register](../../PARITY-REGISTER.md) remains pending for final Q08. All reference-only gaps for its rows, including exact tooltip wording, timing and visual correspondence, are DEFERRED_FINAL_REVIEW. The technical amendment applies through .11. The checklist below covers all ten views. No P11.12 checkpoint or phase closure.
+
 ## C05 resumption · `ff2ee1ad453350e38421292ee9ae6b7dfc899441`
 
 The current correction evidence supersedes the historical blocker below. The original checkpoints, failed measurements and private suite logs are retained. PR #51, docs/blueprint-v1.0. Changes from e30af339 are limited to dashboard.py, report_reader.py, report_metrics.py, static/analytics.js, static/dashboard.js and test_p11_reports.py.
@@ -88,7 +98,7 @@ On 53abb90, Playwright QA ran 12 Chromium projects/cases, generating 120 view ch
 | .8 | R24–R25, R48–R49 | Check first versus mean, consecutive inbound clocks and distributions, unavailable samples. |
 | .9 | R26–R28, R50–R52 | Check campaign name and sender, daily/cumulative receipts, both recipient and campaign pagers. |
 | .10 | R29–R31 | C04. Verify all four dashboards and preference persistence below. |
-| .11 | R32–R33 | Security checks and performance investigation above. Q06 OPEN. |
+| .11 | R32–R33 | Security checks and performance investigation above. Matched lab Q06 passed with the qualifications above. |
 | .12 | R34–R35, R53 | Integrated verification evidence only. Final Q08 OPEN. |
 
 For all ten views check keyboard focus, Escape, touch, clipped edges, date range, RTL/LTR and empty data. Reconcile with the original written parity register. Every unavailable reference-only measurement, animation timing and exact source tooltip wording is **DEFERRED_FINAL_REVIEW**. No reference footage was requested or inspected. No live provider operation or paid resource. Provider capabilities remain limited to the original written contracts and synthetic adapters.
@@ -98,4 +108,4 @@ For all ten views check keyboard focus, Escape, touch, clipped edges, date range
 3. CRM and sales — compare entry cohorts and stage reach, archive duration, sources and current tasks.
 4. AI and automation — separate distinct handoffs from runs, inspect terminal outcomes, cancellations, failures and quota. Change widget order/size/visibility and restore defaults. Switch organization and verify isolation.
 
-The protected deployment recorded in P11/OWNER-REVIEW.md belongs only to 4242068. There is no corrected review preview. C-Q06 still blocks delivery. No data or infrastructure change is required to roll back this code. If needed, prepare reviewed revert commits in reverse dependency order on the authorized branch, retaining migration 039, telemetry, historical progress and the correction runner. Do not restore superseded layouts by deleting facts or rewriting history.
+The older preview in P11/OWNER-REVIEW.md belongs only to 4242068. See the integrated review above for the corrected preview. No data or infrastructure change is required to roll back this code. If needed, prepare reviewed revert commits in reverse dependency order on the authorized branch, retaining migration 039, telemetry, historical progress and the correction runner. Do not restore superseded layouts by deleting facts or rewriting history.
