@@ -94,15 +94,18 @@
     "record": "P11/OWNER-REVIEW.md"
   },
   "corrections": {
-    "status": "AUTHORIZED_NOT_STARTED",
+    "status": "BLOCKED_C_Q06",
     "entry": "P11/CORRECTIONS/START.md",
-    "next": "P11-C00",
+    "next": "P11-C05",
     "intermediate_owner_approval": false,
     "phase_gates": {
       "Q06": "OPEN",
       "Q08": "OPEN"
     },
     "amendment": "P11/CORRECTIONS/OWNER-GATE-AMENDMENT.md",
-    "note": "Historical owner_review above is preserved; intermediate stop removed by owner. No new checkpoint or pointer change."
+    "note": "P11-C00 through C04 checkpointed. No C05 pass. Earlier owner_review remains historical for 4242068 only.",
+    "candidate_sha": "45d8e39df09764013de2df446452d38c584aea9d",
+    "progress": "P11/CORRECTIONS/progress.json",
+    "evidence": "P11/CORRECTIONS/evidence/verification.md"
   }
 }

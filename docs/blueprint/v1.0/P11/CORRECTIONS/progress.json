@@ -127,5 +127,19 @@
         }
       }
     }
+  },
+  "handover": {
+    "status": "BLOCKED_C_Q06",
+    "candidate_sha": "45d8e39df09764013de2df446452d38c584aea9d",
+    "next": "P11-C05",
+    "failed_report": "20261212T153431.790354Z-P11-C05-gate",
+    "ci_run": 48992168030,
+    "visual_run": 48992168024,
+    "evidence": "evidence/verification.md",
+    "owner_review_ready": false,
+    "phase_gates": {
+      "Q06": "OPEN",
+      "Q08": "OPEN"
+    }
   }
 }
