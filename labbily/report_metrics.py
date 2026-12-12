@@ -289,7 +289,7 @@ class Report:
 
     def activity(self, report):
         s = self.s
-        messages=s.activity_messages()
+        messages=s.activity_messages(responses_only=report=='responses')
         if messages is None:
             messages=logical_messages(s.messages(history=True))
         spans = episodes(s.ticket_events(),messages)

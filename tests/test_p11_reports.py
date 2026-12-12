@@ -164,6 +164,35 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.read('messages','tables/failures').json()['total'],0)
         self.assertEqual(self.read('messages','export/failures').status_code,422)
 
+    def test_response_prior_and_pending_across_both_boundaries(self):
+        # Fix a local day independently of the clock used to seed the account.
+        aid,t,*_=self.incoming()
+        window=dict(start='2026-02-15',end='2026-02-15',channel_id=aid)
+        start=self.summary('responses',**window)['range']['start']
+        before=start-90000
+        with transaction() as db:
+            db.execute("UPDATE report_ticket_events SET occurred_at=? WHERE tenant_id='a' AND ticket_id=?",
+                       (before,t['id']))
+            db.execute("UPDATE service_messages SET occurred_at=? WHERE tenant_id='a' AND ticket_id=?",
+                       (before,t['id']))
+            for i,at in enumerate([start-120,start-60,start+180]):
+                db.execute("""INSERT INTO service_messages
+                    (id,tenant_id,ticket_id,account_id,direction,kind,body,status,author_id,occurred_at,created_at)
+                    VALUES(?,'a',?,?,?,'text','fixture','sent',?,?,?)""",
+                    (str(i),t['id'],aid,'in' if i==1 else 'out',None if i==1 else 'admin-a',at,at))
+                if i!=1:
+                    db.execute("INSERT INTO report_dispatch(message_id,tenant_id,origin,accepted_at) VALUES(?,'a','human',?)",
+                               (str(i),at))
+        actual=self.summary('responses',**window)
+        with patch('labbily.report_reader.postgres',return_value=False):
+            expected=self.summary('responses',**window)
+        for key in ['metrics','tables','groups']:
+            self.assertEqual(actual[key],expected[key])
+        metrics=actual['metrics']
+        self.assertEqual(metrics['prior_first_mean']['value'],89880)
+        self.assertIsNone(metrics['first_mean']['value'])
+        self.assertEqual(metrics['reply_mean']['value'],240)
+
     def test_denominators_and_retries(self):
         data = [dict(id=str(i),accepted=int(i!=3),channel='whatsapp',recipient_id=str(i),step=0,
                      status=status,attempt=1,occurred_at=i,replied=0)

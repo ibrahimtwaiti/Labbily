@@ -201,7 +201,7 @@ class Snapshot:
             params+= (self.actor,)
         return bounded(self.db,sql+' GROUP BY a.channel ORDER BY occurred_at,first_id',params)
 
-    def activity_messages(self):
+    def activity_messages(self, responses_only=False):
         if not postgres():
             return None
         base,args=self.logical_source(True,outgoing=True)
@@ -209,6 +209,16 @@ class Snapshot:
         # Split pending runs on a public human acceptance and on episode edges.
         # At equal instants ordering is open, inbound, acceptance, close. Retain
         # all outbound observations so turns() still checks overtaken replies.
+        # A response sample must have an accepted human send in one of the
+        # comparison windows. Keep the complete timeline for those tickets,
+        # including other responders and pre-window unanswered inbound turns.
+        eligible=''
+        if responses_only:
+            base+=""", qualifying AS (
+                SELECT DISTINCT ticket_id FROM logical WHERE origin='human'
+                AND author_id IS NOT NULL AND accepted_at>=? AND accepted_at<?)"""
+            args=(*args,self.previous,self.end)
+            eligible=" AND t.id IN (SELECT ticket_id FROM qualifying)"
         sql = base + """, timeline AS (
             SELECT m.ticket_id,m.occurred_at,1 AS edge
             FROM service_messages m JOIN service_tickets t
@@ -217,7 +227,7 @@ class Snapshot:
             AND (m.occurred_at>=? OR EXISTS (SELECT 1 FROM service_messages z
                 WHERE z.tenant_id=m.tenant_id AND z.ticket_id=m.ticket_id AND z.occurred_at>=? AND z.occurred_at<?)
                 OR EXISTS (SELECT 1 FROM report_ticket_events e WHERE e.tenant_id=m.tenant_id AND e.ticket_id=m.ticket_id
-                AND e.occurred_at>=? AND e.occurred_at<?))""" + self.scope + """
+                AND e.occurred_at>=? AND e.occurred_at<?))""" + self.scope + eligible + """
             UNION ALL
             SELECT ticket_id,accepted_at,2 FROM logical
                 WHERE origin='human' AND accepted_at IS NOT NULL AND author_id IS NOT NULL
@@ -225,13 +235,14 @@ class Snapshot:
             SELECT e.ticket_id,e.occurred_at,CASE WHEN e.kind='closed' THEN 3 ELSE 0 END
             FROM report_ticket_events e JOIN service_tickets t
              ON t.id=e.ticket_id AND t.tenant_id=e.tenant_id""" + self.joins + """
-            WHERE e.tenant_id=? AND e.occurred_at<? AND e.kind IN ('opened','reopened','closed')""" + self.scope + """
+            WHERE e.tenant_id=? AND e.occurred_at<? AND e.kind IN ('opened','reopened','closed')""" + self.scope + eligible + """
         ), bursts AS (
             SELECT *,count(*) FILTER (WHERE edge<>1) OVER (
                 PARTITION BY ticket_id ORDER BY occurred_at,edge ROWS UNBOUNDED PRECEDING) burst
             FROM timeline
         )
-        SELECT id,ticket_id,direction,author_id,origin,occurred_at,accepted_at,1 AS weight FROM logical
+        SELECT id,ticket_id,direction,author_id,origin,occurred_at,accepted_at,1 AS weight FROM logical"""+(
+            " WHERE ticket_id IN (SELECT ticket_id FROM qualifying)" if responses_only else "")+"""
         UNION ALL
         SELECT NULL,ticket_id,'in',NULL,NULL,min(occurred_at),NULL,count(*)
             FROM bursts WHERE edge=1 GROUP BY ticket_id,burst

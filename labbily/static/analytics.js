@@ -480,6 +480,14 @@ const iso=dt=>dt.toISOString().slice(0,10);
   });
  }
 
+ // Let input and layout run between the toolbar and the heavier data regions.
+ // scheduler.yield alone may resume in the same frame on an idle event loop.
+ function nextPaint(){
+  return new Promise(resolve=>{
+   const fallback=setTimeout(resolve,80);
+   requestAnimationFrame(()=>{clearTimeout(fallback);setTimeout(resolve,0);});
+  });
+ }
  async function render(main){
   const params=new URLSearchParams(location.search),id=Object.hasOwn(views,params.get('report'))?params.get('report'):'lifecycle';
   const allowed=target=>['start','end',...filterKeys(target),...(target==='lifecycle'?['grouping']:[])];
@@ -514,7 +522,14 @@ const iso=dt=>dt.toISOString().slice(0,10);
     const current=await post('summary',f,signal);
     if(signal.aborted||!valid())return;
     data=current;
-    body.innerHTML=header(data,id,f)+coverage(data)+sections(data);
+    if(!push&&!body.querySelector('.ar-top')){
+     body.innerHTML=header(data,id,f)+coverage(data);
+     body.inert=true;
+     await nextPaint();
+     if(signal.aborted||!valid())return;
+     body.inert=false;
+     body.insertAdjacentHTML('beforeend',sections(data));
+    }else body.innerHTML=header(data,id,f)+coverage(data)+sections(data);
     if(push){
      body.querySelector('h1').tabIndex=-1;
      body.querySelector(target)?.focus({preventScroll:true});
@@ -591,5 +606,5 @@ const iso=dt=>dt.toISOString().slice(0,10);
   };
   await refresh({},false,false);
  }
- return {render,chart,donut,spark,events,panel,bars,grid,format,stamp,labels,emptyPanel};
+ return {render,nextPaint,chart,donut,spark,events,panel,bars,grid,format,stamp,labels,emptyPanel};
 })();

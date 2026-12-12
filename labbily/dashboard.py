@@ -159,9 +159,9 @@ def queue(s,clock,view):
         params=(s.tid,s.start,s.end,*s.scope_args)
         if postgres():
             buckets=rows(s.db,"""SELECT extract(isodow FROM local_time)::int-1 AS weekday,
-                extract(hour FROM local_time)::int AS hour,count(*) AS n
-                FROM (SELECT to_timestamp(m.occurred_at) AT TIME ZONE ? AS local_time"""+source+
-                ") scoped GROUP BY 1,2",(s.zone,*params))
+                extract(hour FROM local_time)::int AS hour,sum(volume)::bigint AS n
+                FROM (SELECT date_trunc('hour',to_timestamp(m.occurred_at) AT TIME ZONE ?) AS local_time,
+                      count(*) AS volume"""+source+" GROUP BY 1) scoped GROUP BY 1,2",(s.zone,*params))
             for bucket in buckets:
                 result['peak'][bucket['weekday']][bucket['hour']]=bucket['n']
         else:

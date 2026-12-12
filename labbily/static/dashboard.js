@@ -132,10 +132,7 @@ function mountOperationalDashboard(main){
    for(const [index,panel] of panels.entries()){
     // Yield between the critical widget and secondary panels. Never paint an
     // old response into a different workspace after navigation or refresh.
-    if(index===1||index===4){
-     if(globalThis.scheduler?.yield)await scheduler.yield();
-     else await new Promise(resolve=>setTimeout(resolve,0));
-    }
+    if(index===0||index===1||index===4)await analyticsUI.nextPaint();
     if(!valid(signal))return;
     panel.innerHTML=widget(panel.dataset.widget);
    }
