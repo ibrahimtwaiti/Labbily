@@ -117,3 +117,20 @@
  .ar-body,.ar-grid{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){#main .ar-root *{transition:none;animation:none}}
+
+#main .ar-root.ar-board{grid-template-columns:minmax(0,1fr);margin-block:20px}
+.ar-board .ar-layout>div{min-inline-size:0}
+.ar-board .ar-layout [data-span=full]{grid-column:1/-1}
+.ar-board .ar-panel{height:100%}
+.ar-board .ar-filter{align-items:end}
+.ar-board .ar-filter label{display:grid;gap:6px;min-width:0}
+.ar-board .ar-tabs{margin:0}
+.ar-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:10px}
+.ar-tile{display:grid;align-content:start;gap:6px;padding:12px;border-radius:9px;background:var(--canvas);color:var(--text);text-decoration:none}
+.ar-tile:hover{color:var(--blue);background:var(--tint)}
+.ar-tile strong{font-size:22px}
+#main .ar-board td[data-level="1"]{background:var(--tint)}
+#main .ar-board td[data-level="2"]{background:color-mix(in srgb,var(--blue) 22%,var(--panel))}
+#main .ar-board td[data-level="3"]{background:var(--blue);color:var(--panel)}
+#main .ar-board .ar-dialog input[type=checkbox]{appearance:auto;inline-size:20px;min-block-size:20px}
+@media(max-width:720px){.ar-board .ar-filter{flex-wrap:wrap}}

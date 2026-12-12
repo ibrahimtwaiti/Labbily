@@ -818,6 +818,7 @@ async function overview(main) {
     <section class="card quick-routes"><h2>${sv('أدوات مساحة العمل','Workspace tools')}</h2>
     ${menu.filter(([key])=>['contacts','agents','workflows','channels','tasks'].includes(key)).map(([key,label])=>
       `<a href="/app/${key}"><span class="route-icon">${icon(workspaceIcons[key])}</span><b>${esc(label)}</b>${icon('arrow')}</a>`).join('')}</section></div>`;
+  if(canReport)mountOperationalDashboard(main);
   const recent=main.querySelector('#recent-tickets');
   if(activityResult.status==='fulfilled'){
     const tickets=activityResult.value;

@@ -2,6 +2,8 @@
 // Shared bilingual definitions, report contract v1. User-provided labels are always escaped.
 const analyticsUI = (() => {
  const style=document.createElement("link");style.rel="stylesheet";style.href=analyticsStyleURL;document.head.append(style);
+ const reportNumber=new Intl.NumberFormat(LANG,{maximumFractionDigits:2});
+ const reportPercent=v=>v==null?"—":reportNumber.format(v)+"%";
  const t=sv, n=v=>reportNumber.format(v), no='—', locale=LANG==='ar'?'ar-EG':'en-GB';
  const views={
   lifecycle:t('دورة حياة جهة الاتصال','Contact lifecycle'), users:t('المستخدمون','Users'),
@@ -9,6 +11,7 @@ const analyticsUI = (() => {
   responses:t('الاستجابات','Responses'), campaigns:t('الحملات','Campaigns')
  };
  const words={
+  created:t('جديدة','New'),resolved:t('حُلّت','Resolved'),
   conversion:t('معدل التحويل الإجمالي','Overall conversion rate'),conversion_time:t('متوسط الوقت حتى التحويل','Average time to convert'),
   churn:t('معدل التسرب','Churn rate'),churn_time:t('متوسط الوقت حتى التسرب','Average time to churn'),
   archive_count:t('جهات الاتصال المؤرشفة','Archived contacts'),archive_mean:t('متوسط وقت أرشفة جهة الاتصال','Average time to archive'),
@@ -354,8 +357,8 @@ const iso=dt=>dt.toISOString().slice(0,10);
    });
   });
  }
- const legacy=reportsView;
- async function render(main){
+
+ async function render(main,legacy){
   const params=new URLSearchParams(location.search),id=Object.hasOwn(views,params.get('report'))?params.get('report'):'lifecycle';
   const allowed=target=>['start','end',...filterKeys(target),...(target==='lifecycle'?['grouping']:[])];
   const take=(target,items)=>Object.fromEntries(Object.entries(items).filter(([k,v])=>allowed(target).includes(k)&&v));
@@ -466,6 +469,5 @@ const iso=dt=>dt.toISOString().slice(0,10);
   await refresh({},false,false);
   if(valid()&&id==='lifecycle')await legacy(main.querySelector('[data-legacy]'));
  }
- return {render,chart,events,panel,bars,grid,format};
+ return {render,chart,events,panel,bars,grid,format,stamp,labels,emptyPanel};
 })();
-reportsView=analyticsUI.render;

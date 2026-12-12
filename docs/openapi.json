@@ -10163,7 +10163,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Selection"
+                "$ref": "#/components/schemas/labbily__meta_data__Selection"
               }
             }
           },
@@ -11111,7 +11111,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Selection"
+                "$ref": "#/components/schemas/labbily__meta_data__Selection"
               }
             }
           }
@@ -25694,6 +25694,134 @@
         ],
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
       }
+    },
+    "/api/v2/dashboard/preferences": {
+      "put": {
+        "summary": "Save",
+        "operationId": "save_api_v2_dashboard_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/dashboard/summary": {
+      "post": {
+        "summary": "Dashboard",
+        "operationId": "dashboard_api_v2_dashboard_summary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/labbily__dashboard__Selection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
     }
   },
   "components": {
@@ -28503,27 +28631,40 @@
         ],
         "title": "SelectPage"
       },
-      "Selection": {
+      "Settings": {
         "properties": {
-          "state": {
+          "view": {
             "type": "string",
-            "maxLength": 128,
-            "minLength": 32,
-            "title": "State"
+            "enum": [
+              "executive",
+              "operations",
+              "crm",
+              "automation"
+            ],
+            "title": "View"
           },
-          "asset_id": {
-            "type": "string",
-            "pattern": "^(act_)?[0-9]{1,40}$",
-            "title": "Asset Id"
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/labbily__dashboard__Widget"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Widgets"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "state",
-          "asset_id"
+          "view",
+          "revision",
+          "widgets"
         ],
-        "title": "Selection"
+        "title": "Settings"
       },
       "Simulation": {
         "properties": {
@@ -29317,6 +29458,83 @@
         "type": "object",
         "title": "Filters"
       },
+      "labbily__dashboard__Selection": {
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "executive",
+              "operations",
+              "crm",
+              "automation"
+            ],
+            "title": "View",
+            "default": "executive"
+          },
+          "start": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Start",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "End",
+            "default": ""
+          },
+          "channel_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Channel Id",
+            "default": ""
+          },
+          "user_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "User Id",
+            "default": ""
+          },
+          "team_id": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Team Id",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Selection"
+      },
+      "labbily__dashboard__Widget": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Key"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "half",
+              "full"
+            ],
+            "title": "Size",
+            "default": "half"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "Widget"
+      },
       "labbily__developer__Subscription": {
         "properties": {
           "url": {
@@ -29430,6 +29648,28 @@
           "accepting"
         ],
         "title": "Availability"
+      },
+      "labbily__meta_data__Selection": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "State"
+          },
+          "asset_id": {
+            "type": "string",
+            "pattern": "^(act_)?[0-9]{1,40}$",
+            "title": "Asset Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "asset_id"
+        ],
+        "title": "Selection"
       },
       "labbily__report_api__Filters": {
         "properties": {

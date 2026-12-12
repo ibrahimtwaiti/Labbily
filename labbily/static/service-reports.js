@@ -32,7 +32,7 @@ async function messengerReport(section){
  }
 }
 
-reportsView=async function reportsView(main,filters={}){
+const serviceReportsView=async function reportsView(main,filters={}){
  const r=await api('/v2/reports?'+new URLSearchParams(filters));
  const minutes=value=>value==null?'—':reportNumber.format(Math.round(value/6)/10);
  const kpis=[
@@ -85,3 +85,5 @@ reportsView=async function reportsView(main,filters={}){
  });
  await messengerReport(main.querySelector('#messenger-report'));
 };
+
+reportsView=main=>analyticsUI.render(main,serviceReportsView);
