@@ -1,7 +1,7 @@
 /* Only loaded on analytics routes. Use application theme surfaces and type. */
 #main .ar-root {
  --blue:#255cca;--green:#107755;--purple:#7442be;--amber:#a4550d;--red:#c33257;
- --tint:color-mix(in srgb,var(--blue) 9%,var(--panel));
+ --tint:color-mix(in srgb,var(--action) 9%,var(--panel));
  display:grid;grid-template-columns:184px minmax(0,1fr);align-items:start;gap:20px;
  color:var(--text);font-size:14px;font-variant-numeric:tabular-nums;margin-block-end:32px;
 }
@@ -17,21 +17,21 @@
 }
 #main .ar-root button:disabled{opacity:.57;cursor:default}
 #main .ar-root :is(button:enabled:hover,button[aria-pressed=true],nav a:hover,nav a[aria-current],button[data-apply]){
- color:var(--blue);background:var(--tint);border-color:currentColor
+ color:var(--action);background:var(--tint);border-color:currentColor
 }
-#main .ar-root :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#main .ar-root :focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 #main .ar-root :is(button,a,select,summary){cursor:pointer}
 #main .ar-root :is(button,summary,a){scroll-margin-block-start:225px}
 #main .ar-root nav{position:sticky;inset-block-start:calc(var(--topbar) + 12px);display:grid;gap:4px;border-inline-end:1px solid var(--stroke);padding-inline-end:12px}
 #main .ar-root nav a{justify-content:flex-start;min-block-size:43px;background:transparent;border:0;border-inline-start:3px solid transparent;border-radius:5px}
-#main .ar-root nav a[aria-current]{border-inline-start-color:var(--blue)}
+#main .ar-root nav a[aria-current]{border-inline-start-color:var(--action)}
 .ar-body,.ar-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-inline-size:0}
 .ar-body[aria-busy],.ar-panel[aria-busy]{opacity:.65;cursor:progress}
 .ar-top{display:grid;gap:12px;position:sticky;inset-block-start:var(--topbar);z-index:6;background:var(--canvas);padding-block:10px 14px;border-block-end:1px solid var(--stroke)}
 .ar-row,.ar-filter,.ar-tabs,.ar-filter form,.ar-pages label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ar-row>:first-child{margin-inline-end:auto!important}
 .ar-filter bdi{max-inline-size:16ch;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-#main .ar-root [data-clear]{border-color:transparent;background:transparent;color:var(--blue)}
+#main .ar-root [data-clear]{border-color:transparent;background:transparent;color:var(--action)}
 #main .ar-root .ar-notice{border-inline-start:3px solid var(--amber);padding:6px 12px}
 .ar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .ar-grid.ar-wide{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
@@ -77,9 +77,9 @@
 .ar-plot circle{transition:r .12s}
 .ar-plot circle.ar-highlight{r:6px;stroke:var(--panel);stroke-width:1.5px}
 #main .ar-plot input{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:crosshair}
-.ar-plot:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.ar-plot:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
 .ar-axis{justify-content:space-between;color:var(--secondary);font-size:12px}
-.ar-chart summary{margin-block:10px;color:var(--blue);width:fit-content}
+.ar-chart summary{margin-block:10px;color:var(--action);width:fit-content}
 .ar-scroll{overflow:auto;max-block-size:510px;max-inline-size:100%}
 #main .ar-root table{width:100%;margin:0;white-space:nowrap;text-align:start;border-collapse:separate;border-spacing:0}
 #main .ar-root :is(td,th){text-align:start;padding:11px;border:0;border-block-end:1px solid var(--stroke);font-size:14px;color:var(--text)}
@@ -97,7 +97,7 @@
 .ar-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-block-start:10px}
 #main .ar-month button{padding:4px;min-inline-size:0;border:none}
 #main .ar-month button.in-range{background:var(--tint);border-radius:0}
-#main .ar-month button[aria-pressed=true],#main .ar-dialog [data-apply]:enabled{background:var(--blue);color:var(--panel)}
+#main .ar-month button[aria-pressed=true],#main .ar-dialog [data-apply]:enabled{background:var(--action);color:var(--panel)}
 @media(max-width:1150px){
  #main .ar-root{grid-template-columns:minmax(0,1fr);gap:10px}
  #main .ar-root nav{display:flex;overflow:auto;position:static;border:0;padding:3px}
@@ -127,7 +127,7 @@
 .ar-board .ar-tabs{margin:0}
 .ar-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:10px}
 .ar-tile{display:grid;align-content:start;gap:6px;padding:12px;border-radius:9px;background:var(--canvas);color:var(--text);text-decoration:none}
-.ar-tile:hover{color:var(--blue);background:var(--tint)}
+.ar-tile:hover{color:var(--action);background:var(--tint)}
 .ar-tile strong{font-size:22px}
 #main .ar-board td[data-level="1"]{background:var(--tint)}
 #main .ar-board td[data-level="2"]{background:color-mix(in srgb,var(--blue) 22%,var(--panel))}

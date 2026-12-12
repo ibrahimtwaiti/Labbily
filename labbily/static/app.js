@@ -1001,7 +1001,9 @@ document.addEventListener('click',event => {
   event.preventDefault();
   if (next.href === location.href) return;
   history.pushState(null,'',next.href);
-  scrollTo(0,0);
+  // Reset before replacing a tall report with the route skeleton. WebKit can cancel an
+  // animated scroll when that replacement shrinks the document. In-page navigation stays smooth.
+  scrollTo({top:0,left:0,behavior:'instant'});
   renderLocation({focus:true});
 });
 addEventListener('popstate', () => {
