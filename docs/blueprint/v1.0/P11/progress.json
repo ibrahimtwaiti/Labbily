@@ -75,5 +75,22 @@
         }
       }
     }
+  },
+  "owner_review": {
+    "status": "OWNER_REVIEW_READY",
+    "candidate_sha": "424206887a24d1e3ce233133fba50b468822cefd",
+    "pr": 51,
+    "branch": "docs/blueprint-v1.0",
+    "ci_run": 48977984845,
+    "visual_run": 48977984858,
+    "preview_id": "dpl_HMLgWJJRJcLTXtuCFJF5jKtHERL1",
+    "staging_schema": 38,
+    "first_unclosed": "P11.3",
+    "phase_gates": {
+      "Q06": "OPEN",
+      "Q08": "OPEN"
+    },
+    "scope": "P11.0–P11.2 are historical workpack checkpoints only. Later implementation evidence does not grant phase acceptance.",
+    "record": "P11/OWNER-REVIEW.md"
   }
 }

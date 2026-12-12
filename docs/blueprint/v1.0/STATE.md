@@ -421,7 +421,13 @@ Owner directive: a protected, isolated preview of PR #51 for the owner to try. N
   `dpl_GkVMcBM2nbwkKRXqJ3XFMBuExZsH`, staging v37 unchanged. Evidence: ROLLOUT-REPORT §R12.1.
   ROLLOUT_AWAITING_OWNER_APPROVAL.
 
-## P11 Revision 3 intake · 2026-12-12
+## P11 Revision 3 · OWNER_REVIEW_READY · 2026-12-12
+
+- Review the frozen application at `424206887a24d1e3ce233133fba50b468822cefd` on PR #51. [Candidate, checklist and open gates](P11/OWNER-REVIEW.md). Any subsequent record-only commit does not change this preview.
+- Staging only, migration 039 applied to the isolated synthetic database (schema 38). No production action. Q06 and Q08 remain open. P11 is in owner review, without authority to release or start P12.
+- LTEES retains P11.0–P11.2 as scoped checkpoints. The first unclosed workpack is P11.3. The review record is separate from completed checkpoints.
+
+### P11 intake history
 
 The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51. The remote at `1aa6900` was the direct parent of `1c51d41` and `193faa3` followed it. A fast-forward preserved both commits and their exact tree. All six report channel tests passed again after integration. No main merge, deployment, production access, provider traffic or new operating cost.
 
@@ -429,13 +435,13 @@ The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51
 - **P11.1** Telemetry at `6080d98`, migration 039 for isolated development only. See [contract and rollback](P11/FACTS.md). 114 affected tests, 31 PostgreSQL tests and five PostgreSQL facts cases passed after removing a redundant lock on the tenant row.
 - **P11.2** Shared read layer at `b5ea99e`, Q08 owner review reserved. See P11/READS.md.
 - **P11.3–P11.10 candidates** at `5971865`, `f5b304d` and `c3e7de5` plus the verified-link correction `458a237`. [Implementation and evidence](P11/IMPLEMENTATION.md) records all 53 IDs across 13 workpacks. Q08 remains open at P11.3 by the owner's text-only evidence directive. Independent functional work may advance without awarding a visual pass.
-- **P11.11–P11.12** Performance and acceptance evidence is in progress. Confirm the final SHA against CI and owner review before any further checkpoint. No release, migration, merge or P12 authorized.
+- **P11.11–P11.12** See the review record for final candidate tests and pending approvals.
 - **Resume** via `python tools/ai-engineering/ltees.py context --files` on this branch. P10-R history remains closed.
 - **Local code** `1c51d41be83ba67ed25539b9cddc02b28a388dc7` applies channel and managed-team scope to Messenger metrics, keeps accessible empty accounts, limits service report queries to necessary data and corrects the current SLA timezone and WhatsApp delivery descriptions. Existing report contracts only.
 - **Evidence** on Python 3.12.14 with synthetic data. `PYTHONPATH=.:tests python -m unittest -v test_report_channels test_service_v2 test_service_completion test_channel_policy test_channel_cards test_webchat test_wa_widget test_meta_onboarding test_meta_pages test_campaign_delivery test_p1_closure test_org_timezone test_completion test_workspace_foundation test_openapi_contract test_inbox_p2` passed 145 tests on SQLite. Local PostgreSQL 16.2 passed `PYTHONPATH=.:tests python -m unittest -v test_postgres` (31 tests) plus all six new cases run individually in fresh databases. `python -m scripts.benchmark_service --messages 1000 --workers 4 --output qa-reports/benchmark.json` passed with 1,000 duplicates, 1,000 distinct tickets and zero tickets visible across organizations. No full phase gate or hosted verification.
 - Verified event ingestion and channel filtering for WhatsApp, Instagram, Messenger and website chat locally. Simulated provider responses only. Snapchat profile sync remains read-only. TikTok messaging remains blocked pending approval and a provider contract. Both reject customer messaging. Reconcile this baseline with the original capability matrix when available.
 
-## Next
+## Historical directives and prior release notes (superseded where inconsistent with the review above)
 - **P10-R / UX reset: `OWNER_APPROVED_AND_CLOSED` (2026-12-12).** The owner approved candidate `df96b19` and every
   earlier correction (`P10-R/UX-RESET/OWNER-FINAL-APPROVAL.md`). All rollout workpacks are closed in LTEES.
   Not verified and still open for production readiness:
@@ -480,4 +486,4 @@ The owner authorized execution exclusively on `docs/blueprint-v1.0` under PR #51
   staging v37. Evidence: ROLLOUT-REPORT §R12.3. **Owner accepted R12.3 at `9785d0f` (2026-12-12): `R12_3_OWNER_ACCEPTED_AND_CLOSED`.**
   The P10-R / UX reset closure (`OWNER_APPROVED_AND_CLOSED`, `df96b19`) stands unchanged; its open production-readiness
   items remain open and not verified.
-- Last update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; P11 Revision 3 package verified, P11.0 passed; P12 Architecture and Engineering Improvements follows P11 closure)
+- Earlier update: 2026-12-12 (R12.3 accepted and closed at `9785d0f`; P10-R / UX reset OWNER_APPROVED_AND_CLOSED at `df96b19` preserved; P11 Revision 3 package verified, P11.0 passed; P12 Architecture and Engineering Improvements follows P11 closure)
