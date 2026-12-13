@@ -174,6 +174,39 @@
         "context_chars": "2496",
         "gate_reruns": "0"
       }
+    },
+    "P12.5": {
+      "sha": "adfabf39b16d51654cabd2cd8d742948f17a3dee",
+      "gates": {
+        "E-Q06": "report:qa-reports/ltees/20261213T001726.221183Z-P12.5-gate.json A16–A18 integrations.md. 492 Python incl. 39 skips and two PG cases. Circuit is per instance, live delivery unverified."
+      },
+      "evidence": "e5e4253f24d374cacd401d56e04e527e17163f8d4ead86bb48826a0899c70854",
+      "task_digest": "10b51fc84daf8fd6bccd8f1e9ced7fcaffbdd545cf9e468e51ed53571b39f0aa",
+      "recorded": "2026-12-13T00:18:58+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T001726.221183Z-P12.5-gate.json": {
+          "sha": "adfabf39b16d51654cabd2cd8d742948f17a3dee",
+          "label": "P12.5-gate",
+          "suites": [
+            "postgres",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 492,
+              "skipped": 39
+            },
+            {
+              "tests": 2
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2264",
+        "gate_reruns": "0"
+      }
     }
   }
 }
