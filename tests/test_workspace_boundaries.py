@@ -93,3 +93,20 @@ class WorkspaceBoundaries(TestCase):
         self.assertEqual(self.client.get(path + '/stream').status_code, 404)
         self.login('sales-a')
         self.assertEqual(self.client.get(path + '/stream').status_code, 403)
+
+    def test_idle_stream_sample_limit_and_disconnect(self):
+        _, ticket, *_ = self.incoming()
+        path = '/api/v2/tickets/' + ticket['id'] + '/stream'
+        cookie = ('labbily_session=' + self.client.cookies['labbily_session']).encode()
+        request = Request({'type':'http', 'method':'GET', 'path':path, 'headers':[(b'cookie', cookie)]})
+        request.is_disconnected = AsyncMock(return_value=False)
+
+        async def consume():
+            events = ticket_stream(ticket['id'], request, user(request)).body_iterator
+            return [item async for item in events]
+
+        samples = asyncio.run(consume())
+        self.assertTrue(samples[0].startswith('event: update'))
+        self.assertEqual(samples[1:], [': heartbeat\n\n'] * 4)
+        request.is_disconnected = AsyncMock(return_value=True)
+        self.assertEqual(asyncio.run(consume()), [])

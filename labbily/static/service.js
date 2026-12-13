@@ -638,7 +638,18 @@ inboxView=async function(main){
  let connections=0;
  const controller=new TicketUpdates({
    snapshot:t.stream_state,
-   verifyAccess:()=>api('/v2/tickets/'+encodeURIComponent(id)),
+   verifyAccess:async()=>{
+     // A denied EventSource handshake hides its status. The authorized
+     // fallback read already includes the timeline, so reuse that snapshot.
+     const source=controller.source;
+     const snapshot=await api('/v2/tickets/'+encodeURIComponent(id),{signal:detailRead.signal});
+     if(controller.source!==source || !controller.active() || reading || snapshot.version<current.version) return;
+     controller.last=snapshot.stream_state;
+     if(!matchesCurrent(snapshot.stream_state)){
+       invalidateWorkspaceReadModels(['tickets'],false);
+       applySnapshot(snapshot);
+     }
+   },
    active:()=>form.isConnected && currentView==='inbox' && serviceSelection===id && !document.hidden,
    connect:()=>{
      streamMetrics.streamConnections++;
@@ -653,6 +664,7 @@ inboxView=async function(main){
    },
    onDenied:denyTicket,
    onChange:()=>{
+    if(matchesCurrent(controller.last)) return;
     streamMetrics.streamChanges++;
     invalidateWorkspaceReadModels(['tickets'],false);
     refreshThread();
@@ -699,6 +711,16 @@ inboxView=async function(main){
   automation.textContent=ticket.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled');
   automation.hidden=ticket.automation_paused==null;
  }
+ function matchesCurrent(state){
+  return state && state.version===current.stream_state?.version && state.messages===current.stream_state.messages;
+ }
+ function applySnapshot(snapshot){
+  current=snapshot;
+  paintThreadHeader(snapshot);
+  reconcileThreadMessages(messages,timeline(snapshot));
+  markSeen(snapshot);
+  thread.querySelector('#thread-feedback').replaceChildren();
+ }
  async function refreshThread(){
   refreshPending=true;
   if(reading || !form.isConnected) return;
@@ -710,11 +732,7 @@ inboxView=async function(main){
     const snapshot=await api('/v2/tickets/'+encodeURIComponent(id),{signal:detailRead.signal});
     if(!form.isConnected || serviceSelection!==id) return;
     if(snapshot.version<current.version) continue;
-    current=snapshot;
-    paintThreadHeader(snapshot);
-    reconcileThreadMessages(messages,timeline(snapshot));
-    markSeen(snapshot);
-    feedback.replaceChildren();
+    applySnapshot(snapshot);
    }
   }catch(error){
    if(error.name==='AbortError' || !form.isConnected) return;

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
+from .ticket_signals import wake
 from .provider_resilience import Deferred, ProviderCircuit, retry_after
 from .db import transaction, one, rows, uid, now, postgres, tenant_zone, message_id as new_message_id
 
@@ -166,7 +167,7 @@ def apply_status(db, aid, pid, status, stamp):
         emit(db,message['tenant_id'],'message.status_changed',message['id'],{'message_id':message['id'],'conversation_id':message['ticket_id'],'status':status,'sequence':RANK[status]})
 
 def process_event():
-    eid=None; attempts=0
+    eid=None; attempts=0; ticket_id=None
     try:
         with transaction() as db:
             event=one(db,"SELECT * FROM service_events WHERE state='pending' AND next_attempt<=? ORDER BY received_at,id LIMIT 1"+(' FOR UPDATE SKIP LOCKED' if postgres() else ''),(int(time.time()),))
@@ -246,12 +247,14 @@ def process_event():
                     handle_inbound(db,a,ticket_id,message_id,body,stamp)
                 db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
             db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
-        return True
     except Exception:
         if eid:
             with transaction() as db:
                 db.execute("UPDATE service_events SET attempts=attempts+1,state=?,next_attempt=?,error='processing_failed' WHERE id=? AND state='pending'",('dead' if attempts>=4 else 'pending',int(time.time())+min(3600,15*2**attempts),eid))
         return False
+    if ticket_id:
+        wake(tid, ticket_id)
+    return True
 
 def policy(db,a,ticket,payload):
     if a['channel']=='messenger':
@@ -493,6 +496,7 @@ def send_outbox():
                 if stamp:
                     from .messenger_metrics import apply_watermark
                     apply_watermark(db,a['id'],identity['provider_user_id'],stamp['watermark_ms'])
+    wake(m['tenant_id'], m['ticket_id'])
     return True
 
 def drain(max_events=20, max_seconds=18):

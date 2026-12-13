@@ -12,6 +12,7 @@ from fastapi.responses import PlainTextResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 import asyncio
 from .access_policy import ticket_scope, require_identity_access
+from .ticket_signals import subscribe, wake
 from .service_settings import RoutingSettings, integer, save_routing
 from .db import transaction, one, rows, audit, now, uid, postgres, message_id
 from .main import user, text, choice, operation, assignee, session_hash, session_identity
@@ -281,6 +282,7 @@ def update_ticket(ident:str,data:dict,u=Depends(user)):
         if status!=t['status']:emit(db,u['tenant_id'],'conversation.status_changed',ident,{'conversation_id':ident,'old_status':t['status'],'new_status':status})
         if owner!=t['assignee_id']:emit(db,u['tenant_id'],'conversation.owner_changed',ident,{'conversation_id':ident,'owner_ref':owner,'epoch':t['version']+1})
         audit(db,u,'service.ticket.updated',ident,status)
+    wake(u['tenant_id'], ident)
     return {'ok':True,'version':t['version']+1}
 
 @router.post('/api/v2/tickets/{ident}/messages',status_code=201)
@@ -350,6 +352,7 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
                 if not pref or pref['mentions']:
                     notify(db,receiver['id'],'إشارة في ملاحظة داخلية / Internal mention',ident,'mention','mention:'+mid)
         audit(db,u,'service.message.'+direction,mid)
+    wake(u['tenant_id'], ident)
     # R12.2: the composer's send queue posts files one after another and needs the version this message produced.
     return {'id':mid,'status':state,'version':t['version']+1}
 
@@ -604,23 +607,36 @@ def ticket_stream(ident:str,request:Request,u=Depends(user)):
 
     async def events():
         previous = None
-        for attempt in range(5):
-            if attempt:
-                await asyncio.sleep(3)
-            if await request.is_disconnected():
-                return
-            try:
-                state = await run_in_threadpool(current_ticket_state, ident, u['tenant_id'], token_hash)
-            except HTTPException as error:
-                if error.status_code not in {401, 403, 404}:
-                    raise
-                yield 'event: access_revoked\ndata: {}\n\n'
-                return
-            if state != previous:
-                yield 'event: update\ndata: ' + json.dumps(state) + '\n\n'
-                previous = state
-            else:
-                yield ': heartbeat\n\n'
+        deadline = time.monotonic() + 12
+        with subscribe(u['tenant_id'], ident) as changed:
+            # Five observations when idle. Local commits can wake a stream
+            # earlier, without extending its lifetime or holding a DB session.
+            for attempt in range(32):
+                if attempt:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        return
+                    try:
+                        await asyncio.wait_for(changed.wait(), min(3, remaining))
+                    except TimeoutError:
+                        pass  # Scheduled cross-instance reconciliation.
+                    else:
+                        await asyncio.sleep(0.075)  # Coalesce a burst of commits.
+                changed.clear()
+                if await request.is_disconnected():
+                    return
+                try:
+                    state = await run_in_threadpool(current_ticket_state, ident, u['tenant_id'], token_hash)
+                except HTTPException as error:
+                    if error.status_code not in {401, 403, 404}:
+                        raise
+                    yield 'event: access_revoked\ndata: {}\n\n'
+                    return
+                if state != previous:
+                    yield 'event: update\ndata: ' + json.dumps(state) + '\n\n'
+                    previous = state
+                else:
+                    yield ': heartbeat\n\n'
 
     return StreamingResponse(events(), media_type='text/event-stream',
                              headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})

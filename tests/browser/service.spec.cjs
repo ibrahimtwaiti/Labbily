@@ -153,3 +153,44 @@ test('P10.9 IN-03: the campaign filter narrows the list, is saved and comes back
  await expect(campaign).toHaveValue('Spring sale');
  await expect(page.locator('.service-ticket')).toHaveCount(0);
 });
+
+test('failed stream handshakes reuse one authorized snapshot and stop while hidden',async({page,baseURL})=>{
+ await page.addInitScript(()=>{
+  window.sources=[];
+  window.EventSource=class extends EventTarget {
+   constructor(){super();window.sources.push(this)}
+   close(){this.closed=true}
+  };
+ });
+ const headers={Origin:baseURL};
+ const auth=await page.request.post('/api/auth/login',{headers,data:{email:'service@example.test',password:'service-test-password'}});
+ expect(auth.ok()).toBeTruthy();
+ const me=await (await page.request.get('/api/me')).json();
+ const ticket=(await (await page.request.get('/api/v2/tickets')).json())[0];
+ const path='/api/v2/tickets/'+ticket.id;
+ let reads=0;
+ page.on('request',r=>{if(new URL(r.url()).pathname===path) reads++});
+ await page.goto('/app/inbox?lang=en&ticket='+ticket.id);
+ const draft=page.locator('#service-composer textarea');
+ await draft.fill('Keep this draft');
+ expect(reads).toBe(1);
+ const saved=await page.request.post(path+'/messages',{
+  headers:{...headers,'X-CSRF-Token':me.csrf,'Idempotency-Key':require('node:crypto').randomUUID()},
+  data:{direction:'note',body:'Recovered note',version:ticket.version}
+ });
+ expect(saved.status()).toBe(201);
+ await page.evaluate(async()=>{
+  await window.sources[0].onerror();
+  Object.defineProperty(document,'hidden',{configurable:true,value:true});
+  document.dispatchEvent(new Event('visibilitychange'));
+ });
+ await expect(page.locator('.service-messages').getByText('Recovered note',{exact:true})).toHaveCount(1);
+ await expect(draft).toHaveValue('Keep this draft');
+ expect(reads).toBe(2);
+ expect(await page.evaluate(()=>[serviceStream.source,serviceStream.timer,window.sources[0].closed])).toEqual([null,null,true]);
+ expect(await page.evaluate(()=>{
+  delete document.hidden;
+  for(let i=0;i<20;i++)document.dispatchEvent(new Event('visibilitychange'));
+  return window.sources.length;
+ })).toBe(2);
+});
