@@ -247,6 +247,58 @@
         "context_chars": "2431",
         "gate_reruns": "0"
       }
+    },
+    "P12.7": {
+      "sha": "1db334c771bce8eb747a1f9b367ed94341fec047",
+      "gates": {
+        "E-Q08": "report:qa-reports/ltees/20261213T003846.969769Z-P12.7-gate.json A22–A24 shared search and density, 80 pilot views, 347 Chromium, 12 polish, 36 axe passed"
+      },
+      "evidence": "9d19469653c977b2d5ff7a6dd22a7a868cdefa9809e789641b099bb34d5e0d46",
+      "task_digest": "14d632c670364d82934064874d66d6d131032e8808c393f064e8438f085f0505",
+      "recorded": "2026-12-13T01:04:18+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T003846.969769Z-P12.7-gate.json": {
+          "sha": "1db334c771bce8eb747a1f9b367ed94341fec047",
+          "label": "P12.7-gate",
+          "suites": [
+            "axe",
+            "browser",
+            "checks",
+            "node",
+            "pilot",
+            "polish",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 578,
+              "skipped": 39
+            },
+            {},
+            {
+              "skipped": 1,
+              "passed": 347
+            },
+            {},
+            {
+              "passed": 12
+            },
+            {
+              "passed": 36
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2551",
+        "gate_reruns": "0"
+      }
     }
   }
 }
