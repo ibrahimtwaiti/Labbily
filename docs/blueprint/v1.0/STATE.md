@@ -2,6 +2,7 @@
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
 ## P12 development — 2026-12-13
+- P12.3 E-Q04 passed at e127649. A10–A12 data.md. Python 558 incl. 39 skips and 44 PG cases passed. Mixed Responses and Conversations p95 460 and 407 ms. Incoming-only spill remains.
 - P12.2 E-Q03 passed at d2f4ac0. A07–A09 service-policy.md. 475 Python incl. 39 skips, 66 Chromium, 3 PG and i18n passed. Full a11y at integrated gate.
 - P12.1 E-Q02 passed at 02e1e43. A04–A06 baseline and workload decisions in P12/evidence/baseline.md and ADR-001. Python 553 including 39 skips. Separate disposable PG and browser results recorded.
 - P12.0 E-Q01 passed at 4de9b4d. Native activation and rollback in tools/ai-engineering/README.md. Next P12.1 controlled baseline.

@@ -108,6 +108,39 @@
         "context_chars": "2328",
         "gate_reruns": "0"
       }
+    },
+    "P12.3": {
+      "sha": "e1276499cb7686968ee75276b549cc692c573f61",
+      "gates": {
+        "E-Q04": "report:qa-reports/ltees/20261213T000659.003150Z-P12.3-gate.json A10–A12 data.md. Python 558 incl. 39 skips and 44 PG cases passed. Mixed Responses and Conversations p95 460 and 407 ms. Incoming-only spill remains."
+      },
+      "evidence": "7798cbfe68647a8b2be8893ba6c8128d5dec7114f25cf2a2209b2dd2d1511bf8",
+      "task_digest": "31fd26b6712f1cccb667dd974d696c99671c8814fe12c77dadb402a4e8b9ef52",
+      "recorded": "2026-12-13T00:08:44+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T000659.003150Z-P12.3-gate.json": {
+          "sha": "e1276499cb7686968ee75276b549cc692c573f61",
+          "label": "P12.3-gate",
+          "suites": [
+            "postgres",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 558,
+              "skipped": 39
+            },
+            {
+              "tests": 44
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2528",
+        "gate_reruns": "0"
+      }
     }
   }
 }
