@@ -10,7 +10,7 @@ const resourceNames={contacts:sv('جهات الاتصال','Contacts'),teams:sv(
 const billingNumber=v=>Number(v||0).toLocaleString(LANG==='en'?'en-US':'ar-SA-u-nu-latn');
 function billingMeter(label,used,limit){
  const share=limit?Math.min(100,Math.round(used/limit*100)):0,tone=share>=100?'over':share>=80?'near':'ok';
- return `<div class="billing-meter" data-tone="${tone}"><div><span>${label}</span><strong><bdi>${billingNumber(used)}</bdi> <small>/ <bdi>${limit==null?'—':billingNumber(limit)}</bdi></small></strong></div><span class="billing-bar" role="img" aria-label="${esc(label.replace(/<[^>]+>/g,''))} ${share}%"><i data-share="${share}"></i></span></div>`;
+ return `<div class="billing-meter" data-tone="${tone}"><div><span>${label}</span><strong><bdi>${billingNumber(used)}</bdi> <small>/ <bdi>${limit==null?'—':billingNumber(limit)}</bdi></small></strong></div>${limit>0?`<span class="billing-bar" role="img" aria-label="${esc(label.replace(/<[^>]+>/g,''))} ${Math.round(used/limit*100)}%"><i data-share="${share}"></i></span>`:''}</div>`;
 }
 function billingUsage(r){
  if(!r.resources)return '';

@@ -43,7 +43,7 @@ async function workspaceSetup(main){
       (profileDone?'':'<button type="button" class="outline" id="setup-resume">'+sv('متابعة ملف الإعداد','Resume setup profile')+'</button>')+'</div></div>'
      :'<div class="setup-next setup-all-done" role="status"><strong>'+icon('check')+sv('اكتملت كل مهام الإعداد','All setup tasks are complete')+'</strong><p>'+sv('يمكنك مراجعة الإعدادات في أي وقت.','You can review your settings at any time.')+'</p>'+
       '<div class="setup-next-actions"><a class="button outline" id="setup-review" href="/app/settings">'+sv('مراجعة الإعدادات','Review settings')+'</a></div></div>');
-   overview.querySelector('#setup-resume')?.addEventListener('click',()=>{wizard.scrollIntoView({block:'nearest'});(wizard.querySelector('input:not([type=hidden]),button')||wizard).focus()});
+   overview.querySelector('#setup-resume')?.addEventListener('click',()=>{wizard.scrollIntoView({block:'nearest'});(wizard.querySelector(':is(input,select,textarea,button):enabled:not([type=hidden],.v3-native,[hidden])')||wizard).focus()});
    // Task cards by group: unfinished first in the recommended order, completed ones quieter at the end of their group.
    const rank=key=>ordered.findIndex(step=>step[0]===key)+(state[key]?100:0);
    checklist.innerHTML=groups.map(([id,title,keys])=>{

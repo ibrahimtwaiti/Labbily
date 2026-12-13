@@ -9,6 +9,12 @@ test('workspace agent draft, source, simulation, publish and protected deploymen
  await page.locator('#create-agent [name=name]').fill(name);
  await page.locator('#create-agent button[type=submit]').click();
  await expect(page.locator('.agent-board h2')).toHaveText(name);
+ const tabs=page.locator('.agent-tabs button');
+ if(await page.locator('.agent-tabs').evaluate(el=>getComputedStyle(el).display==='grid')){
+  await tabs.first().press('ArrowDown');
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.first()).toHaveAttribute('aria-pressed','true');
+ }
  await page.locator('#agent-build [name=instructions]').fill('Use only approved answers.');
  await page.locator('#agent-build [name=tone]').selectOption('friendly');
  await page.getByRole('button',{name:'Knowledge',exact:true}).click();

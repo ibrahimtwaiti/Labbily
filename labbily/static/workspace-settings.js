@@ -293,6 +293,11 @@ function settingsHome(panel){
    '<a class="settings-tile" href="'+settingsHref(id)+'" data-terms="'+esc((group+' '+name+' '+desc).toLowerCase())+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('')
   +'<p class="settings-none" role="status" hidden>'+sv('لا يوجد إعداد بهذا الاسم. جرّب كلمة أخرى.','No setting matches. Try another word.')+'</p>';
  const input=panel.querySelector('#settings-search'),none=panel.querySelector('.settings-none');
+ input.addEventListener('keydown',event=>{
+  if(event.key!=='ArrowDown'||event.isComposing||event.altKey||event.ctrlKey||event.metaKey)return;
+  const first=panel.querySelector('.settings-group:not([hidden]) .settings-tile:not([hidden])');
+  if(first){event.preventDefault();first.focus()}
+ });
  input.addEventListener('input',()=>{
   // Each word matches the start of a word (after the Arabic article too), so “tag” finds Tags and not “stages”.
   const words=input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);let shown=0;

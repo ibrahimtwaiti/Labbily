@@ -293,7 +293,7 @@ async function agentDirectory(main,list,createAgent){
   '<dl class="agents-stats"><div><dt>'+sv('الوكلاء','Agents')+'</dt><dd><bdi>'+list.agents.length+'</bdi></dd></div><div><dt>'+sv('منشور','Published')+'</dt><dd><bdi>'+live+'</bdi></dd></div>'+
   '<div class="agents-meter"><dt>'+sv('عمليات هذا الشهر','Runs this month')+'</dt><dd><bdi>'+used+' / '+cap+'</bdi><span class="agents-meter-bar"><span></span></span></dd></div></dl>'+
   '<section class="agent-create" id="agent-body" aria-live="polite"></section>'+
-  (list.agents.length?'<div class="flows-toolbar"><label class="flows-search">'+icon('search')+'<input type="search" id="agent-search" placeholder="'+sv('ابحث عن وكيل…','Search agents…')+'" aria-label="'+sv('بحث الوكلاء','Search agents')+'"></label></div><div class="agents-grid" id="agent-index"></div>':'')+
+  (list.agents.length?'<div class="flows-toolbar"><label class="flows-search control-search">'+icon('search')+'<input type="search" id="agent-search" placeholder="'+sv('ابحث عن وكيل…','Search agents…')+'" aria-label="'+sv('بحث الوكلاء','Search agents')+'"></label></div><div class="agents-grid" id="agent-index"></div>':'')+
   '<section class="agents-templates"><h2>'+(list.agents.length?sv('ابدأ من نموذج','Start from a template'):sv('أنشئ وكيلك الأول من نموذج','Create your first agent from a template'))+'</h2>'+
   '<div class="agents-template-grid">'+Object.entries(agentPresets).map(([key,p],i)=>'<article class="agent-template"><span class="tile-icon '+['violet','blue','mint'][i%3]+'">'+icon(['customer-support','analytics','messages','calendar','workflow','bot'][i]||'bot')+'</span><h3>'+p.name+'</h3><p>'+p.instructions+'</p><button type="button" class="light" data-preset="'+key+'">'+sv('استخدام النموذج','Use template')+'</button></article>').join('')+'</div></section></div>';
  const bar=main.querySelector('.agents-meter-bar span');if(bar)bar.style.inlineSize=Math.min(100,cap?used/cap*100:0)+'%';
@@ -303,7 +303,7 @@ async function agentDirectory(main,list,createAgent){
  if(!index)return;
  const draw=()=>{
   const q=main.querySelector('#agent-search').value.toLowerCase().trim(),items=list.agents.filter(x=>x.name.toLowerCase().includes(q));
-  index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3 title="'+esc(x.name)+'">'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
+  index.innerHTML=items.map(x=>'<article class="agent-tile">'+agentAvatar(x.name)+'<div class="agent-tile-text"><h3 dir="auto" title="'+esc(x.name)+'">'+esc(x.name)+'</h3><p>'+(x.published?sv('الإصدار المنشور','Published')+' <bdi>v'+x.published+'</bdi>':sv('لم يُنشر بعد','Not published yet'))+' · '+sv('مراجعة','Revision')+' <bdi>'+x.revision+'</bdi></p></div>'+
    '<span class="flow-pill" data-active="'+(x.state==='published'?1:0)+'">'+esc(aw(x.state))+'</span><div class="agent-tile-actions"><button type="button" class="light" data-copy="'+esc(x.id)+'" aria-label="'+esc(sv('إنشاء نسخة من ','Duplicate ')+x.name)+'">'+sv('إنشاء نسخة','Duplicate')+'</button>'+
    '<button type="button" data-agent="'+esc(x.id)+'">'+sv('فتح الوكيل','Open agent')+'</button></div></article>').join('')||
    '<p class="directory-empty">'+sv('لا توجد نتائج','No results')+'</p>';
@@ -343,7 +343,7 @@ async function agentStudioView(main,selected=null,tab='build'){
  const withChat=['build','knowledge','actions','rules'].includes(tab);
  main.innerHTML='<div class="agent-board agent-studio"><header class="agent-bar">'+
   '<button type="button" class="ws-icon-button" id="agent-back" aria-label="'+sv('كل الوكلاء','All agents')+'">'+icon('arrow')+'</button>'+agentAvatar(a.name)+
-  '<div class="agent-bar-title"><h2>'+esc(a.name)+'</h2><div class="agent-release">'+uiBadge(aw(a.state),a.state)+
+  '<div class="agent-bar-title"><h2 dir="auto" title="'+esc(a.name)+'">'+esc(a.name)+'</h2><div class="agent-release">'+uiBadge(aw(a.state),a.state)+
   '<span>'+sv('مراجعة المسودة','Draft revision')+' <bdi data-draft-revision>'+a.revision+'</bdi></span>'+
   (a.published?'<span>'+sv('النسخة المنشورة','Published version')+' <bdi>v'+a.published+'</bdi></span>':'')+
   '<span data-agent-release>'+esc(agentReleaseStatus(a.publish_status))+'</span></div></div>'+

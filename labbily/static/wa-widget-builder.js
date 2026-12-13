@@ -141,8 +141,22 @@ function waWidgetBuilder(panel,widget,channels){
  form.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.matches('[data-add-button]')){const n=state.buttons.length+1;let id='button'+n;while(state.buttons.some(b=>b.id===id))id+='x';state.buttons.push({id,label:{},number:'',account_id:'',icon:'whatsapp',message:{}});drawButtons();schedule();list.querySelector('.wa-button-card:last-child input')?.focus();return}
-  if(t.dataset.removeButton!==undefined){state.buttons.splice(Number(t.dataset.removeButton),1);drawButtons();schedule();return}
-  if(t.dataset.move!==undefined){const i=Number(t.dataset.move),j=i+Number(t.dataset.dir);[state.buttons[i],state.buttons[j]]=[state.buttons[j],state.buttons[i]];drawButtons();schedule();return}
+  if(t.dataset.removeButton!==undefined||t.dataset.move!==undefined){
+   const i=Number(t.dataset.removeButton??t.dataset.move);
+   let j=i;
+   if(t.dataset.move!==undefined){
+    j+=Number(t.dataset.dir);
+    [state.buttons[i],state.buttons[j]]=[state.buttons[j],state.buttons[i]];
+   }else{
+    state.buttons.splice(i,1);
+    j=Math.min(i,state.buttons.length-1);
+   }
+   drawButtons();schedule();
+   const card=list.querySelector('[data-index="'+j+'"]');
+   const move=t.dataset.dir&&card.querySelector('[data-dir="'+t.dataset.dir+'"]');
+   (move||card.querySelector('input')).focus();
+   return;
+  }
   if(t.dataset.insert!==undefined){const ta=list.querySelector('[data-b="'+t.dataset.insert+'"][data-k="message.'+t.dataset.lang+'"]'),at=ta.selectionStart??ta.value.length;ta.value=(ta.value.slice(0,at)+'{{page_link}}'+ta.value.slice(ta.selectionEnd??at)).slice(0,500);readControl(ta);ta.focus();schedule();return}
   if(t.dataset.previewLang){setPreviewLang(t.dataset.previewLang);return}
   if(t.dataset.device){form.querySelectorAll('[data-device]').forEach(b=>b.setAttribute('aria-pressed',String(b===t)));stage.classList.toggle('mobile',t.dataset.device==='mobile');return}

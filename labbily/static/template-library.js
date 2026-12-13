@@ -221,7 +221,7 @@ async function templateLibrary(panel,{accounts=[],keep=null,mode='library'}={}){
    return '<li class="lib-card" data-key="'+esc(i.key)+'" data-source="'+i.source+'"'+(i.industry?' data-sector="'+esc(i.industry)+'"':'')+'>'
     +'<div class="lib-card-head">'+origin
     +'<button type="button" class="lib-star" data-star="'+esc(i.key)+'" aria-pressed="'+star+'" aria-label="'+esc((star?sv('إزالة من المفضلة: ','Remove from favorites: '):sv('إضافة إلى المفضلة: ','Add to favorites: '))+title)+'">'+icon('star')+'</button>'
-    +'<h3 class="lib-card-title" dir="auto">'+esc(title)+'</h3><bdi class="lib-card-key" dir="ltr">'+esc(m.name)+'</bdi>'
+    +'<h3 class="lib-card-title" dir="auto">'+esc(title)+'</h3><bdi class="lib-card-key" dir="ltr" title="'+esc(m.name)+'">'+esc(m.name)+'</bdi>'
     +'<span class="lib-chips"><span class="lib-lang" data-language="'+esc(m.language||'')+'"'+(otherLanguage(i)?' data-other':'')+'><bdi dir="ltr">'+esc(lang||'—')+'</bdi></span>'
     +(cat?'<span class="lib-metacat" data-category="'+esc(cat)+'">'+esc(nameOf(libraryCategories,cat))+'</span>':'')
     +(i.source==='starter'?'':uiBadge(templateStatusNames[m.status]||m.status,m.status.toLowerCase()))+'</span></div>'

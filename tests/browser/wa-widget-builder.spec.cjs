@@ -116,3 +116,17 @@ test('on the site: no phone field when it is off, auto-open once per visit, and 
   // Analytics posts may still be in flight when the test ends; they must not reach a closed context.
   await context.unrouteAll({behavior:'ignoreErrors'});
 });
+
+test('Widget reordering and removal keep focus in the affected card',async({page})=>{
+ await signIn(page);
+ await page.goto('/app/settings?section=wa-widget&widget=new&lang=en');
+ await page.locator('[data-add-button]').click();
+ const last=page.locator('.wa-button-card').last();
+ await last.locator('input').first().fill('الرياض');
+ await last.locator('[data-dir="-1"]').click();
+ const first=page.locator('.wa-button-card').first();
+ await expect(first.locator('input').first()).toHaveValue('الرياض');
+ await expect(first.locator('input').first()).toBeFocused();
+ await first.locator('[data-remove-button]').click();
+ await expect(first.locator('input').first()).toBeFocused();
+});

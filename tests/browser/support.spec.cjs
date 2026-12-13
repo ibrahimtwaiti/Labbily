@@ -46,3 +46,30 @@ test('support ticket round trip between workspace and provider desk',async({page
  await expect(page.locator('#support-detail .status')).toHaveText('Closed');
  await expect(page.locator('#support-reply')).toHaveCount(0);
 });
+
+test('A late response cannot replace the active support thread',async({page})=>{
+ const items=['one','two'].map(id=>({id,subject:id,status:'closed',kind:'problem',reference:id,requester:'Test'}));
+ let release;
+ const paused=new Promise(resolve=>{release=resolve});
+ await page.route('**/api/v2/support/tickets',r=>r.fulfill({json:items}));
+ await page.route('**/api/v2/support/tickets/*',async r=>{
+  const ticket=items.find(t=>r.request().url().endsWith('/'+t.id));
+  if(ticket.id==='one')await paused;
+  await r.fulfill({json:{ticket,messages:[]}});
+ });
+ await signIn(page,'service@example.test','service-test-password','/app/support?lang=en');
+ const first=page.locator('[data-support-ticket=one]'),second=page.locator('[data-support-ticket=two]');
+ const waiting=page.waitForRequest('**/tickets/one');
+ await first.click();
+ await waiting;
+ await first.press('ArrowDown');
+ await expect(second).toBeFocused();
+ await second.press('Enter');
+ const title=page.locator('#support-detail h2');
+ await expect(title).toHaveText('two');
+ const done=page.waitForResponse('**/tickets/one');
+ release();
+ await (await done).finished();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ await expect(title).toHaveText('two');
+});

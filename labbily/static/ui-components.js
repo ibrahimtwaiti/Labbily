@@ -385,17 +385,24 @@ function viewSwitch(label,choices,variant='switcher') {
     group.insertAdjacentHTML('beforeend',button(id,esc(text),'light',{pressed:selected}));
     group.lastElementChild.onclick=choose;
   }
+  bindButtonKeys(group);
+  return group;
+}
+
+// Traverse the enabled controls only. Activation stays with the user.
+function bindButtonKeys(group) {
   group.addEventListener('keydown',event=>{
-    if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key) || event.target.parentElement!==group) return;
-    const buttons=Array.from(group.children).filter(control=>!control.disabled);
+    if (event.altKey||event.ctrlKey||event.metaKey||event.isComposing||event.target.parentElement!==group) return;
+    const vertical=['ArrowUp','ArrowDown'].includes(event.key);
+    if (vertical ? getComputedStyle(group).display!=='grid' : !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+    const buttons=Array.from(group.querySelectorAll(':scope > button:enabled:not([hidden])'));
     const index=buttons.indexOf(event.target);
     if (index<0) return;
     event.preventDefault();
-    const step=(event.key==='ArrowRight'?1:-1)*(getComputedStyle(group).direction==='rtl'?-1:1);
+    const step=vertical?(event.key==='ArrowDown'?1:-1):(event.key==='ArrowRight'?1:-1)*(getComputedStyle(group).direction==='rtl'?-1:1);
     const target=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+step+buttons.length)%buttons.length;
     buttons[target].focus();
   });
-  return group;
 }
 
 function agentCostTable(costs){

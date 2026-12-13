@@ -263,7 +263,7 @@ async function providerMembers(main,id,name){
    filterBar(sv('فلاتر المستخدمين','User filters'),searchField('provider-member-search',sv('بحث بالاسم أو البريد','Search by name or email'))+
     button('add-provider-member',sv('دعوة مستخدم','Invite user')))+
    table([tr("الاسم"),tr("البريد"),sv('الدور','Role'),sv('حالة الدخول','Sign-in access'),''],users.map(member=>
-    `<tr><td>${esc(member.name)}</td><td>${esc(member.email)}</td><td>${esc(labels[member.role]||member.role)}</td><td>${member.active?sv('نشط','Active'):sv('موقوف','Disabled')}</td><td><button class="light small" type="button" data-provider-member="${esc(member.id)}">${sv('تعديل','Edit')}</button></td></tr>`));
+    `<tr><td><bdi>${esc(member.name)}</bdi></td><td><bdi dir="ltr">${esc(member.email)}</bdi></td><td>${esc(labels[member.role]||member.role)}</td><td>${member.active?sv('نشط','Active'):sv('موقوف','Disabled')}</td><td><button class="light small" type="button" data-provider-member="${esc(member.id)}">${sv('تعديل','Edit')}</button></td></tr>`));
   dialog.querySelector('#close-members').onclick=()=>dialog.close();
   const openEditor=member=>{dialog.close();edit(member)};
   dialog.querySelector('#add-provider-member').onclick=()=>openEditor(null);

@@ -24,7 +24,8 @@ const {chromium}=require('@playwright/test'),{spawn}=require('node:child_process
       email:'contact'+id+'@example.test',phone:'12345',tags:'',stage:'new'}))}}));
    }
    for(const name of names.length?names:Object.keys(pilot)){
-    const screen=screens.find(s=>s.name===name)||{user:screens[0].user,path:({gallery:'/__test__/components',library:'/app/settings?section=library'})[name]};
+    const screen=screens.find(s=>s.name===name)||{user:screens[0].user,path:({gallery:'/__test__/components',library:'/app/settings?section=library',
+     widget:'/app/settings?section=wa-widget&widget=new',setup:'/app/setup',graph:'/app/workflows'})[name]};
     assert(screen.path);
     if(user!==screen.user){
      user=screen.user;
@@ -34,6 +35,14 @@ const {chromium}=require('@playwright/test'),{spawn}=require('node:child_process
     url.searchParams.set('lang',lang);
     await page.setViewportSize({width:1440,height:950});
     await page.goto(url.href,{waitUntil:'networkidle'});
+    if(name==='graph'){
+     await page.locator('#new-graph').click();
+     await page.locator('dialog [name=name]').fill('متابعة '+'Team 42 '.repeat(12));
+     await page.locator('dialog [name=template]').selectOption('follow_up');
+     await page.locator('dialog button[type=submit]').click();
+     await page.locator('.graph-node').first().waitFor();
+    }
+    if(name==='widget')await page.locator('#wa-builder').waitFor();
     const target=page.locator(pilot[name]||'.app-main').first();
     await target.waitFor({state:'visible'});
     await page.evaluate(()=>document.fonts.ready);
@@ -72,6 +81,17 @@ const {chromium}=require('@playwright/test'),{spawn}=require('node:child_process
     for(const width of [1440,768,390,1920]){
      const id=[name,lang,theme,width].join('-');
      await page.setViewportSize({width,height:width===390?844:950});
+     if(label.startsWith('complex-')&&!label.endsWith('-before')){
+      if(name==='graph'){
+       const tools=page.locator('.graph-controls');
+       assert(await tools.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'toolbar at '+width);
+      }
+      if(name==='billing')assert.equal(await page.locator('.billing-plan .billing-bar').count(),0);
+      if(name==='settings'){
+       await target.press('ArrowDown');
+       assert(await page.evaluate(()=>document.activeElement.matches('.settings-tile')));
+      }
+     }
      if(pilot[name]){
       await target.tap();
       assert(await target.evaluate(el=>el===document.activeElement),id);

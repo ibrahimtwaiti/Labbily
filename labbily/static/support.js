@@ -48,6 +48,8 @@ async function supportView(main, selected = new URLSearchParams(location.search)
     history.replaceState(history.state, '', url);
     supportView(main).catch(error => toast(error.message));
   };
+  const tickets=main.querySelector('.support-list');
+  if(tickets)bindResultKeys(tickets,'[data-support-ticket]');
   main.querySelectorAll('[data-support-ticket]').forEach(item => item.onclick = () => {
     main.querySelectorAll('[data-support-ticket]').forEach(other => other.removeAttribute('aria-current'));
     item.setAttribute('aria-current', 'true');
@@ -74,8 +76,18 @@ async function supportDetail(main, ident) {
   const provider = me.role === 'provider';
   const statuses = supportStatus(), kinds = supportKinds();
   const box = main.querySelector('#support-detail');
-  box.replaceChildren(loadingStatus(sv('جارٍ التحميل…','Loading…')));
-  const {ticket, messages} = await api('/v2/support/tickets/' + encodeURIComponent(ident));
+  const pending=loadingStatus(sv('جارٍ التحميل…','Loading…'));
+  box.replaceChildren(pending);
+  let result;
+  try {
+    result=await api('/v2/support/tickets/' + encodeURIComponent(ident));
+  } catch(error) {
+    if(pending.isConnected)box.innerHTML=errorState(error);
+    return;
+  }
+  // Another selection or route has replaced the loading state.
+  if(!pending.isConnected)return;
+  const {ticket, messages}=result;
   const closed = ticket.status === 'closed';
   const statusControl = provider
     ? `<label class="field">${sv('حالة التذكرة','Ticket status')}<select id="support-status">${Object.entries(statuses).map(([k, v]) => `<option value="${k}" ${k === ticket.status ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`

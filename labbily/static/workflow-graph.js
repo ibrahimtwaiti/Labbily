@@ -171,7 +171,7 @@ async function graphWorkflowView(main,ident){
  const ib=(id,label,glyph,extra='')=>'<button type="button" class="ws-icon-button" id="graph-'+id+'" aria-label="'+label+'" title="'+label+'"'+extra+'>'+icon(glyph)+'</button>';
  main.innerHTML='<section class="flow-editor graph-workflow" aria-label="'+sv('محرر سير العمل','Workflow builder')+'">'+
   '<header class="flow-bar graph-bar"><button type="button" class="ws-icon-button graph-back" id="flow-back" aria-label="'+sv('العودة إلى سير العمل','Back to workflows')+'" title="'+sv('سير العمل','Workflows')+'">'+icon('arrow')+'</button>'+
-  '<label class="graph-title"><span class="visually-hidden">'+sv('اسم سير العمل','Workflow name')+'</span><input name="graph-name" maxlength="120" dir="auto" value="'+esc(name)+'"></label>'+
+  '<label class="graph-title"><span class="visually-hidden">'+sv('اسم سير العمل','Workflow name')+'</span><input name="graph-name" maxlength="120" dir="auto" title="'+esc(name)+'" value="'+esc(name)+'"></label>'+
   '<span class="flow-state" id="graph-state" data-active="'+(loaded.active?'1':'0')+'">'+(loaded.active?sv('نشط','Active'):aw('draft'))+(loaded.published_version?' · v'+loaded.published_version:'')+'</span><span id="graph-save" class="graph-save" role="status" aria-live="polite"></span>'+
   '<div class="graph-actions"><button type="button" class="light" id="graph-test">'+icon('pulse')+sv('اختبار','Test')+'</button>'+
   '<button type="button" class="light" id="graph-show-versions" aria-controls="graph-drawer" aria-expanded="false">'+icon('history')+sv('الإصدارات','Versions')+'</button>'+
@@ -179,7 +179,7 @@ async function graphWorkflowView(main,ident){
   '<button type="button" id="graph-publish">'+sv('نشر','Publish')+'</button></div></header>'+
   (recovered&&recovered!==JSON.stringify(graph)?'<div class="callout" id="graph-recover" role="status"><p>'+sv('توجد تعديلات غير محفوظة من جلسة سابقة.','There are unsaved changes from an earlier session.')+'</p><button type="button" class="light" id="graph-restore">'+sv('استعادة','Restore')+'</button> <button type="button" class="light" id="graph-discard">'+sv('تجاهل','Discard')+'</button></div>':'')+
   '<div class="callout" id="graph-problems" role="alert" hidden></div>'+
-  '<div class="graph-layout"><aside class="graph-palette" aria-label="'+sv('مكتبة العقد','Node library')+'"><div class="graph-palette-head"><h2>'+sv('إضافة خطوة','Add a step')+'</h2><label class="graph-search">'+icon('search')+'<input type="search" id="graph-search" placeholder="'+sv('ابحث عن عقدة…','Search nodes…')+'" aria-label="'+sv('بحث في العقد','Search nodes')+'"></label></div><div id="graph-library"></div></aside>'+
+  '<div class="graph-layout"><aside class="graph-palette" aria-label="'+sv('مكتبة العقد','Node library')+'"><div class="graph-palette-head"><h2>'+sv('إضافة خطوة','Add a step')+'</h2><label class="graph-search control-search">'+icon('search')+'<input type="search" id="graph-search" placeholder="'+sv('ابحث عن عقدة…','Search nodes…')+'" aria-label="'+sv('بحث في العقد','Search nodes')+'"></label></div><div id="graph-library"></div></aside>'+
   '<div class="graph-stage"><div class="graph-viewport" id="graph-viewport" dir="ltr" tabindex="0" aria-label="'+sv('لوحة الرسم. استخدم Tab للتنقل بين العقد والأسهم لتحريكها.','Canvas. Use Tab to move between nodes and arrow keys to move them.')+'"><div class="graph-plane" id="graph-plane" dir="ltr"><svg class="graph-edges" id="graph-edges" aria-hidden="true"></svg><div id="graph-nodes"></div></div></div>'+
   '<div class="graph-controls" role="toolbar" aria-label="'+sv('أدوات اللوحة','Canvas tools')+'">'+ib('undo',sv('تراجع','Undo'),'undo')+ib('redo',sv('إعادة','Redo'),'redo')+'<span class="graph-sep" aria-hidden="true"></span>'+ib('zoom-out',sv('تصغير','Zoom out'),'minus')+'<output id="graph-zoom" aria-live="polite">100%</output>'+ib('zoom-in',sv('تكبير','Zoom in'),'plus')+ib('fit',sv('ملاءمة','Fit'),'expand')+'<span class="graph-sep" aria-hidden="true"></span>'+ib('layout',sv('ترتيب تلقائي','Auto layout'),'center')+'</div>'+
   '<svg class="graph-minimap" id="graph-minimap" aria-label="'+sv('خريطة مصغرة','Minimap')+'"></svg></div>'+
@@ -416,15 +416,18 @@ async function graphWorkflowView(main,ident){
   for(const ev of ['pointerover','focusin'])form.addEventListener(ev,e=>light(e.target.closest?.('.graph-chip'),true));
   for(const ev of ['pointerout','focusout'])form.addEventListener(ev,e=>light(e.target.closest?.('.graph-chip'),false));
  }
+ bindButtonKeys($('.graph-controls'));
  // Keyboard: Delete, arrows, undo/redo, copy/paste, Escape. Text inputs keep their own keys.
  main.querySelector('.graph-workflow').addEventListener('keydown',e=>{
-  if(e.target.closest('input,textarea,select'))return;
+  if(e.defaultPrevented||e.isComposing||e.target.closest('input,textarea,select'))return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
   if(mod&&k==='z'&&!e.shiftKey){e.preventDefault();history(undo,redo);return}
   if(mod&&(k==='y'||(k==='z'&&e.shiftKey))){e.preventDefault();history(redo,undo);return}
   if(mod&&k==='c'&&selected.size){clip={nodes:graph.nodes.filter(n=>selected.has(n.id)&&!registry[n.type]?.trigger),edges:graph.edges.filter(x=>selected.has(x.source)&&selected.has(x.target))};toast(sv('نُسخت العقد','Nodes copied'));return}
   if(mod&&k==='v'&&clip?.nodes.length){e.preventDefault();change(()=>{selected=new Set(graphTools.paste(graph,clip))});return}
   if(mod&&k==='a'){e.preventDefault();selected=new Set(graph.nodes.map(n=>n.id));draw();return}
+  // Toolbar and inspector keys must never move or remove a selected node.
+  if(e.target.closest('.graph-controls,.graph-inspector,.graph-drawer,.graph-palette')&&e.key!=='Escape')return;
   if(e.key==='Delete'||e.key==='Backspace'){if(selected.size||selectedEdge){e.preventDefault();removeSelected()}return}
   if(e.key==='Escape'){selected=new Set;selectedEdge=null;draw();viewport.focus();return}
   const step={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];
@@ -445,7 +448,7 @@ async function graphWorkflowView(main,ident){
   if(selected.size||selectedEdge){selected=new Set;selectedEdge=null;draw()}
  });
  $('#graph-search').oninput=library;
- $('[name=graph-name]').oninput=()=>markDirty();
+ $('[name=graph-name]').oninput=e=>{e.target.title=e.target.value;markDirty()};
  $('#graph-undo').onclick=()=>history(undo,redo);
  $('#graph-redo').onclick=()=>history(redo,undo);
  $('#graph-layout').onclick=()=>change(()=>graphTools.layout(graph,registry));

@@ -47,6 +47,13 @@ for(const lang of ['ar','en']){
   await page.locator('#graph-undo').click();await expect(edges).toHaveCount(4);
   await page.locator('#graph-redo').click();await expect(edges).toHaveCount(5);
   const nodeBox=page.locator('.graph-node[data-id=create1]');
+  const original=await nodeBox.evaluate(el=>el.style.transform);
+  await page.locator('#graph-zoom-out').focus();
+  await page.keyboard.press(lang==='ar'?'ArrowLeft':'ArrowRight');
+  await expect(page.locator('#graph-zoom-in')).toBeFocused();
+  await page.keyboard.press('Delete');
+  await expect(nodes).toHaveCount(6);
+  expect(await nodeBox.evaluate(el=>el.style.transform)).toBe(original);
   await nodeBox.focus();
   const before=await nodeBox.evaluate(el=>el.style.transform);
   await page.keyboard.press('ArrowDown');

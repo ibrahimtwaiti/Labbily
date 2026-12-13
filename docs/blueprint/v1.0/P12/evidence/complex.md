@@ -1,0 +1,11 @@
+# E-Q10 · A28–A30
+
+Baseline e0f7eb6 and gate revision, synthetic fixtures only. Use scripts/qa/p12_views.cjs with complex-before and complex-frozen respectively, followed by workflows graph agents library widget settings account member-profile setup billing support provider-tenants. The measured set is 12 surfaces × 4 pilot widths × 2 languages × 2 themes with coarse pointer and reduced motion. The graph uses an actual follow-up template with a long mixed name. Editor actions, publishing, team roles, account and embed behavior use the existing browser scenarios. No baseline update.
+
+* Graph palette on Arabic phone had a 36px outer field. The input now gets the shared 44px touch target. The controls wrap within the stage and traverse only enabled commands following page direction. Direction and Delete in a tool must not transform the selected node. Selection, drag, canvas arrows, edges, undo, publish and rollback stay in their respective handlers.
+* Desktop agent sections support vertical keys, horizontal strips retain RTL-aware keys. Directory searches share the pilot, template key and agent name retain full text. Removed duplicate template type rules at their source. In-card previews and existing actions stay in place.
+* Settings search leads to its first visible result, setup skips disabled controls, team member names and mail are isolated in provider tables. Widget move and removal now transfer focus after rebuilding controls. Public rendering, delivery, uploads, consent and quota checks remain unchanged.
+* Billing previously displayed and announced zero percent with no denominator. Only defined positive limits get a bar. The visible width is capped but the text alternative reflects actual usage. The zero / unavailable pair remains visible, with no checkout change.
+* The support loading element identifies the requested ticket. A slower earlier response can no longer replace a later selection. Errors on the current read render through the existing mapped alert. No extra requests or provider privileges.
+
+Read the exact LTEES report for tests and results. Document width checks do not replace manual assistive-technology testing. Earlier responsive coverage uses CSS reflow at equivalent viewport sizes, not operating-system zoom.
