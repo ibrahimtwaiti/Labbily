@@ -56,3 +56,46 @@ test('inbox and CRM colours respect the CSP and the rail does not shift on load'
   if (await staged.count()) expect(await staged.first().evaluate(el => el.style.getPropertyValue('--stage-n'))).toBe(await staged.first().getAttribute('data-stage-n'));
   expect(violations).toEqual([]);
 });
+
+test('Browsing long conversation names leaves the thread and read state alone',async({page})=>{
+  await page.setViewportSize({width:720,height:500});
+  const name='سارة '+'Team 7 '.repeat(22);
+  await page.route(/\/api\/v2\/tickets(\?.*)?$/,async route=>{
+    const response=await route.fetch(),[ticket]=await response.json();
+    await route.fulfill({response,json:[1,2,3].map(id=>({...ticket,id:String(id),name:name+id}))});
+  });
+  await signIn(page,'ar');
+  const rows=page.locator('.inbox-row');
+  await rows.first().focus();
+  await page.keyboard.press('End');
+  await expect(rows.last()).toBeFocused();
+  await expect(rows.last().locator('.inbox-row-name')).toHaveAttribute('title',name+3);
+  await page.keyboard.press('ArrowUp');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(rows.first()).toBeFocused();
+  await expect(page.locator('.inbox-row[aria-pressed=true]')).toHaveCount(0);
+  await expect(page.locator('#service-composer')).toHaveCount(0);
+});
+
+test('Reflow protects the draft and keeps temporary details separate from desktop preference',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await signIn(page,'en');
+  await page.locator('.service-ticket').first().click();
+  const draft=page.locator('#service-composer textarea[name=body]'),details=page.locator('#customer-context');
+  await draft.fill('Draft مسودة');
+  await expect(details).toBeVisible();
+  // Equivalent CSS viewport to 200% zoom.
+  await page.setViewportSize({width:720,height:450});
+  await expect(details).toBeHidden();
+  await expect(draft).toBeFocused();
+  const toggle=page.locator('#thread-details');
+  await toggle.click();
+  await expect(details).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await page.setViewportSize({width:1440,height:900});
+  await expect(details).toBeVisible();
+  await expect(draft).toHaveValue('Draft مسودة');
+});

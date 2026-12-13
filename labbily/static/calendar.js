@@ -188,7 +188,7 @@ async function tasksView(main){
  const fmt=(key,options)=>calendarDate(key).toLocaleDateString(locale,{...options,timeZone:'UTC'});
  const opt=(list,value)=>list.map(([k,l,ic])=>'<option value="'+esc(k)+'"'+(ic?' data-icon="'+esc(ic)+'"':'')+(String(k)===String(value)?' selected':'')+'>'+esc(l)+'</option>').join('');
  main.innerHTML=heading(sv('المهام','Tasks'),sv('المواعيد بتوقيت المؤسسة: ','Times in the organization\'s timezone: ')+zoneName(),button('add-task',icon('plus')+' '+esc(sv('إضافة مهمة','Add task'))))+
- '<div class="studio-tools"><input type="search" id="task-search" class="search" aria-label="'+sv('بحث في المهام','Search tasks')+'" placeholder="'+sv('ابحث في المهام…','Search tasks…')+'" value="'+esc(s.q)+'">'+
+ '<div class="studio-tools"><label class="control-search">'+icon('search')+'<input type="search" id="task-search" class="search" aria-label="'+sv('بحث في المهام','Search tasks')+'" placeholder="'+sv('ابحث في المهام…','Search tasks…')+'" value="'+esc(s.q)+'"></label>'+
  (manager?select('owner',sv('المسؤول','Assignee'),[['',sv('كل الفريق','Entire team')],...owners],s.owner):'')+
  select('kind',sv('النوع','Type'),[['',all],...kinds.map(([k,l])=>[k,l])],s.kind)+
  select('priority',sv('الأولوية','Priority'),[['',all],...priorities],s.priority)+select('status',sv('الحالة','Status'),[['',all],...states],s.status)+'</div>'+

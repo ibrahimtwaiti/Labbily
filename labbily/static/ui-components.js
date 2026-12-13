@@ -210,6 +210,17 @@ const uiBadge = (label, variant='') => `<span class="status ${esc(variant)}">${e
 const filterBar = (label, body, variant='') =>
   `<div class="service-toolbar ${esc(variant)}" role="group" aria-label="${esc(label)}">${body}</div>`;
 const searchField = (id,label,name) => `<label class="field search-field control-search"><span class="visually-hidden">${esc(label)}</span>${icon('search')}<input type="search" class="search"${name?` name="${esc(name)}"`:''} id="${esc(id)}" placeholder="${esc(label)}…"></label>`;
+// Keep the normal tab sequence. Browsing results must not open a record or mark it read.
+function bindResultKeys(list,selector){
+  list.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.isComposing)return;
+    if(!['ArrowUp','ArrowDown','Home','End'].includes(event.key)||!event.target.matches(selector))return;
+    const rows=[...list.querySelectorAll(selector)],i=rows.indexOf(event.target);
+    const next={Home:0,End:rows.length-1,ArrowUp:i-1,ArrowDown:i+1}[event.key];
+    event.preventDefault();
+    rows[next]?.focus();
+  });
+}
 function wireTableFilters(root,searchId,label,facets=[]){
   const input=root.querySelector('#'+searchId);
   const body=root.querySelector('tbody');

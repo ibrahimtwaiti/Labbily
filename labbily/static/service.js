@@ -248,7 +248,7 @@ function inboxRow(t){
  const state=[unread?'unread':'read',owner?'assigned':'unassigned',ai?'ai':'',human?'human':'',snoozed?'snoozed':'',t.archived_at?'archived':''].filter(Boolean).join(' ');
  return `<button class="service-ticket inbox-row${serviceSelection===t.id?' active':''}${unread?' unread':''}" data-ticket="${t.id}" data-state="${state}" aria-pressed="${serviceSelection===t.id}">`+
   avatarMarkup(t.name,t.channel,'',t.account_label||'')+
-  `<span class="inbox-row-main"><strong class="inbox-row-name"><bdi>${esc(t.name)}</bdi></strong>`+
+  `<span class="inbox-row-main"><strong class="inbox-row-name" title="${esc(t.name)}"><bdi>${esc(t.name)}</bdi></strong>`+
   `<span class="inbox-row-snippet" dir="auto">${mine}${esc((t.last_message||'').slice(0,160))||'—'}</span>`+
   `<span class="inbox-row-meta">${stagePill(t.contact_stage)}${flags}</span></span>`+
   `<span class="inbox-row-side"><time datetime="${new Date((t.updated_at||0)*1000).toISOString()}" title="${esc(epoch(t.updated_at))}"><bdi>${esc(inboxTime(t.updated_at))}</bdi></time>`+
@@ -273,8 +273,9 @@ inboxView=async function(main){
  let hasMore=data.length>pageSize, request=0, ticketRequest=0, timer;
  inboxPeople=team.filter(a=>a.active&&['admin','supervisor','sales'].includes(a.role));
  const routeSignal=routeReads.signal;
+ let detailRead, refreshSelected, listRead;
  let saveDraft=()=>{};
- routeSignal.addEventListener('abort',()=>{saveDraft();clearTimeout(timer)},{once:true});
+ routeSignal.addEventListener('abort',()=>{saveDraft();clearTimeout(timer);detailRead?.abort();listRead?.abort()},{once:true});
  if(hasMore)data.pop();
  const viewChoices=[['',sv('كل المحادثات','All conversations')],[me.id,sv('محادثاتي','Mine')],['none',sv('غير مسندة','Unassigned')]];
  const stateChoices=[['all',sv('نشطة','Active')],['snoozed',sv('مؤجلة','Snoozed')],['archived',sv('مؤرشفة','Archived')]];
@@ -288,6 +289,7 @@ inboxView=async function(main){
  <div id="inbox-list-feedback"></div><div id="service-list" class="inbox-rows"></div><button class="light" id="more-tickets" data-cursor-more hidden>${sv('تحميل المزيد','Load more')}</button></aside>
  <section class="service-thread" id="service-thread">${empty(sv('اختر محادثة','Choose a conversation'),sv('تظهر المحادثات بعد استقبال أحداث قناة مُعدّة.','Conversations appear after a configured channel receives events.'))}</section><aside class="customer-context" id="customer-context" hidden></aside></div>`;
  document.querySelector('#new-conversation').onclick=studioActions(main,()=>startConversation());
+ bindResultKeys(main.querySelector('#service-list'),'.inbox-row');
  function list(){if(!main.isConnected||!main.querySelector('#service-list'))return;
   const filtered=Object.entries(inboxFilters||{}).some(([key,value])=>key==='scope'?value!=='all':key==='order'?false:!!value);
   const focus=main.querySelector("#service-list :focus")?.dataset.ticket;
@@ -309,7 +311,6 @@ inboxView=async function(main){
   });
   if(focus) main.querySelector(`[data-ticket="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
  }
- let detailRead, refreshSelected, listRead;
  async function open(id){
   const attempt=++ticketRequest;
   detailRead?.abort();
@@ -363,15 +364,23 @@ inboxView=async function(main){
  inboxTicketActions(main,t,()=>current);
  const detailsButton=thread.querySelector('#thread-details');
  // Wide screens remember the choice; below 1200px the pane floats over the conversation and starts closed.
- const floating=matchMedia('(max-width: 1199px)').matches;
- const showDetails=(open,remember=!floating)=>{
+ const compact=matchMedia('(max-width: 1199px)');
+ const showDetails=(open,remember=!compact.matches)=>{
   context.hidden=!open;detailsButton.setAttribute('aria-pressed',String(open));
-  if(remember) try{localStorage.setItem('labbily.inbox.details',open?'1':'0')}catch{}
+  if(remember){
+   detailsPreferred=open;
+   try{localStorage.setItem('labbily.inbox.details',open?'1':'0')}catch{}
+  }
  };
  let detailsPreferred=true;try{detailsPreferred=localStorage.getItem('labbily.inbox.details')!=='0'}catch{}
- showDetails(!floating&&detailsPreferred,false);
- detailsButton.onclick=()=>{showDetails(context.hidden);if(!context.hidden&&floating)context.querySelector('summary,button,[tabindex]')?.focus()};
- context.onkeydown=event=>{if(event.key==='Escape'&&floating){showDetails(false);detailsButton.focus()}};
+ showDetails(!compact.matches&&detailsPreferred,false);
+ compact.addEventListener('change',()=>{
+  const restore=context.contains(document.activeElement);
+  showDetails(!compact.matches&&detailsPreferred,false);
+  if(context.hidden&&restore)detailsButton.focus();
+ },{signal:detailRead.signal});
+ detailsButton.onclick=()=>{showDetails(context.hidden);if(!context.hidden&&compact.matches)context.querySelector('summary,button,[tabindex]')?.focus()};
+ context.onkeydown=event=>{if(event.key==='Escape'&&compact.matches){showDetails(false);detailsButton.focus()}};
  const menu=thread.querySelector('.thread-more');
  menu.addEventListener('click',event=>{if(event.target.closest('.thread-menu button'))menu.open=false});
  menu.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.open){event.stopPropagation();menu.open=false;menu.querySelector('summary').focus()}});
@@ -816,7 +825,7 @@ inboxView=async function(main){
  };
  more.onclick=()=>loadPage(true).catch(e=>toast(e.message));
  addInboxControls(main,data,views,change);
- main.querySelector('#legacy-inbox').onclick=()=>{stopTicketUpdates();serviceSelection=null;return v1Inbox(main)};
+ main.querySelector('#legacy-inbox').onclick=()=>{detailRead?.abort();listRead?.abort();stopTicketUpdates();serviceSelection=null;return v1Inbox(main)};
  if(inboxFilters){
   main.querySelector('#service-search').value=inboxFilters.q;
   main.querySelector('#service-state').value=inboxFilters.status;

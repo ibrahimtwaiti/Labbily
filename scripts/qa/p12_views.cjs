@@ -18,6 +18,11 @@ const {chromium}=require('@playwright/test'),{spawn}=require('node:child_process
    let user;
    const page=await c.newPage();
    page.setDefaultTimeout(12000);
+   if(label.startsWith('core-')){
+    await page.route('**/api/v2/crm/contacts?*',route=>route.fulfill({json:{next:null,
+     items:[1,2,3].map(id=>({id:String(id),name:'سارة '+('Abc123'.repeat(14))+id,
+      email:'contact'+id+'@example.test',phone:'12345',tags:'',stage:'new'}))}}));
+   }
    for(const name of names.length?names:Object.keys(pilot)){
     const screen=screens.find(s=>s.name===name)||{user:screens[0].user,path:({gallery:'/__test__/components',library:'/app/settings?section=library'})[name]};
     assert(screen.path);
@@ -32,6 +37,38 @@ const {chromium}=require('@playwright/test'),{spawn}=require('node:child_process
     const target=page.locator(pilot[name]||'.app-main').first();
     await target.waitFor({state:'visible'});
     await page.evaluate(()=>document.fonts.ready);
+    if(name==='home'){
+     const chart=page.locator('.ar-plot input:visible').first();
+     await chart.waitFor();
+     const cost=await chart.evaluate(input=>{
+      input.focus();
+      const tip=input.closest('.ar-plot').querySelector('.ar-reading');
+      const observer=new MutationObserver(()=>{});
+      observer.observe(tip,{childList:true});
+      const times=[];
+      for(let i=0;i<41;i++){
+       const start=performance.now();
+       input.value=String(i%2);
+       for(let j=0;j<2;j++)input.dispatchEvent(new Event('input',{bubbles:true}));
+       if(i)times.push(performance.now()-start);
+      }
+      const writes=observer.takeRecords().length;
+      observer.disconnect();
+      input.blur();
+      return {writes,p95:times.sort((a,b)=>a-b)[37]};
+     });
+     console.log(lang,theme,cost);
+     if(!label.endsWith('-before'))assert.equal(cost.writes,41);
+    }
+
+    if(name==='contacts'&&label.startsWith('core-')&&!label.endsWith('-before')){
+     const rows=page.locator('.crm-person');
+     await rows.first().focus();
+     await page.keyboard.press('ArrowDown');
+     assert(await rows.nth(1).evaluate(el=>el===document.activeElement&&el.querySelector('b').title===el.querySelector('b').textContent));
+     await page.keyboard.press('Home');
+     assert(await rows.first().evaluate(el=>el===document.activeElement));
+    }
     for(const width of [1440,768,390,1920]){
      const id=[name,lang,theme,width].join('-');
      await page.setViewportSize({width,height:width===390?844:950});

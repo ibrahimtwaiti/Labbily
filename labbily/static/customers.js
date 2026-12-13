@@ -33,6 +33,8 @@ async function contactsView(main) {
   const search=main.querySelector('#contact-search'), stage=main.querySelector('[name=stage]'),
     consent=main.querySelector('[name=consent]'), segment=main.querySelector('[name=segment]'),
     more=main.querySelector('#more-contacts'), grid=main.querySelector('#contacts-table');
+  bindResultKeys(grid,'.crm-person,.contact-tile');
+  const contactName=c=>'<b dir="auto" title="'+esc(c.name)+'">'+esc(c.name)+'</b>';
   const feedback=main.querySelector('#contact-feedback');
   let items=[], cursor=null, request=0, timer, pageRead, profileRead;
   const routeSignal=routeReads.signal;
@@ -129,10 +131,10 @@ async function contactsView(main) {
     const avatar=name=>'<span class="crm-avatar" aria-hidden="true">'+esc([...String(name||'?').trim()][0]?.toUpperCase()||'?')+'</span>';
     grid.innerHTML=board ?'<div class="stage-board">'+stages.filter(([id])=>!stage.value||id===stage.value).map(([id,name])=>{
       const matches=items.filter(c=>c.stage===id);
-      return '<section aria-label="'+esc(name)+'" data-stage-drop="'+esc(id)+'" data-stage-n="'+stageIndex(id)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<div role="button" tabindex="0" class="contact-tile" draggable="'+editable+'" data-profile="'+esc(c.id)+'">'+avatar(c.name)+'<b>'+esc(c.name)+'</b><small dir="ltr">'+esc(c.phone)+'</small>'+
+      return '<section aria-label="'+esc(name)+'" data-stage-drop="'+esc(id)+'" data-stage-n="'+stageIndex(id)+'"><h3>'+esc(name)+' <small>'+matches.length+'</small></h3>'+matches.map(c=>'<div role="button" tabindex="0" class="contact-tile" draggable="'+editable+'" data-profile="'+esc(c.id)+'">'+avatar(c.name)+contactName(c)+'<small dir="ltr">'+esc(c.phone)+'</small>'+
         (c.tags?chips(c.tags):'')+'</div>').join('')+(matches.length?'':'<p class="stage-empty">'+sv('اسحب جهة اتصال إلى هنا','Drop a contact here')+'</p>')+'</section>';
     }).join('')+'</div>'+(!items.length ? blank : '') : items.length ? table([sv('جهة الاتصال','Contact'),tr("رقم التواصل"),sv('المرحلة','Stage'),tr("الوسوم"),tr("موافقة التسويق"),'<span class="visually-hidden">'+sv('إجراءات','Actions')+'</span>'],items.map(c=>
-      '<tr><td class="table-title"><button type="button" class="crm-person" data-profile="'+esc(c.id)+'">'+avatar(c.name)+'<span><b>'+esc(c.name)+'</b><small>'+esc(c.email||'')+'</small></span></button></td><td dir="ltr" class="crm-phone">'+esc(c.phone)+'</td><td>'+pill(c.stage)+'</td><td>'+chips(c.tags)+'</td><td><span class="consent-flag" data-ok="'+(c.marketing_consent?'1':'0')+'">'+
+      '<tr><td class="table-title"><button type="button" class="crm-person" data-profile="'+esc(c.id)+'">'+avatar(c.name)+'<span>'+contactName(c)+'<small dir="ltr">'+esc(c.email||'')+'</small></span></button></td><td dir="ltr" class="crm-phone">'+esc(c.phone)+'</td><td>'+pill(c.stage)+'</td><td>'+chips(c.tags)+'</td><td><span class="consent-flag" data-ok="'+(c.marketing_consent?'1':'0')+'">'+
       (c.marketing_consent?tr("موافق"):tr("غير موافق / منسحب"))+'</span></td><td class="crm-row-actions"><button class="small light" data-consent="'+esc(c.id)+'">'+tr("الموافقة")+'</button></td></tr>')) :
       blank;
     if(focused) grid.querySelector(`[data-profile="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});

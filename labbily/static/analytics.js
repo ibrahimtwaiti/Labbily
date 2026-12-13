@@ -95,6 +95,7 @@ const analyticsUI = (() => {
  const format=(v,unit)=>v==null?no:unit==='percent'?reportPercent(v):unit!=='seconds'?n(v):
   v>=86400?n(v/86400)+t(' يوم',' d'):v>=3600?n(v/3600)+t(' س',' h'):v>=60?n(v/60)+t(' د',' min'):n(v)+t(' ث',' s');
  const stamp=(v,zone)=>new Date(v*1000).toLocaleString(locale,{dateStyle:'medium',timeStyle:'short',timeZone:zone,hour12:true});
+ const readingDate=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'});
  const tickDate=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'UTC'});
  const calendarDate=(v,options)=>{
   const date=new Date(v+'T00:00Z');
@@ -195,7 +196,7 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   }).join('');
   const note=!series.flat().some(Number.isFinite)?t('غير متاح','Unavailable'):max===0?t('لا نشاط مسجّل','No recorded activity'):'';
   return `<div class="ar-chart" data-plot="${esc(JSON.stringify({days,keys,points,ceiling}))}">
-   <div class="ar-legend">${legend}</div>
+   <div class="ar-legend" role="group" aria-label="${esc(title)}">${legend}</div>
    ${note?`<small>${note}</small>`:''}
    <div class="ar-coords" dir="ltr">
     <div class="ar-scale" aria-hidden="true">${[4,3,2,1,0].map(i=>`<span>${n(ceiling*i/4)}</span>`).join('')}</div>
@@ -222,7 +223,7 @@ const percentFor={delivered:'delivery_rate',read:'read_rate',failed:'failure_rat
   const reading=el.querySelector('.ar-reading'),cursor=el.querySelector('.ar-cursor');
   cursor.hidden=false;
   cursor.style.left=(days.length===1?50:100*i/(days.length-1))+'%';
-  let markers='',html=`<b>${calendarDate(days[i],{dateStyle:'medium'})}</b>`;
+  let markers='',html=`<b>${readingDate.format(new Date(days[i]+'T00:00Z'))}</b>`;
   points[i].forEach(([v,r],j)=>{
    if(el.querySelector('[data-series="'+j+'"]').getAttribute('aria-pressed')==='false')return;
    html+=` <span data-color="${j}">${esc(labels(keys[j]))} <b>${format(v)}</b>${r==null?'':' · '+reportPercent(r)}</span>`;
@@ -421,12 +422,18 @@ const iso=dt=>dt.toISOString().slice(0,10);
    const anchor=chart?control.parentNode.querySelector('.ar-pin'):control;
    const tip=chart?anchor.firstElementChild:control.nextElementSibling;
    if(chart){
-    point(control,index??Number(control.value));
+    // Pointer, native range input and focus may all report the same point.
+    index=index??Number(control.value);
+    if(active?.index===index)return;
+    point(control,index);
     anchor.style.left=control.parentNode.querySelector('.ar-cursor').style.left;
    }else control.setAttribute('aria-expanded','true');
    tip.hidden=false;
-   if(active)return labbilyFloat.place(tip);
-   active={tip,control};
+   if(active){
+    active.index=index;
+    return labbilyFloat.place(tip);
+   }
+   active={tip,control,index};
    labbilyFloat.open(tip,anchor);
   }
   const observer=new MutationObserver(()=>{if(active&&!active.control.isConnected)close();});

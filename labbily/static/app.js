@@ -536,6 +536,7 @@ function bindCommandPalette() {
     const hits = commandEntries().filter(item => !q || item.title.toLowerCase().includes(q) || item.key.includes(q));
     list.innerHTML = hits.length ? hits.map((item, index) => `<li role="option" id="cmd-${esc(item.key)}" aria-selected="${index===0}"><a href="${item.href}" tabindex="-1">${icon(item.icon)}<span>${esc(item.title)}</span></a></li>`).join('')
       : `<li class="ws-cmd-empty" role="presentation">${sv('لا توجد نتائج','No matching pages')}</li>`;
+    list.scrollTop = 0;
     dialog.querySelector('input').setAttribute('aria-activedescendant', hits.length ? 'cmd-' + hits[0].key : '');
   }
   function open() {
@@ -548,6 +549,7 @@ function bindCommandPalette() {
       const input = dialog.querySelector('input'), list = dialog.querySelector('ul');
       input.addEventListener('input', () => render(list, input.value));
       input.addEventListener('keydown', event => {
+        if (event.isComposing) return;
         const options = [...list.querySelectorAll('[role=option]')];
         const index = options.findIndex(option => option.getAttribute('aria-selected') === 'true');
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {

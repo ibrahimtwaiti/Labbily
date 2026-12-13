@@ -73,9 +73,9 @@ html[dir=rtl] .ar-reading{direction:rtl}
 .ar-switch,.ar-chart,.ar-choice{min-inline-size:0}
 .ar-tabs{margin-block-end:14px}
 .ar-legend,.ar-reading,.ar-axis{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-#main .ar-root .ar-legend button{border:0;background:none;padding:4px;color:var(--text);gap:6px}
+#main .ar-root .ar-legend button{min-block-size:var(--control-default);max-inline-size:100%;flex-wrap:wrap;overflow-wrap:anywhere;border:0;background:none;padding:4px;color:var(--text);gap:6px}
 #main .ar-root .ar-legend button[aria-pressed=false]{text-decoration:line-through;color:var(--secondary)}
-.ar-legend small{color:var(--secondary);font-size:12px}
+.ar-legend small{color:var(--secondary);font-size:var(--fs-xs)}
 .ar-legend button::before,.ar-reading span::before{content:'';display:inline-block;margin-inline-end:5px;background:var(--series);border-radius:3px;inline-size:11px;block-size:6px}
 .ar-reading{min-block-size:36px;color:var(--secondary);font-size:13px}
 .ar-coords{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;margin:14px 6px 0}

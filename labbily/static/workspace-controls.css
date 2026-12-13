@@ -1077,6 +1077,8 @@ html[data-theme] body:not(:has(.public-site)) .control-search > input[type=searc
 .crm-search { flex: 1 1 260px; }
 .lib-search { flex: 1 1 240px; }
 .search-field { min-inline-size: min(100%, 280px); }
+.studio-tools > .control-search { flex: 0 1 265px; }
+@media (max-width: 560px) { .studio-tools > .control-search { flex-basis: 100%; } }
 html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.list-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.list-toolbar .search-field { flex: 1 1 280px; max-inline-size: 420px; }
 
