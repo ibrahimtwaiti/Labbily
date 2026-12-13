@@ -354,6 +354,60 @@
         "context_chars": "2507",
         "gate_reruns": "0"
       }
+    },
+    "P12.9": {
+      "sha": "55e8b534e4a760111cacc7a1bc5422bde00507aa",
+      "gates": {
+        "E-Q10": "report:qa-reports/ltees/20261213T014051.066432Z-P12.9-gate.json A28–A30 editor focus and administrative UI, 192 views, 351 Chromium and 96 axe passed"
+      },
+      "evidence": "39a479497573644a22b8572c45901670ed13d2184c8bad966da5b67906bb4356",
+      "task_digest": "f5e34004ca0f6aaa9dd59ff1c3f8f59c1d6b8f97ae0b216c49bfa5012138ad20",
+      "recorded": "2026-12-13T02:08:42+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T014051.066432Z-P12.9-gate.json": {
+          "sha": "55e8b534e4a760111cacc7a1bc5422bde00507aa",
+          "label": "P12.9-gate",
+          "suites": [
+            "axe",
+            "browser",
+            "checks",
+            "complex",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 578,
+              "skipped": 39
+            },
+            {},
+            {
+              "skipped": 1,
+              "passed": 351
+            },
+            {},
+            {
+              "passed": 96
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2488",
+        "gate_reruns": "0"
+      }
     }
   }
 }
