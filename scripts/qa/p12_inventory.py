@@ -64,17 +64,20 @@ def idle_tick():
             counts['connections'] += 1
             return conn
 
-        samples = []
+        samples, cpu = [], []
         with patch.object(sqlite3, 'connect', measured):
             for _ in range(21):
                 counts.clear()
                 start = time.perf_counter()
+                started_cpu = time.process_time()
                 result = jobs.tick()
+                cpu.append((time.process_time() - started_cpu) * 1000)
                 samples.append(round((time.perf_counter() - start) * 1000, 2))
                 if result['processed']:
                     raise RuntimeError('Unexpected work in empty database')
         return {'queues': list(result['queues']), 'last_counts': dict(counts),
                 'first_ms': samples[0], 'median_ms': statistics.median(samples[1:]),
+                'cpu_median_ms': round(statistics.median(cpu[1:]), 3),
                 'p95_ms': sorted(samples[1:])[18]}
 
 

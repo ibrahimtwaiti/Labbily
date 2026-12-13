@@ -79,3 +79,23 @@ test('a failed later route chunk shows the retry in every engine and recovers', 
   await expect(page.locator('script[src*="/calendar."]')).toHaveCount(1);
   await expect(page.locator('script[src*="/components."]')).toHaveCount(1);
 });
+
+test('Record modules follow authorized routes and stay out of the initial dashboard',async({page,baseURL})=>{
+  const headers={Origin:baseURL};
+  await page.request.post('/api/auth/login',{headers,data:{email:'service@example.test',password:'service-test-password'}});
+  await page.goto('/app/overview?lang=en');
+  await expect(page.locator('.ar-board')).toBeVisible();
+  const scripts=page.locator('script[src*="/projects."],script[src*="/provider-records."],script[src*="/workspace-activity."],script[src*="/account-center."]');
+  await expect(scripts).toHaveCount(0);
+  await page.goto('/app/projects?lang=en');
+  await expect(page.locator('.app-main h1')).toBeVisible();
+  await expect(page.locator('script[src*="/projects."]')).toHaveCount(1);
+  await page.goto('/app/requests?lang=en');
+  await expect(page.locator('#main')).not.toHaveAttribute('aria-busy','true');
+  await expect(page.locator('script[src*="/provider-records."]')).toHaveCount(0);
+  await page.context().clearCookies();
+  await page.request.post('/api/auth/login',{headers,data:{email:'ui@example.test',password:'ui-only-long-password'}});
+  await page.goto('/provider/requests?lang=en');
+  await expect(page.locator('#request-search')).toBeVisible();
+  await expect(page.locator('script[src*="/provider-records."]')).toHaveCount(1);
+});

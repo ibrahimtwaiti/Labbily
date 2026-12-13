@@ -1,5 +1,6 @@
 """Disposable UI-test server. Never imports or modifies production data."""
 import os
+import signal
 import socket
 import tempfile
 import uvicorn
@@ -158,6 +159,12 @@ with tempfile.TemporaryDirectory(prefix='labbily-browser-') as folder:
         provider(u)
         for _ in range(8):privacy.process_deletion()
         return {'ok':True}
+    # Uvicorn replays SIGTERM after graceful shutdown. Exit through the context
+    # manager so each isolated browser scenario releases its temporary database.
+    def finish_fixture(signum, frame):
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, finish_fixture)
     if listener is None:
         uvicorn.run(app,host='127.0.0.1',port=port)
     else:

@@ -66,7 +66,8 @@ class StaticCacheTests(unittest.TestCase):
                 self.assertEqual(result.status_code, 200)
                 self.assertIn(hashlib.sha256(result.content).hexdigest()[:20], url)
                 self.assertIn('immutable', result.headers['cache-control'])
-        for lazy in ('agents', 'service', 'workflows', 'customers', 'provider-console'):
+        for lazy in ('agents', 'service', 'workflows', 'customers', 'provider-console', 'projects',
+                     'provider-records', 'workspace-activity', 'account-center'):
             self.assertNotIn(assets.manifest[lazy], assets.scripts)
         arabic = ShellAssets(self.client.get('/login?lang=ar').text)
         self.assertNotIn(assets.manifest['en'], arabic.scripts)

@@ -331,3 +331,26 @@ async function memberProfilePage(panel, memberId) {
   const title = shell?.querySelector('.cx-head h1');
   if (title && p) title.textContent = p.name;
 }
+
+let freshInvitation='';
+const roleOptions=['sales','supervisor','marketing','services','reader','admin'];
+async function teamView(main){
+ const admin=me.role==='admin',manager=admin||me.role==='supervisor';
+ const profileId=new URLSearchParams(location.search).get('member');
+ if(profileId&&typeof memberProfilePage==='function'){await memberProfilePage(main,profileId);return}
+ const profileHref=id=>{const url=new URL(location.href);url.searchParams.set('member',id);return url.pathname+url.search};
+ const [data,invites]=await Promise.all([api('/team'),admin?api('/v2/workspace/invitations'):[]]);
+ const link=freshInvitation;freshInvitation='';
+ const inviteState=s=>s==='expired'?sv('منتهية','Expired'):sv('بانتظار القبول','Pending');
+ main.innerHTML=heading(tr("فريق العمل"),sv('ادعُ الأعضاء واضبط أدوارهم وأوقف الوصول عند الحاجة.','Invite members, set their roles and suspend access when needed.'),admin?`<div class="actions">${button('invite-member',sv('+ دعوة عضو','+ Invite member'))}</div>`:'')
+  +(link?`<section class="invite-link-box">${alertBox({tone:'success',title:sv('أُنشئت الدعوة','Invitation created'),body:sv('انسخ رابط الدعوة وأرسله للعضو بنفسك. يظهر مرة واحدة، ويُستخدم مرة واحدة، وتنتهي صلاحيته بعد 7 أيام.','Copy this invitation link and send it to the member yourself. It is shown once, works once and expires after 7 days.'),action:button('copy-invite',sv('نسخ الرابط','Copy link'),'small')})}<input id="invite-link" readonly dir="ltr" value="${esc(link)}" aria-label="${sv('رابط الدعوة','Invitation link')}"></section>`:'')
+  +table([tr("الاسم"),tr("البريد"),tr("الدور"),tr("الحالة"),''],data.map(t=>`<tr><td>${manager||t.id===me.id?`<a href="${esc(profileHref(t.id))}" data-member-profile>${esc(t.name)}</a>`:esc(t.name)}</td><td dir="ltr">${esc(t.email)}</td><td>${esc(labels[t.role])}</td><td>${t.active?tr("نشط"):tr("موقوف")}</td><td>${t.id!==me.id?(admin?`<button class="light small" data-member="${t.id}">${tr("تعديل")}</button>`:''):tr("أنت")}</td></tr>`))
+  +(admin?`<h2>${sv('الدعوات المعلقة','Pending invitations')}</h2>`+(invites.length?table([tr("البريد"),tr("الدور"),tr("الحالة"),sv('تنتهي','Expires'),''],invites.map(i=>`<tr><td dir="ltr">${esc(i.email)}</td><td>${esc(labels[i.role])}</td><td>${inviteState(i.status)}</td><td>${date(i.expires_at*1000)}</td><td><button class="light small" data-invite-resend="${esc(i.id)}">${sv('رابط جديد','New link')}</button> <button class="light small" data-invite-revoke="${esc(i.id)}">${sv('إلغاء','Revoke')}</button></td></tr>`)):empty(sv('لا توجد دعوات معلقة','No pending invitations'),sv('ادعُ أعضاء الفريق ليختاروا كلمات مرورهم بأنفسهم.','Invite teammates so they set their own passwords.'))):'');
+ if(!admin)return;
+ const copy=main.querySelector('#copy-invite');
+ if(copy)copy.onclick=async()=>{const input=main.querySelector('#invite-link');input.select();try{await navigator.clipboard.writeText(input.value);toast(sv('تم نسخ الرابط','Link copied'))}catch{toast(sv('حدّد الرابط وانسخه يدويًا','Select the link and copy it manually'))}};
+ main.querySelector('#invite-member').onclick=()=>modal(sv('دعوة عضو','Invite member'),field('email',tr("البريد"),'email')+select('role',tr("الدور"),roleOptions),async d=>{const r=await send('/v2/workspace/invitations','POST',d);freshInvitation=location.origin+r.accept_path});
+ wireRows('data-member',id=>{const t=data.find(x=>x.id===id);modal(tr("تعديل ")+t.name,select('role',tr("الدور"),roleOptions,t.role)+select('active',tr("الوصول"),[['yes',tr("نشط")],['no',tr("موقوف")]],t.active?'yes':'no')+(t.active?select('transfer_to',sv('عند الإيقاف: نقل المحادثات والمهام المفتوحة إلى','When suspending: move open conversations and tasks to'),[['',sv('إعادتها إلى قائمة الانتظار','Return them to the queue')],...data.filter(x=>x.active&&x.id!==id&&['admin','supervisor','sales'].includes(x.role)).map(x=>[x.id,x.name])],''):''),d=>send('/team/'+id,'PATCH',{role:d.role,active:d.active==='yes',...(d.active!=='yes'&&d.transfer_to?{transfer_to:d.transfer_to}:{})}))});
+ wireRows('data-invite-resend',async id=>{const r=await send('/v2/workspace/invitations/'+id+'/resend','POST',{});freshInvitation=location.origin+r.accept_path;await renderDashboard(currentView)});
+ wireRows('data-invite-revoke',async id=>{if(!await askConfirm(sv('إلغاء هذه الدعوة؟ لن يعمل الرابط بعد الآن.','Revoke this invitation? The link will stop working.')))return;await send('/v2/workspace/invitations/'+id+'/revoke','POST',{});toast(sv('أُلغيت الدعوة','Invitation revoked'));await renderDashboard(currentView)});
+}
