@@ -14,7 +14,7 @@ p, small { overflow-wrap: break-word; }
 @media (prefers-reduced-motion:no-preference) {
   button:active:not(:disabled), .button:active { transform: translateY(1px); }
 }
-button:not(.light,.outline,.icon,.conversation-item):active, .button:not(.accent,.light,.outline):active{ background: var(--primary-700); }
+button:not(.light,.outline,.icon):active, .button:not(.accent,.light,.outline):active{ background: var(--primary-700); }
 button:disabled, button:disabled:hover { background: var(--ui-disabled); color: var(--ui-onDisabled); opacity: 1; cursor: not-allowed; }
 :where(a, button, summary, input, textarea, select):focus-visible { outline: var(--focus-width) solid var(--ui-focus); outline-offset: var(--focus-offset); }
 .field :is(input, select, textarea), .search, .service-toolbar > :is(input,select) { border: 1px solid #747a88; color: var(--ink); background: white; }
@@ -216,7 +216,7 @@ th, td { text-align: start; padding-block: 12px; font-variant-numeric: tabular-n
 
 .app-main { color:var(--night-text); }
 .app-main .page-heading p { color:var(--night-muted); }
-.app-main :is(.card,.notice,.table-scroll,.stat,.kanban-column,.chat,.conversation-list,.project,.inbox,.login,.empty){ color:var(--brand-ink); }
+.app-main :is(.card,.notice,.table-scroll,.stat,.kanban-column,.project,.inbox,.login,.empty){ color:var(--brand-ink); }
 .app-main .empty { background: #fff; border-radius: var(--radius); }
 .app-main .empty h3 { color: var(--brand-ink); margin: 0; }
 .app-main .empty p { color: #475569; margin: 8px auto 0; max-inline-size: 52ch; }

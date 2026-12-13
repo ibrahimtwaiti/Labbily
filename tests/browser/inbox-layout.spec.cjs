@@ -99,3 +99,17 @@ test('Reflow protects the draft and keeps temporary details separate from deskto
   await expect(details).toBeVisible();
   await expect(draft).toHaveValue('Draft مسودة');
 });
+
+for (const language of ['ar', 'en']) {
+  test(`Inbox list and filters expose only current actions in ${language}`, async ({page}) => {
+    await signIn(page, language);
+    await page.locator('.list-more > summary').click();
+    await expect(page.locator('#mark-all-read')).toBeVisible();
+    await expect(page.locator('#list-bulk')).toBeVisible();
+    await expect(page.locator('#legacy-inbox')).toHaveCount(0, {timeout: 1000});
+    await page.keyboard.press('Escape');
+    await page.locator('.inbox-options > summary').click();
+    await expect(page.locator('#inbox-bulk')).toBeVisible();
+    await expect(page.getByText(/سجل V1|V1 archive/)).toHaveCount(0);
+  });
+}

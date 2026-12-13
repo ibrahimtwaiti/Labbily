@@ -1,6 +1,6 @@
 'use strict';
 const app=document.querySelector('#app'),dialog=document.querySelector('#dialog');
-let me=null,catalog=null,currentView='',selectedConversation=null;
+let me=null,catalog=null,currentView='';
 let pageLeaving=false;
 addEventListener('pagehide',()=>{pageLeaving=true});
 addEventListener('pageshow',()=>{pageLeaving=false});
@@ -93,7 +93,6 @@ function beginWorkspaceRoute() {
 function clearWorkspaceIdentity() {
  if (dialog.open) dialog.close();
  dialog.replaceChildren();
- selectedConversation = null;
  workspaceCache.setScope(null);
  workspaceCache.clear();
  beginWorkspaceRoute();
