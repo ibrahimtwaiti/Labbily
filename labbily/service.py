@@ -11,7 +11,10 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
+from .provider_resilience import Deferred, ProviderCircuit, retry_after
 from .db import transaction, one, rows, uid, now, postgres, tenant_zone, message_id as new_message_id
+
+send_circuit = ProviderCircuit()
 
 CHANNELS = {'whatsapp', 'instagram', 'tiktok', 'snapchat', 'messenger', 'webchat'}
 STATES = {'new', 'in_progress', 'waiting_customer', 'waiting_internal', 'resolved', 'closed'}
@@ -48,6 +51,8 @@ def token(account):
 def provider_request(account, method, suffix='', payload=None):
     if account['channel'] not in {'whatsapp','instagram','messenger'}:
         raise HTTPException(409, 'unsupported_channel')
+    if os.getenv('LABBILY_LOCAL_ONLY') == '1':
+        raise HTTPException(503, 'provider_disabled_locally')
     credential = token(account)
     if not credential: raise HTTPException(409, 'channel_credentials_missing')
     host = 'graph.facebook.com' if account['channel'] in {'whatsapp','messenger'} else 'graph.instagram.com'
@@ -413,11 +418,10 @@ def send_outbox():
         if a['channel']=='webchat':
             # CH-08: stored for the visitor's session; there is no provider to call.
             raise _Stored()
-        response=provider_request(a,'POST','/messages',body)
+        response = send_circuit.call(a, lambda: provider_request(a, 'POST', '/messages', body))
         if response.status_code==429:
             state='retry' if o['attempts']<4 else 'dead'; error='rate_limited'
-            try: retry=min(86400,max(1,int(response.headers.get('Retry-After','60'))))
-            except ValueError: retry=60
+            retry = retry_after(response.headers.get('Retry-After'))
         elif response.status_code in (401,403): state='blocked'; error='authorization_revoked'; reauth=True
         elif 400<=response.status_code<500:
             # CH-14: permanent policy/recipient errors fail; only transient rate limits retry.
@@ -430,14 +434,37 @@ def send_outbox():
             else: state='failed' if not transient else 'dead'
         elif response.status_code<300:
             result=response.json()
-            pid=(result.get('messages') or [{}])[0].get('id') if a['channel']=='whatsapp' else result.get('message_id')
-            if pid: state='accepted'; error=''
+            if isinstance(result, dict):
+                items = result.get('messages')
+                if a['channel'] == 'whatsapp':
+                    if isinstance(items, list) and items and isinstance(items[0], dict):
+                        pid = items[0].get('id')
+                else:
+                    pid = result.get('message_id')
+            if isinstance(pid, str) and pid.strip():
+                state, error = 'accepted', ''
+            else:
+                pid = None
         # 5xx/timeouts are ambiguous and require reconciliation, not blind retries.
     except _Stored:
         state='accepted'; error=''; pid='webchat:'+m['id']
+    except Deferred as deferred:
+        with transaction() as db:
+            db.execute("UPDATE service_outbox SET state='retry',error='provider_temporarily_unavailable',"
+                       "attempts=attempts-1,next_attempt=? WHERE id=? AND tenant_id=? AND state='sending' "
+                       "AND claimed_at=? AND attempts=?",
+                       (int(time.time()) + deferred.seconds + random.randint(0, 5),
+                        o['id'], o['tenant_id'], clock, o['attempts']+1))
+        return True
     except httpx.ConnectError:
         state='retry' if o['attempts']<4 else 'dead'; error='connection_failed'; retry=min(3600,15*2**o['attempts'])
-    except (httpx.HTTPError,ValueError,HTTPException): pass
+    except HTTPException as exc:
+        if exc.detail in {'provider_disabled_locally', 'plan_limit_api_requests', 'subscription_paused',
+                          'workspace_unavailable', 'channel_credentials_missing'}:
+            state, error = 'blocked', exc.detail
+    except (httpx.HTTPError, ValueError):
+        # A malformed success or timeout is not evidence that a send failed.
+        state, error = 'unknown', 'dispatch_outcome_unknown'
     with transaction() as db:
         # A late result must not overwrite reconciliation or a successor's claim.
         completed = db.execute("UPDATE service_outbox SET state=?,error=?,next_attempt=? "

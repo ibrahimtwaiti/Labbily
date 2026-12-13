@@ -76,7 +76,12 @@ def check_account(ident:str,u=Depends(user)):
         credential=one(db,'SELECT ciphertext,issued_at FROM service_secrets WHERE account_id=?',(ident,))
     if a['state']=='disconnected':raise HTTPException(409,'meta_reauthorization_required')
     try:
-        response=s.provider_request(a,'GET'); result=response.json()
+        response = s.provider_request(a, 'GET')
+        if response.status_code == 429 or response.status_code >= 500:
+            raise HTTPException(502, 'connection_check_failed')
+        result = response.json()
+        if not isinstance(result, dict):
+            raise HTTPException(502, 'connection_check_failed')
     except HTTPException: raise
     except Exception: raise HTTPException(502,'connection_check_failed')
     valid=response.status_code==200 and str(result.get('id'))==a['provider_id']
