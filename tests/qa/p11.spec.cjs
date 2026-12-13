@@ -51,6 +51,14 @@ for(const theme of ['light','dark'])for(const lang of ['ar','en']){
    if(view!=='executive')await tab.click();
    await expect(tab).toHaveAttribute('aria-pressed','true');
    await capture(view);
+   if(page.viewportSize().width<=720){
+    const periods=page.locator('.ar-board [data-period]');
+    await expect(periods).toHaveCount(3);
+    const stamp=await page.locator('.ar-board .ar-filter+.ar-row>small').boundingBox();
+    const tops=await periods.evaluateAll(buttons=>buttons.map(b=>b.getBoundingClientRect().top));
+    expect(tops[0]).toBeGreaterThanOrEqual(stamp.y+stamp.height);
+    expect(new Set(tops).size).toBe(1);
+   }
   }
   expect(errors).toEqual([]);
   expect(results.filter(r=>r.overflow>1||r.violations.some(v=>['critical','serious'].includes(v.impact)))).toEqual([]);
