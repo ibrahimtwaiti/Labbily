@@ -30,6 +30,13 @@ class StaticCacheTests(unittest.TestCase):
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 
+    def test_public_stylesheet_is_only_omitted_on_app_documents(self):
+        for lang in ('ar', 'en'):
+            for path in ('/', '/pricing', '/login', '/app', '/app/inbox', '/app/tenants'):
+                html = self.client.get(f'{path}?lang={lang}').text
+                self.assertIn('/static/workspace-controls.', html)
+                self.assertEqual('href="/static/marketing.' in html, path in ('/', '/pricing', '/login'))
+
     def test_workspace_documents_are_marked_before_any_script_runs(self):
         # P10.2-3: the workspace type and density system is scoped to this attribute, so
         # sign-in and workspace documents carry it and no public page does.

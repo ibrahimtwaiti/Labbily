@@ -21,7 +21,7 @@ async function contactsView(main) {
     (admin ? button('import-csv',sv('استيراد','Import'),'light small')+button('export-csv',sv('تصدير CSV','Export CSV'),'light small') : '')+
     button('add-contact', icon('plus')+sv('إضافة جهة اتصال','Add contact'))+'</div></div>'+
     filterBar(sv('فلاتر جهات الاتصال','Contact filters'),
-      '<label class="crm-search">'+icon('search')+'<input type="search" id="contact-search" maxlength="100" aria-label="'+tr("بحث العملاء")+'" placeholder="'+sv('ابحث بالاسم أو الرقم أو الوسم أو البريد','Search name, phone, tag or email')+'"></label>'+
+      '<label class="crm-search control-search">'+icon('search')+'<input type="search" id="contact-search" maxlength="100" aria-label="'+tr("بحث العملاء")+'" placeholder="'+sv('ابحث بالاسم أو الرقم أو الوسم أو البريد','Search name, phone, tag or email')+'"></label>'+
       button('contact-customers',icon('customers')+sv('العملاء الحاليون','Current customers'),'light small crm-chip',{pressed:false})+
       select('stage',sv('مرحلة العميل','Lifecycle stage'),[['',sv('كل المراحل','All stages')],...stages])+
       select('consent',tr("موافقة التسويق"),[['',sv('أي موافقة','Any consent')],['yes',tr("موافق")],['no',tr("غير موافق / منسحب")]])+

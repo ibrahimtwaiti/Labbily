@@ -174,7 +174,7 @@ async function templateLibrary(panel,{accounts=[],keep=null,mode='library'}={}){
   +'<div class="lib-cats" data-open="false"><button type="button" class="lib-cats-toggle" aria-expanded="false" aria-controls="lib-cat-list">'+icon('filter')+'<span></span>'+icon('chevron-down')+'</button>'
   +'<nav id="lib-cat-list" class="lib-cat-list" aria-label="'+sv('القطاعات','Sectors')+'"></nav></div>'
   +'<div class="lib-main"><div class="lib-toolbar">'
-  +'<div class="lib-search">'+icon('search')+'<input type="search" data-f="query" value="'+esc(s.query)+'" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'"></div>'
+  +'<div class="lib-search control-search">'+icon('search')+'<input type="search" data-f="query" value="'+esc(s.query)+'" aria-label="'+sv('ابحث بالاسم أو النص','Search by name or text')+'" placeholder="'+sv('ابحث بالاسم أو النص','Search by name or text')+'"></div>'
   +opts('category',sv('فئة Meta','Meta category'),[['',sv('كل الفئات','All categories')],...libraryCategories])
   +opts('language',sv('اللغة','Language'),languages)
   +opts('kind',sv('النوع','Type'),kinds)

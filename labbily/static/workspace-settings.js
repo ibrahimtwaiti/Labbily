@@ -287,7 +287,7 @@ async function webchatSettings(panel){
 // P10-R R3: the overview is the navigation. Search narrows the tiles across groups by name and description.
 function settingsHome(panel){
  const label=sv('ابحث في الإعدادات','Search settings');
- panel.innerHTML='<div class="settings-search"><label class="visually-hidden" for="settings-search">'+label+'</label>'+icon('search')
+ panel.innerHTML='<div class="settings-search control-search"><label class="visually-hidden" for="settings-search">'+label+'</label>'+icon('search')
   +'<input id="settings-search" type="search" placeholder="'+label+'" autocomplete="off"></div>'
   +visibleSettingsGroups().map(([group,symbol,items])=>'<section class="settings-group"><h2>'+icon(symbol)+esc(group)+'</h2><div class="catalog-grid">'+items.map(([id,name,desc])=>
    '<a class="settings-tile" href="'+settingsHref(id)+'" data-terms="'+esc((group+' '+name+' '+desc).toLowerCase())+'"><span class="tile-icon">'+icon(settingIcons[id])+'</span><span><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small></span>'+icon('arrow')+'</a>').join('')+'</div></section>').join('')

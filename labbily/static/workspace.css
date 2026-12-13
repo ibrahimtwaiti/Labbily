@@ -52,9 +52,10 @@ html[data-theme] body {
 }
 .app-main .card {padding:var(--card-pad)}
 .app-main :is(.card,.empty) p,.app-main :is(.micro,.muted),.app-main .page-heading p{color:var(--secondary)}
-.app-main .empty h3,.app-main .empty p,.app-main :is(.card,.empty) h3 {color:var(--text)}
-.app-main .empty p {color:var(--secondary)}
-.app-main .empty {padding:var(--space-8) var(--space-4);border-radius:var(--radius-card)}
+.app-main :is(.card,.empty) h3 {color:var(--text)}
+.app-main .empty h3 {font-size:var(--fs-xl);line-height:1.45;text-wrap:balance}
+.app-main .empty p {line-height:1.6;text-wrap:pretty}
+.app-main .empty {padding:clamp(var(--space-4),4vh,var(--space-8)) var(--space-4);border-radius:var(--radius-card);overflow-wrap:anywhere}
 .app-main > .empty{background:var(--panel);color:var(--text);border:1px solid var(--stroke);box-shadow:var(--lift)}
 .app-main :is(.service-kpis strong,.table-title,.message-sender), .app-main .toolbar>label,.app-main>.service-toolbar .field {color:var(--text)}
 :where(.app-layout,.app-main,dialog,.public-site) .field :is(select,input,textarea),
@@ -119,8 +120,8 @@ dialog .dialog-header {border-bottom:1px solid var(--stroke);padding-block-end:1
 dialog .dialog-header h2 {font-size:var(--fs-2xl)}
 /* P10.6 route placeholder: the heading keeps its final size; the skeleton reserves a toolbar and rows. */
 .app-main .route-heading .skeleton-line {inline-size:min(60%,320px);block-size:var(--fs-sm);margin:6px 0 2px;border-radius:6px;background:var(--panel-alt)}
-.app-main .route-skeleton {display:grid;gap:10px;margin-block-start:16px}
-.app-main .route-skeleton i {display:block;block-size:var(--row-skeleton,52px);border-radius:var(--radius-card);background:var(--panel-alt)}
+.app-main .route-skeleton {display:grid;gap:var(--space-2);margin-block-start:var(--space-4)}
+.app-main .route-skeleton i {display:block;block-size:var(--row-skeleton,calc(var(--control-default) + var(--space-4)));border-radius:var(--radius-card);background:var(--panel-alt)}
 .app-main .route-skeleton i:first-of-type {--row-skeleton:var(--control-default);inline-size:min(100%,560px);border-radius:var(--radius-input)}
 @media (prefers-reduced-motion:no-preference) {.app-main .route-skeleton i {animation:route-skeleton 1.2s ease-in-out infinite alternate}}
 @keyframes route-skeleton {to {opacity:.55}}

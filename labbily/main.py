@@ -980,6 +980,10 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
     source = static_assets.template if en else static_assets.arabic_template
     if WORKSPACE_SURFACE.fullmatch(path.rstrip('/')):
         source = source.replace('<html lang="ar"', '<html data-surface="workspace" lang="ar"', 1)
+    workspace = path.split('/', 1)[0] in {'app', 'provider'}
+    if workspace:
+        public_sheet = static_assets.versioned['marketing.css']
+        source = source.replace(f'<link rel="stylesheet" href="{public_sheet}">', '')
     public_origin = (os.getenv('LABBILY_ORIGIN') or str(request.base_url)).rstrip('/')
     image_path = '/static/labbily/digital/dark/open-graph.png'
     source = source.replace(f'content="{image_path}"', f'content="{html.escape(public_origin, quote=True)}{image_path}"')
@@ -1005,7 +1009,6 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
                                  ('property="og:description"', description)]:
             source = re.sub(fr'<meta {attribute} content="[^"]*">', f'<meta {attribute} content="{value}">', source)
         source = source.replace('</head>', f'<link rel="canonical" href="{canonical}"></head>')
-    workspace = path.split('/',1)[0] in {'app','provider'}
     private=workspace or path in {'login','setup','accept-invite','reset-password'}
     known=path in {'','services','platform','how-it-works','about','faq','pricing','privacy','terms','request','login','setup','signup','verify-email','accept-invite','reset-password','deletion-status'} or workspace or path in {'services/'+s['id'] for s in SERVICES}
     if private or not known: source=source.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>')

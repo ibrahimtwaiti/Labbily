@@ -62,9 +62,6 @@ html[data-surface=workspace] {
 .settings-content{min-width:0}
 .settings-lede{margin:0 0 12px;color:var(--secondary);font-size:var(--fs-sm)}
 #settings-panel{padding:clamp(16px,2.2vw,32px);max-width:1500px;margin:auto}
-.settings-search{position:relative;max-width:1040px;margin:0 auto 8px}
-.settings-search .ui-icon{position:absolute;inset-inline-start:12px;inset-block-start:50%;translate:0 -50%;width:16px;height:16px;color:var(--secondary);pointer-events:none}
-.settings-search input{inline-size:100%;min-block-size:40px;padding-inline-start:36px;border:1px solid var(--edge-soft);border-radius:var(--radius-input);background:var(--panel);color:var(--text);font-size:var(--fs-md)}
 .settings-group h2{display:flex;align-items:center;gap:8px}.settings-group h2 .ui-icon{width:18px;height:18px;color:var(--secondary)}
 .settings-none{max-width:1040px;margin:24px auto;color:var(--secondary)}
 .settings-tile small{display:block;color:var(--secondary);font-size:var(--fs-xs);font-weight:400;margin-top:4px}.settings-tile .tile-icon{background:var(--soft)}
@@ -659,10 +656,6 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-new:hover { ba
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .list-more { position: relative; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .list-more .drop-menu { inset-inline-end: 0; inset-block-start: calc(100% + 6px); }
 html[data-theme] body:not(:has(.public-site)) .inbox-search { display: flex; gap: 6px; align-items: center; padding: 12px 12px 8px; }
-html[data-theme] body:not(:has(.public-site)) .inbox-search-field { order: 2; flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 8px; min-block-size: var(--control-default); padding: 0 10px; border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .inbox-search-field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
-html[data-theme] body:not(:has(.public-site)) .inbox-search-field .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox-search-field input { flex: 1; inline-size: 100%; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: calc(var(--control-default) - 2px); outline: none; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options { order: 1; position: static; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options > summary { border: 1px solid var(--edge); inline-size: var(--control-default); block-size: var(--control-default); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .inbox-options[open] > summary { background: var(--soft); color: var(--accent-text); border-color: transparent; }
@@ -1067,9 +1060,23 @@ html[data-theme] body:not(:has(.public-site)) .app-main .data-sheet > .sheet-too
 html[data-theme] body:not(:has(.public-site)) .app-main .data-sheet > .sheet-tools button.expand-sheet.expand-sheet:hover { background: var(--panel); border-color: var(--edge-soft); color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .app-main .data-sheet > .sheet-tools .ui-icon { inline-size: 16px; block-size: 16px; }
 html[data-theme] body:not(:has(.public-site)) .app-main .data-sheet:has(> .sheet-tools) thead th:last-child { padding-inline-end: 48px; }
-html[data-theme] body:not(:has(.public-site)) .search-field { position: relative; display: flex; align-items: center; min-inline-size: min(100%, 280px); }
-html[data-theme] body:not(:has(.public-site)) .search-field > .ui-icon { position: absolute; inset-block-start: 50%; translate: 0 -50%; inset-inline-start: 12px; inline-size: 16px; block-size: 16px; color: var(--secondary); pointer-events: none; }
-html[data-theme] body:not(:has(.public-site)) .search-field > input.search { inline-size: 100%; padding-inline-start: 36px; }
+/* Search field: the native input owns surface, native clear action and focus.
+   Only sizing/placement belongs to the surrounding toolbar. */
+.control-search { --search-inset: 12px; --search-glyph: 16px; position: relative; display: flex; align-items: center; min-inline-size: 0; }
+.control-search > .ui-icon { position: absolute; inset-block-start: 50%; translate: 0 -50%; inset-inline-start: var(--search-inset); inline-size: var(--search-glyph); block-size: var(--search-glyph); color: var(--secondary); pointer-events: none; }
+html[data-theme] body:not(:has(.public-site)) .control-search > input[type=search] {
+  inline-size: 100%; min-inline-size: 0; block-size: var(--control-default, 40px); margin: 0;
+  padding-block: 0; padding-inline: calc(var(--search-inset) + var(--search-glyph) + 8px) var(--search-inset);
+  border: 1px solid var(--input-border); border-radius: var(--radius-input); box-shadow: none;
+  background: var(--panel); color: var(--text); font-size: var(--fs-md); line-height: 1.25;
+}
+.control-search > input::placeholder { color: var(--secondary); opacity: 1; }
+.control-search:focus-within > .ui-icon { color: var(--text); }
+.settings-search { max-inline-size: 1040px; margin: 0 auto 8px; }
+.inbox-search-field { order: 2; flex: 1; }
+.crm-search { flex: 1 1 260px; }
+.lib-search { flex: 1 1 240px; }
+.search-field { min-inline-size: min(100%, 280px); }
 html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.list-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-main .service-toolbar.list-toolbar .search-field { flex: 1 1 280px; max-inline-size: 420px; }
 
@@ -1534,10 +1541,6 @@ html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-head .actions { disp
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-head .actions button { display: inline-flex; align-items: center; gap: 6px; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-head .ui-icon { inline-size: 18px; block-size: 18px; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; margin: 0; background: var(--panel); border: 1px solid var(--edge-soft); border-radius: var(--radius-card); }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; min-block-size: var(--control-default); padding: 0 10px; border: 1px solid var(--edge); border-radius: var(--radius-control); background: var(--panel-alt); color: var(--secondary); }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px var(--focus-ring); }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search .ui-icon { inline-size: 18px; block-size: 18px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-search input { flex: 1; min-inline-size: 0; border: 0; background: transparent; box-shadow: none; padding: 0; min-block-size: calc(var(--control-default) - 2px); outline: none; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar > label.field { flex: 0 1 170px; margin: 0; font-size: 0; color: transparent; }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar > label.field select { font-size: var(--fs-sm); min-block-size: var(--control-default); inline-size: 100%; color: var(--text); }
 html[data-theme] body:not(:has(.public-site)) .crm.crm .crm-toolbar button { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--control-default); }
@@ -1836,10 +1839,6 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-cat:f
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-dot { inline-size: 8px; block-size: 8px; border-radius: 50%; flex: none; background: var(--secondary); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-main { display: grid; gap: 12px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search { position: relative; flex: 1 1 240px; min-inline-size: 0; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search > .ui-icon { position: absolute; inset-inline-start: 12px; inset-block-start: 50%; translate: 0 -50%; inline-size: 18px; block-size: 18px; color: var(--secondary); pointer-events: none; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input { inline-size: 100%; block-size: var(--control-default); min-block-size: var(--control-default); margin: 0; padding-inline: 38px 12px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-size: var(--type-control); box-shadow: none; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter { flex: 0 1 auto; min-inline-size: 0; margin: 0; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-select { margin: 0; min-inline-size: 132px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .lib-filter .v3-trigger { block-size: var(--control-default); min-block-size: var(--control-default); border: 1px solid var(--input-border); border-radius: 8px; background: var(--panel); font-size: 14px; }
@@ -2035,7 +2034,6 @@ html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell 
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .service-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .service-toolbar .search-field { flex: 1 1 240px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel > .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-search input { block-size: var(--control-default); border-radius: 8px; border: 1px solid var(--input-border); }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-group { display: grid; gap: 12px; }
 html[data-theme] body:not(:has(.public-site)) .app-layout[data-pilot] .cx-shell #settings-panel .settings-tile { border: 1px solid var(--stroke); border-radius: 12px; background: var(--panel); box-shadow: none; }
 

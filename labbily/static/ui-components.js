@@ -209,7 +209,7 @@ const uiCard = (body, variant='') => `<article class="card ${esc(variant)}">${bo
 const uiBadge = (label, variant='') => `<span class="status ${esc(variant)}">${esc(label)}</span>`;
 const filterBar = (label, body, variant='') =>
   `<div class="service-toolbar ${esc(variant)}" role="group" aria-label="${esc(label)}">${body}</div>`;
-const searchField = (id,label) => `<label class="field search-field"><span class="visually-hidden">${esc(label)}</span>${icon('search')}<input type="search" class="search" id="${esc(id)}" placeholder="${esc(label)}…"></label>`;
+const searchField = (id,label,name) => `<label class="field search-field control-search"><span class="visually-hidden">${esc(label)}</span>${icon('search')}<input type="search" class="search"${name?` name="${esc(name)}"`:''} id="${esc(id)}" placeholder="${esc(label)}…"></label>`;
 function wireTableFilters(root,searchId,label,facets=[]){
   const input=root.querySelector('#'+searchId);
   const body=root.querySelector('tbody');

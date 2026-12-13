@@ -21,7 +21,7 @@ gallery.innerHTML=heading(title,sv('أمثلة تُشغَّل ببيانات ا�
     '</div>'+disclosure(sv('قائمة الإجراءات','Action menu'),
       button('menu-action',sv('عرض إشعار','Show a notice'),'light'))) +
   uiCard('<h2>'+labelsForGallery.fields+'</h2>'+filterBar(labelsForGallery.fields,
-    field('search',sv('بحث','Search'),'search','',false)+
+    searchField('gallery-search',sv('بحث','Search'),'search')+
     uiSelect('filter',sv('الحالة','Status'),[['all',sv('الكل','All')],['active',sv('نشطة','Active')]]))+
     '<div class="form-grid">'+field('day',sv('التاريخ','Date'),'date','',false)+
     '<label class="field">'+sv('مرفق','Attachment')+'<input type="file"></label>'+
