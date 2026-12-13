@@ -572,6 +572,38 @@
         "gate_reruns": "1",
         "ci_job_retries": "1"
       }
+    },
+    "P12.13": {
+      "sha": "082c72b4147ccd1f346684f9af77dfc030da8550",
+      "gates": {
+        "E-Q14": "report:qa-reports/ltees/20261213T050309.865882Z-P12.13-gate.json A40–A42 P12_OWNER_REVIEW_READY. Tested app 0db1f4415061aa952ef42e2dc8d45c8e3c0f908f. Review locally. Owner decision pending. No Preview or release."
+      },
+      "evidence": "1a7adbe5394b0959bf32f195a3f4022c1ea2741d613ba9505e484b52fcc5c0ca",
+      "task_digest": "c192e2d11acba512444993666daafa34c6d44027dfa46a69194958c0c30dbbbf",
+      "recorded": "2026-12-13T05:03:26+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T050309.865882Z-P12.13-gate.json": {
+          "sha": "082c72b4147ccd1f346684f9af77dfc030da8550",
+          "label": "P12.13-gate",
+          "suites": [
+            "delivery",
+            "package",
+            "runner"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 46
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2045",
+        "gate_reruns": "0"
+      }
     }
   }
 }
