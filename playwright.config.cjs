@@ -1,5 +1,7 @@
 const {defineConfig, devices} = require('@playwright/test');
 
+// Each CI matrix job runs one project. Separate files have isolated databases and ephemeral ports.
+const webkitWorkers = process.env.GITHUB_JOB === 'browser-project' ? 2 : 1;
 const projects = [
   ['chromium-desktop', 'Desktop Chrome', 1440, 1000],
   ['firefox-tablet', 'Desktop Firefox', 820, 1180],
@@ -8,16 +10,18 @@ const projects = [
 module.exports = defineConfig({
   testDir: 'tests/browser',
   fullyParallel: false,
-  workers: 1,
+  workers: webkitWorkers,
   timeout: 30000,
-  // Whole-suite budget per project (one worker). WebKit took 17-18 min on slower CI runners at 214 tests (P10-R) and
-  // 24.4 min of test time at 286 tests (R10, QUALITY-AUDIT row 20); the 30 s per-test timeout still bounds any hang.
+  // At 353 cases a single WebKit worker exhausted this budget on two runners.
+  // Keep tests within each file serial and preserve the original time limits.
   globalTimeout: 32 * 60 * 1000,
   retries: 0,
   reporter: [['list'], ['html', {open:'never'}]],
   use: {trace:'retain-on-failure', screenshot:'only-on-failure'},
   projects: projects.map(([name, device, width, height]) => ({
-    name, use: {
+    name,
+    workers: name === 'webkit-mobile' ? webkitWorkers : 1,
+    use: {
       ...devices[device],
       viewport: {width, height},
       // PW_CHROMIUM_PATH: a local Chromium when the pinned build is not installed (cloud containers); unset in CI.
