@@ -2,6 +2,7 @@
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
 ## P12 development — 2026-12-13
+- P12.8 E-Q09 passed at df43f4e. A25–A27 core UX and chart reuse, 112 views, 349 Chromium, 12 polish and 84 axe passed
 - P12.7 E-Q08 passed at 1db334c. A22–A24 shared search and density, 80 pilot views, 347 Chromium, 12 polish, 36 axe passed
 - P12.6 E-Q07 passed at 5f9af7f. A19–A21 realtime.md. Python 577 incl. 39 skips, Node passed, Chromium 149 passed and 1 skipped. Local-only wakeups with periodic fallback.
 - P12.5 E-Q06 passed at adfabf3. A16–A18 integrations.md. 492 Python incl. 39 skips and two PG cases. Circuit is per instance, live delivery unverified.

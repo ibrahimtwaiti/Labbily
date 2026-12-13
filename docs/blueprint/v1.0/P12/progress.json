@@ -299,6 +299,61 @@
         "context_chars": "2551",
         "gate_reruns": "0"
       }
+    },
+    "P12.8": {
+      "sha": "df43f4eb440a2221b0587da522d39dba06f42667",
+      "gates": {
+        "E-Q09": "report:qa-reports/ltees/20261213T010814.228495Z-P12.8-gate.json A25–A27 core UX and chart reuse, 112 views, 349 Chromium, 12 polish and 84 axe passed"
+      },
+      "evidence": "fd900e5641feaeeba70a51b663ed15aa95d30e64df72ce8f0c6bad5c6057c0d3",
+      "task_digest": "cc3f94ba04c7866ab89fc3335be0b792c54f50beba8c8650d74c25fed68eef81",
+      "recorded": "2026-12-13T01:36:18+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T010814.228495Z-P12.8-gate.json": {
+          "sha": "df43f4eb440a2221b0587da522d39dba06f42667",
+          "label": "P12.8-gate",
+          "suites": [
+            "axe",
+            "browser",
+            "checks",
+            "core",
+            "node",
+            "polish",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 578,
+              "skipped": 39
+            },
+            {},
+            {
+              "skipped": 1,
+              "passed": 349
+            },
+            {},
+            {
+              "passed": 12
+            },
+            {
+              "passed": 84
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2507",
+        "gate_reruns": "0"
+      }
     }
   }
 }
