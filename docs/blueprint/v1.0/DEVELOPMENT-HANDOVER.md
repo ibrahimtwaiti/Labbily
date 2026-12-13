@@ -1,12 +1,13 @@
 # Development handover — start here (Blueprint V1.0, 2026-12-05)
 
 ## P12 development — 2026-12-13
-Owner authorized [P12](P12/START.md) on docs/blueprint-v1.0 and PR #51 only. P11 is closed. Use LTEES status and context --files. See [native progress](P12/progress.json) for the last verified gate. No Preview consent, release or P13.
+[Owner review and scorecard](P12/OWNER-REVIEW.md) · [Evidence and rollback](P12/evidence/README.md) · [Native progress](P12/progress.json).
+Tested app `0db1f4415061aa952ef42e2dc8d45c8e3c0f908f` on docs/blueprint-v1.0 and PR #51. CI 49062795589 and 49062795641 passed. Use LTEES status for the delivery checkpoint. Stop at owner review. No closure, Preview authorization, release or P13.
 
 The entry point for a new Claude Code session. Short on purpose: follow the links for detail and check every SHA
 against `git log` before relying on it. No secrets, credentials, preview URLs or customer data are in this file or in Git.
 
-## 1. Where things stand
+## 1. P11 handover at closure (historical)
 | Item | State |
 |---|---|
 | Development branch | `docs/blueprint-v1.0` · closure records follow the accepted application |
@@ -14,7 +15,7 @@ against `git log` before relying on it. No secrets, credentials, preview URLs or
 | PR #51 | `docs/blueprint-v1.0` → `main`, **open, not merged**. Merge, deploy and production migrations are owner decisions |
 | Merged into the development branch | #55 route loader + WebKit stabilization (`e90630c`), #56 route lifecycle (`a173c19`), #57 widget preview a11y race (`e6210a4`), #58 quality engineering + coverage A–D (`b54651e`) |
 | Phases | P0–P9 and P9-R delivered, plus quality engineering (P9-Q). Per-phase SHAs and evidence: `STATE.md` |
-| **Current phase** | **P11_OWNER_APPROVED_AND_CLOSED** · 2026-12-12. LTEES stays on P11 with no next workpack. |
+| **Previous phase** | **P11_OWNER_APPROVED_AND_CLOSED** · 2026-12-12. The closure record remains intact. |
 
 The owner accepted the six reports, four dashboards, all reviewed functionality and the three UI fixes. [Closure and rollback](P11/CLOSURE.md) supersedes older review and intake notes. Q08 is closed for the product. No automatic phase transition or release. Older operational guidance below is historical where superseded.
 

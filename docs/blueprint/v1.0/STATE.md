@@ -15,7 +15,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 - P12.2 E-Q03 passed at d2f4ac0. A07–A09 service-policy.md. 475 Python incl. 39 skips, 66 Chromium, 3 PG and i18n passed. Full a11y at integrated gate.
 - P12.1 E-Q02 passed at 02e1e43. A04–A06 baseline and workload decisions in P12/evidence/baseline.md and ADR-001. Python 553 including 39 skips. Separate disposable PG and browser results recorded.
 - P12.0 E-Q01 passed at 4de9b4d. Native activation and rollback in tools/ai-engineering/README.md. Next P12.1 controlled baseline.
-Owner authorized [P12](P12/START.md) on docs/blueprint-v1.0 and PR #51 only. P11 is closed. Use LTEES status and context --files. See [native progress](P12/progress.json) for the last verified gate. No Preview consent, release or P13.
+See [review package](P12/OWNER-REVIEW.md) and [native progress](P12/progress.json). P11 remains closed. No Preview consent, release or P13.
 
 - **Base SHA:** `4a2bf5f` (main, PR #49 merged 2026-12-03). The blueprint docs are `20e6b59..39bf6f5`. On 2026-12-03 every remote branch was already merged into main or behind it; the only exception, `ibrahimtwaiti-patch-1`, holds one unmerged workflow-only commit.
 - **Branch:** `docs/blueprint-v1.0` (PR #51 into `main`, open, owner gate). P11 Revision 3 commits go directly here by owner directive. No new branches or PRs. PRs #55–#59 merged the P9-Q work and the handover. **Orientation for a new session: [DEVELOPMENT-HANDOVER.md](DEVELOPMENT-HANDOVER.md).**
