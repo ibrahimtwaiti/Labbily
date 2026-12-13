@@ -67,6 +67,47 @@
         "context_chars": "2457",
         "gate_reruns": "0"
       }
+    },
+    "P12.2": {
+      "sha": "d2f4ac0e081da8847c8122f163ea6ee0827a53db",
+      "gates": {
+        "E-Q03": "report:qa-reports/ltees/20261212T235610.965711Z-P12.2-gate.json A07–A09 service-policy.md. 475 Python incl. 39 skips, 66 Chromium, 3 PG and i18n passed. Full a11y at integrated gate."
+      },
+      "evidence": "d9bcb9b31d6db260064d5d18350e417a6040921e22808a30780cbe97908ccce3",
+      "task_digest": "b32e7440b96aa2e2d60ae56540556e2f3b6b9cca8ec271a10b4f2deb1361c22b",
+      "recorded": "2026-12-13T00:01:52+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261212T235610.965711Z-P12.2-gate.json": {
+          "sha": "d2f4ac0e081da8847c8122f163ea6ee0827a53db",
+          "label": "P12.2-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "i18n",
+            "pg-policy",
+            "python"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 475,
+              "skipped": 39
+            },
+            {
+              "passed": 66
+            },
+            {
+              "tests": 3
+            },
+            {}
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2328",
+        "gate_reruns": "0"
+      }
     }
   }
 }
