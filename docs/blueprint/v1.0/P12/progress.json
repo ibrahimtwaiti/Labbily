@@ -495,6 +495,83 @@
         "context_chars": "2276",
         "gate_reruns": "0"
       }
+    },
+    "P12.12": {
+      "sha": "0db1f4415061aa952ef42e2dc8d45c8e3c0f908f",
+      "gates": {
+        "E-Q13": "report:qa-reports/ltees/20261213T034126.312122Z-P12.12-gate.json A37–A39 full local gate and CI 49062795589 plus visual 49062795641. Responses p95 523 ms short and 450 ms extended."
+      },
+      "evidence": "22ed228a62978730a2ca1bbf8a57b3085602d1a4dff755adef889ea2324185fd",
+      "task_digest": "a8163b767b97c95bb1986e0fff9e0eb06baebea370002e2696d8d323931387ac",
+      "recorded": "2026-12-13T05:00:13+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T034126.312122Z-P12.12-gate.json": {
+          "sha": "0db1f4415061aa952ef42e2dc8d45c8e3c0f908f",
+          "label": "P12.12-gate",
+          "suites": [
+            "analytics",
+            "browser",
+            "faults",
+            "incoming",
+            "mixed",
+            "node",
+            "performance",
+            "polish",
+            "postgres",
+            "python",
+            "realtime",
+            "recovery",
+            "single",
+            "translations",
+            "visual",
+            "workers",
+            "workspace"
+          ],
+          "counts": [
+            {
+              "skipped": 1,
+              "passed": 352
+            },
+            {
+              "tests": 582,
+              "skipped": 39
+            },
+            {},
+            {},
+            {
+              "tests": 44
+            },
+            {
+              "tests": 9
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "passed": 192
+            },
+            {
+              "passed": 12
+            },
+            {
+              "passed": 12
+            },
+            {
+              "passed": 192
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2317",
+        "gate_reruns": "1",
+        "ci_job_retries": "1"
+      }
     }
   }
 }
