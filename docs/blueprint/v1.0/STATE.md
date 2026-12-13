@@ -2,6 +2,7 @@
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
 ## P12 development — 2026-12-13
+- P12.6 E-Q07 passed at 5f9af7f. A19–A21 realtime.md. Python 577 incl. 39 skips, Node passed, Chromium 149 passed and 1 skipped. Local-only wakeups with periodic fallback.
 - P12.5 E-Q06 passed at adfabf3. A16–A18 integrations.md. 492 Python incl. 39 skips and two PG cases. Circuit is per instance, live delivery unverified.
 - P12.4 E-Q05 passed at 3482797. A13–A15 queues.md. Python 484 incl. 39 skips and 9 PG cases passed. Bounded recovery, fair selection, late-result fencing and maintenance verified.
 - P12.3 E-Q04 passed at e127649. A10–A12 data.md. Python 558 incl. 39 skips and 44 PG cases passed. Mixed Responses and Conversations p95 460 and 407 ms. Incoming-only spill remains.

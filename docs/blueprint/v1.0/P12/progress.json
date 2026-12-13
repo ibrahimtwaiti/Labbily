@@ -207,6 +207,46 @@
         "context_chars": "2264",
         "gate_reruns": "0"
       }
+    },
+    "P12.6": {
+      "sha": "5f9af7fadd0c1d248878b162713b4f6ce3a14aa8",
+      "gates": {
+        "E-Q07": "report:qa-reports/ltees/20261213T002247.779623Z-P12.6-gate.json A19–A21 realtime.md. Python 577 incl. 39 skips, Node passed, Chromium 149 passed and 1 skipped. Local-only wakeups with periodic fallback."
+      },
+      "evidence": "3596866d68a46e18837e3b0763092713e1033fac41fad4cb32141d8408d7f699",
+      "task_digest": "db4f9b5da6a70d0117fd7f5cb53acfbde85f5307abc5e5f3bf96db1470262265",
+      "recorded": "2026-12-13T00:33:34+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T002247.779623Z-P12.6-gate.json": {
+          "sha": "5f9af7fadd0c1d248878b162713b4f6ce3a14aa8",
+          "label": "P12.6-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "node",
+            "python",
+            "realtime"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 577,
+              "skipped": 39
+            },
+            {},
+            {
+              "skipped": 1,
+              "passed": 149
+            },
+            {}
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2431",
+        "gate_reruns": "0"
+      }
     }
   }
 }
