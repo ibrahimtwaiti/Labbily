@@ -456,6 +456,45 @@
         "context_chars": "2388",
         "gate_reruns": "0"
       }
+    },
+    "P12.11": {
+      "sha": "eb24156fed0972b8e1fbbc021bb09f8ba7ca9cbb",
+      "gates": {
+        "E-Q12": "report:qa-reports/ltees/20261213T025222.648898Z-P12.11-gate.json A34–A36 bounded diagnostics, recovery parity across 140 tables and 45 PostgreSQL checks"
+      },
+      "evidence": "931b6f4f4326596d71e9cf501ef05789139c8e966d084bb7adf5844771bc16b4",
+      "task_digest": "6640e71d84e5df909910413c6c40de4b7eee52d7c5f02880c9cba572e1938077",
+      "recorded": "2026-12-13T02:54:39+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T025222.648898Z-P12.11-gate.json": {
+          "sha": "eb24156fed0972b8e1fbbc021bb09f8ba7ca9cbb",
+          "label": "P12.11-gate",
+          "suites": [
+            "python",
+            "queuehealth",
+            "recovery",
+            "upgrade"
+          ],
+          "counts": [
+            {
+              "tests": 582,
+              "skipped": 39
+            },
+            {},
+            {
+              "tests": 44
+            },
+            {
+              "tests": 1
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2276",
+        "gate_reruns": "0"
+      }
     }
   }
 }
