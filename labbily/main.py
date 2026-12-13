@@ -18,6 +18,7 @@ from urllib.parse import urlencode
 from fastapi import FastAPI, Request, Response, HTTPException, Depends
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, HTMLResponse, RedirectResponse
 from .static_assets import ApplicationAssets
+from .operation_metrics import recent
 from .db import DB_STATS, REQUEST_ID, DatabaseSchemaError, initialize, transaction, one, rows, audit, now, uid, postgres, tenant_zone
 from .security import hash_password, verify_password, digest, permit, limit, ROLES
 from .catalog import SERVICES, CONSENT, REQUESTABLE_IDS, LEGACY_REDIRECTS, RETIRED_IDS
@@ -74,7 +75,15 @@ async def protect(request, call_next):
     REQUEST_ID.set(request_id)
     stats = {}
     DB_STATS.set(stats)
-    response = await validated_response(request, call_next)
+    api_request = request.url.path.startswith('/api/')
+    try:
+        response = await validated_response(request, call_next)
+    except Exception:
+        if api_request:
+            recent.record('api', started, 500, stats)
+        raise
+    if api_request:
+        recent.record('api', started, response.status_code, stats)
     response.headers['X-Request-ID'] = request_id
     response.headers['X-Content-Type-Options']='nosniff'
     response.headers['X-Frame-Options']='DENY'
@@ -86,7 +95,7 @@ async def protect(request, call_next):
         from .service_media import upload_origin
         if upload_origin():
             response.headers['Content-Security-Policy']=response.headers['Content-Security-Policy'].replace("connect-src 'self'","connect-src 'self' "+upload_origin(),1)
-    if request.url.path.startswith('/api/'):
+    if api_request:
         # ADR-005: show how many transactions and new database connections the request needed.
         response.headers['Server-Timing'] = (f'app;dur={(time.perf_counter() - started) * 1000:.1f}, '
             f'db;desc="{stats.get("transactions", 0)} transactions, {stats.get("connections", 0)} new connections"')
@@ -808,11 +817,12 @@ def operations(u=Depends(user)):
         from .service_health import platform_queue_counts
         return {'system':{'database':'reachable','version':app.version,'checked_at':now()},
             'queues':platform_queue_counts(db),
+            'process_window':recent.snapshot(),
             'webhooks':rows(db,"""SELECT a.channel,e.state,count(*) count,max(e.received_at) last_received_at
                 FROM service_events e JOIN service_accounts a ON a.id=e.account_id
                 GROUP BY a.channel,e.state ORDER BY a.channel,e.state"""),
             'webhook_counts':rows(db,'SELECT status,count(*) count FROM webhook_events GROUP BY status'),
-            'failed_events':rows(db,"SELECT id,status,attempts,error,created_at FROM webhook_events WHERE status='dead' ORDER BY created_at DESC LIMIT 100")}
+            'failed_events':rows(db,"SELECT id,status,attempts,CASE WHEN error='' THEN '' ELSE 'processing_failed' END AS error,created_at FROM webhook_events WHERE status='dead' ORDER BY created_at DESC LIMIT 100")}
 
 @app.post('/api/admin/operations/{ident}/retry')
 def retry_event(ident:str,u=Depends(user)):

@@ -1,7 +1,10 @@
 """Fair, bounded durable-job ticks for HTTP triggers and the container worker."""
 import time
 from .db import transaction
+from .operation_metrics import measured_tick
 
+
+@measured_tick
 def tick(max_jobs=20,max_seconds=18):
     from .worker import process_one
     from .service import process_event,send_outbox
