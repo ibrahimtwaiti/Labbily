@@ -1,8 +1,12 @@
 # Development handover — start here (Blueprint V1.0, 2026-12-05)
 
-## P12 development — 2026-12-13
+## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-13
+
+Owner acceptance took effect after P12-C01 passed at `96ed9105b9de30bf75d502944153ac9751201ec9`. Both V1 entries removed, protected Preview updated. [Closure, checks and remaining limits](P12/CLOSURE.md). PR #51 remains open. No release or P13.
+
+### P12 development history
 [Owner review and scorecard](P12/OWNER-REVIEW.md) · [Evidence and rollback](P12/evidence/README.md) · [Native progress](P12/progress.json).
-Tested app `0db1f4415061aa952ef42e2dc8d45c8e3c0f908f` on docs/blueprint-v1.0 and PR #51. CI 49062795589 and 49062795641 passed. Use LTEES status for the delivery checkpoint. Stop at owner review. No closure, Preview authorization, release or P13.
+Tested app `0db1f4415061aa952ef42e2dc8d45c8e3c0f908f` on docs/blueprint-v1.0 and PR #51. CI 49062795589 and 49062795641 passed. This was the initial review candidate. The closure record above supersedes it.
 
 The entry point for a new Claude Code session. Short on purpose: follow the links for detail and check every SHA
 against `git log` before relying on it. No secrets, credentials, preview URLs or customer data are in this file or in Git.

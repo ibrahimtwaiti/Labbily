@@ -1,6 +1,6 @@
 # P12 owner review · 13 December 2026
 
-Review [0db1f4415061aa952ef42e2dc8d45c8e3c0f908f](https://github.com/ibrahimtwaiti/Labbily/commit/0db1f4415061aa952ef42e2dc8d45c8e3c0f908f) on [PR #51](https://github.com/ibrahimtwaiti/Labbily/pull/51), branch `docs/blueprint-v1.0`. The comparison point is [P11 approval](../P11/CLOSURE.md), 9c76f83. P12 acceptance is pending. See [all gates and rollback instructions](evidence/README.md), [integrated results and exact CI](evidence/integrated.md) and [native records](progress.json).
+Review [0db1f4415061aa952ef42e2dc8d45c8e3c0f908f](https://github.com/ibrahimtwaiti/Labbily/commit/0db1f4415061aa952ef42e2dc8d45c8e3c0f908f) on [PR #51](https://github.com/ibrahimtwaiti/Labbily/pull/51), branch `docs/blueprint-v1.0`. The comparison point is [P11 approval](../P11/CLOSURE.md), 9c76f83. The owner subsequently approved P12 subject to P12-C01. See [final acceptance](CLOSURE.md). See [all gates and rollback instructions](evidence/README.md), [integrated results and exact CI](evidence/integrated.md) and [native records](progress.json).
 
 ## Review locally
 
@@ -37,6 +37,6 @@ The 500 ms heavy-query target remains sensitive to run length. Decide whether to
 
 ## Release stays blocked
 
-No protected Preview was requested or used. If hosted review is desired, the owner must separately authorize one protected Preview for the **full application SHA above** on the existing project and branch. Require the committed P12/staging-authorization.json record, compatible isolated schema, fresh branch and CI verification, and the existing guard confirmation. Earlier authorizations do not apply. Do not migrate hosted data for review.
+The protected review and subsequent P12-C01 Preview are documented in [the closure record](CLOSURE.md). Neither authorization can be reused.
 
 Before any later release, obtain separate authorization for merge, deployment, infrastructure or database work. Confirm endpoint availability, scheduler and quota limits, backup integrity, restore objectives and rollback ownership. Verify readiness, tenant isolation, redaction and queue health. Hold uncertain sends for reconciliation. Independently verify provider policy, credentials, delivery and costs before enabling live operations. See [operations](evidence/operations.md). No P13 transition.
