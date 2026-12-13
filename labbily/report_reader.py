@@ -170,6 +170,9 @@ class Snapshot:
         base, args = self.message_source(history)
         if outgoing:
             base+=" AND m.direction='out'"
+        if history and outgoing:
+            base = ("SELECT id,ticket_id,direction,author_id,origin,occurred_at,accepted_at,"
+                    "recipient_id,step,attempt,status FROM (" + base + ") activity")
         # Preserve the oracle's stable first attempt on equal ranks. Recipient-less
         # rows remain singleton partitions. Apply grants and time bounds first.
         return """WITH ranked AS (
@@ -204,51 +207,55 @@ class Snapshot:
     def activity_messages(self, responses_only=False):
         if not postgres():
             return None
-        base,args=self.logical_source(True,outgoing=True)
-        # Incoming messages are never send attempts. Read only their timestamps.
-        # Split pending runs on a public human acceptance and on episode edges.
-        # At equal instants ordering is open, inbound, acceptance, close. Retain
-        # all outbound observations so turns() still checks overtaken replies.
-        # A response sample must have an accepted human send in one of the
-        # comparison windows. Keep the complete timeline for those tickets,
-        # including other responders and pre-window unanswered inbound turns.
-        eligible=''
+        base, args = self.logical_source(True, outgoing=True)
+        # Ranking still sees every retry. Only activity fields need to cross the
+        # materialization boundary (no message bodies or delivery subqueries).
+        eligible = ''
         if responses_only:
-            base+=""", qualifying AS (
+            base += """, qualifying AS (
                 SELECT DISTINCT ticket_id FROM logical WHERE origin='human'
                 AND author_id IS NOT NULL AND accepted_at>=? AND accepted_at<?)"""
-            args=(*args,self.previous,self.end)
-            eligible=" AND t.id IN (SELECT ticket_id FROM qualifying)"
-        sql = base + """, timeline AS (
-            SELECT m.ticket_id,m.occurred_at,1 AS edge
-            FROM service_messages m JOIN service_tickets t
-                ON t.id=m.ticket_id AND t.tenant_id=m.tenant_id""" + self.joins + """
-            WHERE m.tenant_id=? AND m.account_id=a.id AND m.direction='in' AND m.occurred_at<?
-            AND (m.occurred_at>=? OR EXISTS (SELECT 1 FROM service_messages z
-                WHERE z.tenant_id=m.tenant_id AND z.ticket_id=m.ticket_id AND z.occurred_at>=? AND z.occurred_at<?)
-                OR EXISTS (SELECT 1 FROM report_ticket_events e WHERE e.tenant_id=m.tenant_id AND e.ticket_id=m.ticket_id
-                AND e.occurred_at>=? AND e.occurred_at<?))""" + self.scope + eligible + """
-            UNION ALL
-            SELECT ticket_id,accepted_at,2 FROM logical
-                WHERE origin='human' AND accepted_at IS NOT NULL AND author_id IS NOT NULL
-            UNION ALL
-            SELECT e.ticket_id,e.occurred_at,CASE WHEN e.kind='closed' THEN 3 ELSE 0 END
-            FROM report_ticket_events e JOIN service_tickets t
-             ON t.id=e.ticket_id AND t.tenant_id=e.tenant_id""" + self.joins + """
-            WHERE e.tenant_id=? AND e.occurred_at<? AND e.kind IN ('opened','reopened','closed')""" + self.scope + eligible + """
-        ), bursts AS (
-            SELECT *,count(*) FILTER (WHERE edge<>1) OVER (
-                PARTITION BY ticket_id ORDER BY occurred_at,edge ROWS UNBOUNDED PRECEDING) burst
-            FROM timeline
+            args = (*args, self.previous, self.end)
+            eligible = " AND t.id IN (SELECT ticket_id FROM qualifying)"
+
+        # Sort only episode and human-acceptance boundaries. At second precision
+        # an open starts a range at its timestamp, a close or reply just after it.
+        # The first range extends into history so pending turns keep their clock.
+        # width_bucket assigns each inbound timestamp to the interval whose
+        # lower bound is inclusive. Collapse each run to its first time and weight.
+        sql = base + """, visible AS MATERIALIZED (
+            SELECT t.id ticket_id, t.tenant_id, a.id account_id
+            FROM service_tickets t""" + self.joins + """
+            WHERE t.tenant_id=?""" + self.scope + eligible + """
+            AND (EXISTS (SELECT 1 FROM service_messages z WHERE z.tenant_id=t.tenant_id
+                 AND z.ticket_id=t.id AND z.occurred_at>=? AND z.occurred_at<?)
+              OR EXISTS (SELECT 1 FROM report_ticket_events e WHERE e.tenant_id=t.tenant_id
+                 AND e.ticket_id=t.id AND e.occurred_at>=? AND e.occurred_at<?))
+        ), edges AS (
+            SELECT ticket_id, ?::bigint boundary FROM visible
+            UNION
+            SELECT ticket_id, accepted_at+1 FROM logical
+                WHERE origin='human' AND author_id IS NOT NULL AND accepted_at<?
+            UNION
+            SELECT e.ticket_id, e.occurred_at + CASE WHEN e.kind='closed' THEN 1 ELSE 0 END
+            FROM report_ticket_events e JOIN visible v
+                ON e.tenant_id=v.tenant_id AND e.ticket_id=v.ticket_id
+            WHERE e.occurred_at<? AND e.kind IN ('opened','reopened','closed')
+        ), cutoffs AS (
+            SELECT ticket_id, array_agg(boundary ORDER BY boundary) bounds
+            FROM edges GROUP BY ticket_id
         )
-        SELECT id,ticket_id,direction,author_id,origin,occurred_at,accepted_at,1 AS weight FROM logical"""+(
-            " WHERE ticket_id IN (SELECT ticket_id FROM qualifying)" if responses_only else "")+"""
+        SELECT id,ticket_id,direction,author_id,origin,occurred_at,accepted_at,1 AS weight
+            FROM logical""" + (" WHERE ticket_id = ANY(ARRAY(SELECT ticket_id FROM qualifying))" if responses_only else "") + """
         UNION ALL
-        SELECT NULL,ticket_id,'in',NULL,NULL,min(occurred_at),NULL,count(*)
-            FROM bursts WHERE edge=1 GROUP BY ticket_id,burst
+        SELECT NULL,v.ticket_id,'in',NULL,NULL,min(m.occurred_at),NULL,count(*)
+            FROM visible v JOIN cutoffs c ON c.ticket_id=v.ticket_id
+            JOIN service_messages m ON m.tenant_id=v.tenant_id AND m.account_id=v.account_id
+                AND m.ticket_id=v.ticket_id AND m.direction='in' AND m.occurred_at<?
+            GROUP BY v.ticket_id, width_bucket(m.occurred_at,c.bounds)
         ORDER BY occurred_at,id"""
-        window=(self.tid,self.end,self.previous,self.previous,self.end,self.previous,self.end)
-        return bounded(self.db,sql,(*args,*window,*self.scope_args,self.tid,self.end,*self.scope_args))
+        window = (self.previous, self.end, self.previous, self.end)
+        return bounded(self.db, sql, (*args, self.tid, *self.scope_args, *window, self.end, self.end, self.end, self.end))
 
     def messages(self, history=False, campaigns=False):
         sql, args = self.message_source(history,campaigns)

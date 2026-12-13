@@ -240,3 +240,39 @@ class Reports(unittest.TestCase):
         self.assertEqual(self.summary('conversations',source='manual')['metrics']['opened']['value'],0)
         self.login('admin-b')
         self.assertEqual(self.read('lifecycle',channel_id=aid).status_code,404)
+
+    def test_activity_equal_time_boundaries_and_csv(self):
+        aid, ticket, *_ = self.incoming()
+        window = dict(start='2026-02-15', end='2026-02-15', channel_id=aid)
+        start = self.summary('responses', **window)['range']['start']
+        with transaction() as db:
+            db.execute("UPDATE report_ticket_events SET occurred_at=? WHERE ticket_id=?", (start, ticket['id']))
+            db.execute("UPDATE service_messages SET occurred_at=? WHERE ticket_id=?", (start, ticket['id']))
+            for revision, kind, offset in [(2, 'closed', 10), (3, 'reopened', 20)]:
+                db.execute("""INSERT INTO report_ticket_events
+                    VALUES('a',?,?,?,?,'admin-a',NULL,'support','human','inbox')""",
+                           (ticket['id'], revision, kind, start+offset))
+            for i, (offset, delay) in enumerate([(0, 0), (10, None), (15, None), (20, None),
+                                                  (21, 20), (30, None), (41, None), (42, 3)]):
+                at = start + offset
+                mid = 'edge-' + str(i)
+                db.execute("""INSERT INTO service_messages
+                    (id,tenant_id,ticket_id,account_id,direction,body,status,author_id,occurred_at,created_at)
+                    VALUES(?,'a',?,?,?,'private','sent',?,?,?)""",
+                           (mid, ticket['id'], aid, 'in' if delay is None else 'out',
+                            None if delay is None else 'admin-a', at, at))
+                if delay is not None:
+                    db.execute("INSERT INTO report_dispatch(message_id,tenant_id,origin,accepted_at) VALUES(?,'a','human',?)",
+                               (mid, at+delay))
+        for report in ('responses', 'conversations'):
+            actual = self.summary(report, **window)
+            csv_data = self.read(report, 'export/' + report, **window)
+            csv_data.raise_for_status()
+            with patch('labbily.report_reader.postgres', return_value=False):
+                expected = self.summary(report, **window)
+                expected_csv = self.read(report, 'export/' + report, **window)
+            for key in ('metrics', 'groups', 'series', 'tables', 'coverage'):
+                self.assertEqual(actual[key], expected[key], (report, key))
+            self.assertEqual(csv_data.content, expected_csv.content)
+            self.assertNotIn('private', csv_data.text)
+        self.assertEqual(sorted(r['inbound'] for r in actual['tables']['conversations']['rows']), [2, 3])
