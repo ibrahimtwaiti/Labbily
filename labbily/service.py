@@ -295,14 +295,48 @@ def policy(db,a,ticket,payload):
 class _Stored(Exception):
     pass
 
+def recover_outbox(db, clock):
+    # The remote effect may already have happened. Never replay expired sends.
+    lock = ' FOR UPDATE SKIP LOCKED' if postgres() else ''
+    # Materialize once. PostgreSQL may otherwise rescan a locking subquery
+    # as each update removes a row from the eligible set, defeating LIMIT.
+    expired = rows(db, """WITH batch AS MATERIALIZED (
+            SELECT id FROM service_outbox WHERE state='sending' AND claimed_at<?
+            ORDER BY claimed_at,id LIMIT 50""" + lock + """)
+        UPDATE service_outbox SET state='unknown',error='dispatch_outcome_unknown'
+        WHERE id IN (SELECT id FROM batch) AND state='sending'
+        RETURNING tenant_id,message_id""", (clock-120,))
+    if expired:
+        values = ','.join('(?,?)' for _ in expired)
+        db.execute("UPDATE service_messages SET status='unknown' WHERE status IN ('queued','retry') "
+                   f"AND (tenant_id,id) IN (VALUES {values})",
+                   tuple(value for row in expired for value in (row['tenant_id'], row['message_id'])))
+
+
+def next_outbound(db, clock):
+    # Rotate across due tenants only. Keep FIFO within each tenant and let
+    # overlapping workers skip locked jobs. No tenant IDs persist in the cursor.
+    lock = ' FOR UPDATE OF o SKIP LOCKED' if postgres() else ''
+    job = one(db, """WITH active AS (
+            SELECT tenant_id,row_number() OVER (ORDER BY tenant_id) AS slot,count(*) OVER () AS total
+            FROM service_outbox WHERE state IN ('queued','retry') AND next_attempt<=? GROUP BY tenant_id
+        )
+        SELECT o.* FROM service_outbox o JOIN active a ON a.tenant_id=o.tenant_id
+        WHERE o.state IN ('queued','retry') AND o.next_attempt<=?
+        ORDER BY CASE WHEN a.slot=1+COALESCE((SELECT position FROM worker_cursors
+                 WHERE name='outbound_turn'),0)%a.total THEN 0 ELSE 1 END,o.created_at,o.id LIMIT 1""" + lock,
+        (clock, clock))
+    if job:
+        db.execute("INSERT INTO worker_cursors VALUES('outbound_turn',1) ON CONFLICT(name) "
+                   "DO UPDATE SET position=worker_cursors.position+1")
+    return job
+
+
 def send_outbox():
     clock=int(time.time())
     with transaction() as db:
-        # A crash after dispatch may have reached the provider. Never automatically resend.
-        stale=rows(db,"SELECT message_id FROM service_outbox WHERE state='sending' AND claimed_at<?",(clock-120,))
-        for s in stale: db.execute("UPDATE service_messages SET status='unknown' WHERE id=? AND status='queued'",(s['message_id'],))
-        db.execute("UPDATE service_outbox SET state='unknown',error='dispatch_outcome_unknown' WHERE state='sending' AND claimed_at<?",(clock-120,))
-        o=one(db,"SELECT * FROM service_outbox WHERE state IN ('queued','retry') AND next_attempt<=? ORDER BY created_at,id LIMIT 1"+(' FOR UPDATE SKIP LOCKED' if postgres() else ''),(clock,))
+        recover_outbox(db, clock)
+        o = next_outbound(db, clock)
         if not o: return False
         m=one(db,'SELECT * FROM service_messages WHERE id=?',(o['message_id'],))
         a=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON a.tenant_id=t.id WHERE a.id=? AND t.status!='suspended'",(m['account_id'],))
@@ -319,7 +353,11 @@ def send_outbox():
             elif 'flow_run_id' in p:
                 from .flow_runtime import dispatch_allowed
                 if not dispatch_allowed(db,t,p):raise HTTPException(409,'workflow_control_changed')
-            elif not actor or (actor['role']=='sales' and t['assignee_id']!=actor['id']): raise HTTPException(403,'sender_permission_changed')
+            else:
+                from .access_policy import require_ticket
+                if not actor or (actor['role']=='sales' and t['assignee_id']!=actor['id']):
+                    raise HTTPException(403,'sender_permission_changed')
+                require_ticket(db, actor, t['id'])
         except HTTPException as e:
             db.execute("UPDATE service_outbox SET state='blocked',error=? WHERE id=?",(str(e.detail),o['id']))
             db.execute("UPDATE service_messages SET status='blocked' WHERE id=?",(m['id'],)); return True
@@ -401,7 +439,13 @@ def send_outbox():
         state='retry' if o['attempts']<4 else 'dead'; error='connection_failed'; retry=min(3600,15*2**o['attempts'])
     except (httpx.HTTPError,ValueError,HTTPException): pass
     with transaction() as db:
-        db.execute('UPDATE service_outbox SET state=?,error=?,next_attempt=? WHERE id=?',(state,error,int(time.time())+retry+random.randint(0,5),o['id']))
+        # A late result must not overwrite reconciliation or a successor's claim.
+        completed = db.execute("UPDATE service_outbox SET state=?,error=?,next_attempt=? "
+                               "WHERE id=? AND tenant_id=? AND state='sending' AND claimed_at=? AND attempts=?",
+                               (state, error, int(time.time())+retry+random.randint(0,5),
+                                o['id'], o['tenant_id'], clock, o['attempts']+1))
+        if not completed.rowcount:
+            return True
         db.execute('UPDATE service_messages SET status=?,provider_id=? WHERE id=?',(state,pid,m['id']))
         if reauth and db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=? AND state NOT IN ('disconnected','reauthorize')",(a['id'],)).rowcount:
             from .access_policy import alert_channel_reauthorization

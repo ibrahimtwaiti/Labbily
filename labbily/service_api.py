@@ -445,9 +445,12 @@ def operations(u=Depends(user)):
 def retry(ident:str,u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
-        e=one(db,"SELECT e.id FROM service_events e JOIN service_accounts a ON a.id=e.account_id WHERE e.id=? AND a.tenant_id=? AND e.state='dead'",(ident,u['tenant_id']))
-        if not e: raise HTTPException(404,'dead_event_not_found')
-        db.execute("UPDATE service_events SET state='pending',attempts=0,next_attempt=0 WHERE id=?",(ident,)); audit(db,u,'service.event.retried',ident)
+        changed = db.execute("UPDATE service_events SET state='pending',attempts=0,next_attempt=0 "
+                             "WHERE id=? AND state='dead' AND account_id IN "
+                             "(SELECT id FROM service_accounts WHERE tenant_id=?)", (ident, u['tenant_id']))
+        if not changed.rowcount:
+            raise HTTPException(404, 'dead_event_not_found')
+        audit(db, u, 'service.event.retried', ident)
     return {'ok':True}
 
 @router.post('/api/v2/outbox/{ident}/reconcile')
