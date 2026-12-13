@@ -70,25 +70,37 @@ function reconcileThreadMessages(container,ticket) {
 }
 
 // Composer helpers (P8e-R): an emoji picker that inserts at the caret, and a voice recorder.
-const EMOJI_SETS=[
- ['smileys',['😀','😃','😄','😁','😊','🙂','😉','😍','🥰','😘','😎','🤩','🤔','🤗','😅','😂','🤣','😇','🙃','😌','😴','😢','😭','😡','😱','🥳','😬','🙄','😐','🤝']],
- ['gestures',['👍','👎','👌','✌️','🤞','👏','🙌','🙏','💪','👋','🤙','👉','👈','☝️','✋','🫶','❤️','💙','💚','💛','💜','🧡','🤍','💯','🔥','✨','⭐','🎉','✅','❌']],
- ['objects',['📦','🚚','🛒','💳','💰','🧾','📅','⏰','📞','📱','💬','📧','📍','🏠','🏪','🎁','📷','🔒','🔑','⚙️','📌','📎','✏️','📝','📊','🕒','☕','🍽️','✈️','🚗']]
-];
-function mountEmoji(form){
+function mountEmoji(form,signal){
  const menu=form.querySelector('.composer-emoji');if(!menu)return;
- const pop=menu.querySelector('.emoji-pop'), labels={smileys:sv('وجوه','Smileys'),gestures:sv('إيماءات','Gestures'),objects:sv('أشياء','Objects')};
- pop.innerHTML=`<div class="emoji-tabs" role="tablist">${EMOJI_SETS.map(([k],i)=>`<button type="button" role="tab" data-emoji-set="${k}" aria-selected="${i===0}">${labels[k]}</button>`).join('')}</div><div class="emoji-grid" role="group" aria-label="${sv('رموز تعبيرية','Emoji')}"></div>`;
- const grid=pop.querySelector('.emoji-grid');
- const paint=key=>{grid.innerHTML=EMOJI_SETS.find(x=>x[0]===key)[1].map(e=>`<button type="button" data-emoji="${e}" aria-label="${e}">${e}</button>`).join('');pop.querySelectorAll('[data-emoji-set]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.emojiSet===key)))};
- paint('smileys');
- pop.addEventListener('click',event=>{
-  const set=event.target.closest('[data-emoji-set]');if(set){paint(set.dataset.emojiSet);return}
-  const pick=event.target.closest('[data-emoji]');if(!pick)return;
-  const box=form.elements.body, start=box.selectionStart??box.value.length, end=box.selectionEnd??start;
-  box.setRangeText(pick.dataset.emoji,start,end,'end');box.dispatchEvent(new Event('input'));box.focus();
+ const pop=menu.querySelector('.emoji-pop');
+ let picker,loading=false;
+ menu.addEventListener('toggle',async()=>{
+  if(!menu.open)return;
+  form.closest('#service-thread').querySelectorAll('details[open]').forEach(other=>{if(other!==menu&&!other.contains(menu))other.open=false});
+  if(loading)return;
+  if(!picker){
+   loading=true;
+   pop.textContent=sv('جارٍ التحميل…','Loading…');
+   try{
+    await Promise.all([loadChunk('emoji-data'),loadChunk('emoji-picker')]);
+    if(!menu.isConnected||signal.aborted||!menu.open)return;
+    picker=createEmojiPicker(menu,form.elements.body,me);
+   }catch(error){
+    pop.textContent=sv('تعذّر تحميل الرموز. أعد فتح القائمة للمحاولة.','Could not load emoji. Reopen to retry.');
+    return;
+   }finally{loading=false}
+  }
+  picker();
+  window.labbilyFloat?.place(pop);
  });
- menu.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu.open){event.stopPropagation();menu.open=false;menu.querySelector('summary').focus()}});
+ const dismiss=event=>{if(menu.open&&!menu.contains(event.target))menu.open=false};
+ document.addEventListener('pointerdown',dismiss,{signal,capture:true});
+ document.addEventListener('focusin',dismiss,{signal});
+ menu.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&menu.open&&!event.isComposing){
+   event.preventDefault();event.stopPropagation();menu.open=false;menu.querySelector('summary').focus();
+  }
+ });
 }
 const clock=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
 // WhatsApp plays Ogg/Opus, MP4 and MPEG; WebM is the last resort and only for channels that do not need it.
@@ -624,7 +636,7 @@ async function inboxView(main){
   try{await loadChunk('template-sender');if(form.isConnected) await openTemplateSender({ticket:t,version:()=>current.version,onSent:refreshThread})}
   catch(e){toast(serviceError(e))}
  };
- mountEmoji(form);
+ mountEmoji(form,detailRead.signal);
  // Voice notes: record in the browser, upload through the same direct, validated path, then send as WhatsApp audio.
  const voiceButton=form.querySelector('#voice-record');
  if(voiceButton) voiceButton.onclick=()=>recordVoice(form,async(blob,mime,seconds)=>{
