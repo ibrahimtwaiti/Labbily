@@ -1,11 +1,11 @@
 {
-  "purpose": "Owner directive P12 FINAL PREVIEW & OWNER REVIEW, one protected Preview of the tested application on PR #51. Owner acceptance remains pending.",
+  "purpose": "Owner directive P12 FINAL CORRECTION & OWNER ACCEPTANCE, one protected Preview of P12-C01 on PR #51. Supersedes the previous single-use Preview record.",
   "authorized": "2026-12-13",
-  "sha": "0db1f4415061aa952ef42e2dc8d45c8e3c0f908f",
+  "sha": "96ed9105b9de30bf75d502944153ac9751201ec9",
   "branch": "docs/blueprint-v1.0",
   "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
   "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
   "target": "preview",
   "database": "Existing isolated synthetic labbily_p9_preview, schema 38. Read-only verification only.",
-  "excluded": "Hosted database writes, customer data, migrations, production, merge, aliases, configuration changes, protection changes, paid infrastructure, P12 closure and P13."
+  "excluded": "Hosted database writes, customer data, migrations, production, merge, aliases, configuration changes, protection changes, paid infrastructure, P13."
 }
