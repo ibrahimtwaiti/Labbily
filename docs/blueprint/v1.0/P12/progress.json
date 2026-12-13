@@ -141,6 +141,39 @@
         "context_chars": "2528",
         "gate_reruns": "0"
       }
+    },
+    "P12.4": {
+      "sha": "3482797940cf77610a1e45344633d9d26a8fde77",
+      "gates": {
+        "E-Q05": "report:qa-reports/ltees/20261213T001309.509629Z-P12.4-gate.json A13–A15 queues.md. Python 484 incl. 39 skips and 9 PG cases passed. Bounded recovery, fair selection, late-result fencing and maintenance verified."
+      },
+      "evidence": "19dd6adb5b20b7b3b9183cb2aa035567c89f4a2abb11eb0f71b1f44ee49acd57",
+      "task_digest": "fdfffaef4c287455ff0736fbf5e26a53cb341d9b394659e141098916baeefcb5",
+      "recorded": "2026-12-13T00:14:51+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T001309.509629Z-P12.4-gate.json": {
+          "sha": "3482797940cf77610a1e45344633d9d26a8fde77",
+          "label": "P12.4-gate",
+          "suites": [
+            "postgres",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 484,
+              "skipped": 39
+            },
+            {
+              "tests": 9
+            }
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2496",
+        "gate_reruns": "0"
+      }
     }
   }
 }
