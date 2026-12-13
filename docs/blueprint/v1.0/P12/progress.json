@@ -408,6 +408,54 @@
         "context_chars": "2488",
         "gate_reruns": "0"
       }
+    },
+    "P12.10": {
+      "sha": "57a4c8c3f017c6429621ad660aa9a13a4bf6e410",
+      "gates": {
+        "E-Q11": "report:qa-reports/ltees/20261213T022100.387934Z-P12.10-gate.json A31–A33 deferred workspace chunks, matched performance budgets, 352 Chromium passed"
+      },
+      "evidence": "b26de10f04b841203769eb758194e271f4fc7521f862a32947baec2831407fad",
+      "task_digest": "d7ef2006c1106d320723c5a90b2c7f3c7a7f91f23ff75d5fe0209bdcefbaf00b",
+      "recorded": "2026-12-13T02:47:38+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261213T022100.387934Z-P12.10-gate.json": {
+          "sha": "57a4c8c3f017c6429621ad660aa9a13a4bf6e410",
+          "label": "P12.10-gate",
+          "suites": [
+            "browser",
+            "budgets",
+            "checks",
+            "i18n",
+            "node",
+            "python"
+          ],
+          "counts": [
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "tests": 579,
+              "skipped": 39
+            },
+            {},
+            {
+              "skipped": 1,
+              "passed": 352
+            },
+            {},
+            {}
+          ],
+          "plan": "08bd403832290549354a3df1c81a77a9376426f2d418bf9437579bcb8e2bd0f4"
+        }
+      },
+      "metrics": {
+        "context_chars": "2388",
+        "gate_reruns": "0"
+      }
     }
   }
 }
