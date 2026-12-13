@@ -2,6 +2,10 @@
 
 Review [0db1f4415061aa952ef42e2dc8d45c8e3c0f908f](https://github.com/ibrahimtwaiti/Labbily/commit/0db1f4415061aa952ef42e2dc8d45c8e3c0f908f) on [PR #51](https://github.com/ibrahimtwaiti/Labbily/pull/51), branch `docs/blueprint-v1.0`. The comparison point is [P11 approval](../P11/CLOSURE.md), 9c76f83. The owner subsequently approved P12 subject to P12-C01. See [final acceptance](CLOSURE.md). See [all gates and rollback instructions](evidence/README.md), [integrated results and exact CI](evidence/integrated.md) and [native records](progress.json).
 
+## P12-C02 follow-up
+
+The [current protected Preview and verification record](evidence/emoji-picker.md) cover the complete emoji picker and retain the accepted C01 removal. Review the reply and internal note controls in Conversations. The earlier offline captures predate this correction.
+
 ## Review locally
 
 The private workspace contains `qa-reports/p12/P12-review.zip`. Extract it and open index.html offline. Choose a screen, language, theme and width. Click a capture for full resolution. Pilot, Core and Complex compare P11 and P12 on 384 pairs. Analytics shows 120 full-page P12 captures. These synthetic views illustrate layout. For interaction checks use the existing local browser fixture with local-only mode and synthetic roles. See the linked evidence for commands. No live provider or hosted session is required.

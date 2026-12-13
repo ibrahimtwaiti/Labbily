@@ -1,6 +1,10 @@
 # Workspace development state — Blueprint V1.0
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
+## P12-C02 · Protected Preview ready · 2026-12-13
+
+[Complete Emoji Picker](P12/evidence/emoji-picker.md) follows C01 on PR #51. The tested application at `a5c2cce033f1d47139c915b2d289c6b91148e556` is on protected Preview. Prior approval applies through C01. No P13 or release authorization.
+
 ## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-13
 
 Owner acceptance took effect after P12-C01 passed at `96ed9105b9de30bf75d502944153ac9751201ec9`. Both V1 entries removed, protected Preview updated. [Closure, checks and remaining limits](P12/CLOSURE.md). PR #51 remains open. No release or P13.
