@@ -1,5 +1,38 @@
 {
   "schema": 1,
   "spec_sha256": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26",
-  "completed": {}
+  "completed": {
+    "P13.0": {
+      "sha": "a31c405cdc6af93a7f82133a7dfc6acd84551307",
+      "gates": {
+        "Z-Q01": "report:qa-reports/ltees/20261215T232713.854361Z-P13.0-gate.json docs/blueprint/v1.0/P13/evidence/P13.0.md"
+      },
+      "evidence": "4b44acb6d4748caf933787bef3898bb81329aa8fa21847de41fdf61980f91a4f",
+      "task_digest": "7bc09a17d64d417bdbcbb3b55abdc85cd1b1e16a429c199abed9c06a2a3377ed",
+      "recorded": "2026-12-15T23:28:07+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261215T232713.854361Z-P13.0-gate.json": {
+          "sha": "a31c405cdc6af93a7f82133a7dfc6acd84551307",
+          "label": "P13.0-gate",
+          "suites": [
+            "browser",
+            "history",
+            "package",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 49
+            },
+            {
+              "passed": 4
+            },
+            {},
+            {}
+          ],
+          "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
+        }
+      }
+    }
+  }
 }
