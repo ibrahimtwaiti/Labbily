@@ -76,7 +76,7 @@ async function supportDetail(main, ident) {
   const provider = me.role === 'provider';
   const statuses = supportStatus(), kinds = supportKinds();
   const box = main.querySelector('#support-detail');
-  const pending=loadingStatus(sv('جارٍ التحميل…','Loading…'));
+  const pending=contentSkeleton('thread');
   box.replaceChildren(pending);
   let result;
   try {

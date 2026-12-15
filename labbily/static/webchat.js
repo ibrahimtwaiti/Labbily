@@ -41,7 +41,7 @@
     const side = (config.position === 'start') === (lang === 'ar') ? 'right' : 'left';
     const style = document.createElement('style');
     style.textContent = `
-      :host{all:initial;position:fixed;bottom:20px;${side}:20px;z-index:2147483000;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1d2433}
+      :host{all:initial;position:fixed;bottom:20px;${side}:20px;z-index:2147483000;font:15px/1.45 Tajawal,Inter,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:#1d2433}
       *{box-sizing:border-box}
       button,textarea,a{font:inherit}
       .launch{width:56px;height:56px;border-radius:50%;border:0;background:var(--c);color:#fff;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}

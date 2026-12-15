@@ -27,6 +27,7 @@ for (const language of ['ar', 'en']) {
     await expect(title).toHaveCSS('font-size', '18px');
     const used = [...fonts].map(url => url.split('/').pop());
     expect(used.some(name => name.startsWith(language === 'ar' ? 'Tajawal-' : 'Inter.'))).toBe(true);
+    // The startup status preloads only its own language's face. Workspace content stays on Tajawal.
     expect(used.filter(name => /^IBMPlexSansArabic/.test(name))).toEqual([]);
 
     const measured = await page.evaluate(() => {
@@ -52,11 +53,11 @@ for (const language of ['ar', 'en']) {
   });
 }
 
-test('the marketing site keeps its own fonts', async ({page}) => {
+test('the marketing site uses the shared Arabic face', async ({page}) => {
   const fonts = new Set();
   page.on('response', response => { if (response.ok() && response.url().endsWith('.woff2')) fonts.add(response.url()); });
   await page.goto('/?lang=ar');
-  await expect(page.locator('.conversation-hero h1')).toHaveCSS('font-family', /IBM Plex Sans Arabic/);
+  await expect(page.locator('.conversation-hero h1')).toHaveCSS('font-family', /Tajawal/);
   await page.evaluate(() => document.fonts.ready);
   expect([...fonts].filter(url => /NotoSansArabic-Variable|PlusJakartaSans-Variable/.test(url))).toEqual([]);
 });

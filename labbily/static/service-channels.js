@@ -59,7 +59,7 @@ channelsView=async function(main){
  main.querySelectorAll('[data-account]').forEach(control=>control.onclick=async()=>{
   const details=control.closest('details');
   const output=details.querySelector('.channel-check-status');
-  control.disabled=true;output.classList.remove('error');
+  control.disabled=true;output.classList.remove('error');output.classList.add('loading-inline');
   output.textContent=sv('جارٍ فحص الحساب','Checking account');
   let failure;
   try{await send('/v2/accounts/'+encodeURIComponent(control.dataset.account)+'/check','POST',{})}
@@ -72,6 +72,7 @@ channelsView=async function(main){
     details.closest('tr').cells[1].innerHTML=ss(account.state)+'<small>'+esc(account.checked_at?date(account.checked_at):'—')+'</small>';
    }
   }catch(error){failure??=error}
+  output.classList.remove('loading-inline');
   output.classList.toggle('error',Boolean(failure));
   output.textContent=failure?serviceError(failure):sv('طابق المزود الحساب المرتبط','Provider confirmed the linked asset');
   control.disabled=false;

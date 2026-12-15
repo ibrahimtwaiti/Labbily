@@ -6,10 +6,10 @@ import re
 import xml.etree.ElementTree as ET
 from fastapi import HTTPException
 
-DEFAULTS = dict(name='Labbily', name_en='Labbily', primary='#2F5BFF', secondary='#D4F53C', ink='#0B0F14', background='#FFFFFF', surface='#FFFFFF', muted='#54575A', radius=16, logo_width=152, logo_padding=9, logo_position='start', font_ar='IBM Plex Sans Arabic', font_en='Inter', icon_style='outline', shadow='soft', logo_light='', logo_dark='', hero_image='', social_instagram='', social_linkedin='', social_x='', sections=['services','about','benefits','process','faq','contact'])
+DEFAULTS = dict(name='Labbily', name_en='Labbily', primary='#2F5BFF', secondary='#D4F53C', ink='#0B0F14', background='#FFFFFF', surface='#FFFFFF', muted='#54575A', radius=16, logo_width=152, logo_padding=9, logo_position='start', font_ar='Tajawal', font_en='Inter', icon_style='outline', shadow='soft', logo_light='', logo_dark='', hero_image='', social_instagram='', social_linkedin='', social_x='', sections=['services','about','benefits','process','faq','contact'])
 COLORS={'primary','secondary','ink','background','surface','muted'}
 ASSETS={'logo_light','logo_dark','hero_image'}
-CHOICES={'logo_position':{'start','center'},'font_ar':{'IBM Plex Sans Arabic','Tahoma','Arial'},'font_en':{'Inter','Arial','Tahoma'},'icon_style':{'outline','soft'},'shadow':{'soft','none'}}
+CHOICES={'logo_position':{'start','center'},'font_ar':{'Tajawal','Tahoma','Arial'},'font_en':{'Inter','Arial','Tahoma'},'icon_style':{'outline','soft'},'shadow':{'soft','none'}}
 
 def asset(value):
     if value=='': return value
@@ -41,6 +41,8 @@ def validate(data):
     result=DEFAULTS.copy()
     try:
         for k,v in data.items():
+            if k == 'font_ar' and v == 'IBM Plex Sans Arabic':
+                v = DEFAULTS['font_ar']
             if k in COLORS:
                 if not isinstance(v,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',v): raise ValueError('لون غير صالح')
             elif k in ASSETS: v=asset(v)
@@ -69,11 +71,14 @@ def read(db):
     for slot in ('logo_light', 'logo_dark'):
         if saved.get(slot) == '/static/brand/logo.png':
             saved[slot] = ''
-    if saved.get('font_ar') != 'Tajawal' and saved.get('font_en') != 'Manrope' and saved.get('name_en') != 'Wasla':
+    # Normalize previous defaults in memory only. Tajawal alone no longer identifies an old preset.
+    if saved.get('font_ar') == 'IBM Plex Sans Arabic':
+        saved['font_ar'] = DEFAULTS['font_ar']
+    if saved.get('font_en') != 'Manrope' and saved.get('name_en') != 'Wasla':
         return {**DEFAULTS, **saved}
     return {**DEFAULTS, **{key: value for key, value in saved.items()
                            if key not in legacy or str(value).casefold() != legacy[key].casefold()}}
 
 def css(b):
-    tokens={'brand':b['primary'],'brand-hover':'var(--ui-hover)','accent':b['secondary'],'ink':b['ink'],'paper':b['background'],'surface':b['surface'],'muted':b['muted'],'radius':str(b['radius'])+'px','logo-width':str(b['logo_width'])+'px','logo-padding':str(b['logo_padding'])+'px','font':b['font_ar']+', '+b['font_en']+', sans-serif','font-ar':b['font_ar']+', '+b['font_en']+', sans-serif','font-en':b['font_en']+', "IBM Plex Sans Arabic", sans-serif','shadow':'0 16px 48px #0b0f140d' if b['shadow']=='soft' else 'none'}
+    tokens={'brand':b['primary'],'brand-hover':'var(--ui-hover)','accent':b['secondary'],'ink':b['ink'],'paper':b['background'],'surface':b['surface'],'muted':b['muted'],'radius':str(b['radius'])+'px','logo-width':str(b['logo_width'])+'px','logo-padding':str(b['logo_padding'])+'px','font':b['font_ar']+', '+b['font_en']+', sans-serif','font-ar':b['font_ar']+', '+b['font_en']+', sans-serif','font-en':b['font_en']+', Tajawal, sans-serif','shadow':'0 16px 48px #0b0f140d' if b['shadow']=='soft' else 'none'}
     return ':root{'+''.join('--'+k+':'+v+';' for k,v in tokens.items())+'}'

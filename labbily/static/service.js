@@ -80,7 +80,7 @@ function mountEmoji(form,signal){
   if(loading)return;
   if(!picker){
    loading=true;
-   pop.textContent=sv('جارٍ التحميل…','Loading…');
+   pop.replaceChildren(contentSkeleton('popup'));
    try{
     await Promise.all([loadChunk('emoji-data'),loadChunk('emoji-picker')]);
     if(!menu.isConnected||signal.aborted||!menu.open)return;
@@ -172,14 +172,6 @@ function quoteMarkup(ticket,message){
  const quoted=ticket.messages.find(item=>item.id===message.reply_to_id);
  const text=quoted?quoted.body.slice(0,120):sv('رسالة أقدم','Earlier message');
  return `<button type="button" class="message-quote" data-jump="${esc(message.reply_to_id)}"><span dir="auto">${esc(text)}</span></button>`;
-}
-// P10.4 loading: the conversation's own shape (header, alternating bubbles, composer) instead of a spinner, so the
-// layout does not jump when it arrives. One status message for assistive technology; motion only when allowed.
-function threadSkeleton(){
- return `<div class="thread-skeleton" role="status"><span class="visually-hidden">${sv('جارٍ تحميل المحادثة…','Loading conversation…')}</span>`+
-  '<div class="sk-head" aria-hidden="true"><i class="sk-avatar"></i><i class="sk-line"></i></div>'+
-  '<div class="sk-messages" aria-hidden="true"><i class="in"></i><i class="in short"></i><i class="out"></i><i class="in"></i><i class="out short"></i></div>'+
-  '<div class="sk-composer" aria-hidden="true"><i></i></div></div>';
 }
 // P10.4 bubble details: a short clock time (the day is in the separator), the delivery state as ticks with its
 // name for assistive technology, and the reply action.
@@ -334,7 +326,7 @@ async function inboxView(main){
   main.querySelector('.service-workspace').classList.add('thread-open');
   context.hidden=true;
   context.replaceChildren();
-  thread.innerHTML=threadSkeleton();
+  thread.replaceChildren(contentSkeleton('thread',sv('جارٍ تحميل المحادثة…','Loading conversation…')));
   let t;
   try {
    t=await api('/v2/tickets/'+id,{signal:detailRead.signal});
@@ -804,7 +796,7 @@ async function inboxView(main){
   more.disabled=true;
   // Loading more appends below the rows; a new search or filter keeps the rows, dimmed, under one progress line.
   const rows=main.querySelector('#service-list');
-  if(append) feedback.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+  if(append) feedback.replaceChildren(loadingStatus());
   else{rows.setAttribute('aria-busy','true');feedback.innerHTML=`<p class="list-progress" role="status"><span class="visually-hidden">${sv('جارٍ تحديث المحادثات…','Updating conversations…')}</span></p>`}
   try{
    const page=await api('/v2/tickets?'+params,{signal:listRead.signal});

@@ -13,6 +13,18 @@
     });
   }
   apply(saved());
+  // A blocked bootstrap script cannot mount the application's retry boundary.
+  const startup=setTimeout(()=>{
+    const boot=document.querySelector('.boot-loading');
+    if(!boot)return;
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent=root.lang==='ar'?'إعادة المحاولة':'Retry';
+    retry.onclick=()=>location.reload();
+    boot.replaceChildren(retry);
+    boot.removeAttribute('role');
+  },35000);
+  window.addEventListener('labbily:started',()=>clearTimeout(startup),{once:true});
   // R11: the account menu offers light, dark or the device setting ("system" clears the saved choice).
   window.labbilyAppearance = {
     choice: () => ['light', 'dark'].includes(saved()) ? saved() : 'system',

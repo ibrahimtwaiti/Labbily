@@ -1,5 +1,9 @@
 # Development handover — start here (Blueprint V1.0, 2026-12-05)
 
+## P12-C03 · P12 owner review reopened
+
+Unified loading and Tajawal for Arabic across the platform. C01 and C02 retained on PR #51. The historical C01 acceptance remains on record. No new phase or release authorization.
+
 ## P12-C02 · Protected Preview ready · 2026-12-13
 
 [Complete Emoji Picker](P12/evidence/emoji-picker.md) follows C01 on PR #51. The tested application at `a5c2cce033f1d47139c915b2d289c6b91148e556` is on protected Preview. Prior approval applies through C01. No P13 or release authorization.

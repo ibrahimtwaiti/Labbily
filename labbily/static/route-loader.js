@@ -76,11 +76,18 @@ function loadChunk(name, ordered = false) {
   script.async = !ordered;
   scriptsInFlight++;
   const pending = new Promise((resolve,reject) => {
+    // A timed-out classic script can still execute. Never insert a second copy on retry.
+    const timer=setTimeout(()=>{
+      staleChunks.add(name);
+      reject(new Error(sv('انتهت مهلة التحميل. حدّث الصفحة.','Loading timed out. Reload the page.')));
+    },30000);
     script.onload = () => {
+      clearTimeout(timer);
       scriptsInFlight--;
       resolve();
     };
     script.onerror = () => {
+      clearTimeout(timer);
       scriptsInFlight--;
       loadedChunks.delete(name);
       script.remove();

@@ -124,10 +124,10 @@ for (const lang of ['ar', 'en']) {
     await expect(hero).toBeVisible();
     const html = page.locator('html');
     await expect(html).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    const font = lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Inter';
+    const font = lang === 'ar' ? 'Tajawal' : 'Inter';
     await expect(hero.locator('h1')).toHaveCSS('font-family', new RegExp(font));
     await page.evaluate(() => document.fonts.ready);
-    expect([...loadedFonts].some(url => url.includes(lang === 'ar' ? 'IBMPlexSansArabic-' : '/Inter.'))).toBeTruthy();
+    expect([...loadedFonts].some(url => url.includes(lang === 'ar' ? 'Tajawal-' : '/Inter.'))).toBeTruthy();
 
     const heroAction = '.conversation-hero .actions .button';
     const arrow = page.locator(heroAction + ' [data-icon=arrow]');

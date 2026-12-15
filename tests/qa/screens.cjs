@@ -33,6 +33,6 @@ async function open(page, screen, lang) {
     await page.goto(url);
   }
   await page.waitForLoadState('networkidle');
-  await page.locator('[role=status].loading, .loading[role=status]').first().waitFor({state: 'detached', timeout: 10000}).catch(() => {});
+  await page.locator('.boot-loading, .content-skeleton, .loading[role=status]').first().waitFor({state: 'detached', timeout: 10000}).catch(() => {});
 }
 module.exports = {screens, open};

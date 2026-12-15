@@ -19,9 +19,9 @@ const flowTemplates=[
 ];
 async function workflowsView(main, ident=null, preset=null) {
   // Graph workflows (schema_version 2) open in the graph builder.
-  const loaded=ident?await api('/v2/workflows/'+ident):null;
+  const loaded=ident?await loadingLayer(main,'builder',()=>api('/v2/workflows/'+ident)):null;
   if(loaded&&!Array.isArray(loaded.draft)){await graphWorkflowView(main,ident);return}
-  const [flow,crm,team,groups,studio]=await Promise.all([loaded,api('/v2/crm/settings'),api('/team'),api('/v2/workspace/team-options'),api('/v2/agents')]);
+  const [flow,crm,team,groups,studio]=await loadingLayer(main,'builder',()=>Promise.all([loaded,api('/v2/crm/settings'),api('/team'),api('/v2/workspace/team-options'),api('/v2/agents')]));
   const stages=[['new',sv('جديد','New')],['interested',sv('مهتم','Interested')],['payment',sv('بانتظار الدفع','Awaiting payment')],['customer',sv('عميل','Customer')],['uninterested',sv('غير مهتم','Not interested')],...crm.stages.map(s=>[s.id,s.name])];
   const wrap=fn=>studioActions(main,fn);
   let dirty=false;

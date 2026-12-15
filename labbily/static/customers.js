@@ -61,8 +61,13 @@ async function contactsView(main) {
     if(append && cursor) params.set('before',cursor);
     more.disabled=true;
     grid.setAttribute('aria-busy','true');
-    const pending=loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline');
-    feedback.replaceChildren(pending);
+    const pending=loadingStatus();
+    // An empty result is still a rendered result. Retain it while filtering.
+    const initial=current===1;
+    if(!initial)grid.querySelector(':scope > .content-skeleton')?.remove();
+    const skeleton=initial?contentSkeleton('contacts'):null;
+    if(initial){grid.replaceChildren(skeleton);feedback.replaceChildren()}
+    else feedback.replaceChildren(pending);
     try {
       const show=page=>{
         if(current!==request || !grid.isConnected) return;
@@ -81,6 +86,7 @@ async function contactsView(main) {
       });
     } finally {
       if(current===request) {
+        skeleton?.remove();
         pending.remove();
         grid.removeAttribute('aria-busy');
         more.disabled=false;
@@ -147,7 +153,7 @@ async function contactsView(main) {
       const c=items.find(x=>x.id===id),path='/v2/crm/contacts/'+encodeURIComponent(id);
       let history,attributes;
       try{
-        [history,attributes]=await Promise.all([api(path+'/history',{signal:read.signal}),api(path+'/fields',{signal:read.signal})]);
+        [history,attributes]=await loadingLayer(main,'drawer',()=>Promise.all([api(path+'/history',{signal:read.signal}),api(path+'/fields',{signal:read.signal})]));
       }catch(error){
         if(error.name==='AbortError')return;
         throw error;
@@ -204,7 +210,7 @@ async function contactsView(main) {
       async function loadConversations(){
         if(loading || loaded || !details.open) return;
         loading=true;
-        region.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+        region.replaceChildren(contentSkeleton('popup'));
         try{
           const tickets=await api(path+'/conversations');
           if(!region.isConnected)return;
@@ -275,7 +281,7 @@ async function contactsView(main) {
 function contactNotes(region,path){
   const details=region.closest('details');
   async function load(){
-    region.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+    region.replaceChildren(contentSkeleton('popup'));
     try{
       const notes=await api(path+'/notes');
       if(!region.isConnected) return;
@@ -309,7 +315,7 @@ function contactTasks(region,contactId){
   const details=region.closest('details');
   const labels={open:sv('مفتوحة','Open'),done:sv('منجزة','Done'),cancelled:sv('ملغاة','Cancelled')};
   async function load(){
-    region.replaceChildren(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+    region.replaceChildren(contentSkeleton('popup'));
     try{
       const scope=['admin','supervisor'].includes(me.role)?'team':'mine';
       const tasks=await api('/tasks?scope='+scope+'&contact_id='+encodeURIComponent(contactId));

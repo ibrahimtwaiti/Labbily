@@ -199,7 +199,7 @@ async function tasksView(main){
  async function edit(summary,wall){
   // R10.3: contacts come from the existing contacts API (the 500 most recent, searchable in the shared select);
   // a contact outside that list that the task already has is added from the task itself.
-  const [task,contacts]=await Promise.all([summary?api('/tasks/'+summary.id):null,api('/contacts').catch(()=>null)]);
+  const [task,contacts]=await loadingLayer(main,'popup',()=>Promise.all([summary?api('/tasks/'+summary.id):null,api('/contacts').catch(()=>null)]));
   const series=!!task?.series_id;
   const due=task?orgWall(task.due_at):wall;
   const reminding=!!task?.reminders?.length;

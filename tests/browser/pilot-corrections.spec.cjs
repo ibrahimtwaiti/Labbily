@@ -326,12 +326,12 @@ for (const theme of ['light','dark']) test(`F04/F05: inbox surfaces, canvas and 
   }
 });
 
-test('F04: light pilot and inbox surfaces are true white; the marketing site keeps its fonts',async({page,baseURL})=>{
+test('F04: light pilot and inbox surfaces are true white; the marketing site uses Tajawal',async({page,baseURL})=>{
   await page.emulateMedia({colorScheme:'light'});
   await signIn(page,baseURL);
   await page.goto('/app/settings?section=organization&lang=ar');
   await settled(page);
   for (const s of ['.cx-shell','.cx-card','.cx-side']) expect(await page.locator(s).first().evaluate(el=>getComputedStyle(el).backgroundColor),s).toBe('rgb(255, 255, 255)');
   await page.goto('/?lang=ar');
-  await expect(page.locator('.conversation-hero h1')).toHaveCSS('font-family',/IBM Plex Sans Arabic/);
+  await expect(page.locator('.conversation-hero h1')).toHaveCSS('font-family',/Tajawal/);
 });

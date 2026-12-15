@@ -159,7 +159,7 @@ function readCondition(fs){
 }
 
 async function graphWorkflowView(main,ident){
- const [loaded,reg,team,teams,crm,flows,tags,agentList,waTemplates]=await Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags'),api('/v2/agents').catch(()=>({agents:[]})),api('/v2/templates').catch(()=>[])]);
+ const [loaded,reg,team,teams,crm,flows,tags,agentList,waTemplates]=await loadingLayer(main,'builder',()=>Promise.all([api('/v2/workflows/'+ident+'/graph'),api('/v2/workflow-nodes'),api('/team'),api('/v2/workspace/team-options'),api('/v2/crm/settings'),api('/v2/workflows'),api('/v2/workspace/tags'),api('/v2/agents').catch(()=>({agents:[]})),api('/v2/templates').catch(()=>[])]));
  const registry=Object.fromEntries(reg.nodes.map(n=>[n.type,n]));
  const recoveryKey='labbily.graph.'+ident;
  let graph=loaded.graph,revision=loaded.revision,name=loaded.name,selected=new Set,selectedEdge=null,clip=null,zoom=1,pan={x:0,y:0},dirty=false,saving=null,timer=null;

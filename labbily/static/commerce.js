@@ -51,7 +51,7 @@ async function commerceView(main){
   const version=++billingRequest,tid=workspace.value;
   panel.replaceChildren();
   if(!tid)return;
-  panel.append(loadingStatus(sv('جارٍ تحميل الفوترة','Loading billing'),'loading-inline'));
+  panel.append(contentSkeleton('table',sv('جارٍ تحميل الفوترة','Loading billing')));
   try{
    const data=await api('/admin/workspaces/'+encodeURIComponent(tid)+'/billing');
    if(!panel.isConnected||version!==billingRequest)return;

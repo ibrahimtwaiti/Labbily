@@ -41,12 +41,12 @@ function renderCustomerContext(main,t,latest=()=>t){
  history.addEventListener('toggle',async()=>{
   if(!history.open||pending||loaded)return;
   const region=history.querySelector('[role=status]');
-  pending=true;region.classList.add('loading-inline');region.textContent=sv('جارٍ تحميل السجل…','Loading history…');
+  pending=true;region.replaceChildren(contentSkeleton('popup',sv('جارٍ تحميل السجل…','Loading history…')));
   try{
    const events=await api('/v2/tickets/'+t.id+'/customer-timeline');
    region.innerHTML=events.map(e=>`<article><strong>${esc(e.channel)} · ${e.direction==='note'?sv('ملاحظة داخلية','Internal note'):e.direction==='in'?sv('من العميل','From customer'):sv('من الفريق','From team')}</strong><p dir="auto">${esc(e.excerpt)}</p><small><bdi>${epoch(e.occurred_at)}</bdi></small></article>`).join('')||`<p class="muted">${sv('لا توجد محادثات أخرى.','No other conversations.')}</p>`;
    loaded=true;
-  }catch(err){region.textContent=err.message;}finally{pending=false;region.classList.remove('loading-inline');}
+  }catch(err){region.textContent=err.message;}finally{pending=false;}
  });
 }
 function mountCopilot(form,t){
@@ -56,6 +56,7 @@ function mountCopilot(form,t){
  panel.ontoggle=async()=>{
   if(!panel.open||root.dataset.ready)return;
   try{
+   root.replaceChildren(contentSkeleton('popup'));
    const agents=await api('/v2/tickets/'+t.id+'/copilot');
    if(!agents.length){root.textContent=sv('لا يوجد وكيل منشور لهذه الشركة.','This workspace has no published agents.');return}
    const ops=[['draft',sv('اقتراح من المعرفة','Suggest from knowledge')],['summarize',sv('تلخيص رسائل العميل','Summarize customer messages')],['translate',sv('ترجمة إلى لغة الطلب','Translate to ticket language')],['rewrite',sv('إعادة صياغة','Rewrite')],['shorten',sv('اختصار','Shorten')],['expand',sv('توسيع','Expand')],['correct',sv('تصحيح','Proofread')],['friendly',sv('أسلوب ودي','Friendly tone')],['formal',sv('أسلوب رسمي','Formal tone')],['intent',sv('تحديد الطلب','Identify intent')],['next_step',sv('اقتراح الخطوة التالية','Suggest next step')]];
@@ -79,7 +80,7 @@ async function agentPolicyView(main){
   const tid=workspace.value,version=++request;
   root.replaceChildren();
   if(!tid)return;
-  root.append(loadingStatus(tr("جارٍ تحميل البيانات…"),'loading-inline'));
+  root.append(contentSkeleton('settings'));
   const current=()=>version===request && root.isConnected;
   try{
    const base='/admin/workspaces/'+encodeURIComponent(tid);
@@ -97,7 +98,7 @@ async function agentPolicyView(main){
    const usage=document.createElement('section');usage.className='card';
    root.append(usage);
    async function loadCosts(){
-    usage.replaceChildren(loadingStatus(sv('جارٍ تحميل الاستهلاك المقاس','Loading metered usage'),'loading-inline'));
+    usage.replaceChildren(contentSkeleton('cards',sv('جارٍ تحميل الاستهلاك المقاس','Loading metered usage')));
     try{
      const costs=await api(base+'/agent-costs');
      if(current())usage.innerHTML='<h2>'+sv('استهلاك الذكاء الاصطناعي لهذا الشهر (UTC)','AI usage this month (UTC)')+'</h2><p>'+
@@ -190,7 +191,7 @@ function renderAgentPlayground(root,a,base){
  }
  drawCases(a.scenarios);
  bindForm(form,async d=>{
-  result.replaceChildren(loadingStatus(sv('جارٍ اختبار المسودة…','Testing draft…'),'loading-inline'));
+  result.replaceChildren(loadingStatus(sv('جارٍ اختبار المسودة…','Testing draft…')));
   try{
    const r=await send(base+'/playground','POST',{...d,revision:a.revision,save:!!d.expected,expected:d.expected||null});
    if(!form.isConnected) return;
@@ -315,8 +316,9 @@ async function agentDirectory(main,list,createAgent){
 }
 
 async function agentStudioView(main,selected=null,tab='build'){
- const list=await api('/v2/agents');
- const a=selected?await api('/v2/agents/'+selected):null;
+ const [list,a]=selected?await loadingLayer(main,'builder',()=>Promise.all([
+   api('/v2/agents'),api('/v2/agents/'+selected)
+ ])):[await api('/v2/agents'),null];
  let flushBuild=null;
  const refresh=async(id=selected,key=tab)=>{if(flushBuild)await flushBuild();await agentStudioView(main,id,key)};
  async function createAgent(preset=''){
@@ -382,7 +384,9 @@ async function agentStudioView(main,selected=null,tab='build'){
   bindForm(root.querySelector('#agent-source'),d=>save({...cfg,sources:[...cfg.sources,{title:d.title,answer:d.answer,aliases:d.aliases.split('\n').map(x=>x.trim()).filter(Boolean)}]}));
   await mountKnowledge(root,cfg,save,refresh);
  }else if(tab==='actions'){
-  await agentToolsView(root,cfg,save,refresh,list.policy);
+  const pending=contentSkeleton('cards');
+  root.append(pending);
+  try{await agentToolsView(root,cfg,save,refresh,list.policy)}finally{pending.remove()}
  }else if(tab==='rules'){
   await renderRules(root,cfg,save);
  }else if(tab==='playground'){

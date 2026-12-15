@@ -23,7 +23,6 @@
 @keyframes motion-fade {from {opacity:0} to {opacity:1}}
 @keyframes motion-scale {from {opacity:.6;scale:.97} to {opacity:1;scale:1}}
 @keyframes motion-message {from {opacity:.65;transform:translateY(5px) scale(.985)}}
-@keyframes motion-loading {50% {transform:translateY(-2px);opacity:.72}}
 @media (prefers-reduced-motion:no-preference) {
   dialog[open][data-motion-state]:not([data-motion-state=static]) {
     animation:dialog-arrive var(--motion-standard) var(--motion-ease);
@@ -50,7 +49,7 @@
   }
   .conversation-art[data-motion-seen]:not([data-motion-state=static]) .cobalt {animation-name:cobalt-float}
   :is(.loading,.loading-inline,.request-activity)[data-motion-seen]:not([data-motion-state=static])::before {
-    animation:motion-loading var(--motion-pulse) ease-in-out 3;
+    animation:motion-loading .8s linear infinite;
     animation-play-state:var(--motion-play);
   }
   [data-motion-bento][data-motion-state=active] [data-motion-diagram] {

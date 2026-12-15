@@ -26,7 +26,7 @@
 #main .ar-root nav a{justify-content:flex-start;min-block-size:43px;background:transparent;border:0;border-inline-start:3px solid transparent;border-radius:5px}
 #main .ar-root nav a[aria-current]{border-inline-start-color:var(--action)}
 .ar-body,.ar-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-inline-size:0}
-.ar-body[aria-busy],.ar-panel[aria-busy]{opacity:.65;cursor:progress}
+.ar-body[aria-busy]:not(:has(.content-skeleton)),.ar-panel[aria-busy]{opacity:.65;cursor:progress}
 .ar-top{display:grid;gap:12px;position:sticky;inset-block-start:var(--topbar);z-index:6;background:var(--canvas);padding-block:10px 14px;border-block-end:1px solid var(--stroke)}
 .ar-row,.ar-filter,.ar-tabs,.ar-filter form,.ar-pages label{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .ar-row>:first-child{margin-inline-end:auto!important}

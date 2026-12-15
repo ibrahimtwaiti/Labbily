@@ -185,7 +185,7 @@ async function workspaceSettings(main){
  }
  if(key==='costs'){
   panel.innerHTML=costLinks()+'<div class="setting-block"><p>'+sv('التكلفة التقريبية لحساب واتساب للأعمال كما ترد من Meta بعملة الحساب.','Estimated cost for the business account, reported by Meta in its account currency.')+'</p>'+(accounts.length?studioForm('read-costs',accountSelect+select('days',sv('الفترة','Period'),[['7',sv('آخر 7 أيام','Last 7 days')],['30',sv('آخر 30 يومًا','Last 30 days')]]),sv('جلب الاستهلاك','Load usage')):noAccount)+'</div><div id="cost-results" aria-live="polite"></div>';
-  const form=panel.querySelector('form');if(form)bindForm(form,async d=>{const out=panel.querySelector('#cost-results');out.replaceChildren(loadingStatus(sv('جارٍ تحميل تكلفة Meta','Loading Meta costs')));
+  const form=panel.querySelector('form');if(form)bindForm(form,async d=>{const out=panel.querySelector('#cost-results');out.replaceChildren(contentSkeleton('table',sv('جارٍ تحميل تكلفة Meta','Loading Meta costs')));
    let r;
    try{r=await api('/v2/workspace/accounts/'+d.account+'/costs?days='+d.days)}
    finally{out.replaceChildren()}
@@ -392,6 +392,11 @@ async function settingsFrame(main,shell,key,match,group){
  // U2: an open lead form is a five-step wizard, laid out as a form page (720px) rather than the list.
  shell.dataset.layout=key==='lead-forms'&&new URLSearchParams(location.search).get('form')?'form':settingsLayouts[key]||'list';
  shell.dataset.dirty='';
+ const panel=shell.querySelector('#settings-panel');
+ if(!panel.childElementCount){
+  const shape=shell.dataset.layout==='form'?'settings':key==='home'?'cards':'table';
+  panel.append(contentSkeleton(shape));
+ }
  shell.dispatchEvent(new Event('cx:navigated'));
  return shell;
 }

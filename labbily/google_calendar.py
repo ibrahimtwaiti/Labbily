@@ -377,7 +377,7 @@ def oauth_start(data: dict, request: Request, u=Depends(user)):
 def oauth_landing():
     # The cross-site redirect carries no SameSite=Strict cookie: finish with a same-origin authenticated POST.
     return HTMLResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
-                        '<title>Labbily — Google Calendar</title><link rel="stylesheet" href="/static/loading.css">'
+                        '<title>Labbily — Google Calendar</title><link rel="stylesheet" href="/static/labbily/brand-typography.css"><link rel="stylesheet" href="/static/loading.css">'
                         '<p class="loading" role="status" id="oauth-status">جارٍ إكمال ربط Google Calendar / Completing Google Calendar connection…</p>'
                         '<a href="/app/account">الحساب / Account</a><script src="/static/calendar-oauth.js" defer></script></html>',
                         headers={'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store'})

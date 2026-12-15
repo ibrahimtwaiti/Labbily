@@ -10,7 +10,9 @@ const senderCategories=[['UTILITY',sv('خدمي','Utility')],['MARKETING',sv('ت
 
 async function openTemplateSender({ticket,version,onSent}){ // version: () => the thread's current version
  await loadChunk('template-engine');
- const [all,stars]=await Promise.all([api('/v2/templates'),api('/v2/template-favorites').catch(()=>[])]);
+ const [all,stars]=await loadingLayer(document.querySelector('#main'),'drawer',()=>Promise.all([
+  api('/v2/templates'),api('/v2/template-favorites').catch(()=>[])
+ ]));
  const templates=all.filter(t=>t.account_id===ticket.account.id&&t.status==='APPROVED').map(t=>normalizeTemplate(t));
  const starred=new Set(stars), windowOpen=!!ticket.reply_window_open;
  const languages=[...new Set(templates.map(t=>t.language).filter(Boolean))].sort();

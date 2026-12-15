@@ -988,6 +988,10 @@ def shell(path:str,request:Request,restriction=Depends(provider_entry)):
         lang = request.cookies.get('labbily_lang', request.cookies.get('wasla_lang', 'ar'))
     en = lang == 'en'
     source = static_assets.template if en else static_assets.arabic_template
+    # Match the relative URLs in brand-typography.css so the first paint reuses one font request.
+    face = 'Inter' if en else 'Tajawal-500'
+    preload = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="/static/labbily/fonts/{face}.woff2">'
+    source = source.replace('<script src=', preload + '<script src=', 1)
     if WORKSPACE_SURFACE.fullmatch(path.rstrip('/')):
         source = source.replace('<html lang="ar"', '<html data-surface="workspace" lang="ar"', 1)
     workspace = path.split('/', 1)[0] in {'app', 'provider'}

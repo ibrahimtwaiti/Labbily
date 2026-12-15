@@ -277,12 +277,54 @@ function messageBubble({direction,sender,body,source,metadata}) {
   return `<article class="message ${esc(direction)}">${author}<div dir="auto">${esc(body)}</div>${sourceLabel}${details}</article>`;
 }
 
-function loadingStatus(text,variant='loading') {
-  const status=document.createElement('p');
+// Shared loading primitives. Only fixed layouts produce markup, never labels or URL parameters.
+function loadingStatus(text=sv('جارٍ التحميل…','Loading…'),variant='loading-inline') {
+  const status=document.createElement('span');
   status.className=variant;
   status.setAttribute('role','status');
   status.textContent=text;
   return status;
+}
+function contentSkeleton(shape='table',label=sv('جارٍ تحميل البيانات…','Loading data…')) {
+  const bars=count=>'<i></i>'.repeat(count);
+  const rows=(count,kind='row')=>('<div class="sk-'+kind+'">'+bars(3)+'</div>').repeat(count);
+  const toolbar='<div class="sk-tools">'+bars(2)+'</div>';
+  const thread='<div class="sk-thread"><div class="sk-head"><i class="sk-avatar"></i><i></i></div>'+
+    '<div class="sk-messages"><i></i><i></i><i></i><i></i><i></i></div><div class="sk-composer"><i></i></div></div>';
+  const list=()=>'<div class="sk-list">'+toolbar+rows(10,'person')+'</div>';
+  const metrics='<div class="sk-cards">'+rows(4,'metric')+'</div>';
+  const chart='<div class="sk-chart">'+bars(12)+'</div>';
+  const table=()=>toolbar+rows(7);
+  const fields='<div class="sk-fields">'+rows(4,'field')+'</div>';
+  const layouts={
+    inbox:()=>'<div class="sk-split">'+list()+thread+'</div>',thread:()=>thread,contacts:table,table,
+    overview:()=>toolbar+metrics+chart+rows(3),reports:()=>toolbar+metrics+chart+rows(4),
+    tasks:()=>toolbar+'<div class="sk-calendar">'+bars(35)+'</div>',
+    settings:()=>fields,drawer:()=>rows(1,'person')+fields,popup:()=>rows(3,'person'),
+    agents:()=>toolbar+'<div class="sk-cards">'+rows(6,'metric')+'</div>',
+    workflows:table,cards:()=>metrics,builder:()=>toolbar+'<div class="sk-builder">'+fields+rows(3,'node')+'</div>'
+  };
+  const key=Object.hasOwn(layouts,shape)?shape:'table';
+  const el=document.createElement('div');
+  el.className='content-skeleton'+(key==='thread'?' thread-skeleton':'');
+  el.dataset.loading=key;
+  el.setAttribute('role','status');
+  el.innerHTML='<span class="visually-hidden"></span><div aria-hidden="true">'+layouts[key]()+'</div>';
+  el.firstChild.textContent=label;
+  return el;
+}
+
+// Preserve the previous editor (including unsaved changes) on failure or a fast response.
+async function loadingLayer(host,shape,read) {
+  let layer;
+  const timer=setTimeout(()=>{
+    if(!host?.isConnected || host.querySelector('.loading-layer'))return;
+    layer=contentSkeleton(shape);
+    layer.classList.add('loading-layer');
+    host.append(layer);
+  },120);
+  try { return await read(); }
+  finally { clearTimeout(timer); layer?.remove(); }
 }
 
 // P9-R1 feedback. Glyphs carry no words (text stays translatable beside them). One alert component for

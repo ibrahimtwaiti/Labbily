@@ -195,7 +195,7 @@ function mountOperationalDashboard(main){
   filters=Object.fromEntries(Object.entries(next).filter(([,v])=>v));
   if(push&&url(filters)!==location.pathname+location.search)history.pushState(null,'',url(filters));
   root.setAttribute('aria-busy','true');
-  if(!data)root.innerHTML=`<p role="status">${t('جارٍ تحميل اللوحة…','Loading dashboard…')}</p>`;
+  if(!data)root.replaceChildren(contentSkeleton('overview',t('جارٍ تحميل اللوحة…','Loading dashboard…')));
   try{
    const answer=await requestJson('/v2/dashboard/summary',{method:'POST',body:JSON.stringify({...filters,compare:undefined}),signal});
    if(!valid(signal))return;

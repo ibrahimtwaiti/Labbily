@@ -528,7 +528,10 @@ const iso=dt=>dt.toISOString().slice(0,10);
    const target=key?'[data-filter="'+key+'"]':focus?.matches('[data-dates]')?'[data-dates]':focus?.matches('[data-grouping]')?'[data-grouping]':'h1';
    body.setAttribute('aria-busy','true');
    body.querySelectorAll('button').forEach(button=>button.disabled=true);
-   if(!data)body.innerHTML=`<h1>${views[id]}</h1><p role="status">${t('جارٍ تحميل التقرير…','Loading report…')}</p>`;
+   if(!data){
+    body.innerHTML=`<h1>${views[id]}</h1>`;
+    body.append(contentSkeleton('reports',t('جارٍ تحميل التقرير…','Loading report…')));
+   }
    try{
     const current=await post('summary',f,signal);
     if(signal.aborted||!valid())return;

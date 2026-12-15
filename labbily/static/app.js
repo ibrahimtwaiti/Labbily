@@ -64,10 +64,7 @@ document.addEventListener('close',placeActivity,true);
 async function withLoading(operation){
  if(++pendingRequests===1){
   activityTimer=setTimeout(()=>{
-   activityIndicator=document.createElement('div');
-   activityIndicator.className='request-activity';
-   activityIndicator.setAttribute('role','status');
-   activityIndicator.textContent=LANG==='ar'?'جارٍ المعالجة…':'Working…';
+   activityIndicator=loadingStatus(sv('جارٍ المعالجة…','Working…'),'request-activity');
    placeActivity();
   },180);
  }
@@ -196,8 +193,20 @@ async function api(path, options = {}) {
 }
 async function requestJson(path,options){
  const headers={'Content-Type':'application/json',...(me?{'X-CSRF-Token':me.csrf}:{}),...options.headers};
- const response=await fetch('/api'+path,{...options,headers,credentials:'same-origin'});
- const data=await response.json().catch(()=>({detail:tr("تعذر قراءة استجابة الخادم")}));
+ // A stalled read must reach the screen's retry boundary. Never retry a write automatically.
+ const read=!options.method || options.method==='GET' || /^\/v2\/(analytics|dashboard)\//.test(path);
+ const deadline=AbortSignal.timeout(read?30000:120000);
+ const signal=options.signal?AbortSignal.any([options.signal,deadline]):deadline;
+ let response,data;
+ try {
+   response=await fetch('/api'+path,{...options,headers,signal,credentials:'same-origin'});
+   data=await response.json().catch(()=>{signal.throwIfAborted();return {detail:tr("تعذر قراءة استجابة الخادم")}});
+ } catch(error) {
+   if(deadline.aborted && !options.signal?.aborted)throw new Error(read?
+     sv('انتهت مهلة التحميل. أعد المحاولة.','Loading timed out. Try again.'):
+     sv('تعذّر تأكيد النتيجة. تحقّق قبل إعادة المحاولة.','Result unknown. Check before retrying.'));
+   throw error;
+ }
  if(!response.ok){
    if(me && (response.status === 401 || (response.status === 403 && path === '/me'))) {
      clearWorkspaceIdentity();
@@ -595,7 +604,7 @@ function bindNotifications() {
   const bell = app.querySelector('#notification-bell'), panel = app.querySelector('#notification-panel');
   const close = () => { window.labbilyFloat?.close(panel); panel.hidden = true; bell.setAttribute('aria-expanded','false'); };
   async function paint() {
-    panel.innerHTML = `<div class="loading" role="status">${sv('جارٍ التحميل…','Loading…')}</div>`;
+    panel.replaceChildren(contentSkeleton('popup'));
     try {
       const data = await requestJson('/v2/notifications?limit=30', {});
       panel.innerHTML = `<header><b>${sv('الإشعارات','Notifications')}</b>${data.unread ? `<button type="button" class="light small" data-read-all>${sv('تحديد الكل كمقروء','Mark all read')}</button>` : ''}</header>`
@@ -716,7 +725,7 @@ function dashboardShell(view) {
       <button id="command-open" type="button" class="ws-search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">${icon('search')}<span>${sv('انتقل إلى…','Jump to…')}</span><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'} K</kbd></button>
       <div class="notification-anchor"><button id="notification-bell" type="button" class="ws-icon-button" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel" aria-label="${sv('الإشعارات','Notifications')}">${icon('notifications')}<span class="notification-count" hidden></span></button><section id="notification-panel" class="notification-panel" hidden aria-label="${sv('الإشعارات','Notifications')}"></section></div>
       ${themeControl()}
-    </header><main id="main" class="app-main"><div class="loading" role="status">${tr("جارٍ تحميل البيانات…")}</div></main></div></div>`;
+    </header><main id="main" class="app-main"></main></div></div>`;
   bindSidebar(mobile,overlay);
   bindNotifications();
   bindCommandPalette();
@@ -813,25 +822,16 @@ async function renderDashboard(view, {focus=false}={}) {
   main.tabIndex = -1;
   main.setAttribute('aria-busy','true');
   // Draw the destination immediately without exposing data from the previous view.
-  // P10.6: a route that is still loading shows the page heading at its final size (same markup as heading()), and
-  // only after 120 ms a skeleton shaped like a toolbar and rows below it, so fast routes do not flash and nothing
-  // above the content moves when it arrives. One status for assistive technology; the bubble is for first load only.
-  let loading, placeholder;
-  if (!initial) {
-    main.insertAdjacentHTML('beforeend', `<div class="page-heading route-heading"><div><h1></h1><p class="skeleton-line" aria-hidden="true"></p></div></div>`);
-    placeholder = main.firstElementChild;
-    placeholder.querySelector('h1').textContent = app.querySelector('.ws-page-title').textContent;
-    loading = document.createElement('div');
-    loading.className = 'route-pending route-skeleton';
-    loading.setAttribute('role','status');
-    loading.innerHTML = `<span class="visually-hidden">${esc(tr("جارٍ تحميل البيانات…"))}</span>` + '<i></i>'.repeat(5);
-  } else main.append(loading = loadingStatus(tr("جارٍ تحميل البيانات…"),'loading'));
+  const loading=contentSkeleton(child || settingsRoute(view) ? 'settings' : view);
+  loading.classList.add('route-pending','route-skeleton');
+  if (!initial && !child && view!=='inbox') {
+    main.insertAdjacentHTML('beforeend','<div class="page-heading route-heading"><div><h1></h1></div></div>');
+    main.querySelector('h1').textContent=app.querySelector('.ws-page-title').textContent;
+  }
+  main.append(loading);
   previous.replaceWith(main);
   const activeRoot = child ? root : main;
   activeRoot.setAttribute('aria-busy','true');
-  const pending = setTimeout(() => {
-    if (placeholder && main.isConnected && main.hasAttribute('aria-busy') && main.childElementCount === 1 && main.firstElementChild === placeholder) main.append(loading);
-  }, 120);
   if (focus) main.focus({preventScroll:true});
   try {
     if (!initial) await verifyWorkspaceSession();
@@ -866,11 +866,11 @@ async function renderDashboard(view, {focus=false}={}) {
     boundary.innerHTML = errorState(error,button('retry',tr("إعادة المحاولة")));
     boundary.querySelector('#retry').onclick = () => renderDashboard(view,{focus:true});
   } finally {
-    clearTimeout(pending);
     loading.remove();
     if (version === routeVersion) {
       main.removeAttribute('aria-busy');
       activeRoot.removeAttribute('aria-busy');
+      activeRoot.querySelector('#settings-panel > .content-skeleton')?.remove();
     }
   }
 }
@@ -908,6 +908,7 @@ addEventListener('popstate', () => {
 });
 
 async function start() {
+  window.dispatchEvent(new Event('labbily:started'));
   try {
     const path = location.pathname.replace(/\/$/,'') || '/';
     if (isWorkspacePath(path)) {

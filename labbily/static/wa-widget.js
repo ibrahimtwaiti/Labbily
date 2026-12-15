@@ -55,7 +55,7 @@
     const dark = a.theme === 'dark';
     return `
       :host{all:initial;position:${preview ? 'absolute' : 'fixed'};bottom:${Number(a.offset_y ?? 20)}px;${side}:${Number(a.offset_x ?? 20)}px;z-index:2147483000;
-        font:15px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:${dark ? '#eef1f7' : '#1d2433'};--c:${a.color || '#25d366'};--ink:${ink(a.color || '#25d366')}}
+        font:15px/1.45 Tajawal,Inter,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:${dark ? '#eef1f7' : '#1d2433'};--c:${a.color || '#25d366'};--ink:${ink(a.color || '#25d366')}}
       *{box-sizing:border-box}
       button,input,a{font:inherit;color:inherit}
       .launch{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:${size}px;height:${size}px;padding:0 ${a.shape === 'pill' ? 20 : 0}px;
