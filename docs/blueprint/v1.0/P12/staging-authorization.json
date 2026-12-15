@@ -1,7 +1,7 @@
 {
-  "purpose": "Owner directive P12-C02 Complete Emoji Picker, one protected Preview on PR #51 including P12-C01. Supersedes the consumed C01 record.",
-  "authorized": "2026-12-13",
-  "sha": "a5c2cce033f1d47139c915b2d289c6b91148e556",
+  "purpose": "Owner directive P12-C03 Unified Loading and Typography with Tajawal, one protected Preview on PR #51 including P12-C01 and C02. Supersedes the consumed C02 record.",
+  "authorized": "2026-12-15",
+  "sha": "f572561b0e07f7aef72eb0cbd4c72c4116ed6469",
   "branch": "docs/blueprint-v1.0",
   "project": "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N",
   "team": "team_CDiJeXrgFNdfSiQg5fmlVOgF",
