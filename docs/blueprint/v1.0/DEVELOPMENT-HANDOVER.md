@@ -1,8 +1,8 @@
 # Development handover — start here (Blueprint V1.0, 2026-12-05)
 
-## P12-C03 · P12 owner review reopened
+## P12-C03 · P12_PREVIEW_READY_FOR_OWNER_ACCEPTANCE
 
-Unified loading and Tajawal for Arabic across the platform. C01 and C02 retained on PR #51. The historical C01 acceptance remains on record. No new phase or release authorization.
+P12 owner review reopened. [Unified loading and Tajawal](P12/evidence/unified-loading.md) verified on protected Preview at `f572561`. C01 and C02 retained on PR #51. The historical C01 acceptance remains on record. No new phase or release authorization.
 
 ## P12-C02 · Protected Preview ready · 2026-12-13
 

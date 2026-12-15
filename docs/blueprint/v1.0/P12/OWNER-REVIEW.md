@@ -1,10 +1,15 @@
-# P12 owner review · 13 December 2026
+# P12 owner review reopened · P12-C03
+
+[Unified loading, Tajawal, browser evidence and limits](evidence/unified-loading.md) · Protected Preview on `f572561` includes C01 and C02. Review startup, the inbox, contacts, reports, calendar, settings and editors under slow network conditions. The earlier offline captures predate C03. This review remains open for the owner.
+
+## Original review · 13 December 2026
+
 
 Review [0db1f4415061aa952ef42e2dc8d45c8e3c0f908f](https://github.com/ibrahimtwaiti/Labbily/commit/0db1f4415061aa952ef42e2dc8d45c8e3c0f908f) on [PR #51](https://github.com/ibrahimtwaiti/Labbily/pull/51), branch `docs/blueprint-v1.0`. The comparison point is [P11 approval](../P11/CLOSURE.md), 9c76f83. The owner subsequently approved P12 subject to P12-C01. See [final acceptance](CLOSURE.md). See [all gates and rollback instructions](evidence/README.md), [integrated results and exact CI](evidence/integrated.md) and [native records](progress.json).
 
 ## P12-C02 follow-up
 
-The [current protected Preview and verification record](evidence/emoji-picker.md) cover the complete emoji picker and retain the accepted C01 removal. Review the reply and internal note controls in Conversations. The earlier offline captures predate this correction.
+The [C02 protected Preview and verification record](evidence/emoji-picker.md) cover the complete emoji picker and retain the accepted C01 removal. Review the reply and internal note controls in Conversations. The earlier offline captures predate this correction.
 
 ## Review locally
 
