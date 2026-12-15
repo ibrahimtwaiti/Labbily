@@ -34,6 +34,8 @@ DENY_BASH = [
     (r"(?:^|[\s;&|])(?:cat|less|more|head|tail|bat|source|\.)\s+[^\n]*\.env(?!\.example)(?:\.[\w.]+)?\b",
      "read .env files only as .env.example"),
     (r"\b(?:npm|pnpm|yarn)\s+publish\b|\btwine\s+upload\b", "publishing packages is out of scope"),
+    (r"https?://(?:[\w-]+\.)*(?:zernio\.com|api\.x\.com|api\.twitter\.com|api\.getlate\.dev)\b",
+     "P13 channel operations require separate authorization"),
     (r"https?://(?:api\.stripe\.com|graph\.facebook\.com|graph\.instagram\.com|api\.openai\.com|api\.anthropic\.com)",
      "live payment, Meta or paid model APIs are not called from development"),
 ]

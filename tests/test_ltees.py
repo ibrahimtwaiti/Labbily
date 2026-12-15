@@ -614,6 +614,9 @@ class PolicyGuardTest(unittest.TestCase):
             "git push -u origin docs/blueprint-v1.0": None,
             "git push origin HEAD:docs/blueprint-v1.0": None,
             "git push origin main": "deny",
+            "curl https://api.zernio.com/v1/accounts": "deny",
+            "curl https://zernio.com/api/v1/posts": "deny",
+            "curl https://api.x.com/2/users": "deny",
             f"git push {force} origin docs/blueprint-v1.0": "deny",
             "git push origin +docs/blueprint-v1.0": "deny",
             "git push origin --delete docs/blueprint-v1.0": "deny",
@@ -884,6 +887,59 @@ class P12Tests(unittest.TestCase):
             raise RuntimeError("no approval")
         with patch.object(guard, "_run", read), self.assertRaises(RuntimeError):
             guard._authorized_sha()
+
+
+class P13Tests(unittest.TestCase):
+    def setUp(self):
+        self.repo = Repo()
+        self.addCleanup(self.repo.tmp.cleanup)
+        self.root = self.repo.root
+        self.phase = engine.P10.with_name("P13")
+        for phase in (engine.P11, engine.P12, self.phase):
+            shutil.copytree(ROOT / phase, self.root / phase)
+        for phase in (engine.P11, engine.CORRECTIONS, engine.P12):
+            for spec in engine.load(ROOT / phase / "context-map.json")["tasks"].values():
+                for name in spec["read"]:
+                    target = self.root / phase / name
+                    if not target.exists():
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(ROOT / phase / name, target)
+        self.repo.commit("closed", engine.PHASE_POINTER, json.dumps({"phase": str(engine.P12)}))
+
+    def test_activation_and_pointer_rollback_preserve_history(self):
+        # This isolated git repo lacks the historical commit objects. Only stub ancestry.
+        original = subprocess.run
+        def run(args, *rest, **kwargs):
+            if "merge-base" in args and "--is-ancestor" in args:
+                return subprocess.CompletedProcess(args, 0)
+            return original(args, *rest, **kwargs)
+        with patch.object(engine, "PHASE", engine.P12), patch.object(subprocess, "run", run):
+            engine.activate_p13(self.root)
+            self.assertEqual(engine.active_phase(self.root), self.phase)
+            plan, lines = engine.read_plan(self.root, self.phase)
+            data = engine.get_progress(self.root, plan, lines)[1]
+            self.assertEqual(data["completed"], {})
+            self.assertEqual(len({r for t in plan["tasks"] for r in t["requirements"]}), 118)
+            sh(self.root, "git", "restore", str(engine.PHASE_POINTER))
+            self.assertEqual(engine.active_phase(self.root), engine.P12)
+            self.assertEqual(sh(self.root, "git", "diff", "HEAD", "--", str(engine.P11), str(engine.P12)), "")
+
+    def test_invalid_scope_and_gate(self):
+        for name, key in [("workpacks.json", "gates"), ("context-map.json", "read")]:
+            path = self.root / self.phase / name
+            data = engine.load(path)
+            first = data["tasks"][0 if key == "gates" else "P13.0"]
+            first[key].append("../../outside")
+            engine.atomic_json(path, data)
+            with self.assertRaises(ValueError):
+                engine.read_plan(self.root, self.phase)
+            sh(self.root, "git", "restore", str(path))
+
+    def test_no_preview_consent(self):
+        with patch.object(guard, "_run", return_value=json.dumps({"phase":str(self.phase)})) as read:
+            with self.assertRaises(ValueError):
+                guard._authorized_sha()
+            read.assert_called_once()
 
 
 if __name__ == "__main__":
