@@ -1,6 +1,10 @@
-# P12 owner review reopened · P12-C03
+# Final owner decision · P12_OWNER_APPROVED_AND_CLOSED
 
-[Unified loading, Tajawal, browser evidence and limits](evidence/unified-loading.md) · Protected Preview on `f572561` includes C01 and C02. Review startup, the inbox, contacts, reports, calendar, settings and editors under slow network conditions. The earlier offline captures predate C03. This review remains open for the owner.
+The owner accepted the protected Preview at `f572561b0e07f7aef72eb0cbd4c72c4116ed6469` including C01, C02 and C03. [Final closure](CLOSURE.md) resolves the earlier review requests. The historical walkthrough below records review guidance, not outstanding tasks or a claim that every manual step was independently repeated.
+
+## Historical C03 review request
+
+[Unified loading, Tajawal, browser evidence and limits](evidence/unified-loading.md) · Protected Preview on `f572561` includes C01 and C02. Review startup, the inbox, contacts, reports, calendar, settings and editors under slow network conditions. The earlier offline captures predate C03. This request has since been accepted.
 
 ## Original review · 13 December 2026
 
@@ -31,18 +35,18 @@ The private workspace contains `qa-reports/p12/P12-review.zip`. Extract it and o
 
 The 500 ms heavy-query target remains sensitive to run length. Decide whether to accept this variability for review or require further capacity work before setting a service objective. Do not infer lower invoices or uniformly faster navigation. The first WebKit CI job timed out and its retry passed. A separate screenshot capture had one unreproduced tap timeout. Review real browser zoom and assistive technology manually.
 
-## Owner checklist
+## Historical review guidance
 
-- [ ] Compare AR/EN, mixed labels, light/dark, 390/768/1440/1920, actual 100% and 200% zoom, keyboard, touch and reduced motion. Check consistent focus, density, hover, selection, loading, empty, error, retry and overlay dismissal.
-- [ ] At /app and /app/inbox, try quick search, keyboard navigation and account switching. Preserve draft, scroll, attachments and details across resize and reconnect. Verify role and grant changes remove access.
-- [ ] At /app/contacts check list, board, profile and assignment. Verify the three P11 corrections across Contacts and Inbox. Contact hover and selected normal text remain at least 4.5:1, Reply and Note have light visible keyboard focus without a black border, and mixed channel metadata wraps within its container.
-- [ ] Check /app/tasks and calendar date filters, campaigns and channels, policy and permission errors. Keep all provider actions simulated.
-- [ ] At /app/reports compare Lifecycle, Users, Messages, Conversations, Responses and Campaigns. Check date and channel filters, prior periods, tables, masks, drill-down and authorized exports.
-- [ ] At /app/overview review Executive, Operations, CRM and Automation. Check saved widgets, period controls, keyboard chart readings, legends and partial-history messages.
-- [ ] At /app/workflows and /app/agents check graph edges, zoom, keyboard toolbar, undo, dry run, publish/version rollback on disposable data, agent tabs and templates.
-- [ ] Check /app/setup, /app/account and /app/settings including teams, member profiles, library and widget reorder. Verify focus restoration, quota errors and long mixed names.
-- [ ] Check /app/tenants with provider access, /app/billing in the sandbox and /app/support. Verify unavailable limits, role isolation and rapidly switching tickets.
-- [ ] Record the owner decision for the exact application SHA and any remaining issues separately. Leave closure to the owner.
+- Compare AR/EN, mixed labels, light/dark, 390/768/1440/1920, actual 100% and 200% zoom, keyboard, touch and reduced motion. Check consistent focus, density, hover, selection, loading, empty, error, retry and overlay dismissal.
+- At /app and /app/inbox, try quick search, keyboard navigation and account switching. Preserve draft, scroll, attachments and details across resize and reconnect. Verify role and grant changes remove access.
+- At /app/contacts check list, board, profile and assignment. Verify the three P11 corrections across Contacts and Inbox. Contact hover and selected normal text remain at least 4.5:1, Reply and Note have light visible keyboard focus without a black border, and mixed channel metadata wraps within its container.
+- Check /app/tasks and calendar date filters, campaigns and channels, policy and permission errors. Keep all provider actions simulated.
+- At /app/reports compare Lifecycle, Users, Messages, Conversations, Responses and Campaigns. Check date and channel filters, prior periods, tables, masks, drill-down and authorized exports.
+- At /app/overview review Executive, Operations, CRM and Automation. Check saved widgets, period controls, keyboard chart readings, legends and partial-history messages.
+- At /app/workflows and /app/agents check graph edges, zoom, keyboard toolbar, undo, dry run, publish/version rollback on disposable data, agent tabs and templates.
+- Check /app/setup, /app/account and /app/settings including teams, member profiles, library and widget reorder. Verify focus restoration, quota errors and long mixed names.
+- Check /app/tenants with provider access, /app/billing in the sandbox and /app/support. Verify unavailable limits, role isolation and rapidly switching tickets.
+- [x] Owner decision recorded in [CLOSURE.md](CLOSURE.md).
 
 ## Release stays blocked
 

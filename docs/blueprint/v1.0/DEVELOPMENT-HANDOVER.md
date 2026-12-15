@@ -1,5 +1,11 @@
 # Development handover — start here (Blueprint V1.0, 2026-12-05)
 
+## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-15 UTC
+
+The owner approved all 14 workpacks, 42 requirements and P12-C01 through C03 on [PR #51](https://github.com/ibrahimtwaiti/Labbily/pull/51). Approved protected Preview `f572561b0e07f7aef72eb0cbd4c72c4116ed6469`. No P12 work remains. [Decision and limits](P12/CLOSURE.md) · [Final matrix](P12/REQUIREMENTS-MATRIX.json) · [Evidence and rollback](P12/evidence/README.md). Release and P13 remain outside this approval.
+
+### Historical review milestones
+
 ## P12-C03 · P12_PREVIEW_READY_FOR_OWNER_ACCEPTANCE
 
 P12 owner review reopened. [Unified loading and Tajawal](P12/evidence/unified-loading.md) verified on protected Preview at `f572561`. C01 and C02 retained on PR #51. The historical C01 acceptance remains on record. No new phase or release authorization.

@@ -2,7 +2,7 @@
 
 [Owner review](../OWNER-REVIEW.md) · [Native checkpoints](../progress.json) · [Decisions and fixed protocol](../decisions/ADR-001-boundaries.md)
 
-The [requirements matrix](../REQUIREMENTS-MATRIX.json) and START are the frozen preparation record. Use progress.json for exact SHA, gate, evidence digest, private report identifier and test selection. The delivery and checkpoint commits after 0db1f44 change documentation only. A41 supplies the review package. Only the owner can record acceptance.
+The [requirements matrix](../REQUIREMENTS-MATRIX.json) keeps the authored criteria unchanged for LTEES. Its `closure` section records the final owner decision for each requirement. [Final approval and limitations](../CLOSURE.md) cover all rows and corrections. Use progress.json for checkpoint revisions, gate reports and digests.
 
 | Requirements | Workpack / gate | Revision | Evidence and decision | Rollback boundary |
 |---|---|---|---|---|
@@ -24,3 +24,13 @@ The [requirements matrix](../REQUIREMENTS-MATRIX.json) and START are the frozen 
 Rollback is a separate operational decision. For coupled changes use reverse dependency order, a reviewed forward fix for security or correctness issues, and the same affected gates. No migration, down migration, new index, paid service or scheduler change was introduced. Schema 37 → 38 and failed DDL were exercised on disposable fixtures only. Never reset branch history, delete audit records or replay uncertain provider effects to roll back code.
 
 LTEES context output across 14 workpacks totals 33,467 characters. This counts generated context only. Repeated read counts and supported session token counters were unavailable. No transcript export, estimated savings or paid inference. The first integrated gate and its replacement are both retained. No unrelated historical gate labels were substituted.
+
+## Accepted corrections and rollback
+
+| Correction | Evidence | Rollback boundary |
+|---|---|---|
+| P12-C01 · 96ed910 | [V1 removal](../CLOSURE.md#p12-c01) | Reverting this UI change restores retired entry points. Keep current messaging and data intact. |
+| P12-C02 · a5c2cce | [Unicode picker](emoji-picker.md) | Restore the composer, lazy assets and styles together. Preserve C01 and existing drafts. |
+| P12-C03 · e88b0d2 and f572561 | [Loading, Tajawal and Inter](unified-loading.md) | Revert the application, stylesheet, font and shell changes together. f572561 only synchronizes a browser test. Preserve C01 and C02. |
+
+For a combined rollback, review in reverse order and resolve shared composer dependencies. No data migration is required for these corrections. No rollback was performed. Previous Preview authorizations are consumed.
