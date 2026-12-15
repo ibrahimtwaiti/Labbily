@@ -11,7 +11,10 @@ async function signIn(page, role, lang) {
 }
 
 async function inspectMenu(page) {
+  // The URL and document direction can change before the authenticated shell mounts.
+  // Wait for the bound control before deciding whether this viewport needs the drawer.
   const toggle = page.locator('#sidebar-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', /^(true|false)$/);
   // UX reset: the desktop icon rail is always open and has no toggle.
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   // P8d-R: admin pages live in the rail's "More" group.
