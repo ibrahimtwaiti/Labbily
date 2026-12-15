@@ -1,0 +1,1187 @@
+{
+  "schema": 1,
+  "requirements": [
+    {
+      "id": "Z001",
+      "description": "Verify P12 closure, exact branch HEAD, PR #51, one writer and explicit P13 execution/branch authorization; no active gate or divergent ref.",
+      "workpack": "P13.0",
+      "gates": [
+        "Z-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z002",
+      "description": "Integrate P13 as a native phase without changing historical phase graphs, fingerprints, checkpoints or evidence; test activation and rollback of pointer.",
+      "workpack": "P13.0",
+      "gates": [
+        "Z-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z003",
+      "description": "Validate authored package, requirement coverage, scoped context and policy guard before any runtime changes.",
+      "workpack": "P13.0",
+      "gates": [
+        "Z-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z004",
+      "description": "Inventory installed skills, available test environments and usage counters; record unavailable tools without inventing usage.",
+      "workpack": "P13.0",
+      "gates": [
+        "Z-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z005",
+      "description": "Pin dated official API/OpenAPI/SDK contracts and distinguish docs, observed behavior and unverified claims; redact or synthesize fixtures.",
+      "workpack": "P13.1",
+      "gates": [
+        "Z-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z006",
+      "description": "Confirm official Meta provider status, platform eligibility, resale/white-label permission, customer verification, regional/KYC/payment rules and account ownership with provider; unresolved items block commercial scope only.",
+      "workpack": "P13.1",
+      "gates": [
+        "Z-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z007",
+      "description": "Inventory actual P12 adapters, jobs, capabilities, tenant policy and baseline tests; map Zernio gaps without refactoring working modules unnecessarily.",
+      "workpack": "P13.1",
+      "gates": [
+        "Z-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z008",
+      "description": "Record DPA, subprocessors, retention/deletion, incident and SLA questions; no real customer data before legal/privacy clearance.",
+      "workpack": "P13.1",
+      "gates": [
+        "Z-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z009",
+      "description": "Add Zernio adapter through existing provider abstraction; preserve direct Meta and other channel behavior and public API contracts.",
+      "workpack": "P13.2",
+      "gates": [
+        "Z-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z010",
+      "description": "Use tenant-scoped profile/account/conversation mappings and unique external identity constraints scoped by provider workspace; reject conflicting ownership.",
+      "workpack": "P13.2",
+      "gates": [
+        "Z-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z011",
+      "description": "Add reversible feature flags and additive migrations only if necessary; verify upgrade on SQLite and disposable PostgreSQL with legacy rows.",
+      "workpack": "P13.2",
+      "gates": [
+        "Z-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z012",
+      "description": "Enforce capability registry, secret references, protected provider administration and server-side authorization; no provider IDs trusted from client alone.",
+      "workpack": "P13.2",
+      "gates": [
+        "Z-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z013",
+      "description": "Create one provider profile per tenant by default; use scoped keys where supported, server-side only; deny billing/telephony/publishing by default.",
+      "workpack": "P13.3",
+      "gates": [
+        "Z-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z014",
+      "description": "Implement hosted connect and callback flow with one-time expiring server correlation, authenticated tenant binding, approved redirect and server-side account verification before persistence.",
+      "workpack": "P13.3",
+      "gates": [
+        "Z-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z015",
+      "description": "Provide reconnect, disconnect and health state transitions; prevent takeover, duplicate account claim and callback replay; never disconnect existing direct channel automatically.",
+      "workpack": "P13.3",
+      "gates": [
+        "Z-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z016",
+      "description": "Implement offboarding with explicit number ownership, export and deletion scope; test profile-delete side effects and orphan prevention without live deletion.",
+      "workpack": "P13.3",
+      "gates": [
+        "Z-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z017",
+      "description": "Validate HMAC-SHA256 over raw body with constant-time comparison, required secret, size limit and no unsigned fallback; route only verified workspace.",
+      "workpack": "P13.4",
+      "gates": [
+        "Z-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z018",
+      "description": "Persist accepted event atomically before 2xx; deduplicate by provider workspace/event ID and business message identity; quarantine unknown mappings safely.",
+      "workpack": "P13.4",
+      "gates": [
+        "Z-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z019",
+      "description": "Normalize inbound, outbound echo, delivery/read/failure, disconnect and control events; preserve external IDs and timestamp semantics; tolerate reordered receipts.",
+      "workpack": "P13.4",
+      "gates": [
+        "Z-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z020",
+      "description": "Reuse durable queues, bounded retry and DLQ, tenant fairness and replay controls; handle failure before acknowledgement and crash after persistence.",
+      "workpack": "P13.4",
+      "gates": [
+        "Z-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z021",
+      "description": "Implement documented sandbox discovery, session creation/reply activation, expiry, one test phone and quota; use only synthetic or owner-authorized test phone.",
+      "workpack": "P13.5",
+      "gates": [
+        "Z-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z022",
+      "description": "Implement text and supported interactive reply with service-window/consent checks, exact account mapping, durable send job and unknown outcome reconciliation; no blind resend.",
+      "workpack": "P13.5",
+      "gates": [
+        "Z-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z023",
+      "description": "Handle 401/403/402/429/5xx, Retry-After and circuit behavior using P12 provider policies; prevent automatic paid fallback or number purchase.",
+      "workpack": "P13.5",
+      "gates": [
+        "Z-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z024",
+      "description": "Prepare a live sandbox runbook and capture accepted vs delivered vs read and inbound echo; if no explicit external authorization mark live proof blocked, not passed.",
+      "workpack": "P13.5",
+      "gates": [
+        "Z-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z025",
+      "description": "Implement own-number hosted Embedded Signup and Coexistence only as disabled-by-default paths; verify WABA ownership and eligibility before real connect.",
+      "workpack": "P13.6",
+      "gates": [
+        "Z-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z026",
+      "description": "Implement template catalog/status/language variables, approval and allowed send types; enforce 24h window and consent; no false sandbox approval.",
+      "workpack": "P13.6",
+      "gates": [
+        "Z-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z027",
+      "description": "Implement supported media with size/MIME restrictions, authorized fetch, redirect/SSRF defenses, tenant storage and retention; unsupported capabilities visibly disabled.",
+      "workpack": "P13.6",
+      "gates": [
+        "Z-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z028",
+      "description": "Integrate safe campaign preflight, cost estimate, opt-out and per-recipient delivery ledger; keep external broadcast and production sending disabled pending approval.",
+      "workpack": "P13.6",
+      "gates": [
+        "Z-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z029",
+      "description": "Implement Instagram messaging via verified eligible accounts; distinguish limited beta engagement from supported DMs and document policy windows.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z030",
+      "description": "Implement Facebook Page/Messenger messaging and capability-specific receipts; respect account/permission and messaging policy.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z031",
+      "description": "Implement Telegram bot integration with correct chat identity and media limits; never claim historical personal-account access.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z032",
+      "description": "Implement bounded opt-in history import/reconciliation where supported; imported history does not trigger automations, unread increments or duplicate reports.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z033",
+      "description": "Extend approved P12 Channels UI with provider choice, supported capabilities, connect/reconnect states, clear reason and honest beta/unsupported labels.",
+      "workpack": "P13.8",
+      "gates": [
+        "Z-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z034",
+      "description": "Preserve inbox composer, message card, delivery icon semantics, filters and drafts; support per-channel actions without visual regressions.",
+      "workpack": "P13.8",
+      "gates": [
+        "Z-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z035",
+      "description": "Add tenant admin usage and account health views and protected operator controls; never reveal API keys, raw webhook bodies or other tenants.",
+      "workpack": "P13.8",
+      "gates": [
+        "Z-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z036",
+      "description": "Test AR/EN, RTL/LTR mixed text, light/dark, desktop/tablet/mobile, keyboard/focus, contrast and overlays using existing design tokens.",
+      "workpack": "P13.8",
+      "gates": [
+        "Z-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z037",
+      "description": "Route normalized live inbound events through existing CRM/automation/AI engines; enforce tenant, channel grant, consent and capability checks.",
+      "workpack": "P13.9",
+      "gates": [
+        "Z-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z038",
+      "description": "Ensure one event triggers one logical workflow; ignore history import, outbound echoes and status-only events for new inbound triggers.",
+      "workpack": "P13.9",
+      "gates": [
+        "Z-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z039",
+      "description": "Preserve human takeover, bot ownership and external agent standby; prevent loops and multiple bots answering same message.",
+      "workpack": "P13.9",
+      "gates": [
+        "Z-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z040",
+      "description": "Apply existing AI model policy, redaction, quotas and audit; no Zernio-hosted AI/automation services or paid model calls in P13 by default.",
+      "workpack": "P13.9",
+      "gates": [
+        "Z-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z041",
+      "description": "Model connected-account, outbound-message and optional number charges separately; keep Meta charges separate and timestamp price assumptions.",
+      "workpack": "P13.10",
+      "gates": [
+        "Z-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z042",
+      "description": "Reuse quota reservation/settlement and idempotent accounting; distinguish estimates, provider invoice and unattributed shared usage; fail closed at caps.",
+      "workpack": "P13.10",
+      "gates": [
+        "Z-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z043",
+      "description": "Preserve P11 report definitions and filters; integrate provider/channel dimension and accepted vs delivered vs read vs failure, including historical imports.",
+      "workpack": "P13.10",
+      "gates": [
+        "Z-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z044",
+      "description": "Implement per-tenant cost/health views, operator reconciliation and alert thresholds; no automatic purchases or billing writes.",
+      "workpack": "P13.10",
+      "gates": [
+        "Z-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z045",
+      "description": "Expose redacted metrics for ingress latency, worker backlog, dispatch, unknown outcomes, status reconciliation, rate limits and account health.",
+      "workpack": "P13.11",
+      "gates": [
+        "Z-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z046",
+      "description": "Run fixed synthetic workload at 30 and 100 tenants, 10k events, duplicate/out-of-order bursts and one noisy tenant; measure p50/p95/p99, throughput, queue drain and resource context.",
+      "workpack": "P13.11",
+      "gates": [
+        "Z-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z047",
+      "description": "Prove failure recovery under outage, worker restart and failed webhook delivery; preserve P12 fairness and avoid shared rate starvation.",
+      "workpack": "P13.11",
+      "gates": [
+        "Z-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z048",
+      "description": "Use measured baseline comparison and bounded reconciliation, no polling storms or real load against Zernio; document lab vs actual provider limits.",
+      "workpack": "P13.11",
+      "gates": [
+        "Z-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z049",
+      "description": "Export normalized tenant conversations, contact IDs and provider mapping without secrets; document retention and ownership restrictions.",
+      "workpack": "P13.12",
+      "gates": [
+        "Z-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z050",
+      "description": "Prepare per-account migration checklist to direct Meta: ownership, PIN, template and phone eligibility, webhook re-subscription, reconciliation and outage window; validate in mocks only.",
+      "workpack": "P13.12",
+      "gates": [
+        "Z-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z051",
+      "description": "Enforce one active send provider per account and no unsafe dual-delivery or automatic fallback; old callback and queued jobs fenced during cutover.",
+      "workpack": "P13.12",
+      "gates": [
+        "Z-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z052",
+      "description": "Test kill switch, queue pause, staged rollback, data restore and offboarding with no customer number release or irreversible deletion.",
+      "workpack": "P13.12",
+      "gates": [
+        "Z-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z053",
+      "description": "Run full Python, dedicated PostgreSQL, Node, i18n, browser Chromium/Firefox/WebKit and accessibility/visual gates on clean candidate using actual repo commands.",
+      "workpack": "P13.20",
+      "gates": [
+        "Z-Q21"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z054",
+      "description": "Run complete negative security matrix including HMAC, replay, OAuth, tenant ownership, SSRF, logs, secrets, quota, message consent and privilege escalation.",
+      "workpack": "P13.20",
+      "gates": [
+        "Z-Q21"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z055",
+      "description": "Run synthetic end-to-end journeys for all enabled channels, and recheck direct Meta/legacy features with P11/P12 regression evidence.",
+      "workpack": "P13.20",
+      "gates": [
+        "Z-Q21"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z056",
+      "description": "Publish exact SHA, commands, counts, skipped reasons, known regressions and live-test status; no green result for absent external evidence.",
+      "workpack": "P13.20",
+      "gates": [
+        "Z-Q21"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z057",
+      "description": "Complete traceability and verified native LTEES checkpoints for local scope, preserving external verification statuses separately.",
+      "workpack": "P13.21",
+      "gates": [
+        "Z-Q22"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z058",
+      "description": "Provide Arabic operational handover, feature flags, operator runbook, rollback, cost examples and known limitations on exact candidate SHA.",
+      "workpack": "P13.21",
+      "gates": [
+        "Z-Q22"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z059",
+      "description": "Classify readiness as local verified, sandbox verified if authorized and observed, or commercial blocked until due diligence and independent live evidence.",
+      "workpack": "P13.21",
+      "gates": [
+        "Z-Q22"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z060",
+      "description": "Stop at final review with no production merge/deploy/migration, billing activation or partner badge claims; update STATE only after verified gate.",
+      "workpack": "P13.21",
+      "gates": [
+        "Z-Q22"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z061",
+      "description": "Inventory current automation, task, consent, conversation and scheduling models; implement one provider-neutral follow-up domain using existing queues and policy services, additive migrations and default-off tenant feature flag.",
+      "workpack": "P13.13",
+      "gates": [
+        "Z-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z062",
+      "description": "Implement versioned sequence drafts, immutable published revisions, scoped steps, triggers, goals, allowed variables and enrollment with unique tenant/account/contact/sequence identity; reject invalid graphs, unbounded loops and duplicate triggers.",
+      "workpack": "P13.13",
+      "gates": [
+        "Z-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z063",
+      "description": "Implement channel policy decision at scheduling and dispatch: customer window, purpose-specific opt-in, approved template and language, suppression, quiet hours/timezone, frequency/budget caps, account capability and health; fail closed on missing or stale evidence.",
+      "workpack": "P13.13",
+      "gates": [
+        "Z-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z064",
+      "description": "Implement event-driven enrollment and deterministic stop conditions for inbound customer reply, opt-out, conversion goal, human takeover, disconnect, deletion and manual cancellation; audit reasons and RBAC.",
+      "workpack": "P13.13",
+      "gates": [
+        "Z-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z065",
+      "description": "Reuse existing durable worker/outbox with due-time indexing, fair bounded claims, atomic state transitions and a unique step-occurrence idempotency key; use an injected clock and UTC storage with IANA tenant timezone.",
+      "workpack": "P13.14",
+      "gates": [
+        "Z-Q15"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z066",
+      "description": "Serialize enrollment/contact eligibility transitions against dispatch claims, fence stale jobs on cancel/reply/revision/ownership change, recheck policy immediately before transport, and distinguish an in-flight already accepted send from a preventable future send.",
+      "workpack": "P13.14",
+      "gates": [
+        "Z-Q15"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z067",
+      "description": "Handle provider acceptance, delivery and failure separately; retry only known safe rejections, reconcile ambiguous outcomes without blind resend or cross-provider fallback, cap attempts, expose DLQ and audited safe recovery.",
+      "workpack": "P13.14",
+      "gates": [
+        "Z-Q15"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z068",
+      "description": "Integrate normalized events and existing inbox, CRM, automation and AI handoff without feedback loops or duplicate sends; support pause, resume with fresh eligibility, expiry and kill switch; prove mock adapter parity.",
+      "workpack": "P13.14",
+      "gates": [
+        "Z-Q15"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z069",
+      "description": "Create one role-aware Smart Follow-ups destination under existing automation navigation with list, filters, draft/publish, versioned sequence editor, preview timeline, goal/trigger settings, account selection and localized policy/cost warnings.",
+      "workpack": "P13.15",
+      "gates": [
+        "Z-Q16"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z070",
+      "description": "Add inbox enrollment and status controls (eligible, next step, stop, pause, resume) with scoped permissions, audit, clear policy-blocked reasons, disabled unsupported options and accessible RTL/LTR responsive design; no unrelated UI overhaul.",
+      "workpack": "P13.15",
+      "gates": [
+        "Z-Q16"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z071",
+      "description": "Implement optional AI draft generation and improvement suggestions behind existing model policy/quotas: typed bounded output, allowed placeholders, safe fallback/manual editor, no secret or raw customer history by default, no direct publishing or sending.",
+      "workpack": "P13.15",
+      "gates": [
+        "Z-Q16"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z072",
+      "description": "Require human review and deterministic validation before publish, test preview against simulated contact and provider capabilities, include accessible empty/loading/error states and preserve existing approved P11/P12 interaction contracts.",
+      "workpack": "P13.15",
+      "gates": [
+        "Z-Q16"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z073",
+      "description": "Add scoped follow-up metrics using deduplicated facts: enrolled, eligible, scheduled, accepted, delivered, failed, replied, goal achieved, cancelled and policy-blocked; specify denominators and attribution windows without changing existing report definitions.",
+      "workpack": "P13.16",
+      "gates": [
+        "Z-Q17"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z074",
+      "description": "Reserve existing tenant/account quotas transactionally; expose estimated vs actual provider and Meta cost, enforce global/contact cooldowns, campaign/automation overlap limits and per-tenant kill switch; default external spend zero.",
+      "workpack": "P13.16",
+      "gates": [
+        "Z-Q17"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z075",
+      "description": "Run deterministic synthetic integration and load tests at 10,000 events/100 tenants with mixed inbound, scheduled steps and cancellations; capture p95 scheduler lag and P12 baselines, prove no duplicate effects or tenant leaks and bounded backlog.",
+      "workpack": "P13.16",
+      "gates": [
+        "Z-Q17"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z076",
+      "description": "Provide Arabic operator runbook, example sequences, consent/retention/deletion rules, incident handling and rollback including cancellation of pending jobs; separate local, authorized sandbox and commercial readiness evidence.",
+      "workpack": "P13.16",
+      "gates": [
+        "Z-Q17"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z077",
+      "description": "Scoped self-service Embedded Signup / QR flow with server-owned state, account eligibility, verified WABA/number ownership, explicit mode selection and recoverable onboarding; never request OTP/PIN in Labbily or force conversion.",
+      "workpack": "P13.17",
+      "gates": [
+        "Z-Q18"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z078",
+      "description": "Consent-based bounded contact/history synchronization with resumable cursors, provenance, dedupe and reconciliation of live versus historical events; surface partial/unavailable history without automations, unread or usage inflation.",
+      "workpack": "P13.17",
+      "gates": [
+        "Z-Q18"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z079",
+      "description": "Normalize cloud_api, whatsapp_business_app and meta_business_agent outgoing sources and thread control; prevent echo loops and duplicate effects; pause queued automation/follow-ups on human takeover or phone-origin replies under documented fencing rules.",
+      "workpack": "P13.17",
+      "gates": [
+        "Z-Q18"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z080",
+      "description": "Health/liveness beyond token validity, phone-side disconnect, safe reconnect and rollback; enforce coexistence limits, one active binding, account grants, costs and tenant isolation. No groups or calls in this mode.",
+      "workpack": "P13.17",
+      "gates": [
+        "Z-Q18"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z081",
+      "description": "Implement scoped TikTok Business connection with explicit account/region/DM eligibility, grant checks and safe replacement confirmation; do not overwrite existing profile account or history silently.",
+      "workpack": "P13.18",
+      "gates": [
+        "Z-Q19"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z082",
+      "description": "Implement documented inbound DMs and reply-only text/image support with 48h and 10-message limits, enforce at dispatch using durable counters, capability flags and account-level platform errors.",
+      "workpack": "P13.18",
+      "gates": [
+        "Z-Q19"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z083",
+      "description": "Implement supported comment read/reply and moderation only where documented; separate public comments from private messages and identity; no unsolicited DMs, publishing, ads or silent cross-channel fallback.",
+      "workpack": "P13.18",
+      "gates": [
+        "Z-Q19"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z084",
+      "description": "Integrate eligible reply-only actions with inbox, CRM, approved automation and Smart Follow-ups using shared policy, quota and stop checks; provide policy and eligibility indicators, tests and cost attribution.",
+      "workpack": "P13.18",
+      "gates": [
+        "Z-Q19"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z085",
+      "description": "Connect Google Business Profile locations through scoped grants; verify location ownership, provider account identity and per-location tenant mapping; handle revocation and no-review permission.",
+      "workpack": "P13.19",
+      "gates": [
+        "Z-Q20"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z086",
+      "description": "Implement paginated review list, new/updated events, reconciliation and idempotent upserts keyed to tenant/location/review; rating, reply status and timestamps with source provenance.",
+      "workpack": "P13.19",
+      "gates": [
+        "Z-Q20"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z087",
+      "description": "Implement authorized public review reply/edit/delete only for documented supported operations, with human-reviewed AI drafts, audit, stale-write conflict handling and no private DM or follow-up enrollment.",
+      "workpack": "P13.19",
+      "gates": [
+        "Z-Q20"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z088",
+      "description": "Integrate reputation views and metrics with existing workspace design and permissions; separate reviews from conversation/response metrics; enforce usage, no fabricated reviews, no automated review solicitation and verify per-surface channel allowlist.",
+      "workpack": "P13.19",
+      "gates": [
+        "Z-Q20"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z089",
+      "description": "Document X access by billing model, scopes, legacy DM coverage, reply restrictions, sync method and metered operations. Pin versioned provider fixtures and unknowns.",
+      "workpack": "P13.1",
+      "gates": [
+        "Z-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z090",
+      "description": "Implement X OAuth via the scoped Zernio profile with verified binding, denial, billing block, disconnect and reauthorization flows. Never initiate external spend in local mode.",
+      "workpack": "P13.3",
+      "gates": [
+        "Z-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z091",
+      "description": "Normalize supported X events and bounded synchronization with separate private/public identity, cursor recovery, verified ownership, replay protection and suppressed import side effects.",
+      "workpack": "P13.4",
+      "gates": [
+        "Z-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z092",
+      "description": "Implement X DM inbox, scoped paging and human replies to eligible inbound conversations through the shared policy and outbox. Handle partial history and uncertain outcomes.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z093",
+      "description": "Support X public comment threads and authorized contextual replies with distinct permissions and explicit public confirmation. Deny unsupported threads and standalone publishing.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z094",
+      "description": "Add X to channel search, connection help, scoped routing, inbox filters, public/private labels, health and localized recovery flows across desktop and mobile.",
+      "workpack": "P13.8",
+      "gates": [
+        "Z-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z095",
+      "description": "Meter X reads and writes separately, deduplicate ledger entries, reserve budget atomically and block unpriced or over-budget operations. Keep P11 private KPIs separate from public interactions.",
+      "workpack": "P13.10",
+      "gates": [
+        "Z-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z096",
+      "description": "Run all X01–X14 scenarios with synthetic fixtures, including policy denial, isolation, rollback, revocation and mixed-channel regressions. Document unverified live capabilities separately.",
+      "workpack": "P13.20",
+      "gates": [
+        "Z-Q21"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z097",
+      "description": "Inventory accepted P12 controls, RTL layouts, focus and motion tokens before changing any screen. Capture a synthetic admin connection and agent reply path, count steps and record focus return or mark missing surfaces as new. Compare normal and reduced-motion baselines. Record layout shift on selection and keyboard access with reproducible viewport, fixture and SHA.",
+      "workpack": "P13.0",
+      "gates": [
+        "Z-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z098",
+      "description": "Define a localized status, icon and next action for allowed, limited, denied and unknown capabilities per account. Map missing grants, expired access and billing blocks to distinct remedies. Mock a non-admin opening X with no payment privilege. Resolve loading once to a stable state. Snapshot reason keys in AR/EN and confirm no momentary enabled action while eligibility is unknown.",
+      "workpack": "P13.1",
+      "gates": [
+        "Z-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z099",
+      "description": "Expose minimal scoped capability, reason, account and freshness fields to settings and composer. No provider internals. Map mixed grants to permitted actions. Switch tenants while an old profile request is outstanding. Reject stale results before rendering. Fixture-test late success after denial, zero old-tenant fields and no transient enabled state.",
+      "workpack": "P13.2",
+      "gates": [
+        "Z-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z100",
+      "description": "Use shared stepper, inline guidance and linked-account summary with active workspace and mode. Connect a mock account, cancel mid-flow, return and resume safe fields. Explain new authorization if expired and restore focus on cancel. Prevent double submit, show bounded progress and focus the first invalid field. Test back, escape, denial and resume without replaying OAuth.",
+      "workpack": "P13.3",
+      "gates": [
+        "Z-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z101",
+      "description": "Use stable message identity and status semantics for incoming messages, echoes and corrections. Model a reader scrolled above the bottom. Preserve anchor, count only unique new messages and surface jump-to-latest. Emit one update per logical event. Replay duplicates and reorders, check unread and announcement counts plus stable anchor in the consumer fixture.",
+      "workpack": "P13.4",
+      "gates": [
+        "Z-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z102",
+      "description": "Label sandbox, recipient, time window and unavailable attachments directly beside the composer. Keep a failed draft and distinguish queued, failed and uncertain. Allow retry only when safe. One pending indicator per send. Double-click and timeout must yield one reservation, no duplicate bubble and no premature delivered icon.",
+      "workpack": "P13.5",
+      "gates": [
+        "Z-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z103",
+      "description": "Show account and template language, substituted preview, attachment status and cost warning before confirmation. Preserve draft on media rejection. Change the window or template status while preview is open and revalidate before sending. Use real upload progress when known, static pending text otherwise. Verify cancel and stale preview never submit, with keyboard access.",
+      "workpack": "P13.6",
+      "gates": [
+        "Z-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z104",
+      "description": "Expose account and surface on normalized items for Instagram, Messenger, Telegram and X, with accessible names. Keep X public and private threads distinct even for matching names. Show partial history and preserve selected account on reconnect. Reconcile history silently. Test two equal handles, reversed import and live arrival with no duplicate unread, send, animation or announcement.",
+      "workpack": "P13.7",
+      "gates": [
+        "Z-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z105",
+      "description": "Implement searchable connections, contextual guide and compact status cards. Refine P12 inbox, profile drawer and composer with existing tokens. Connect, assign, verify, filter and reply. Restore list scroll, query and separate note/reply drafts across navigation, including on mobile. Retain row bounds and focus across selection and panel transitions. Test RTL mixed handles, keyboard viewport, reduced motion and AR/EN dark/light screenshots.",
+      "workpack": "P13.8",
+      "gates": [
+        "Z-Q09"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z106",
+      "description": "Show who owns the conversation, reason for escalation, last action and available takeover. Distinguish machine suggestion from sent reply. Preview the suggestion, edit or discard, then take over. A queued bot action must re-check ownership before dispatch. Swap status once without stealing focus. Race takeover against generation and prove stale completion neither overwrites a draft nor sends.",
+      "workpack": "P13.9",
+      "gates": [
+        "Z-Q10"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z107",
+      "description": "Separate estimated X calls from confirmed usage, account fees and plan quota, with time range and accessible values. Inspect a meter and filter by account. Distinguish zero, unknown, delayed and exhausted budget with one clear next action. Keep chart bounds stable. Test late filter responses, keyboard tooltip dismissal and static reduced-motion charts with matching data table.",
+      "workpack": "P13.10",
+      "gates": [
+        "Z-Q11"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z108",
+      "description": "Display scoped health, last successful sync and an actionable delay notice without covering the composer. Simulate burst, offline, recovery and one noisy tenant. Preserve selected thread, scroll anchor and unsent text. Coalesce status announcements and avoid repeated toasts. Measure receipt-to-render and focus under synthetic load against P12 budgets.",
+      "workpack": "P13.11",
+      "gates": [
+        "Z-Q12"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z109",
+      "description": "Show source, destination, affected account count and reversible steps in an accessible impact summary. Rehearse preflight, cancellation, mock cutover and rollback. Protect drafts and show unresolved sends without re-enabling the wrong provider. Tie progress to confirmed steps. Test interrupted migration, reload and restore with stable focus, no fabricated percentage or duplicate send.",
+      "workpack": "P13.12",
+      "gates": [
+        "Z-Q13"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z110",
+      "description": "Expose localized preview reasons for missing consent, quiet hours, opt-out, invalid template and unsupported X sequences. Explain the next eligible time including zone or why no time exists. A private X reply stays independent of sequence eligibility. Test a changed policy while preview is pending. Discard stale eligibility and announce only the latest result without enabling a blocked action.",
+      "workpack": "P13.13",
+      "gates": [
+        "Z-Q14"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z111",
+      "description": "Map due, held, stopped, uncertain and completed states to text, icon and next action in timeline and list. Show that a stop prevents future dispatch and clarify in-flight outcomes. Reconcile a customer reply racing a pending step. Collapse repeated worker events to one logical update. Verify no bouncing between stopped and pending or duplicate announcements after restart.",
+      "workpack": "P13.14",
+      "gates": [
+        "Z-Q15"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z112",
+      "description": "Keep step controls adjacent to live preview on desktop, switch views without losing input on mobile. Include accessible reorder controls. Build and reorder two steps, edit a generated suggestion, fix an invalid variable and return from preview to the same field. Retain focus on the moved step, announce position and allow reduced motion. Browser-test manual fallback and zero sends from preview.",
+      "workpack": "P13.15",
+      "gates": [
+        "Z-Q16"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z113",
+      "description": "Pair every funnel with labeled totals, denominator, time zone and equivalent table. Separate blocked attempts from delivery failures. Filter by channel and period, inspect a reason, return to the same filter and export permitted rows. Check zero denominator. Avoid replaying animation on refresh. Test table, chart and export parity during rapid changes and keyboard tooltip use.",
+      "workpack": "P13.16",
+      "gates": [
+        "Z-Q17"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z114",
+      "description": "Compare eligible WhatsApp modes by phone use, prerequisites, sync limits and cost. Display source and ownership when known. Simulate QR expiry, refresh, declined history and phone takeover. Explain partial sync and explicit resume, retaining one number. No flashing countdown or per-second narration. Check expiry announced once, focus recovery and no animated duplicate phone echoes.",
+      "workpack": "P13.17",
+      "gates": [
+        "Z-Q18"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z115",
+      "description": "Separate public comments and private messages. Display account eligibility, remaining replies and deadline with local time. Simulate the final eligible reply, expired window and concurrent quota change. Preserve blocked text and explain why it cannot send. Update remaining capacity without row resize. Announce boundary crossing once and verify no automatic send when eligibility returns.",
+      "workpack": "P13.18",
+      "gates": [
+        "Z-Q19"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z116",
+      "description": "Use location, accessible star value, review age and public visibility label near the reply preview. No private editor on review rows. Preview a human-edited draft, change location and test stale reply refusal, conflict resolution and deliberate deletion confirmation. Keep focus in confirmation and return to the initiating review or next valid heading. Test static reduced-motion details and separate metrics.",
+      "workpack": "P13.19",
+      "gates": [
+        "Z-Q20"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z117",
+      "description": "Compare scoped screens with accepted P12 snapshots and triage every changed region by task. Validate normal, failure and empty states. Replay D01–D10 across roles, locales and device classes. Include public/private separation, blocked spend, slow callbacks and keyboard recovery. Exercise normal and reduced motion on the same candidate. Fail missing evidence, focus loss, clipped overlays, duplicate dispatch or hidden actions.",
+      "workpack": "P13.20",
+      "gates": [
+        "Z-Q21"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "Z118",
+      "description": "Provide Arabic role-based instructions with redacted examples, limitations and links to actual UI evidence. Trace one admin setup, one employee handoff and one blocked X cost to recovery. Document rollback and remaining live restrictions. Index normal/reduced results and explain each intentional change. Verify links against candidate evidence and record all 22 experience dispositions.",
+      "workpack": "P13.21",
+      "gates": [
+        "Z-Q22"
+      ],
+      "status": "not_started",
+      "evidence": []
+    }
+  ],
+  "revision": "1.2",
+  "phase_name": "P13_REVISION"
+}

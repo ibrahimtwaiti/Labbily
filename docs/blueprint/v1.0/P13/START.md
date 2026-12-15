@@ -1,0 +1,12 @@
+# P13_REVISION — Zernio, X and workspace experience
+Status PLAN_READY_NOT_STARTED · 2026-12-16. Verify P12 closure against current repository evidence at intake. No deployment or pointer change by import.
+
+1. Read root AGENTS.md/CLAUDE.md, current STATE.md, actual P12 closure, DEVELOPMENT-HANDOVER.md, this file and EXECUTION-POLICY.md. Fetch branch status and verify one writer, no divergence or active gate. Do not change the P12 pointer or progress.
+2. Run `python docs/blueprint/v1.0/P13/validate-package.py`. Import only P13 folder. If P13 already exists compare, never overwrite blindly. Confirm separate execution authorization extending same-branch exception to P13; no new branches/PRs. P13.0 adapts native LTEES to this graph and tests preservation of P12/P11 history. No fabricated spec digest or checkpoint.
+3. Run `python tools/ai-engineering/ltees.py status` and `context --files` after tested activation; execute dependency-ready work in order. Use targeted tests, freeze candidate, gate, evidence, checkpoint. Continue automatically for ordinary local work; do not repeatedly ask owner for routine coding decisions.
+4. Keep external API access, sandbox sends, real connection, payments, preview, production and migration separately authorized. Local mocks and fixtures are default. Missing live credentials or commercial eligibility do not stop local development; report external evidence separately, never bypass policy guard.
+5. Stop after P13.21 with LOCAL_VERIFIED / SANDBOX_VERIFIED (if real evidence exists) / COMMERCIAL_BLOCKED as applicable. Owner review and release remain separate. No P14.
+
+P13_REVISION supersedes the attached v1.2 only as an authored plan. If already imported or active, compare the exact live plan and reconcile with native LTEES before adopting; preserve accepted work and evidence. Never replace active progress or rename a completed checkpoint. New workpacks P13.17–P13.19 must run before P13.20–P13.21 integrated closure. Include X via Zernio and per-pack experience evidence. See CHANGELOG.md.
+
+Verify the pristine extracted package with validate-package.py --checksums before import. Use the structural check without that flag after writing project evidence. Keep P13 as the native phase key. Map all 118 requirements. For previously completed workpacks, add missing scope to the native reconciliation plan without assigning previous passes to new obligations. Read only the current D and X rows and applicable guidance. Reference actual results via evidence/TEMPLATE.md.

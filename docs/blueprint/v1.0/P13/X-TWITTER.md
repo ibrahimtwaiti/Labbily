@@ -1,0 +1,24 @@
+# X (Twitter) · P13_REVISION
+Purpose — customer conversations via the existing Zernio gateway. Implement and test locally with synthetic records. A documented feature is not proof of a tenant grant. Recheck sources in SOURCES.md at P13.1. X01–X14 in CHANNEL-TEST-MATRIX.md define acceptance.
+
+## 1. Connection and identity
+Display X (Twitter) and index X, إكس, تويتر and Twitter. Resolve the single internal channel key against existing data. Map to Zernio platform `twitter` only inside the adapter. No free-form platform forwarding. Preserve historical IDs and records. Scope every binding by tenant, provider profile, immutable provider account and grant version. Never identify an account by handle or client callback alone.
+- The admin chooses a department and sees supported operations, possible costs, partial history and recovery guidance. In mock mode use simulated accounts. In authorized live mode obtain the hosted URL via GET /v1/connect/twitter with server-owned profileId. Validate redirect and single-use local session, expiry, verified account ownership and provider health before binding. Verify what state the provider actually returns. No secrets in the client.
+- Test declined consent, missing grants, expired authorization, duplicate callback, replacement of a different account, revoke and reconnect. Invalidate old cursors, queued jobs and credentials on unbind. Retain scoped history under existing retention rules. A revoked grant never auto-resumes.
+- Check plan and funding before initiating any chargeable operation. Monthly accounts may receive 402 twitter_passthrough. Prepaid accounts may connect with no funds while sync or calls remain unavailable. Distinguish insufficient_balance from denied permission. Display an admin remedy, never add a card, top up or retry automatically.
+
+## 2. Two independent surfaces
+| Surface | Target in P13 | Decision before each operation |
+|---|---|---|
+| Private DM | Existing thread list, scoped history and text reply to an eligible inbound DM | Check effective dm.read / dm.write as applicable, role, contact policy, account, recipient and spend. Only support documented messages. Encrypted X Chat or missing history can leave gaps. |
+| Public thread | Read supported comments and reply in context to eligible threads | Verify parent, author/mention rules, platform permission, account, cost and explicit human confirmation on the exact public text. No independent posts, ads or feed publishing. |
+
+Pin the exact message list/send and comment list/reply contracts, payload limits, supported event names and paging in P13.1. Use API-CONTRACT.md for shared routes. Never route a comment into the private message endpoint. Refuse a missing or stale parent. Only expose media, receipts, moderation or history actually verified for the surface. No claim of complete history, native archiving or guaranteed real-time delivery.
+- Separate capability flags for connection, DM read/reply and public read/reply. Test read-only and partial grants. Honor server authorization again at dispatch. No proactive DM, automatic X reply, sequence enrollment, cross-channel fallback or disclosure of private context in public drafts. Internal notes never reach the provider.
+- UI copy examples — «رسالة خاصة عبر X» / “Private X message”, «رد علني على X» / “Public reply on X”, «قد لا تظهر بعض الرسائل المشفّرة» / “Some encrypted messages may be missing”. Distinguish X from a close icon with text. Show @handle using bidirectional isolation.
+
+## 3. Delivery, cost and recovery
+Accept verified supported webhooks only. When needed, reconcile with scoped cursor, bounded pages, jitter/backoff and a metered budget. Do not assume a webhook for each surface. No polling on render, navigation or hover. Keep one canonical key per tenant, account, surface, thread and external item. Handle duplicates and edits without incrementing unread or analytics again. Store cursor after durable effects. Imports cannot trigger outbound actions.
+- Reserve cost before any potentially billable call including reads. Check 401/403, 402, 429 and ambiguous timeout separately. Reconcile uncertain writes before any retry. Preserve draft, last confirmed state and sync time. Disable background jobs on pause. A local cap cannot constrain independent vendor sync. Verify vendor-side exposure before enabling live.
+- Reuse the existing action audit, fair queues and rollback. Keep attribution by account, direction and surface. Only eligible DMs participate in private conversation metrics. Public replies have independent response metrics. Never log raw DMs, financial data or credentials.
+- Rollback practice — turn off X outbound, stop X sync, fence queued jobs and reconcile in-flight records. Hide unavailable mutations while keeping authorized history. Verify other channels, direct Meta and prior evidence unaffected. No external calls during rehearsal.

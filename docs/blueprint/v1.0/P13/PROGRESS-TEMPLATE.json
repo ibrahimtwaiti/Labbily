@@ -1,0 +1,14 @@
+{
+  "schema": "p13-preparation-v1",
+  "status": "PLAN_READY_NOT_STARTED",
+  "branch": "docs/blueprint-v1.0",
+  "pr": 51,
+  "requires": "P12 verified closure and P13 execution authorization",
+  "p12_closure_sha": null,
+  "completed": {},
+  "next": "P13.0",
+  "active": false,
+  "notes": "Inactive planning template. Reconcile existing LTEES evidence and verify P12 closure before activation. 118 requirements, 22 workpacks, 22 gates. X, UI, UX and Motion included.",
+  "revision": "1.2",
+  "phase_name": "P13_REVISION"
+}

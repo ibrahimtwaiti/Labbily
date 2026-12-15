@@ -1,0 +1,410 @@
+{
+  "schema": "p13-zernio-authoring-v1",
+  "note": "Authored graph, not active native LTEES spec. P13.0 integrates and verifies before activation.",
+  "tasks": [
+    {
+      "id": "P13.0",
+      "title": "Intake, dependency and LTEES activation",
+      "deps": [],
+      "file": "workpacks/P13.0.md",
+      "requirements": [
+        "Z001",
+        "Z002",
+        "Z003",
+        "Z004",
+        "Z097"
+      ],
+      "gates": [
+        "Z-Q01"
+      ]
+    },
+    {
+      "id": "P13.1",
+      "title": "Provider due diligence and API contract freeze",
+      "deps": [
+        "P13.0"
+      ],
+      "file": "workpacks/P13.1.md",
+      "requirements": [
+        "Z005",
+        "Z006",
+        "Z007",
+        "Z008",
+        "Z089",
+        "Z098"
+      ],
+      "gates": [
+        "Z-Q02"
+      ]
+    },
+    {
+      "id": "P13.2",
+      "title": "Provider gateway and tenant data model",
+      "deps": [
+        "P13.1"
+      ],
+      "file": "workpacks/P13.2.md",
+      "requirements": [
+        "Z009",
+        "Z010",
+        "Z011",
+        "Z012",
+        "Z099"
+      ],
+      "gates": [
+        "Z-Q03"
+      ]
+    },
+    {
+      "id": "P13.3",
+      "title": "Authentication, scoped profiles and connection lifecycle",
+      "deps": [
+        "P13.2"
+      ],
+      "file": "workpacks/P13.3.md",
+      "requirements": [
+        "Z013",
+        "Z014",
+        "Z015",
+        "Z016",
+        "Z090",
+        "Z100"
+      ],
+      "gates": [
+        "Z-Q04"
+      ]
+    },
+    {
+      "id": "P13.4",
+      "title": "Webhook ingress, normalization and durable processing",
+      "deps": [
+        "P13.3"
+      ],
+      "file": "workpacks/P13.4.md",
+      "requirements": [
+        "Z017",
+        "Z018",
+        "Z019",
+        "Z020",
+        "Z091",
+        "Z101"
+      ],
+      "gates": [
+        "Z-Q05"
+      ]
+    },
+    {
+      "id": "P13.5",
+      "title": "WhatsApp sandbox and outbound messaging",
+      "deps": [
+        "P13.4"
+      ],
+      "file": "workpacks/P13.5.md",
+      "requirements": [
+        "Z021",
+        "Z022",
+        "Z023",
+        "Z024",
+        "Z102"
+      ],
+      "gates": [
+        "Z-Q06"
+      ]
+    },
+    {
+      "id": "P13.6",
+      "title": "WhatsApp production capability implementation",
+      "deps": [
+        "P13.5"
+      ],
+      "file": "workpacks/P13.6.md",
+      "requirements": [
+        "Z025",
+        "Z026",
+        "Z027",
+        "Z028",
+        "Z103"
+      ],
+      "gates": [
+        "Z-Q07"
+      ]
+    },
+    {
+      "id": "P13.7",
+      "title": "Instagram, Messenger, Telegram and X adapters",
+      "deps": [
+        "P13.6"
+      ],
+      "file": "workpacks/P13.7.md",
+      "requirements": [
+        "Z029",
+        "Z030",
+        "Z031",
+        "Z032",
+        "Z092",
+        "Z093",
+        "Z104"
+      ],
+      "gates": [
+        "Z-Q08"
+      ]
+    },
+    {
+      "id": "P13.8",
+      "title": "Workspace UX and connection management",
+      "deps": [
+        "P13.7"
+      ],
+      "file": "workpacks/P13.8.md",
+      "requirements": [
+        "Z033",
+        "Z034",
+        "Z035",
+        "Z036",
+        "Z094",
+        "Z105"
+      ],
+      "gates": [
+        "Z-Q09"
+      ]
+    },
+    {
+      "id": "P13.9",
+      "title": "Automation, AI and CRM integration",
+      "deps": [
+        "P13.8"
+      ],
+      "file": "workpacks/P13.9.md",
+      "requirements": [
+        "Z037",
+        "Z038",
+        "Z039",
+        "Z040",
+        "Z106"
+      ],
+      "gates": [
+        "Z-Q10"
+      ]
+    },
+    {
+      "id": "P13.10",
+      "title": "Usage metering, costs and reporting",
+      "deps": [
+        "P13.9"
+      ],
+      "file": "workpacks/P13.10.md",
+      "requirements": [
+        "Z041",
+        "Z042",
+        "Z043",
+        "Z044",
+        "Z095",
+        "Z107"
+      ],
+      "gates": [
+        "Z-Q11"
+      ]
+    },
+    {
+      "id": "P13.11",
+      "title": "Reliability, observability and load",
+      "deps": [
+        "P13.10"
+      ],
+      "file": "workpacks/P13.11.md",
+      "requirements": [
+        "Z045",
+        "Z046",
+        "Z047",
+        "Z048",
+        "Z108"
+      ],
+      "gates": [
+        "Z-Q12"
+      ]
+    },
+    {
+      "id": "P13.12",
+      "title": "Portability, migration and rollback",
+      "deps": [
+        "P13.11"
+      ],
+      "file": "workpacks/P13.12.md",
+      "requirements": [
+        "Z049",
+        "Z050",
+        "Z051",
+        "Z052",
+        "Z109"
+      ],
+      "gates": [
+        "Z-Q13"
+      ]
+    },
+    {
+      "id": "P13.13",
+      "title": "Smart Follow-ups — domain and policy",
+      "deps": [
+        "P13.12"
+      ],
+      "file": "workpacks/P13.13.md",
+      "requirements": [
+        "Z061",
+        "Z062",
+        "Z063",
+        "Z064",
+        "Z110"
+      ],
+      "gates": [
+        "Z-Q14"
+      ]
+    },
+    {
+      "id": "P13.14",
+      "title": "Smart Follow-ups — scheduler and dispatch",
+      "deps": [
+        "P13.13"
+      ],
+      "file": "workpacks/P13.14.md",
+      "requirements": [
+        "Z065",
+        "Z066",
+        "Z067",
+        "Z068",
+        "Z111"
+      ],
+      "gates": [
+        "Z-Q15"
+      ]
+    },
+    {
+      "id": "P13.15",
+      "title": "Smart Follow-ups — UX and AI-assisted builder",
+      "deps": [
+        "P13.14"
+      ],
+      "file": "workpacks/P13.15.md",
+      "requirements": [
+        "Z069",
+        "Z070",
+        "Z071",
+        "Z072",
+        "Z112"
+      ],
+      "gates": [
+        "Z-Q16"
+      ]
+    },
+    {
+      "id": "P13.16",
+      "title": "Smart Follow-ups — analytics, quotas and evidence",
+      "deps": [
+        "P13.15"
+      ],
+      "file": "workpacks/P13.16.md",
+      "requirements": [
+        "Z073",
+        "Z074",
+        "Z075",
+        "Z076",
+        "Z113"
+      ],
+      "gates": [
+        "Z-Q17"
+      ]
+    },
+    {
+      "id": "P13.17",
+      "title": "WhatsApp Coexistence — self-service, sync and handoff",
+      "deps": [
+        "P13.16"
+      ],
+      "file": "workpacks/P13.17.md",
+      "requirements": [
+        "Z077",
+        "Z078",
+        "Z079",
+        "Z080",
+        "Z114"
+      ],
+      "gates": [
+        "Z-Q18"
+      ]
+    },
+    {
+      "id": "P13.18",
+      "title": "TikTok Business — eligible messaging and comments",
+      "deps": [
+        "P13.17"
+      ],
+      "file": "workpacks/P13.18.md",
+      "requirements": [
+        "Z081",
+        "Z082",
+        "Z083",
+        "Z084",
+        "Z115"
+      ],
+      "gates": [
+        "Z-Q19"
+      ]
+    },
+    {
+      "id": "P13.19",
+      "title": "Google Business Reviews — reputation workspace",
+      "deps": [
+        "P13.18"
+      ],
+      "file": "workpacks/P13.19.md",
+      "requirements": [
+        "Z085",
+        "Z086",
+        "Z087",
+        "Z088",
+        "Z116"
+      ],
+      "gates": [
+        "Z-Q20"
+      ]
+    },
+    {
+      "id": "P13.20",
+      "title": "Integrated quality and security release candidate",
+      "deps": [
+        "P13.19"
+      ],
+      "file": "workpacks/P13.20.md",
+      "requirements": [
+        "Z053",
+        "Z054",
+        "Z055",
+        "Z056",
+        "Z096",
+        "Z117"
+      ],
+      "gates": [
+        "Z-Q21"
+      ]
+    },
+    {
+      "id": "P13.21",
+      "title": "Handover and commercial readiness boundary",
+      "deps": [
+        "P13.20"
+      ],
+      "file": "workpacks/P13.21.md",
+      "requirements": [
+        "Z057",
+        "Z058",
+        "Z059",
+        "Z060",
+        "Z118"
+      ],
+      "gates": [
+        "Z-Q22"
+      ]
+    }
+  ],
+  "revision": "1.2",
+  "phase_name": "P13_REVISION"
+}
