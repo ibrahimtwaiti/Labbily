@@ -10,6 +10,19 @@ export const PAGES = [
   { id: 'about', file: 'about.html', ar: 'عن لبيلي', en: 'About' },
 ];
 
+// Published documents are served by the Labbily app (content managed in the provider console).
+// Empty this list if a document is withdrawn; pages then say it is not published.
+export const DOCS = [
+  { path: '/privacy', ar: 'سياسة الخصوصية', en: 'Privacy policy' },
+  { path: '/terms', ar: 'شروط الاستخدام', en: 'Terms of use' },
+];
+
+/** Document links, or an explicit "not published" line when the list is empty. */
+export function docLinks(c, docs = DOCS) {
+  if (!docs.length) return `<li data-docs-empty>${t(c.lang, 'لم تُنشر الوثائق بعد.', 'Documents are not published yet.')}</li>`;
+  return docs.map(d => `<li><a href="${c.app(d.path)}">${esc(d[c.lang])}</a></li>`).join('');
+}
+
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const t = (lang, ar, en) => (lang === 'en' ? en : ar);
 
@@ -64,10 +77,7 @@ export function footer(c) {
       <p>${L('منصة لإدارة محادثات العملاء ومتابعتها داخل الفريق.', 'A platform for managing and following up customer conversations as a team.')}</p>
     </div>
     <nav aria-label="${L('صفحات الموقع', 'Site pages')}"><h2 class="site-footer__title">${L('الموقع', 'Site')}</h2><ul>${nav}</ul></nav>
-    <nav aria-label="${L('الوثائق', 'Documents')}"><h2 class="site-footer__title">${L('الوثائق', 'Documents')}</h2><ul>
-      <li><a href="${c.app('/privacy')}">${L('سياسة الخصوصية', 'Privacy policy')}</a></li>
-      <li><a href="${c.app('/terms')}">${L('شروط الاستخدام', 'Terms of use')}</a></li>
-    </ul></nav>
+    <nav aria-label="${L('الوثائق', 'Documents')}"><h2 class="site-footer__title">${L('الوثائق', 'Documents')}</h2><ul>${docLinks(c)}</ul></nav>
     <nav aria-label="${L('تطبيق لبيلي', 'Labbily app')}"><h2 class="site-footer__title">${L('التطبيق', 'App')}</h2><ul>
       <li><a href="${c.app('/request')}">${L('اطلب الوصول', 'Request access')}</a></li>
       <li><a href="${c.app('/login')}">${L('تسجيل الدخول', 'Sign in')}</a></li>
