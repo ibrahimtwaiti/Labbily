@@ -3,8 +3,8 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0
 
-Owner authorized P13 on this existing branch only. [P13.11 · Z-Q12](P13/evidence/P13.11.md) locally verified at `d7412ffa35a5a3a50926243932e15d7de7bd8331`.
-Resume **P13.12** via LTEES status and context. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
+Owner authorized P13 on this existing branch only. [P13.12 · Z-Q13](P13/evidence/P13.12.md) locally verified at `f334d59eaec789178f501cd778403464b6f39895`.
+Resume **P13.13** via LTEES status and context. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
 
 ## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-15 UTC
 
