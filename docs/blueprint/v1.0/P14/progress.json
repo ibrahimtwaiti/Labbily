@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.11",
+  "next": "P14.12",
   "packs": [
     {
       "id": "P14.00",
@@ -73,8 +73,8 @@
     {
       "id": "P14.11",
       "title": "التجاوب والتعريب",
-      "status": "pending",
-      "evidence": null
+      "status": "done",
+      "evidence": "evidence/P14.11.md"
     },
     {
       "id": "P14.12",
