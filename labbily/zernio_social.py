@@ -34,13 +34,16 @@ def granted(bound, surface, reply=False):
             raise HTTPException(403,reason)
 
 
-def meter(db,bound,operation):
+def meter(db,bound,operation,key,units=None):
     # Local safety ceiling for synthetic operations, never a price or a vendor quota.
     if bound['channel']=='x':
+        from .zernio_usage import reserve as record
+        if not record(db,bound,operation,key,units,fixture=True):
+            return
         reserve(db,bound['tenant_id'],str(int(time.time())//86400),'x_mock_'+operation,100)
 
 
-def authorize(db,account,ticket,payload,body,*,enqueue=False):
+def authorize(db,account,ticket,payload,body,*,enqueue=False,operation=None):
     tid,aid=account['tenant_id'],account['id']
     bound=one(db,"""SELECT b.*,a.channel,a.state,p.enabled,p.revision FROM channel_bindings b
         JOIN channel_profiles p ON p.tenant_id=b.tenant_id JOIN service_accounts a ON a.id=b.account_id
@@ -67,7 +70,9 @@ def authorize(db,account,ticket,payload,body,*,enqueue=False):
     elif payload.get('private_context')!=context:
         raise HTTPException(409,'private_target_changed')
     else:
-        meter(db,bound,'dm_reply')
+        if not operation:
+            raise HTTPException(409,'operation_required')
+        meter(db,bound,'dm_reply','private:'+operation,1)
     return '/v1/inbox/conversations/'+segment(target['external_thread'])+'/messages', {
         'accountId':bound['external_account'],'message':body}
 
@@ -93,7 +98,8 @@ def import_page(db,actor,aid,surface,grant,cursor,read,*,consent):
         AND surface=? AND grant_version=?""",(actor['tenant_id'],aid,surface,grant))
     if cursor!=(last['cursor_value'] if last else ''):
         raise HTTPException(409,'stale_cursor')
-    meter(db,bound,surface+'_read')
+    key=hashlib.sha256(json.dumps([aid,grant,surface,cursor]).encode()).hexdigest()
+    meter(db,bound,surface+'_read','history:'+key)
     path='/v1/inbox/'+('conversations' if surface=='dm' else 'comments')
     page=read(path,accountId=bound['external_account'],cursor=cursor,limit=100,
               platform=zernio.PLATFORMS.get(bound['channel'],bound['channel']))
@@ -188,7 +194,7 @@ def public_reply(aid:str,data:dict,u=Depends(user)):
             raise HTTPException(409,'reconfirm_public_reply')
         from .saas import consume_message
         consume_message(db,tid)
-        meter(db,bound,'public_reply')
+        meter(db,bound,'public_reply','public:'+token,1)
         # Claim this exact target before the synthetic write. A second preview cannot race the first.
         if not db.execute("""UPDATE channel_items SET status='replying' WHERE tenant_id=? AND account_id=?
             AND surface='public' AND thread_id=? AND platform_id=? AND status='received'""",

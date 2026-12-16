@@ -398,7 +398,7 @@ def send_outbox():
                     path, request_body = adapter.dispatch(db,a,t,p,m['body'])
                 else:
                     from . import zernio_social as adapter
-                    path, request_body = adapter.authorize(db,a,t,p,m['body'])
+                    path, request_body = adapter.authorize(db,a,t,p,m['body'],operation=o['id'])
             actor=one(db,"SELECT * FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','supervisor','sales')",(m['author_id'],m['tenant_id']))
             if 'agent_id' in p:
                 from .agent_engine import dispatch_allowed

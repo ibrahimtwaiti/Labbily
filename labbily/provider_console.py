@@ -376,3 +376,17 @@ def zernio_settings(tenant_id: str, data: dict, u=Depends(user)):
         raise HTTPException(422, 'invalid_configuration_fields')
     with transaction() as db:
         return configure(db, actor, data['enabled'])
+
+
+@router.post('/api/admin/workspaces/{tenant_id}/zernio/reconcile')
+def reconcile_zernio(tenant_id:str,data:dict,u=Depends(user)):
+    """Compare an explicitly supplied synthetic subtotal. Never create invoices or move funds."""
+    from .zernio_usage import bounds, reconcile
+    from .zernio import local_only
+    scoped_provider(tenant_id,u)
+    local_only()
+    if set(data)!={'month','fixture_total_micros'}:
+        raise HTTPException(422,'invalid_reconciliation')
+    bounds(data['month'])
+    with transaction() as db:
+        return reconcile(db,tenant_id,data['month'],data['fixture_total_micros'])

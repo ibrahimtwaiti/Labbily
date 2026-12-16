@@ -107,6 +107,11 @@ channelsView=async function(target){
          (linked.length?sv('إدارة المحاكاة','Manage simulation'):sv('إعداد الربط','Set up connection'))+'</button>'});
    }).join('');
    groups.insertAdjacentHTML('beforeend',group('simulation',sv('تجربة ربط القنوات','Simulate channel connections'),tiles));
+   const costs=document.createElement('button');
+   costs.type='button';costs.className='outline';costs.dataset.usageOpen='';
+   costs.textContent=sv('الاستخدام والتكلفة التقديرية','Usage and cost estimates');
+   groups.querySelector('#apps-simulation').after(costs);
+   costs.onclick=()=>channelUsage(data.simulation);
    for(const trigger of groups.querySelectorAll('[data-simulate]')){
      if(trigger.dataset.simulate==='x')trigger.closest('article').dataset.aliases='X إكس تويتر Twitter';
      const key=trigger.dataset.simulate;trigger.dataset.title=titles[key];
@@ -467,4 +472,88 @@ function socialHistory(stage,account,title,live){
    try{await send(path+'sample','POST',{});if(valid())b.textContent=t('أُضيف المثال للمزامنة.','Example queued for sync.')}
    catch{if(valid()){b.disabled=false;failure()}}
  };
+}
+
+function channelUsage(directory){
+ const t=sv,scope=workspaceScope(me),unknown=t('غير معروف','Unknown');
+ const resources={dm_read:t('قراءة خاصة','DM reads'),dm_reply:t('رد خاص','DM replies'),
+   public_read:t('قراءة علنية','Public reads'),public_reply:t('رد علني','Public replies'),sync:t('مزامنة','Sync')};
+ const current=new Date().toISOString().slice(0,7);
+ const choices=[['',t('كل الحسابات','All accounts')],...directory.linked.map(a=>[a.id,a.label+' · '+a.id.slice(-6)])];
+ const modal=openDrawer({title:t('الاستخدام والتكلفة التقديرية','Usage and cost estimates'),size:'lg',
+   subtitle:directory.workspace+' · '+t('محاكاة بالدولار الأمريكي، دون خصم','Simulation in USD. No charges.'),
+   body:select('usage_account',t('الحساب','Account'),choices)+field('usage_month',t('الشهر بتوقيت UTC','Month in UTC'),'month',current)+
+    '<p role="status"></p><div data-usage-report></div>'});
+ const form=modal.querySelector('form'),status=form.querySelector('[role=status]'),result=form.querySelector('[data-usage-report]');
+ const money=value=>value==null?unknown:(value/1e6).toFixed(6);
+ let revision=0;
+ async function update(){
+   const account=form.elements.usage_account.value,month=form.elements.usage_month.value;
+   const request=++revision;
+   const valid=()=>request===revision&&modal.open&&me&&scope===workspaceScope(me);
+   modal.markClean();result.inert=true;
+   if(!month){status.textContent=t('اختر شهرًا.','Choose a month.');return}
+   status.textContent=t('تحديث الاستخدام…','Updating usage…');
+   try{
+     const data=await api('/v2/zernio/usage?'+new URLSearchParams({account,month}));
+     if(!valid()||account!==data.scope||month!==data.period)return;
+     const {budget,base,plan_limit,quota_used}=data.workspace;
+     const advice=budget.state==='billing_block'?t('الفوترة متوقفة. راجع المسؤول.','Billing blocked. Contact the operator.'):
+       budget.state==='exhausted'?t('الميزانية مستنفدة. راجع الحد مع المسؤول.','Budget exhausted. Review the cap with your administrator.'):
+       data.meters.some(m=>m.delayed)?t('التأكيد متأخر. طابق الاستخدام قبل إعادة المحاولة.','Confirmation delayed. Reconcile before retrying.'):
+       t('راجع الأسعار غير المعروفة قبل الاستخدام.','Verify unknown rates before use.');
+     const columns=[t('المورد','Resource'),t('الطلبات','Calls'),t('الوحدات','Units'),t('تقديري','Estimated'),
+       t('محجوز','Reserved'),t('مؤكد','Confirmed')];
+     const values=data.meters.map(m=>[resources[m.resource],m.calls,m.units??unknown,money(m.estimate),money(m.reserved),money(m.confirmed)]);
+     const maximum=Math.max(1,...data.meters.map(m=>m.calls));
+     const states={accepted:t('مقبول','Accepted'),delivered:t('تم التسليم','Delivered'),read:t('مقروء','Read'),
+       failed:t('فشل','Failed'),received:t('وارد','Received'),sent:t('أُرسل','Sent'),unknown};
+     const distribution=[...data.private_outbound,...data.imports_and_public].map(record=>{
+       const surface=record.surface==='public'?t('علني','Public'):t('خاص','Private');
+       return '<tr><td><bdi>'+esc(record.channel+' · '+record.account_id.slice(-6))+'</bdi></td><td>'+
+        surface+(record.imported?' · '+t('مستورد','Imported'):'')+'</td><td>'+esc(states[record.status]||record.status)+'</td><td>'+record.n+'</td></tr>';
+     });
+     const body=values.map((row,i)=>'<tr>'+row.map((v,k)=>'<td>'+(k===1?
+       '<button type="button" class="link-button" data-meter="'+i+'" aria-label="'+esc(row[0]+' · '+v)+'"><meter aria-hidden="true" min="0" max="'+maximum+'" value="'+v+'"></meter> '+v+'</button>':
+       '<bdi>'+esc(String(v))+'</bdi>')+'</td>').join('')+'</tr>');
+     result.innerHTML='<h3>'+t('تقدير موارد X','X resource estimates')+'</h3><p>'+esc(data.price_version)+' · '+
+       t('فتح سجل محلي لا يُحتسب قراءة مدفوعة.','Opening stored history is not a billed read.')+'</p>'+
+       table(columns,body)+'<p data-tip role="tooltip" hidden></p>'+
+       '<button type="button" class="outline" data-export>'+t('تنزيل الجدول','Download table')+'</button>'+
+       '<details><summary>'+t('حالة الرسائل والتفاعلات','Message and interaction status')+'</summary>'+
+       (distribution.length?table([t('الحساب','Account'),t('الجمهور','Audience'),t('الحالة','Status'),t('العدد','Count')],distribution):
+         t('لا توجد عناصر في هذه الفترة.','No items for this period.'))+'</details>'+
+       '<h3>'+t('مساحة العمل كاملة','Whole workspace')+'</h3><p>'+esc(advice)+'</p>'+
+       '<p>'+t('المحجوز والمؤكد من الحد','Held and confirmed against cap')+' <bdi>'+money(budget.held_or_confirmed)+' / '+money(budget.cap)+'</bdi> · '+budget.alert+'%</p>'+
+       '<p>'+t('حصة رسائل الخطة','Plan message quota')+' <bdi>'+quota_used+' / '+(plan_limit??unknown)+'</bdi></p>'+
+       '<p>'+t('الحسابات','Accounts')+' '+money(base?.accounts)+' · '+t('الصادر','Outbound')+' '+money(base?.outbound)+
+       ' · '+t('الأرقام','Numbers')+' '+money(base?.numbers)+' · Meta '+money(base?.meta)+'</p>'+
+       '<p class="micro">'+t('التقدير يفترض حسابات نشطة وأرقامًا غير مستأجرة. الفاتورة منفصلة.','Estimate assumes active accounts and no rented numbers. Invoice separate.')+' '+esc(base?.as_of||'')+'</p>';
+     const tip=result.querySelector('[data-tip]');
+     for(const button of result.querySelectorAll('[data-meter]')){
+       const index=Number(button.dataset.meter),meter=data.meters[index];
+       const inspect=()=>{
+         tip.hidden=false;
+         tip.textContent=values[index][0]+' · '+columns[3]+' '+money(meter.estimate)+' · '+columns[5]+' '+money(meter.confirmed)+
+          (meter.delayed?' · '+t('متأخر','Delayed'):'');
+       };
+       button.onclick=button.onfocus=button.onmouseenter=inspect;
+       button.onblur=button.onmouseleave=()=>{tip.hidden=true};
+       button.onkeydown=e=>{if(e.key==='Escape'&&!tip.hidden){e.stopPropagation();e.preventDefault();tip.hidden=true}};
+     }
+     result.querySelector('[data-export]').onclick=()=>{
+       if(!valid())return;
+       const csv=[['UTC','account',...columns],...values.map(row=>[month,account||'all',...row])]
+         .map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+       const link=document.createElement('a');
+       link.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+       link.download='usage-'+month+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+     };
+     result.inert=false;
+     status.textContent=month+' UTC · '+choices.find(c=>c[0]===account)[1];
+   }catch{if(valid()){result.replaceChildren();status.textContent=t('تعذّر التحميل. راجع الشهر والحساب.','Could not load. Check the month and account.')}}
+ }
+ form.addEventListener('input',()=>{revision++;result.inert=true;modal.markClean()});
+ form.addEventListener('change',update);
+ update();
 }

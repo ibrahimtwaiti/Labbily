@@ -1,0 +1,72 @@
+const {test,expect}=require('./fixture.cjs');
+
+for(const lang of ["ar","en"])test("Usage selection and export "+lang,async({page,baseURL})=>{
+  const login=async(email,password)=>{
+    const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
+    expect(result.ok()).toBeTruthy();
+    const csrf=(await (await page.request.get('/api/me')).json()).csrf;
+    return {Origin:baseURL,'X-CSRF-Token':csrf};
+  };
+  const provider=await login('ui@example.test','ui-only-long-password');
+  const flag=await page.request.put('/api/admin/workspaces/ui-service/zernio',{headers:provider,data:{enabled:true}});
+  expect(flag.ok()).toBeTruthy();
+  await page.context().clearCookies();
+  const headers=await login('meta@example.test','service-test-password');
+  const post=async(path,data={})=>{
+    const result=await page.request.post('/api/'+path,{headers,data});
+    expect(result.ok()).toBeTruthy();
+    return result.json();
+  };
+  const {state}=await post('v2/zernio/start',{channel:'x'});
+  const {account}=await post('v2/zernio/complete',{state,decision:'allow'});
+  const ar=lang==='ar';
+  if(ar)await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
+  await page.goto('/app/channels?lang='+lang);
+  await page.locator('[data-usage-open]').press('Enter');
+  const drawer=page.locator('.v3-drawer[open]'),table=drawer.locator('table');
+  await expect(table.locator('tbody tr')).toHaveCount(5);
+  await expect(drawer).toContainText(ar?'الميزانية مستنفدة':'Budget exhausted');
+  const filter=drawer.locator('[name=usage_account]');
+  let first,release;
+  const started=new Promise(resolve=>first=resolve);
+  const held=new Promise(resolve=>release=resolve);
+  let n=0;
+  await page.route('**/api/v2/zernio/usage?*',async route=>{
+    const index=++n;
+    const response=await route.fetch(),data=await response.json();
+    data.meters[0].calls=index===1?99:7;
+    data.meters[0].delayed=index!==1;
+    if(index===1){first();await held}
+    await route.fulfill({response,json:data});
+  });
+  await filter.selectOption(account,{force:true});
+  await started;
+  await filter.selectOption('',{force:true});
+  const point=table.locator('[data-meter="0"]');
+  await expect(point).toHaveText('7');
+  const late=page.waitForResponse(r=>r.url().includes('usage?account='+account));
+  release();await late;
+  const bounds=()=>table.evaluate(el=>[el.offsetWidth,el.offsetHeight,el.offsetTop]);
+  const before=await bounds();
+  await point.focus();
+  const tip=drawer.getByRole('tooltip');
+  await expect(tip).toContainText(ar?'متأخر':'Delayed');
+  await expect(tip).toContainText(ar?'غير معروف':'Unknown');
+  expect(await bounds()).toEqual(before);
+  await point.press('Escape');
+  await expect(tip).toBeHidden();
+  await expect(drawer).toBeVisible();
+  const last=table.locator('[data-meter]').last();
+  await last.focus();
+  await expect(tip).toContainText(ar?'مزامنة':'Sync');
+  await last.press('Escape');
+  const ready=page.waitForEvent('download');
+  await drawer.locator('[data-export]').press('Enter');
+  const download=await ready;
+  const text=require('node:fs').readFileSync(await download.path(),'utf8');
+  expect(text).toContain('"all"');
+  expect(text).toContain('"7"');
+  expect(text).not.toContain('"99"');
+  expect(text).not.toContain(account);
+});
