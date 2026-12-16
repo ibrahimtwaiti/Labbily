@@ -213,7 +213,7 @@ function followupLibrary(dialog,data){
  const eligible=data.accounts.filter(a=>a.state==='verified'&&['whatsapp','messenger','instagram','telegram'].includes(a.channel));
  const labels=data.accounts.map(a=>[a.id,a.channel+' · '+a.label]);
  const channels=[...new Set(data.accounts.map(a=>a.channel))].map(c=>[c,c]);
- root.innerHTML='<div class="actions">'+b('new',t('متابعة جديدة','New sequence'),true)+
+ root.innerHTML='<div class="actions">'+b('new',t('متابعة جديدة','New sequence'),true)+b('insights',t('نتائج المتابعات','Insights'))+
    b('toggle',data.enabled?t('إيقاف المحاكاة','Disable simulation'):t('تفعيل المحاكاة','Enable simulation'))+'</div>'+
    '<p data-counts></p><details><summary>'+t('تصفية حسب آخر تعديل','Filter by last edit')+'</summary>'+
    uiSelect('channel',t('القناة','Channel'),[all,...channels])+uiSelect('account',t('الحساب','Account'),[all,...labels])+
@@ -226,6 +226,7 @@ function followupLibrary(dialog,data){
  let page=0,turn=0;
  const open=(item,copy=false)=>sequenceEditor(data,eligible,item,copy,refresh);
  button('new').onclick=()=>open();
+ button('insights').onclick=()=>sequenceInsights(channels,labels);
  button('toggle').onclick=async()=>{
    if(!await confirmDialog({title:button('toggle').textContent,body:data.enabled?
      t('ستتوقف كل الخطوات المستقبلية. لا يمكن استرجاع ما أُرسل.','All future steps stop. Sent messages cannot be recalled.'):
@@ -538,4 +539,114 @@ function sequenceEditor(data,eligible,item,copy,refresh){
  button('publish').onclick=()=>persist(true);
  f.account.disabled=!!fixed;
  spec.steps.forEach(card);sample();arrange();paint();f.title.focus();
+}
+
+function sequenceInsights(channels,accounts){
+ const t=sv,base='/v2/followups/insights',all=['all',t('الكل','All')],scope=workspaceScope(me);
+ const dialog=openDrawer({size:'lg',title:t('نتائج المتابعات','Follow-up insights'),
+   subtitle:t('حسب تاريخ التسجيل المحلي · محاكاة','By local enrollment date · Simulation'),
+   body:'<section data-insights>'+uiSelect('channel',t('القناة','Channel'),[all,...channels])+
+     uiSelect('account',t('الحساب','Account'),[all,...accounts])+
+     field('start',t('من','From'),'date',orgWall(Date.now()-29*86400000).slice(0,10))+
+     field('end',t('إلى','Through'),'date',orgWall(Date.now()).slice(0,10))+
+     '<div class="actions">'+sequenceButton('reload',t('تحديث','Refresh'))+
+     sequenceButton('export',t('تنزيل الجدول','Export table'))+'</div>'+
+     '<p role="status" aria-live="polite"></p><div data-funnel></div></section>'});
+ const root=dialog.querySelector('[data-insights]'),f=dialog.querySelector('form').elements;
+ const status=root.querySelector('[role=status]'),result=root.querySelector('[data-funnel]');
+ const download=root.querySelector('[data-sequence=export]');
+ const labels={enrolled:t('التسجيلات','Enrollments'),eligible:t('المؤهلة عند التسجيل','Eligible at enrollment'),
+   mature:t('انتهت فترة الإسناد','Mature'),pending:t('قيد المتابعة','Pending attribution'),
+   reached:t('تسجيلات ناضجة برسالة مقبولة','Mature with acceptance'),
+   replied:t('ردّ العميل','Replied'),goals:t('تحقق الهدف','Goal reached'),cancelled:t('ملغاة','Cancelled'),
+   scheduled:t('خطوات مجدولة','Scheduled steps'),reserved:t('محاولات محجوزة','Reserved attempts'),
+   queued:t('في الانتظار','Queued'),accepted:t('مقبولة','Accepted'),delivered:t('تم تسليمها','Delivered'),
+   failed:t('إخفاقات','Failures'),blocked:t('محظورة بالسياسة','Policy blocks'),
+   uncertain:t('نتيجة مجهولة','Unknown outcome'),overdue:t('متأخرة','Overdue')};
+ const columns=[t('المؤشر','Metric'),t('العدد','Total')];
+ let serial=0;
+ const filters=()=>({channel:f.channel.value==='all'?'':f.channel.value,account:f.account.value==='all'?'':f.account.value,
+   start:f.start.value,end:f.end.value});
+ const active=n=>n===serial&&dialog.open&&me&&workspaceScope(me)===scope;
+ function invalidate(){
+   serial++;download.disabled=true;result.inert=true;dialog.markClean();
+   status.textContent=t('حدّث لعرض التصفية.','Refresh to apply filters.');
+ }
+ function rowsFor(data){
+   const values=Object.entries(labels).map(([k,label])=>[label,data.totals[k]]);
+   for(const [name,key] of [[t('معدل الرد','Reply rate'),'reply_rate'],[t('معدل الهدف','Goal rate'),'goal_rate']]){
+     const r=data[key],percent=r.value===null?t('غير متاح','N/A'):r.value.toFixed(1)+'%';
+     values.push([name,percent+' · '+r.numerator+' / '+r.denominator]);
+   }
+   for(const row of data.reasons)values.push([followupReason(row.reason)+' · '+row.reason,row.total]);
+   values.push([t('تقدير المزوّد المحلي','Local provider estimate'),'$0'],[t('تقدير Meta المحلي','Local Meta estimate'),'$0'],
+     [t('فاتورة المزوّد','Provider invoice'),t('غير متاحة','Unavailable')],[t('فاتورة Meta','Meta invoice'),t('غير متاحة','Unavailable')]);
+   return values;
+ }
+ function render(data){
+   const v=data.totals,max=Math.max(1,...Object.values(v));
+   const period=data.start+' – '+data.end+' · '+data.zone;
+   result.innerHTML='<h3><bdi>'+esc(period)+'</bdi></h3><p>'+
+     t('حتى انتهاء المتابعة بحد أقصى ٧٢ ساعة. معدل الرد من التسجيلات الناضجة ذات القبول، ومعدل الهدف من كل التسجيلات الناضجة. الارتباط لا يثبت السببية.',
+       'Until expiry, up to 72 hours. Reply rate uses mature enrollments with acceptance. Goal rate uses all mature enrollments. Association does not prove causation.')+
+     '</p><p>'+t('المحاكاة بلا رسوم. الفواتير الفعلية غير متاحة.','No simulation charges. Actual invoices unavailable.')+'</p>'+
+     (v.uncertain||v.overdue?'<p role="alert">'+t('راجع النتائج المجهولة والتأخر قبل الاستئناف.','Review unknown outcomes and overdue work before resuming.')+'</p>':'')+
+     '<table><caption>'+t('تسجيلات وخطوات · كل صف وحدة مستقلة','Enrollments and steps · per-row units')+'</caption>'+
+     '<thead><tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+
+     rowsFor(data).map(([label,value],i)=>{
+       const key=Object.keys(labels)[i];
+       const bar=key?'<button type="button" class="link-button" data-point="'+key+'" aria-label="'+esc(label+' · '+value)+'">'+
+         '<meter aria-hidden="true" min="0" max="'+max+'" value="'+value+'"></meter><bdi>'+value+'</bdi></button><p role="tooltip" hidden></p>':
+         '<bdi>'+esc(String(value))+'</bdi>';
+       return '<tr><th scope="row">'+esc(label)+'</th><td>'+bar+'</td></tr>';
+     }).join('')+'</tbody></table>';
+   const table=result.querySelector('table');
+   table.style.width='100%';table.style.tableLayout='fixed';table.style.overflowWrap='anywhere';
+   for(const point of table.querySelectorAll('[data-point]')){
+     const key=point.dataset.point,tip=point.nextElementSibling;
+     point.querySelector('meter').style.width='min(12vw,90px)';
+     tip.id='sf-tip-'+key;point.setAttribute('aria-describedby',tip.id);
+     tip.textContent=key==='blocked'&&data.reasons.length?
+       data.reasons.map(r=>followupReason(r.reason)+' · '+r.total).join(' / '):
+       labels[key]+' · '+v[key]+' · '+data.zone;
+     tip.style.overflowWrap='anywhere';
+     point.onclick=point.onfocus=point.onmouseenter=()=>{
+       tip.hidden=false;
+       if(document.activeElement===point)tip.scrollIntoView({block:'nearest'});
+     };
+     point.onblur=point.onmouseleave=()=>{tip.hidden=true};
+     point.onkeydown=e=>{if(e.key==='Escape'&&!tip.hidden){e.preventDefault();e.stopPropagation();tip.hidden=true}};
+   }
+ }
+ async function load(){
+   invalidate();
+   const n=serial,input=filters();
+   status.textContent=t('جارٍ الحساب…','Calculating…');
+   try{
+     const data=await send(base,'POST',input);
+     if(!active(n))return;
+     render(data);result.inert=false;
+     status.textContent=data.totals.enrolled?t('نتائج الفترة المحددة','Selected period'):t('لا توجد تسجيلات لهذه الفترة.','No enrollments for this period.');
+     download.disabled=false;
+     download.onclick=async()=>{
+       if(!active(n)||download.disabled)return;
+       download.disabled=true;
+       try{
+         const verified=await send(base+'/export','POST',{...input,snapshot:data.snapshot});
+         if(!active(n)||verified.snapshot!==data.snapshot)return;
+         const csv=[['start','end','zone','channel','account',...columns],
+           ...rowsFor(verified).map(r=>[verified.start,verified.end,verified.zone,input.channel||'all',input.account||'all',...r])]
+           .map(row=>row.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
+         const link=document.createElement('a');
+         link.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+         link.download='followups-'+data.end+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+       }catch{if(active(n)){invalidate();status.textContent=t('تغيّرت البيانات أو الصلاحيات. حدّث قبل التنزيل.','Data or access changed. Refresh before exporting.')}}
+       finally{if(active(n))download.disabled=false}
+     };
+   }catch{if(active(n)){result.replaceChildren();status.textContent=t('تعذر الحساب. راجع الفترة والصلاحيات.','Check dates and access, then retry.')}}
+ }
+ root.addEventListener('input',invalidate);
+ root.addEventListener('change',load);
+ root.querySelector('[data-sequence=reload]').onclick=load;
+ load();
 }

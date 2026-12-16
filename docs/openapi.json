@@ -28389,6 +28389,134 @@
           }
         ]
       }
+    },
+    "/api/v2/followups/insights": {
+      "post": {
+        "summary": "Report",
+        "operationId": "report_api_v2_followups_insights_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowupRange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/v2/followups/insights/export": {
+      "post": {
+        "summary": "Export",
+        "operationId": "export_api_v2_followups_insights_export_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowupExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ],
+        "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
     }
   },
   "components": {
@@ -32802,6 +32930,88 @@
           "spec"
         ],
         "title": "FollowupTimeline"
+      },
+      "FollowupExport": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Start",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "End",
+            "default": ""
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^[a-z_]{0,40}$",
+            "title": "Channel",
+            "default": ""
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Account",
+            "default": ""
+          },
+          "sequence": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Sequence",
+            "default": ""
+          },
+          "snapshot": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Snapshot"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot"
+        ],
+        "title": "FollowupExport"
+      },
+      "FollowupRange": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "Start",
+            "default": ""
+          },
+          "end": {
+            "type": "string",
+            "maxLength": 10,
+            "title": "End",
+            "default": ""
+          },
+          "channel": {
+            "type": "string",
+            "pattern": "^[a-z_]{0,40}$",
+            "title": "Channel",
+            "default": ""
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Account",
+            "default": ""
+          },
+          "sequence": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Sequence",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "FollowupRange"
       }
     },
     "securitySchemes": {

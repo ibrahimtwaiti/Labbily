@@ -98,6 +98,7 @@ def claim(db,clock):
 
 
 def queue(db,run,clock):
+    policy.reserve_slot(db)
     a,t,actor,step,decision=context(db,run,clock)
     if decision['next_at']>clock:
         move(db,run,'active',decision['reason'],clock,due=decision['next_at'])
@@ -140,7 +141,9 @@ def process_due(clock=None):
             queue(db,run,clock)
         except HTTPException as exc:
             db.execute('ROLLBACK TO SAVEPOINT followup_claim')
+            from .followup_facts import fact
             reason=str(exc.detail)
+            fact(db,run['tenant_id'],run['id'],run['step'],'blocked',reason,[run['id'],run['step']],clock)
             state='expired' if reason=='EXPIRED' else 'paused' if reason in (
                 'HUMAN_CONTROL','WORKFLOW_CONTROL','FREQUENCY_CAP','BUDGET_EXCEEDED','CAMPAIGN_ACTIVE') else 'stopped'
             move(db,run,state,reason,clock)
@@ -164,6 +167,7 @@ def prepare(db,job,message,payload,clock):
             or run['step']!=occurrence['step'] or run['due_at']>clock or run['ticket_id']!=message['ticket_id']
             or run['account_id']!=message['account_id']):
         raise HTTPException(409,'STALE_RUN')
+    policy.reserve_slot(db)
     a,t,actor,step,decision=context(db,run,clock,occurrence['id'])
     if not decision['eligible']:
         raise HTTPException(409,decision['reason'])
@@ -189,6 +193,9 @@ def settle(db,tid,mid,state,reason,clock):
     if not item or item['state'] in ('delivered','read','accepted','failed','cancelled'):
         return
     run=one(db,'SELECT * FROM followup_runs WHERE tenant_id=? AND id=?'+locked(db),(tid,item['run_id']))
+    if state=='blocked' and run['state']=='active' and run['fence']==item['fence']:
+        from .followup_facts import fact
+        fact(db,tid,item['run_id'],item['step'],'blocked',reason,[item['run_id'],item['step']],clock)
     accepted=state=='accepted'
     db.execute("""UPDATE followup_occurrences SET state=?,reason=?,updated_at=?,accepted_at=COALESCE(?,accepted_at)
                WHERE id=? AND tenant_id=?""",(state,reason,clock,clock if accepted else None,item['id'],tid))

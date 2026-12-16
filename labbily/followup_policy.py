@@ -53,14 +53,28 @@ def outcome(code,zone=None,at=None):
     return dict(reason=code,eligible=code=='ELIGIBLE',zone=zone,next_at=at)
 
 
+GLOBAL_DAILY_LIMIT=10000
+
+
+def reserve_slot(db):
+    # A short transaction lock shared by all tenants, never held across transport.
+    db.execute("""INSERT INTO worker_cursors VALUES('followup_quota',0) ON CONFLICT(name)
+        DO UPDATE SET position=worker_cursors.position""")
+
+
 def quota(db,tid,aid,identity,clock,limit,exclude):
+    active="""(o.state IN ('queued','claimed','dispatching','retry','unknown') OR o.accepted_at>?)"""
+    if one(db,"SELECT COUNT(*) AS used FROM followup_occurrences o WHERE o.id<>? AND "+active,
+           (exclude,clock-DAY))['used']>=GLOBAL_DAILY_LIMIT:
+        return 'BUDGET_EXCEEDED'
     usage=one(db,"""SELECT COUNT(*) AS total,COUNT(CASE WHEN r.account_id=? THEN 1 END) AS account_total,
-        COUNT(CASE WHEN r.account_id=? AND r.identity_id=? THEN 1 END) AS contacts
+        COUNT(CASE WHEN r.identity_id=? OR (i.customer_id IS NOT NULL AND i.verified_at IS NOT NULL AND
+            i.customer_id=(SELECT customer_id FROM service_identities WHERE id=? AND tenant_id=? AND verified_at IS NOT NULL))
+            THEN 1 END) AS contacts
         FROM followup_occurrences o JOIN followup_runs r ON o.run_id=r.id AND o.tenant_id=r.tenant_id
-        WHERE o.tenant_id=? AND o.id<>? AND o.state IN
-        ('claimed','queued','dispatching','accepted','delivered','read','unknown')
-        AND (o.state IN ('queued','claimed','dispatching','unknown') OR COALESCE(o.accepted_at,o.claimed_at)>?)""",
-        (aid,aid,identity,tid,exclude,clock-DAY))
+        JOIN service_identities i ON i.id=r.identity_id AND i.tenant_id=r.tenant_id
+        WHERE o.tenant_id=? AND o.id<>? AND """+active,
+        (aid,identity,identity,tid,tid,exclude,clock-DAY))
     if usage['contacts']:
         return 'FREQUENCY_CAP'
     if usage['total']>=limit or usage['account_total']>=50:

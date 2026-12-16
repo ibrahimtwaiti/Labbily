@@ -329,8 +329,12 @@ def signal(db,tid,ticket_id,kind,event_id,anchor,*,goal=None):
                 AND purpose IN ('followup_service','followup_marketing') AND revoked_at IS NULL""",(clock,tid,peer['id']))
             stop(db,tid,'OPT_OUT',identity=peer['id'])
             return
+        from .followup_facts import attribute
+        attribute(db,tid,peer['id'],event_id,anchor,clock,'reply')
         stop(db,tid,'REPLIED',identity=peer['id'])
     if goal:
+        from .followup_facts import attribute
+        attribute(db,tid,peer['id'],event_id,clock if kind=='booking' else anchor,clock,goal)
         for run in rows(db,"""SELECT r.id,v.spec FROM followup_runs r JOIN followup_versions v
                 ON r.tenant_id=v.tenant_id AND r.sequence_id=v.sequence_id AND r.version=v.revision
                 AND r.account_id=v.account_id WHERE r.tenant_id=? AND r.identity_id=? AND r.state IN ('active','paused')""",
@@ -447,4 +451,4 @@ def recover(ident:str,data:FollowupRevision,u=Depends(user)):
 
 # Register builder routes only after the domain is ready. Workers can import the
 # domain before main imports service_channels on a cold process start.
-from . import followup_builder  # noqa: E402,F401
+from . import followup_builder, followup_insights  # noqa: E402,F401
