@@ -16,7 +16,7 @@ for (const page of PAGES) {
   const mod = await import(src);
   for (const lang of ['ar', 'en']) {
     const c = context(lang, page);
-    const html = layout(c, mod.meta(c), mod.body(c));
+    const html = layout(c, mod.meta(c), mod.body(c)).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n");
     const out = path.join(here, lang === 'en' ? 'en' : '', page.file);
     if (check) {
       const cur = await readFile(out, 'utf8').catch(() => '');
