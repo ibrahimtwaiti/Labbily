@@ -1,0 +1,16 @@
+/* Components. Tokens: tokens.css. Decisions: design-system/MASTER.md. */
+/* --- actions --- */
+.ctas{display:flex;flex-wrap:wrap;gap:var(--s-3);align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);min-height:48px;padding:0 var(--s-5);border-radius:var(--r-button);font:500 1rem/1.2 inherit;font-family:inherit;text-decoration:none;cursor:pointer;border:0;transition:background-color var(--dur-1) var(--ease),box-shadow var(--dur-1) var(--ease),color var(--dur-1) var(--ease)}
+.btn-primary{background:var(--c-blue);color:#fff}
+.btn-primary:hover{background:var(--c-blue-hover);color:#fff}
+.btn-primary:active{background:var(--c-blue-press)}
+.btn-secondary{background:var(--c-paper);color:var(--c-navy);box-shadow:inset 0 0 0 1px var(--c-line-strong)}
+.btn-secondary:hover{color:var(--c-navy);box-shadow:inset 0 0 0 1px var(--c-navy)}
+.btn:focus-visible{box-shadow:var(--focus);border-radius:var(--r-button)}
+.btn .icon{width:18px;height:18px}
+/* --- chips and the signal --- */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--r-chip);font-size:var(--fs-micro);line-height:1.5;background:var(--c-paper);color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-line);white-space:nowrap}
+.signal{width:9px;height:9px;border-radius:50%;background:var(--c-signal);box-shadow:0 0 0 3px rgba(212,245,60,.38);flex:none}
+.motion-sample{width:40px;height:8px;border-radius:4px;background:var(--c-tint-2);transition:transform var(--dur-3) var(--ease)}
+.motion-sample.on{transform:translateX(24px)}

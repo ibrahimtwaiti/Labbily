@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.04",
+  "next": "P14.05",
   "packs": [
     {
       "id": "P14.00",
@@ -31,8 +31,8 @@
     {
       "id": "P14.04",
       "title": "نظام التصميم",
-      "status": "pending",
-      "evidence": null
+      "status": "done",
+      "evidence": "evidence/P14.04.md"
     },
     {
       "id": "P14.05",
