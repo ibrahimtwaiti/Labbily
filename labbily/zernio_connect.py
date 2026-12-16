@@ -44,9 +44,17 @@ def directory(db, actor):
         return None
     return {'workspace': info['name'], 'mode':'simulation', 'channels':list(gateway.REGISTRY),
             'teams':rows(db, 'SELECT id,name FROM workspace_teams WHERE tenant_id=? ORDER BY name,id', (tid,)),
-            'linked':rows(db, """SELECT a.id,a.channel,a.label,b.status,b.verified_at FROM channel_bindings b
+            'linked':rows(db, """SELECT a.id,a.channel,a.label,b.status,b.verified_at,a.state,
+                    COALESCE(i.private_count,0) AS private_count, COALESCE(i.public_count,0) AS public_count,
+                    COALESCE(i.imports,0) AS imports, i.last_item_at
+                FROM channel_bindings b
                 JOIN service_accounts a ON a.id=b.account_id AND a.tenant_id=b.tenant_id
-                WHERE b.tenant_id=? ORDER BY a.id""", (tid,))}
+                LEFT JOIN (SELECT account_id,tenant_id,MAX(occurred_at) AS last_item_at,
+                    SUM(CASE WHEN surface='dm' THEN 1 ELSE 0 END) AS private_count,
+                    SUM(CASE WHEN surface='public' THEN 1 ELSE 0 END) AS public_count,
+                    SUM(imported) AS imports FROM channel_items WHERE tenant_id=? GROUP BY tenant_id,account_id) i
+                ON i.account_id=a.id AND i.tenant_id=a.tenant_id
+                WHERE b.tenant_id=? ORDER BY a.id""", (tid,tid))}
 
 
 def session_key(request):
@@ -146,7 +154,8 @@ def complete(data:dict, request:Request, u=Depends(user)):
                 db.execute('UPDATE service_accounts SET grants_restricted=1 WHERE tenant_id=? AND id=?',(u['tenant_id'],aid))
                 db.execute("INSERT INTO workspace_channel_grants VALUES(?,?,?,'team',?,?)",
                            (uid(),u['tenant_id'],aid,team,int(time.time())))
-        return {'connected':True,'account':aid,'channel':channel,'mode':'simulation'}
+        return {'connected':True,'account':aid,'channel':channel,'mode':'simulation',
+                'verified_at':one(db,'SELECT verified_at FROM channel_bindings WHERE account_id=?',(aid,))['verified_at']}
 
 
 @router.post('/api/v2/zernio/accounts/{aid}/{operation}')

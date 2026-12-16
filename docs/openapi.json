@@ -27468,7 +27468,10 @@
               "messenger",
               "instagram",
               "tiktok",
-              "snapchat"
+              "snapchat",
+              "x",
+              "telegram",
+              "webchat"
             ],
             "title": "Channel",
             "default": ""

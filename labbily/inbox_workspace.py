@@ -12,7 +12,7 @@ from .service_api import get, router
 class Criteria(Input):
     query:str=Field(default='',max_length=100)
     status:str=Field(default='',max_length=30)
-    channel:Literal['', 'whatsapp', 'messenger', 'instagram', 'tiktok', 'snapchat']=''
+    channel:Literal['', 'whatsapp', 'messenger', 'instagram', 'tiktok', 'snapchat', 'x', 'telegram', 'webchat']=''
     order:Literal['recent','oldest']='recent'
     team:str=Field(default='',max_length=120)
     scope:Literal['all','mine','unread','unassigned','human','snoozed','not_replied','ai','archived']='all'
@@ -93,6 +93,11 @@ def _apply(db,u,data,item,t,clock,member):
     if data.action=='take':
         db.execute("UPDATE service_tickets SET assignee_id=?,automation_paused=1,status='in_progress',resolved_at=NULL,snoozed_until=0 WHERE id=?",(u['id'],item.id))
     elif data.action=='resume':
+        if one(db,"""SELECT 1 FROM service_identities i JOIN service_accounts a
+                ON a.id=i.account_id AND a.tenant_id=i.tenant_id
+                WHERE i.id=? AND i.tenant_id=? AND a.channel IN ('x','telegram') AND a.provider_id LIKE 'z:%'""",
+               (t['identity_id'],u['tenant_id'])):
+            raise HTTPException(409,'human_text_only')
         if t['status'] in ('closed','resolved'):raise HTTPException(409,'reopen_ticket_before_reply')
         db.execute("UPDATE service_tickets SET assignee_id=NULL,automation_paused=0,snoozed_until=0 WHERE id=?",(item.id,))
     elif data.action=='close':

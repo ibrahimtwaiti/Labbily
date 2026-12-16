@@ -1,5 +1,5 @@
 'use strict';
-let serviceSelection=null, serviceStream=null, inboxFilters;
+let serviceSelection=null, serviceStream=null, inboxFilters, inboxScroll=0;
 const inboxDrafts=new Map(), modeDrafts=new Map();
 let inboxPeople=[];
 const TICKET_WINDOW=1000;
@@ -31,7 +31,7 @@ function reconcileThreadMessages(container,ticket) {
   const bubble=messageBubble({
    direction:message.agent_result ? message.direction+' ai' : message.direction,
    sender:message.agent_result ? agentResultLabel(message.agent_result) : message.direction==='in' ?
-    esc(ticket.identity.name) : message.direction==='note' ? (author?esc(author)+' · ':'')+sv('ملاحظة داخلية','Internal note') : author?esc(author):sv('فريق الخدمة','Service team'),
+    (ticket.social?'<bdi>'+esc(ticket.identity.name)+'</bdi>':esc(ticket.identity.name)) : message.direction==='note' ? (author?esc(author)+' · ':'')+sv('ملاحظة داخلية','Internal note') : author?esc(author):sv('فريق الخدمة','Service team'),
    body:message.body,source:message.agent_source,
    metadata:messageMeta(message)
   }).replace(/^(<article[^>]*>(?:<strong class="message-sender">.*?<\/strong>)?)/,(_,head)=>head+quoteMarkup(ticket,message)+messageMedia(message))
@@ -207,7 +207,7 @@ function stopTicketUpdates() {
   serviceStream = null;
 }
 addEventListener('labbily:routeleave', stopTicketUpdates);
-addEventListener('labbily:identitychange', () => {stopTicketUpdates(); serviceSelection = null; inboxDrafts.clear(); modeDrafts.clear(); inboxFilters=null});
+addEventListener('labbily:identitychange', () => {stopTicketUpdates(); serviceSelection = null; inboxDrafts.clear(); modeDrafts.clear(); inboxFilters=null;inboxScroll=0});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) serviceStream?.stop();
   else serviceStream?.start();
@@ -240,7 +240,8 @@ function inboxRow(t){
  const snoozed=Number(t.snoozed_until)>Date.now()/1000;
  const human=Number(t.automation_paused)===1&&!t.assignee_id;
  const ai=t.agent_name&&!Number(t.automation_paused)&&!t.assignee_id;
- const flags=[t.priority==='urgent'&&`<span class="row-flag urgent">${sv('عاجلة','Urgent')}</span>`,
+ const audience=['x','telegram'].includes(t.channel)?'<span class="row-flag">'+(t.channel==='x'?'X':'Telegram')+' · '+sv('خاص','Private')+'</span>':'';
+ const flags=[audience,t.priority==='urgent'&&`<span class="row-flag urgent">${sv('عاجلة','Urgent')}</span>`,
   human&&`<span class="row-flag human">${icon('user-profile')}${sv('يحتاج موظفًا','Needs a person')}</span>`,
   ai&&`<span class="row-flag ai">${icon('ai-assistant')}<bdi>${esc(t.agent_name)}</bdi></span>`,
   snoozed&&`<span class="row-flag snoozed">${icon('clock')}${sv('مؤجلة','Snoozed')}</span>`,
@@ -295,7 +296,9 @@ async function inboxView(main){
  bindResultKeys(main.querySelector('#service-list'),'.inbox-row');
  function list(){if(!main.isConnected||!main.querySelector('#service-list'))return;
   const filtered=Object.entries(inboxFilters||{}).some(([key,value])=>key==='scope'?value!=='all':key==='order'?false:!!value);
-  const focus=main.querySelector("#service-list :focus")?.dataset.ticket;
+  const rows=main.querySelector('#service-list');
+  const before=rows.scrollTop;
+  const focus=rows.querySelector(':focus')?.dataset.ticket;
   const scope=main.querySelector('[name=scope]')?.value||'all', owner=main.querySelector('[name=assignee]')?.value||'';
   const viewText=main.querySelector(`[data-assignee-view="${CSS.escape(owner)}"]`)?.textContent||sv('كل المحادثات','All conversations');
   main.querySelector('#view-drop [data-label]').textContent=viewText;
@@ -312,6 +315,7 @@ async function inboxView(main){
    await open(item.dataset.ticket);
    if(event.detail===0 && serviceSelection===item.dataset.ticket) main.querySelector('.service-messages')?.focus();
   });
+  rows.scrollTop=before;
   if(focus) main.querySelector(`[data-ticket="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
  }
  async function open(id){
@@ -322,6 +326,8 @@ async function inboxView(main){
   const thread=main.querySelector('#service-thread');
   const context=main.querySelector('#customer-context');
   refreshSelected=null;
+  const rows=main.querySelector('#service-list');
+  if(rows.clientHeight)inboxScroll=rows.scrollTop;
   stopTicketUpdates();serviceSelection=id;list();
   main.querySelector('.service-workspace').classList.add('thread-open');
   context.hidden=true;
@@ -560,17 +566,15 @@ async function inboxView(main){
  modeInput.addEventListener('change',setMode);
  form.querySelectorAll('[data-mode]').forEach(tab=>tab.onclick=()=>{
    if(modeInput.value===tab.dataset.mode)return;
-   if(t.sandbox||t.social){
-     const cache=modeDrafts.get(id)||{};
-     cache[modeInput.value]={body:form.elements.body.value,quote:form.elements.reply_to_id.value};
-     modeDrafts.set(id,cache);
-     if(modeDrafts.size>20)modeDrafts.delete(modeDrafts.keys().next().value);
-     form.elements.body.value=cache[tab.dataset.mode]?.body||'';
-     setReply(cache[tab.dataset.mode]?.quote||'');
-     modeInput.value=tab.dataset.mode;
-     form.elements.body.dispatchEvent(new Event('input'));
-   }
-   modeInput.value=tab.dataset.mode;setMode();form.elements.body.focus();
+   const cache=modeDrafts.get(id)||{};
+   cache[modeInput.value]={body:form.elements.body.value,quote:form.elements.reply_to_id.value};
+   modeDrafts.set(id,cache);
+   if(modeDrafts.size>20)modeDrafts.delete(modeDrafts.keys().next().value);
+   form.elements.body.value=cache[tab.dataset.mode]?.body||'';
+   setReply(cache[tab.dataset.mode]?.quote??(tab.dataset.mode==='note'?cache.out?.quote||'':''));
+   modeInput.value=tab.dataset.mode;
+   form.elements.body.dispatchEvent(new Event('input'));
+   setMode();form.elements.body.focus();
  });
  form.elements.body.addEventListener('keydown',event=>{
   // Enter sends; Shift+Enter keeps a new line; IME composition is never interrupted.
@@ -662,7 +666,7 @@ async function inboxView(main){
    if(saved?.operation===submitted && sameReply(saved.fields,d)) inboxDrafts.delete(id);
    if(!form.isConnected) return;
    operation=null;
-   if((t.sandbox||t.social)&&modeDrafts.has(id))delete modeDrafts.get(id)[d.direction];
+   if(modeDrafts.has(id))delete modeDrafts.get(id)[d.direction];
    if(!form.elements.body.value){
     setReply('');
     clearTimeout(draftTimer);
@@ -751,12 +755,14 @@ async function inboxView(main){
   const heading=thread.querySelector('#ticket-overview');
   heading.innerHTML='<span class="service-channel channel-label">'+channelBadge(ticket.account.channel,{decorative:true})+'<span>'+esc(ticket.account.label||channelName(ticket.account.channel))+'</span></span> · '+ss(ticket.status)+
    (thread.querySelector('#assignee-pick')?'':' · <bdi>'+esc(assignee?.name || (ticket.assignee_id ? sv('مسند','Assigned') : sv('غير مسند','Unassigned')))+'</bdi>');
+  const humanOnly=ticket.social&&['x','telegram'].includes(ticket.account.channel);
+  const humanLabel=sv('الرد بواسطة موظف فقط','Human replies only');
   const owner=thread.querySelector('#assignee-pick');
   if(owner){
    owner.querySelector('[data-owner-name]').textContent=assignee?.name||sv('غير مسند','Unassigned');
    owner.querySelector('[data-owner-initial]').innerHTML=assignee?esc(initials(assignee.name)):icon('user-profile');
    owner.querySelectorAll('[data-assign]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.assign===(ticket.assignee_id||'')&&!b.classList.contains('assign-me'))));
-   owner.querySelector('[data-ai-state]').textContent=ticket.automation_paused==null?'':ticket.automation_paused?sv('الذكاء الاصطناعي متوقف في هذه المحادثة','AI is paused in this conversation'):sv('الذكاء الاصطناعي يعمل في هذه المحادثة','AI is active in this conversation');
+   owner.querySelector('[data-ai-state]').textContent=humanOnly?humanLabel:ticket.automation_paused==null?'':ticket.automation_paused?sv('الذكاء الاصطناعي متوقف في هذه المحادثة','AI is paused in this conversation'):sv('الذكاء الاصطناعي يعمل في هذه المحادثة','AI is active in this conversation');
   }
   const stage=thread.querySelector('#stage-pick');
   if(stage&&ticket.contact){
@@ -771,7 +777,7 @@ async function inboxView(main){
    sv('نافذة الرد مفتوحة؛ يُعاد فحصها عند الإرسال.','Reply window open; checked again before dispatch.') :
    sv('نافذة الرد مغلقة؛ الرد النصي غير متاح.','Reply window closed; free-form reply unavailable.'))+' · '+ss(ticket.account.state);
   const automation=thread.querySelector('#ticket-automation');
-  automation.textContent=ticket.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled');
+  automation.textContent=humanOnly?humanLabel:ticket.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled');
   automation.hidden=ticket.automation_paused==null;
  }
  function matchesCurrent(state){
@@ -826,7 +832,8 @@ async function inboxView(main){
    main.querySelector('#service-thread').innerHTML=empty(sv('اختر محادثة','Select a conversation'));
    stopTicketUpdates();serviceSelection=null;
    main.querySelector('.service-workspace').classList.remove('thread-open');list();
-   main.querySelector(`[data-ticket="${CSS.escape(id)}"]`)?.focus();
+   main.querySelector('#service-list').scrollTop=inboxScroll;
+   main.querySelector(`[data-ticket="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
   };
   return back;
  }
@@ -866,7 +873,7 @@ async function inboxView(main){
   }finally{if(current===request){more.disabled=false;rows.removeAttribute('aria-busy');feedback.querySelector('.list-progress')?.remove()}}
  }
  function change(){
-  inboxFilters=criteria();
+  inboxScroll=0;inboxFilters=criteria();
   listRead?.abort();++request;clearTimeout(timer);more.hidden=true;
   timer=setTimeout(()=>{if(more.isConnected)loadPage()},150);
  }
@@ -912,6 +919,9 @@ async function inboxView(main){
   catch(e){toast(serviceError(e))}
  };
  list();
+ const scrollList=main.querySelector('#service-list');
+ scrollList.scrollTop=inboxScroll;
+ scrollList.addEventListener('scroll',()=>{if(scrollList.clientHeight)inboxScroll=scrollList.scrollTop},{passive:true});
  const linked=new URLSearchParams(location.search).get('ticket');
  if(linked && /^[a-zA-Z0-9-]{1,64}$/.test(linked))await open(linked);
  else if(serviceSelection)await open(serviceSelection);

@@ -1,5 +1,6 @@
 """Provider-only administration of integrations, scoped explicitly to a customer workspace."""
 import json
+import os
 import re
 import time
 from decimal import Decimal
@@ -68,7 +69,10 @@ def overview(u=Depends(user)):
     try:cipher();vault=True
     except HTTPException:vault=False
     with transaction() as db:
-        accounts=rows(db,'SELECT a.*,t.name workspace_name,t.status workspace_status FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id ORDER BY a.created_at DESC')
+        accounts=rows(db,"SELECT a.*,t.name workspace_name,t.status workspace_status FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.provider_id NOT LIKE 'z:%' ORDER BY a.created_at DESC")
+        local=os.getenv('LABBILY_LOCAL_ONLY')=='1' and not os.getenv('VERCEL_ENV')
+        simulations=([r['tenant_id'] for r in rows(db,'SELECT tenant_id FROM channel_profiles WHERE enabled=1')]
+                     if local else None)
         events=rows(db,"SELECT action,entity_id,detail,created_at FROM audit WHERE action LIKE 'provider.integration.%' ORDER BY created_at DESC LIMIT 50")
     for a in accounts:
         a['capabilities']=s.capabilities(a['channel'])
@@ -80,7 +84,8 @@ def overview(u=Depends(user)):
         try:setting=value(k)
         except HTTPException:setting=''
         configs.append({'key':k,'label':label,'type':kind,'configured':bool(setting),'value':setting if kind!='secret' else ''})
-    return {'accounts':accounts,'configuration':configs,'vault_ready':vault,'audit':events}
+    return {'accounts':accounts,'configuration':configs,'vault_ready':vault,'audit':events,
+            **({'simulations':simulations} if local else {})}
 
 @router.put('/api/admin/integrations/configuration')
 def configure(data:dict,u=Depends(user)):

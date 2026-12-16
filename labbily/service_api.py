@@ -45,7 +45,7 @@ def accounts(u=Depends(user)):
             FROM service_accounts a LEFT JOIN meta_grants g ON g.account_id=a.id AND g.tenant_id=a.tenant_id
             LEFT JOIN meta_connections w ON w.account_id=a.id AND w.tenant_id=a.tenant_id
             LEFT JOIN meta_page_connections p ON p.account_id=a.id AND p.tenant_id=a.tenant_id
-            WHERE a.tenant_id=? ORDER BY a.created_at""",(u['tenant_id'],))
+            WHERE a.tenant_id=? AND a.provider_id NOT LIKE 'z:%' ORDER BY a.created_at""",(u['tenant_id'],))
         simulation = directory(db,u)
     for a in data:
         a['capabilities']=s.capabilities(a['channel']); a['credentials_configured']=bool(s.token(a))

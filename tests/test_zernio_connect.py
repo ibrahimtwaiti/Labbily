@@ -100,3 +100,28 @@ class Connect(unittest.TestCase):
         with transaction() as db:
             self.assertEqual(one(db,"SELECT state FROM service_accounts WHERE id='direct'")['state'],'verified')
             self.assertEqual(one(db,'SELECT status FROM channel_bindings WHERE account_id=?',(aid,))['status'],'revoked')
+
+    def test_workspace_usage_no_direct_provider_or_credentials(self):
+        aid=self.finish(self.start()).json()['account']
+        self.client.post(self.root+'social/'+aid+'/sample',json={})
+        from labbily import service
+        self.assertTrue(service.process_event())
+        with patch.object(service,'token',side_effect=AssertionError('unexpected secret lookup')):
+            result=self.client.get('/api/v2/accounts').json()
+        self.assertEqual(result['accounts'],[])
+        item=result['simulation']['linked'][0]
+        ticket=self.client.get('/api/v2/tickets?channel=x').json()[0]
+        change={'id':ticket['id'],'version':ticket['version']}
+        self.assertEqual(self.client.post('/api/v2/inbox-actions',json={'tickets':[change],'action':'resume'}).status_code,409)
+        self.assertEqual(self.client.post('/api/v2/inbox-views',json={'name':'X DMs','criteria':{'channel':'x'}}).status_code,201)
+        self.assertEqual((item['private_count'],item['public_count'],item['imports']),(1,1,0))
+        self.assertFalse(set(item)&{'external_account','profile_id','token_ref','permissions','payload','author_ref'})
+        self.assertEqual(self.client.get('/api/admin/integrations').status_code,403)
+        self.login('admin-b')
+        self.assertEqual(self.client.get('/api/v2/accounts').json()['simulation']['linked'],[])
+        self.login('provider')
+        self.assertIn('a',self.client.get('/api/admin/integrations').json()['simulations'])
+        self.client.put('/api/admin/workspaces/a/zernio',json={'enabled':False})
+        self.assertNotIn('a',self.client.get('/api/admin/integrations').json()['simulations'])
+        self.login()
+        self.assertNotIn('simulation',self.client.get('/api/v2/accounts').json())

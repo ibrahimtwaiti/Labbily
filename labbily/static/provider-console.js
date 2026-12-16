@@ -52,6 +52,27 @@ function renderProviderIntegrations(main,r,tenants){
   renderProviderIntegrations(main,r,tenants);
   main.querySelector('[name=workspace_filter]').focus();
  };
+ if(Array.isArray(r.simulations)&&providerWorkspace){
+   const workspace=providerWorkspace,enabled=r.simulations.includes(workspace);
+   const toggle=document.createElement('button');
+   toggle.type='button';toggle.className='outline';toggle.dataset.simulationToggle='';
+   toggle.textContent=enabled?sv('إيقاف محاكاة Zernio','Pause Zernio simulation'):sv('تفعيل محاكاة Zernio','Enable Zernio simulation');
+   toggle.onclick=async()=>{
+     const name=tenants.find(t=>t.id===workspace)?.name;
+     if(!await confirmDialog({title:toggle.textContent,body:name+' · '+sv('تجربة محلية دون ربط خارجي أو خصم.','Local only. No external connection or charges.'),
+       confirm:toggle.textContent,cancel:sv('إلغاء','Cancel')}))return;
+     if(!toggle.isConnected||providerWorkspace!==workspace||toggle.disabled)return;
+     toggle.disabled=true;
+     try{
+       await send('/admin/workspaces/'+encodeURIComponent(workspace)+'/zernio','PUT',{enabled:!enabled});
+       r.simulations=enabled?r.simulations.filter(x=>x!==workspace):[...r.simulations,workspace];
+       if(toggle.isConnected&&workspace===providerWorkspace){
+         renderProviderIntegrations(main,r,tenants);main.querySelector('[data-simulation-toggle]')?.focus();
+       }
+     }catch(e){toggle.disabled=false;toast(serviceError(e),'error')}
+   };
+   main.querySelector('#integration-workspace').after(toggle);
+ }
  main.querySelector('#integration-refresh').onclick=()=>withLoading(()=>providerIntegrationsView(main));
  main.querySelector('#integration-workspace').onclick=()=>providerWorkspaceSettings();
  main.querySelector('#integration-diagnostics').onclick=()=>providerDiagnostics();
