@@ -44,7 +44,7 @@ def check_schema(db, target):
             applied = {row['version'] for row in db.execute('SELECT version FROM schema_migrations')}
         except UndefinedTable:
             raise DatabaseSchemaError('The PostgreSQL migration registry is missing') from None
-        missing = set(range(1, 39)) - applied
+        missing = set(range(1, 40)) - applied
         if missing:
             raise DatabaseSchemaError('Missing required PostgreSQL schema versions. Run the operator migration.')
         _verified_target = target
@@ -320,12 +320,16 @@ def migrate():
                         # CH-08 adds the webchat channel; same constraint swap as messenger at version 9.
                         conn.execute('ALTER TABLE service_accounts DROP CONSTRAINT service_accounts_channel_check')
                         conn.execute("ALTER TABLE service_accounts ADD CONSTRAINT service_accounts_channel_check CHECK(channel IN ('whatsapp','instagram','tiktok','snapchat','messenger','webchat'))")
+                    if version == 39:
+                        conn.execute('ALTER TABLE service_accounts DROP CONSTRAINT service_accounts_channel_check')
+                        conn.execute("ALTER TABLE service_accounts ADD CONSTRAINT service_accounts_channel_check "
+                                     "CHECK(channel IN ('whatsapp','instagram','tiktok','snapchat','messenger','webchat','telegram','x','googlebusiness'))")
                     for statement in (ROOT / 'migrations' / name).read_text().split(';'):
                         if statement.strip(): conn.execute(statement)
 
 # Plain migrations after the membership rebuild: (schema version recorded by the file, file name).
 # The recorded version is one below the file number, as for every migration since 004.
-LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'), (27, '028_events_api_keys.sql'), (28, '029_graph_runtime.sql'), (29, '030_campaign_delivery.sql'), (30, '031_webchat.sql'), (31, '032_task_details.sql'), (32, '033_whatsapp_widget.sql'), (33, '034_template_library.sql'), (34, '035_lead_forms.sql'), (35, '036_organization_profile.sql'), (36, '037_organization_phone_country.sql'), (37, '038_calendar_and_profiles.sql'), (38, '039_report_facts.sql'))
+LATER_MIGRATIONS = ((25, '026_access_and_audit.sql'), (26, '027_inbox_crm.sql'), (27, '028_events_api_keys.sql'), (28, '029_graph_runtime.sql'), (29, '030_campaign_delivery.sql'), (30, '031_webchat.sql'), (31, '032_task_details.sql'), (32, '033_whatsapp_widget.sql'), (33, '034_template_library.sql'), (34, '035_lead_forms.sql'), (35, '036_organization_profile.sql'), (36, '037_organization_phone_country.sql'), (37, '038_calendar_and_profiles.sql'), (38, '039_report_facts.sql'), (39, '040_channel_gateway.sql'))
 
 USERS_V23 = ("CREATE TABLE users_v23(id TEXT PRIMARY KEY, tenant_id TEXT REFERENCES tenants(id), email TEXT NOT NULL, name TEXT NOT NULL, "
              "password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('provider','admin','supervisor','sales','marketing','services','reader')), "
@@ -439,25 +443,29 @@ def initialize():
             db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations/025_support_tickets.sql').read_text() + 'COMMIT;')
         for version, name in LATER_MIGRATIONS:
             if not db.execute('SELECT version FROM schema_migrations WHERE version=?', (version,)).fetchone():
-                if version == 30:
-                    _sqlite_webchat_channel(db, (ROOT / 'migrations' / name).read_text())
+                if version in (30, 39):
+                    _sqlite_extend_channels(db, (ROOT / 'migrations' / name).read_text(), version)
                     continue
                 db.executescript('BEGIN IMMEDIATE;' + (ROOT / 'migrations' / name).read_text() + 'COMMIT;')
 
 
-def _sqlite_webchat_channel(db, script):
-    """Version 30: SQLite rebuilds service_accounts to widen its channel CHECK, then applies 031 in the same transaction.
+def _sqlite_extend_channels(db, script, version):
+    """SQLite rebuilds service_accounts to widen its channel CHECK and apply the migration in the same transaction.
     Foreign keys must be off, or dropping the old table would cascade to every child row."""
     previous = db.execute('PRAGMA foreign_keys').fetchone()[0]
     db.execute('PRAGMA foreign_keys=OFF')
     if db.execute('PRAGMA foreign_keys').fetchone()[0]:
         raise RuntimeError('foreign_keys_must_be_off_for_rebuild')
     ddl = db.execute("SELECT sql FROM sqlite_master WHERE name='service_accounts'").fetchone()[0]
-    if "'messenger','webchat'" not in ddl:
+    old, expanded = ("'snapchat','messenger'", "'snapchat','messenger','webchat'") if version == 30 else (
+        "'messenger','webchat'", "'messenger','webchat','telegram','x','googlebusiness'")
+    dependents = db.execute("SELECT sql FROM sqlite_master WHERE tbl_name='service_accounts' "
+                            "AND type IN ('index','trigger') AND sql IS NOT NULL").fetchall()
+    if expanded not in ddl:
         # A table renamed earlier is stored with a quoted name: CREATE TABLE "service_accounts"(
         ddl, renamed = re.subn(r'^CREATE TABLE "?service_accounts"?\s*\(', 'CREATE TABLE service_accounts_new(', ddl)
-        ddl = ddl.replace("'snapchat','messenger'", "'snapchat','messenger','webchat'")
-        if renamed != 1 or "'webchat'" not in ddl:
+        ddl = ddl.replace(old, expanded)
+        if renamed != 1 or expanded not in ddl:
             raise RuntimeError('unexpected_service_accounts_definition')
     try:
         db.execute('BEGIN IMMEDIATE')
@@ -466,6 +474,8 @@ def _sqlite_webchat_channel(db, script):
             db.execute('INSERT INTO service_accounts_new SELECT * FROM service_accounts')
             db.execute('DROP TABLE service_accounts')
             db.execute('ALTER TABLE service_accounts_new RENAME TO service_accounts')
+            for (definition,) in dependents:
+                db.execute(definition)
         for statement in script.split(';'):
             if statement.strip():
                 db.execute(statement)

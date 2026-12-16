@@ -42,6 +42,8 @@ def valid_signature(raw, header, secret):
     return bool(secret) and hmac.compare_digest(expected.encode(), header.encode('utf-8'))
 
 def token(account):
+    if (account.get('provider_id') or '').startswith('z:'):
+        return ''
     if account.get('state') in {'disconnected','reauthorize'}: return ''
     # Account mapping is provisioned by an operator, never an arbitrary env name from a tenant.
     if account.get('token_ref','').startswith('vault:'):
@@ -50,6 +52,9 @@ def token(account):
     return os.getenv('LABBILY_CHANNEL_'+account['id'].upper()+'_TOKEN', '')
 
 def provider_request(account, method, suffix='', payload=None):
+    if (account.get('provider_id') or '').startswith('z:'):
+        from . import zernio
+        return zernio.request(account, method, suffix, payload)
     if account['channel'] not in {'whatsapp','instagram','messenger'}:
         raise HTTPException(409, 'unsupported_channel')
     if os.getenv('LABBILY_LOCAL_ONLY') == '1':

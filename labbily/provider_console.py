@@ -11,8 +11,10 @@ from .service_api import router, get
 from . import service_api as api, service as s
 from .service_oauth import cipher
 from .runtime_configuration import value
+from .zernio import RUNTIME_REF
 
 FIELDS={
+ RUNTIME_REF:('Zernio scoped runtime key','secret'),
  **{k:(label,kind) for k,label,kind in [("LABBILY_EMAIL_MODE","Email transport: disabled, smtp or local (development)","text"),("LABBILY_EMAIL_ORIGIN","Email verification HTTPS origin","url"),("LABBILY_SMTP_HOST","SMTP hostname","text"),("LABBILY_SMTP_PORT","SMTP port","text"),("LABBILY_SMTP_FROM","Sender address","text"),("LABBILY_SMTP_USER","SMTP user","text"),("LABBILY_SMTP_PASSWORD","SMTP password","secret")]},
  'LABBILY_SELF_SIGNUP_MODE':('Self signup: disabled, test or enabled after owner review','text'),
  'LABBILY_SIGNUP_APPROVAL_REFERENCE':('Owner launch approval reference','text'),
@@ -358,3 +360,13 @@ def apply_media_cors(data:dict,u=Depends(user)):
     except ClientError as e:raise HTTPException(502,'cors_'+_code(e))
     with transaction() as db:audit(db,u,'provider.integration.media_cors_applied','platform',','.join(origins))
     return {'ok':True,'upload_origins':origins}
+
+
+@router.put('/api/admin/workspaces/{tenant_id}/zernio')
+def zernio_settings(tenant_id: str, data: dict, u=Depends(user)):
+    from .zernio import configure
+    actor = scoped_provider(tenant_id, u)
+    if set(data) != {'enabled'}:
+        raise HTTPException(422, 'invalid_configuration_fields')
+    with transaction() as db:
+        return configure(db, actor, data['enabled'])

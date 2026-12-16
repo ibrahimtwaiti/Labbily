@@ -105,3 +105,10 @@ def suggestions(ident:str,u=Depends(user)):
         if overlap:ranked.append({'id':reply['id'],'title':reply['title'],'body':reply['body'],'matched_terms':len(overlap)})
     ranked.sort(key=lambda r:(-r['matched_terms'],r['id']))
     return {'suggestions':ranked[:3],'requires_human_review':True,'automatic_send':False,'source':'supervisor_saved_replies','automation_paused':bool(t['automation_paused'])}
+
+
+@router.get('/api/v2/accounts/{ident}/capabilities')
+def account_capabilities(ident: str, lang: str = 'ar', u=Depends(user)):
+    from .zernio import snapshot
+    with transaction() as db:
+        return snapshot(db, u, ident, 'en' if lang == 'en' else 'ar')
