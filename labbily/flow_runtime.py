@@ -141,6 +141,9 @@ def requests_human(body):
 def on_inbound(db,tid,ticket_id,message_id,body,opened):
     if not one(db,'SELECT id FROM workspace_flows WHERE tenant_id=? AND active_trigger IS NOT NULL LIMIT 1',(tid,)):
         return
+    bound=one(db,"""SELECT a.id FROM service_accounts a JOIN service_identities i ON i.account_id=a.id
+        JOIN service_tickets t ON t.identity_id=i.id AND t.tenant_id=i.tenant_id
+        WHERE t.tenant_id=? AND t.id=? AND a.provider_id LIKE 'z:%'""",(tid,ticket_id))
     if requests_human(body):
         stop_ticket_runs(db,ticket_id,'human_requested')
     elif graph_runtime.on_reply(db,tid,ticket_id,message_id,body):
@@ -150,6 +153,8 @@ def on_inbound(db,tid,ticket_id,message_id,body,opened):
         flow=one(db,"SELECT * FROM workspace_flows WHERE tenant_id=? AND active_trigger='message'",(tid,))
         if flow and graph_runtime.is_graph(flow['published']):
             graph_runtime.start(db,tid,flow,'message',message_id,ticket_id=ticket_id,context={'message_id':message_id,'text':body[:4000]})
+            if bound:
+                return True
     if requests_human(body):
         db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1 WHERE id=? AND automation_paused=0",(ticket_id,))
         stop_ticket_runs(db,ticket_id,'human_requested')
@@ -165,6 +170,8 @@ def on_inbound(db,tid,ticket_id,message_id,body,opened):
     if opened and not resumed:trigger(db,tid,ticket_id,'opened',message_id)
     claimed=db.execute("""UPDATE workspace_flow_runs SET inbound_id=? WHERE tenant_id=? AND ticket_id=?
                        AND owns_reply=1 AND state IN ('pending','queued','answer','dispatch')""",(message_id,tid,ticket_id))
+    if bound and opened and one(db,"SELECT id FROM workspace_flows WHERE tenant_id=? AND active_trigger='opened'",(tid,)):
+        return True
     return bool(claimed.rowcount)
 
 
@@ -182,6 +189,10 @@ def perform(db,run,t,step,clock,event):
     pos=run['position'];kind=step['action'];value=step['value']
     identity=one(db,'SELECT * FROM service_identities WHERE id=? AND tenant_id=?',(t['identity_id'],t['tenant_id']))
     account=one(db,'SELECT * FROM service_accounts WHERE id=? AND tenant_id=?',(identity['account_id'],t['tenant_id']))
+    if account['provider_id'].startswith('z:'):
+        from .zernio_automation import access
+        if access(db,t)!='local':
+            raise HTTPException(409,'manual_control')
     cfg=service.settings(db,t['tenant_id'])
     metadata_after_close = t['status'] in ('closed','resolved') and kind in ('condition','tag','stage','wait')
     if cfg['sending_paused'] or (not metadata_after_close and (t['assignee_id'] or t['automation_paused'] or t['snoozed_until']>clock)):

@@ -503,7 +503,7 @@ async function inboxView(main){
    d=>send('/v2/tickets/'+id,'PATCH',{...d,assignee_id:d.assignee_id??t.assignee_id,
     followup_at:d.followup?Math.floor(wallInstant(d.followup)/1000):null,version:t.version}));
  };
- const form=document.querySelector('#service-composer');mountCopilot(form,t);const mention=document.createElement('div');mention.innerHTML=peopleSelect('mention_id',sv('إشارة داخلية إلى','Mention in team note'),team.filter(v=>v.active&&['admin','supervisor','sales'].includes(v.role)&&(v.role!=='sales'||v.id===t.assignee_id)).map(teamPerson),'',{placeholder:sv('اختر زميلًا (اختياري)','Choose a teammate (optional)')});mention.className='composer-mention';form.elements.body.closest('label').before(mention);
+ const form=document.querySelector('#service-composer');mountCopilot(form,t,()=>current);const mention=document.createElement('div');mention.innerHTML=peopleSelect('mention_id',sv('إشارة داخلية إلى','Mention in team note'),team.filter(v=>v.active&&['admin','supervisor','sales'].includes(v.role)&&(v.role!=='sales'||v.id===t.assignee_id)).map(teamPerson),'',{placeholder:sv('اختر زميلًا (اختياري)','Choose a teammate (optional)')});mention.className='composer-mention';form.elements.body.closest('label').before(mention);
  // P10.4: the message box grows with its text up to the CSS maximum. CSS field-sizing does it where supported; elsewhere
  // the height follows scrollHeight on typing and on every programmatic value change (send, saved reply, suggestion).
  if(!CSS.supports('field-sizing','content')){
@@ -780,8 +780,17 @@ async function inboxView(main){
    sv('نافذة الرد مفتوحة؛ يُعاد فحصها عند الإرسال.','Reply window open; checked again before dispatch.') :
    sv('نافذة الرد مغلقة؛ الرد النصي غير متاح.','Reply window closed; free-form reply unavailable.'))+' · '+ss(ticket.account.state);
   const automation=thread.querySelector('#ticket-automation');
-  automation.textContent=humanOnly?humanLabel:ticket.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled');
+  let ownerStatus=humanOnly?humanLabel:ticket.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled');
   automation.hidden=ticket.automation_paused==null;
+  if(ticket.handoff){
+    paintHandoff(context,ticket);
+    if(!humanOnly){
+      const who={human:sv('موظف مسؤول','Staff in control'),external:sv('انتظار تطبيق آخر','Another app in control'),
+        workflow:sv('مسار عمل','Workflow'),assistant:sv('مساعد محلي','Local assistant'),inbox:sv('بانتظار موظف','Awaiting staff')};
+      ownerStatus=who[ticket.handoff.owner]||ownerStatus;
+    }
+  }
+  if(automation.textContent!==ownerStatus)automation.textContent=ownerStatus;
  }
  function matchesCurrent(state){
   return state && state.version===current.stream_state?.version && state.messages===current.stream_state.messages;

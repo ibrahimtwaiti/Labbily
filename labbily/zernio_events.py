@@ -210,9 +210,12 @@ def project(db,account,event):
     thread_id=one(db,"""SELECT id FROM channel_threads WHERE tenant_id=? AND account_id=?
         AND surface=? AND external_thread=?""",thread)['id']
     if event['type']=='conversation.control_changed':
-        db.execute("""INSERT INTO channel_control VALUES(?,?,?,?,?)
+        applied=db.execute("""INSERT INTO channel_control VALUES(?,?,?,?,?)
             ON CONFLICT(tenant_id,account_id,thread_id) DO UPDATE SET owner=excluded.owner,changed_at=excluded.changed_at
             WHERE excluded.changed_at>channel_control.changed_at""",(tid,aid,thread_id,event['owner'],event['at']))
+        if applied.rowcount:
+            from .zernio_automation import control_changed
+            control_changed(db,tid,aid,thread_id,event['owner'])
         return False
     public = event['surface']=='public'
     echo = event['direction']=='out'
@@ -222,7 +225,7 @@ def project(db,account,event):
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
         (tid,aid,event['surface'],thread_id,event['id'],event['provider_id'],event['direction'],event['at'],
          int(historical),event['body'] if public or historical or echo else None,event.get('parent'),
-         'sent' if echo else 'received',event.get('author',event['user'])))
+         'sent' if echo else 'standby' if event.get('standby') else 'received',event.get('author',event['user'])))
     if not stored.rowcount or public or historical:
         return False
     if echo:

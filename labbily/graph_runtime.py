@@ -585,6 +585,11 @@ def _contact(db, run, ctx):
 def execute(db, run, step, node, ctx):
     """Run one node. Returns (port, output) or ('wait', (kind, key, due)); raises Transient/Permanent."""
     kind, cfg, clock = node['type'], node['config'], int(time.time())
+    if run['ticket_id']:
+        from .zernio_automation import access
+        guard=access(db,_ticket(db,run))
+        if guard and guard!='local':
+            raise Permanent('manual_control')
     if kind in TRIGGERS:
         return 'out', ctx['trigger']
     if kind == 'if_else':

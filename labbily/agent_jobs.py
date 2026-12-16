@@ -72,7 +72,7 @@ def bundle(db,job,lock=False):
     t=one(db,'SELECT * FROM service_tickets WHERE id=? AND tenant_id=?'+(' FOR UPDATE' if lock and postgres() else ''),(run['ticket_id'],job['tenant_id']))
     if not t or t['version']!=job['ticket_version'] or t['automation_paused'] or t['assignee_id'] or t['snoozed_until']>int(time.time()) or t['status'] in ('closed','resolved'):return None
     a=one(db,"SELECT a.* FROM service_accounts a JOIN service_identities i ON i.account_id=a.id JOIN tenants w ON w.id=a.tenant_id WHERE i.id=? AND a.tenant_id=? AND a.state='verified' AND w.status!='suspended'",(t['identity_id'],job['tenant_id']))
-    if not a:return None
+    if not a or a['provider_id'].startswith('z:'):return None
     d=e.deployment(db,t['tenant_id'],a['id']);policy=e.limits(db,t['tenant_id'])
     if not d or d['id']!=run['agent_id'] or d['published']!=run['version'] or not policy['live_enabled']:return None
     message=one(db,'SELECT body FROM service_messages WHERE id=? AND ticket_id=?',(run['inbound_id'],t['id']))

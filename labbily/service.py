@@ -253,6 +253,17 @@ def process_event():
                     db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
                     db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
                     return True
+                if e.get('adapter')=='zernio':
+                    from .zernio_automation import access, scrub
+                    current=one(db,'SELECT * FROM service_tickets WHERE tenant_id=? AND id=?',(tid,ticket_id))
+                    reason=access(db,current)
+                    e['suppress']=e.get('suppress') or reason!='local' or e['kind']!='text'
+                    body=scrub(body)
+                    if reason=='local' and requests_human(body):
+                        from .flow_runtime import stop_ticket_runs
+                        stop_ticket_runs(db,ticket_id,'human_requested')
+                        db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1 WHERE id=?",(ticket_id,))
+                        e['suppress']=True
                 text_event=e['kind']=='text' and not e.get('media') and not e.get('suppress')
                 human=text_event and requests_human(body)
                 if human:
@@ -276,6 +287,8 @@ def process_event():
 
 def policy(db,a,ticket,payload):
     social=(a.get('provider_id') or '').startswith('z:') and a['channel']!='whatsapp'
+    if (a.get('provider_id') or '').startswith('z:') and any(k in payload for k in ('agent_id','flow_run_id','graph_run_id')):
+        raise HTTPException(409,'human_text_only')
     if social:
         from .zernio_social import TEXT_LIMIT, WINDOW
         if a['channel'] not in TEXT_LIMIT or payload.get('kind')!='text' or 'agent_id' in payload or 'flow_run_id' in payload:

@@ -227,6 +227,9 @@ def ticket(ident:str,u=Depends(user)):
         if a['provider_id'].startswith('z:') and a['channel']=='whatsapp':
             from . import zernio_sandbox
             t['sandbox']=zernio_sandbox.summary(zernio_sandbox.lookup(db,u['tenant_id'],a['id']))
+        if a['provider_id'].startswith('z:'):
+            from .zernio_automation import handoff
+            t['handoff']=handoff(db,t,a['id'])
         if 'sandbox' in t:
             t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
@@ -384,10 +387,20 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
 
 @router.post('/api/v2/identities/{ident}/consents')
 def consent(ident:str,data:dict,u=Depends(user)):
-    permit(u,'inbox'); purpose=choice(data,'purpose',{'template_messages','marketing','identity_link'}); source=text(data,'source',3,500)
+    permit(u,'inbox'); purpose=choice(data,'purpose',{'template_messages','marketing','identity_link','conversation_automation'}); source=text(data,'source',3,500)
     with transaction() as db:
         identity = get(db, 'service_identities', ident, u)
         require_identity_access(db, u, identity)
+        if purpose=='conversation_automation':
+            from .zernio_connect import admin
+            from .zernio import binding
+            from .flow_runtime import stop_ticket_runs
+            admin(u)
+            binding(db,u,identity['account_id'])
+            for item in rows(db,'SELECT id FROM service_tickets WHERE tenant_id=? AND identity_id=?',(u['tenant_id'],ident)):
+                db.execute('UPDATE service_tickets SET version=version+1 WHERE id=?',(item['id'],))
+                if data.get('revoke') is True:
+                    stop_ticket_runs(db,item['id'],'consent_revoked')
         if data.get('revoke') is True:
             db.execute('UPDATE service_consents SET revoked_at=? WHERE tenant_id=? AND identity_id=? AND purpose=? AND revoked_at IS NULL',(int(time.time()),u['tenant_id'],ident,purpose))
         else: db.execute('INSERT INTO service_consents VALUES(?,?,?,?,?,?,NULL)',(uid(),u['tenant_id'],ident,purpose,source,int(time.time())))

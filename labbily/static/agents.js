@@ -49,22 +49,85 @@ function renderCustomerContext(main,t,latest=()=>t){
   }catch(err){region.textContent=err.message;}finally{pending=false;}
  });
 }
-function mountCopilot(form,t){
+function paintHandoff(context,ticket){
+ const info=ticket.handoff;
+ if(!info)return;
+ const text={
+   human:sv('موظف','Team member'),workflow:sv('مسار العمل','Workflow'),assistant:sv('مساعد محلي','Local assistant'),
+   external:sv('تطبيق آخر','Another app'),inbox:sv('صندوق الوارد','Shared inbox'),
+   consent:sv('الموافقة مطلوبة','Consent required'),standby:sv('التحكم لدى تطبيق آخر','Another app has control'),
+   grant:sv('راجع التفويض','Check authorization'),local:sv('معرفة محلية فقط','Local knowledge only'),
+   blocked:sv('جهة اتصال محظورة','Blocked contact'),window:sv('انتهت نافذة الرد','Reply window closed'),
+   paused:sv('الأتمتة متوقفة','Automation paused'),human_only:sv('تحتاج ردًا بشريًا','Human replies required'),
+   handover:sv('طلب مراجعة','Review requested'),followup:sv('مهمة متابعة','Follow-up task'),
+   suggestion:sv('اقتراح غير مرسل','Unsent suggestion'),internal:sv('ملاحظة داخلية','Internal note'),
+   inbound:sv('رسالة واردة','Incoming message'),human_requested:sv('طلب العميل موظفًا','Customer requested a person'),
+   manual:sv('تولّى موظف المحادثة','Staff took over')
+ };
+ let slot=context.querySelector('[data-handoff]');
+ if(!slot){
+   slot=document.createElement('div');slot.dataset.handoff='';slot.className='context-task';
+   const card=context.querySelector('[data-card=contact] .context-head');
+   if(!card)return;
+   card.after(slot);
+ }
+ const label=[text[info.owner],text[info.reason],text[info.last_action]].filter(Boolean).join(' · ');
+ if(slot.textContent!==label)slot.textContent=label;
+}
+function mountCopilot(form,t,latest=()=>t){
+ if(t.handoff&&!t.handoff.suggest)return;
  const panel=document.createElement('details');panel.className='copilot';
  const assistLabel=sv('مساعد الصياغة','Writing assistant');panel.innerHTML=`<summary class="ws-icon-button" aria-label="${assistLabel}" title="${assistLabel}">${icon('ai-assistant')}</summary><div class="composer-pop"></div>`;(form.querySelector('.composer-tools #template-reply')||form.elements.body.closest('label')).after(panel);
  const root=panel.querySelector('div');
+ let epoch=0;
+ const invalidate=()=>{epoch++;root.querySelector('output')?.replaceChildren()};
+ form.elements.body.addEventListener('input',invalidate);
+ form.elements.direction.addEventListener('change',invalidate);
  panel.ontoggle=async()=>{
+  if(!panel.open)invalidate();
   if(!panel.open||root.dataset.ready)return;
   try{
    root.replaceChildren(contentSkeleton('popup'));
    const agents=await api('/v2/tickets/'+t.id+'/copilot');
    if(!agents.length){root.textContent=sv('لا يوجد وكيل منشور لهذه الشركة.','This workspace has no published agents.');return}
    const ops=[['draft',sv('اقتراح من المعرفة','Suggest from knowledge')],['summarize',sv('تلخيص رسائل العميل','Summarize customer messages')],['translate',sv('ترجمة إلى لغة الطلب','Translate to ticket language')],['rewrite',sv('إعادة صياغة','Rewrite')],['shorten',sv('اختصار','Shorten')],['expand',sv('توسيع','Expand')],['correct',sv('تصحيح','Proofread')],['friendly',sv('أسلوب ودي','Friendly tone')],['formal',sv('أسلوب رسمي','Formal tone')],['intent',sv('تحديد الطلب','Identify intent')],['next_step',sv('اقتراح الخطوة التالية','Suggest next step')]];
-   root.innerHTML=select('copilot_agent',studioLabel,agents.map(a=>[a.id,a.name]))+select('copilot_op',sv('المهمة','Action'),ops)+studioButton('generate-copy',sv('معاينة الاقتراح','Preview suggestion'))+'<output aria-live="polite"></output>';root.dataset.ready='1';
+   root.innerHTML=select('copilot_agent',studioLabel,agents.map(a=>[a.id,a.name]))+select('copilot_op',sv('المهمة','Action'),t.handoff?ops.slice(0,1):ops)+studioButton('generate-copy',sv('معاينة الاقتراح','Preview suggestion'))+'<output aria-live="polite"></output>';root.dataset.ready='1';
    root.querySelector('button').onclick=studioActions(root,async()=>{
-    const r=await send('/v2/tickets/'+t.id+'/copilot','POST',{agent_id:form.elements.copilot_agent.value,operation:form.elements.copilot_op.value,text:form.elements.body.value});
-    const out=root.querySelector('output');out.textContent=r.answer||aw(r.kind);
-    if(r.answer){const use=document.createElement('button');use.type='button';use.className='light';use.textContent=sv('استخدام في المسودة','Use in draft');use.onclick=()=>{form.elements.body.value=r.answer;form.elements.body.focus()};out.append(document.createElement('br'),use)}
+    const out=root.querySelector('output'),draft=form.elements.body;
+    const run=++epoch,version=latest().version,mode=form.elements.direction.value,text=draft.value;
+    const active=()=>panel.open&&form.isConnected&&run===epoch&&version===latest().version&&
+      mode===form.elements.direction.value&&text===draft.value;
+    const stale=()=>{if(run===epoch&&panel.open)out.textContent=sv('تغيّرت المحادثة. أعد المعاينة.','Conversation changed. Preview again.')};
+    out.textContent=sv('جارٍ إعداد الاقتراح…','Preparing suggestion…');
+    let r;
+    try{r=await send('/v2/tickets/'+t.id+'/copilot','POST',{agent_id:form.elements.copilot_agent.value,operation:form.elements.copilot_op.value,text})}
+    catch(e){if(active())out.textContent=serviceError(e);return}
+    if(!active()||(t.handoff&&r.revision!==version)){stale();return}
+    if(t.handoff){
+      try{
+        const fresh=await api('/v2/tickets/'+t.id);
+        if(!active()||fresh.version!==version||!fresh.handoff?.suggest){stale();return}
+      }catch{stale();return}
+    }
+    out.textContent=r.answer?sv('اقتراح غير مرسل','Unsent suggestion')+' · '+r.answer:aw(r.kind);
+    if(!r.answer)return;
+    const use=document.createElement('button'),discard=document.createElement('button');
+    use.type=discard.type='button';use.className=discard.className='light';
+    use.textContent=sv('استخدام في المسودة','Use in draft');
+    discard.textContent=sv('تجاهل الاقتراح','Discard suggestion');
+    discard.onclick=()=>{invalidate();panel.open=false;draft.focus()};
+    use.onclick=async()=>{
+      if(t.handoff){
+        use.disabled=true;
+        try{
+          const fresh=await api('/v2/tickets/'+t.id);
+          if(fresh.version!==version||!fresh.handoff?.suggest){stale();return}
+        }catch{stale();return}
+      }
+      if(!active()){stale();return}
+      panel.open=false;draft.value=r.answer;draft.dispatchEvent(new Event('input'));draft.focus();
+    };
+    out.append(document.createElement('br'),use,discard);
    });
   }catch(e){root.textContent=serviceError(e)}
  };

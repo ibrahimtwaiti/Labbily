@@ -313,7 +313,8 @@ def available_agents(ident:str,u=Depends(user)):
     permit(u,'inbox')
     with transaction() as db:
         t=get(db,'service_tickets',ident,u)
-        if channel_ai_paused(db,t):return []
+        from .zernio_automation import access
+        if channel_ai_paused(db,t) or access(db,t,manual=True) not in (None,'local'):return []
         return rows(db,"SELECT id,name FROM ai_agents WHERE tenant_id=? AND state='published' ORDER BY name",(u['tenant_id'],))
 
 @router.post('/api/v2/tickets/{ident}/copilot')
@@ -323,6 +324,10 @@ def copilot(ident:str,data:Assist,u=Depends(user)):
     remote=data.operation!='draft'
     with transaction() as db:
         t=get(db,'service_tickets',ident,u)
+        from .zernio_automation import access,scrub
+        grant=access(db,t,manual=True)
+        if grant and (grant!='local' or remote or (t['assignee_id'] and t['assignee_id']!=u['id'])):
+            raise HTTPException(409,'local_suggestion_unavailable')
         if channel_ai_paused(db,t):raise HTTPException(409,'channel_ai_paused')
         a=get(db,'ai_agents',data.agent_id,u)
         if a['state']!='published': raise HTTPException(409,'published_agent_required')
@@ -335,7 +340,11 @@ def copilot(ident:str,data:Assist,u=Depends(user)):
         messages=rows(db,"SELECT body FROM service_messages WHERE ticket_id=? AND tenant_id=? AND direction='in' ORDER BY occurred_at DESC,created_at DESC,id DESC LIMIT 5",(ident,tid))
         if not remote:
             context={'channel':t['source'],'language':t['language'],'priority':t['priority']}
-            return {**engine.decide(cfg,data.text or (messages[0]['body'] if messages else ''),context),'sent':False}
+            question=data.text or (messages[0]['body'] if messages else '')
+            if grant:
+                audit(db,u,'agent.local.preview',ident)
+                return {**engine.decide(cfg,scrub(question),context),'sent':False,'revision':t['version']}
+            return {**engine.decide(cfg,question,context),'sent':False}
         content=data.text if data.operation not in ('summarize','intent','next_step') else '\n'.join(m['body'][:600] for m in reversed(messages))
         if not content.strip(): raise HTTPException(422,'text_required')
         audit(db,u,'agent.copilot.requested',ident,data.operation)
