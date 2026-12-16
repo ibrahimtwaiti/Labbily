@@ -230,6 +230,15 @@ def ticket(ident:str,u=Depends(user)):
         if 'sandbox' in t:
             t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
+        if a['provider_id'].startswith('z:') and a['channel']!='whatsapp':
+            from . import zernio, zernio_social
+            bound=zernio.binding(db,u,a['id'])
+            zernio_social.granted(bound,'dm')
+            window=zernio_social.WINDOW.get(a['channel'])
+            t['reply_window_open']=not window or int(time.time())-t['last_customer_at']<window
+            t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
+            t['social']={'state':zernio.decision(bound,'dm.reply'),'partial':True,'audience':'dm',
+                         'limit':zernio_social.TEXT_LIMIT[a['channel']]}
         t['attachments']=rows(db,"SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state IN ('attached','clean')",(ident,u['tenant_id']))
         # P10.4: a media message names its validated attachment so the bubble can show and download it.
         media={x['id']:x for x in t['attachments']}
@@ -334,8 +343,14 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
         if direction=='out':
             s.policy(db,a,t,p)
             if a['provider_id'].startswith('z:'):
-                from .zernio_sandbox import authorize
-                authorize(db,a,t,p,enqueue=True)
+                if a['channel']=='whatsapp':
+                    from .zernio_sandbox import authorize
+                    authorize(db,a,t,p,enqueue=True)
+                else:
+                    from .zernio_social import authorize
+                    if u.get('api_key_id') or reply_to:
+                        raise HTTPException(409,'human_text_only')
+                    authorize(db,a,t,p,body,enqueue=True)
             from .saas import consume_message
             consume_message(db,u['tenant_id'])
         # IN-08: a reply quotes a message of the same conversation only.

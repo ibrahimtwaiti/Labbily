@@ -62,7 +62,9 @@ def normalize(data):
         raise ValueError('wrong_thread')
     base.update(id=required(m['platformMessageId']),provider_id=required(m['id']),thread=required(m['conversationId']))
     if kind in RECEIPTS:
-        if m['direction']!='outgoing' or base['platform']=='twitter':
+        supported={'whatsapp':RECEIPTS,'facebook':{'message.delivered','message.read'},
+                   'instagram':{'message.read'}}
+        if m['direction']!='outgoing' or kind not in supported.get(base['platform'],()):
             raise ValueError('unsupported_receipt')
         return dict(base,type='status',status=kind.split('.')[1],at=timestamp(data['statusAt']))
     incoming = kind=='message.received'
@@ -81,8 +83,11 @@ def normalize(data):
             attachment = {'id':match[1],'adapter':'zernio'}
         else:
             body = body or '[مرفق غير مدعوم / Unsupported attachment]'
+    sender=required(m['sender']['id'])
+    # A Telegram bot conversation is identified by its chat, never by a group member's handle.
     return dict(base,type='message',direction='in' if incoming else 'out',at=timestamp(m['sentAt']),
-                user=required(m['sender']['id']),body=required(body,4000) if body else '',
+                user=base['thread'] if base['platform']=='telegram' else sender,author=sender,
+                name=sender if base['platform']=='telegram' else None,body=required(body,4000) if body else '',
                 kind='attachment' if parts else 'text',media=attachment,source=m.get('source',''),standby=bool((data.get('metadata') or {}).get('standby')))
 
 
@@ -164,6 +169,8 @@ def sync_page(db,actor,aid,surface,grant,cursor,next_cursor,records):
     if actor['role']!='admin' or surface not in ('dm','public') or len(records)>100:
         raise HTTPException(403,'sync_denied')
     bound=zernio.binding(db,actor,aid)
+    if bound['channel']=='telegram':
+        raise HTTPException(409,'bot_history_unavailable')
     if bound['grant_version']!=grant or zernio.decision(bound,surface+'.read')!='eligible':
         raise HTTPException(409,'invalid_grant')
     args=(actor['tenant_id'],aid,surface,grant)
@@ -211,11 +218,11 @@ def project(db,account,event):
     echo = event['direction']=='out'
     historical = event['imported']
     stored = db.execute("""INSERT INTO channel_items(tenant_id,account_id,surface,thread_id,platform_id,
-        external_id,direction,occurred_at,imported,preview_text,parent_id,status)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+        external_id,direction,occurred_at,imported,preview_text,parent_id,status,author_ref)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
         (tid,aid,event['surface'],thread_id,event['id'],event['provider_id'],event['direction'],event['at'],
          int(historical),event['body'] if public or historical or echo else None,event.get('parent'),
-         'sent' if echo else 'received'))
+         'sent' if echo else 'received',event.get('author',event['user'])))
     if not stored.rowcount or public or historical:
         return False
     if echo:
@@ -227,7 +234,7 @@ def project(db,account,event):
         activate(db,account,event)
     control=one(db,"SELECT owner FROM channel_control WHERE tenant_id=? AND account_id=? AND thread_id=?",
                 (tid,aid,thread_id))
-    event['suppress']=account['channel']=='x' or event.get('standby') or (control and control['owner']!='app')
+    event['suppress']=account['channel'] in {'x','telegram'} or event.get('standby') or (control and control['owner']!='app')
     return True
 
 

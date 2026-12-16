@@ -275,7 +275,12 @@ def process_event():
     return True
 
 def policy(db,a,ticket,payload):
-    if a['channel']=='messenger':
+    social=(a.get('provider_id') or '').startswith('z:') and a['channel']!='whatsapp'
+    if social:
+        from .zernio_social import TEXT_LIMIT, WINDOW
+        if a['channel'] not in TEXT_LIMIT or payload.get('kind')!='text' or 'agent_id' in payload or 'flow_run_id' in payload:
+            raise HTTPException(409,'human_text_only')
+    if a['channel']=='messenger' and not social:
         from .runtime_configuration import value
         binding=one(db,'SELECT subscription_state FROM meta_page_connections WHERE account_id=?',(a['id'],))
         if not binding or binding['subscription_state']!='subscribed':raise HTTPException(409,'page_subscription_required')
@@ -283,7 +288,7 @@ def policy(db,a,ticket,payload):
     binding=one(db,'SELECT * FROM meta_connections WHERE account_id=? AND tenant_id=?',(a['id'],a['tenant_id']))
     if binding and (binding['subscription_state']!='subscribed' or binding['registration_state']!='registered'):
         raise HTTPException(409,'meta_onboarding_incomplete')
-    if not capabilities(a['channel'])['messaging']: raise HTTPException(409,'channel_not_supported_for_customer_messaging')
+    if not social and not capabilities(a['channel'])['messaging']: raise HTTPException(409,'channel_not_supported_for_customer_messaging')
     if a['state']!='verified': raise HTTPException(409,'channel_requires_connection_check')
     if a['channel']!='webchat' and not a['provider_id'].startswith('z:') and not token(a): raise HTTPException(409,'channel_credentials_missing')
     if a['expires_at'] and a['expires_at']<=int(time.time()): raise HTTPException(409,'token_expired_reauthorize')
@@ -294,10 +299,11 @@ def policy(db,a,ticket,payload):
 
     if ticket['status'] in {'closed','resolved'}: raise HTTPException(409,'reopen_ticket_before_reply')
     kind=payload.get('kind','text')
-    if kind not in capabilities(a['channel'])['types']: raise HTTPException(422,'unsupported_message_type')
+    if not social and kind not in capabilities(a['channel'])['types']: raise HTTPException(422,'unsupported_message_type')
     if kind in {'text','interactive'}:
         # The website visitor reads replies whenever they return; there is no provider messaging window.
-        if a['channel']!='webchat' and int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
+        window=WINDOW.get(a['channel']) if social else (86400 if a['channel']!='webchat' else None)
+        if window and int(time.time())-ticket['last_customer_at']>=window: raise HTTPException(409,'reply_window_expired_template_required')
     elif kind=='template':
         template=one(db,"SELECT * FROM service_templates WHERE account_id=? AND name=? AND language=? AND status='APPROVED' AND checked_at>?",(a['id'],payload.get('template'),payload.get('language'),int(time.time())-86400))
         if not template: raise HTTPException(409,'approved_recent_template_required')
@@ -374,8 +380,12 @@ def send_outbox():
             policy(db,a,t,p)
             simulated = a['provider_id'].startswith('z:')
             if simulated:
-                from . import zernio_sandbox
-                path, request_body = zernio_sandbox.dispatch(db,a,t,p,m['body'])
+                if a['channel']=='whatsapp':
+                    from . import zernio_sandbox as adapter
+                    path, request_body = adapter.dispatch(db,a,t,p,m['body'])
+                else:
+                    from . import zernio_social as adapter
+                    path, request_body = adapter.authorize(db,a,t,p,m['body'])
             actor=one(db,"SELECT * FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','supervisor','sales')",(m['author_id'],m['tenant_id']))
             if 'agent_id' in p:
                 from .agent_engine import dispatch_allowed
@@ -444,7 +454,7 @@ def send_outbox():
             # CH-08: stored for the visitor's session; there is no provider to call.
             raise _Stored()
         if simulated:
-            response = send_circuit.call(a, lambda: zernio_sandbox.mock_api('POST',path,request_body))
+            response = send_circuit.call(a, lambda: adapter.mock_api('POST',path,request_body))
         else:
             response = send_circuit.call(a, lambda: provider_request(a, 'POST', '/messages', body))
         if response.status_code==429:

@@ -512,17 +512,23 @@ async function inboxView(main){
  const attachButton=form.querySelector('#attach-file');
  attachButton.onclick=()=>attachments.pick();
  const sandboxNotice=document.createElement('div');
- if(t.sandbox){
+ if(t.sandbox||t.social){
    sandboxNotice.className='reply-target';sandboxNotice.setAttribute('role','status');
    editor.prepend(sandboxNotice);
    form.querySelector('#template-reply').hidden=true;
  }
  function sandboxStatus(ticket){
-   if(!ticket.sandbox)return;
-   const note=form.elements.direction.value==='note', active=ticket.sandbox.state==='active'&&ticket.reply_window_open;
+   if(!ticket.sandbox&&!ticket.social)return;
+   const note=form.elements.direction.value==='note', active=(ticket.social?ticket.social.state==='eligible':ticket.sandbox.state==='active')&&ticket.reply_window_open;
    const last=ticket.messages.findLast(m=>m.direction==='out');
    const uncertain=last?.status==='unknown';
    const label=note?sv('ملاحظة داخلية للفريق فقط','Private team note'):
+     ticket.social?[
+       sv('رسالة خاصة','Private message'),ticket.account.channel==='x'?'X (Twitter)':channelName(ticket.account.channel),
+       ticket.account.label+' · '+ticket.account.id.slice(-6),sv('محاكاة نصية فقط','Text simulation only'),
+       ticket.account.channel==='x'?sv('قد تغيب رسائل مشفّرة','Encrypted messages may be missing'):sv('سجل جزئي','Partial history'),
+       !active?sv('الرد غير متاح. راجع النافذة والصلاحية.','Replies unavailable. Check window and permissions.'):''
+     ].filter(Boolean).join(' · '):
      [sv('اختبار واتساب','WhatsApp sandbox'),ticket.sandbox.recipient,
       active?sv('نافذة الرد مفتوحة','Reply window open'):sv('الرد غير متاح','Replies unavailable'),
       sv('المرفقات غير متاحة','No attachments')].filter(Boolean).join(' · ');
@@ -532,7 +538,7 @@ async function inboxView(main){
      sandboxNotice.querySelector('span').textContent=sv('نتيجة الإرسال غير معروفة. اطلب من المسؤول مطابقتها قبل أي إعادة.','Send outcome unknown. Ask an administrator to reconcile before resending.');
      const check=document.createElement('button');check.type='button';check.className='link-button';
      check.textContent=sv('تحديث الحالة','Refresh status');check.onclick=refreshThread;sandboxNotice.append(check);
-   }else if(!note&&last?.status==='failed'&&last.kind==='text'){
+   }else if(!note&&['failed','blocked','dead'].includes(last?.status)&&last.kind==='text'){
      const restore=document.createElement('button');restore.type='button';restore.className='link-button';
      restore.textContent=sv('استعادة الرد الفاشل','Restore failed reply');
      restore.onclick=()=>{if(!form.elements.body.value){form.elements.body.value=last.body;form.elements.body.dispatchEvent(new Event('input'))}form.elements.body.focus()};
@@ -543,7 +549,8 @@ async function inboxView(main){
   const note=modeInput.value==='note';
   form.classList.toggle('mode-note',note);mention.hidden=!note;
   form.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.mode===modeInput.value)));
-  const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note||!!t.sandbox;
+  const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note||!!t.sandbox||!!t.social;
+  if(t.social)form.elements.body.maxLength=note?4000:t.social.limit;
   sandboxStatus(current);
   attachButton.hidden=!attachments.available();
   sendLabel.textContent=note?sv('إضافة ملاحظة','Add note'):sv('إرسال','Send');
@@ -553,7 +560,7 @@ async function inboxView(main){
  modeInput.addEventListener('change',setMode);
  form.querySelectorAll('[data-mode]').forEach(tab=>tab.onclick=()=>{
    if(modeInput.value===tab.dataset.mode)return;
-   if(t.sandbox){
+   if(t.sandbox||t.social){
      const cache=modeDrafts.get(id)||{};
      cache[modeInput.value]={body:form.elements.body.value,quote:form.elements.reply_to_id.value};
      modeDrafts.set(id,cache);
@@ -655,7 +662,7 @@ async function inboxView(main){
    if(saved?.operation===submitted && sameReply(saved.fields,d)) inboxDrafts.delete(id);
    if(!form.isConnected) return;
    operation=null;
-   if(t.sandbox&&modeDrafts.has(id))delete modeDrafts.get(id)[d.direction];
+   if((t.sandbox||t.social)&&modeDrafts.has(id))delete modeDrafts.get(id)[d.direction];
    if(!form.elements.body.value){
     setReply('');
     clearTimeout(draftTimer);

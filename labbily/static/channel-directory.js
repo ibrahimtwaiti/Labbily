@@ -163,7 +163,8 @@ channelsView=async function(target){
 
 // The mock grant lives only in the open drawer. Keep safe team choices in this directory instance.
 function simulatedConnector(trigger, directory, channel, draft) {
- const t=sv, linked=directory.linked.find(a=>a.channel===channel);
+ const t=sv, accounts=directory.linked.filter(a=>a.channel===channel);
+ const linked=accounts.find(a=>a.id===draft[channel+'-id'])||accounts[0];
  const title=channel==='x'?'X (Twitter)':trigger.dataset.title;
  const labels=[t('الوجهة','Destination'),t('التفويض','Authorization'),t('الحساب المرتبط','Linked account')];
  const dialog=openDrawer({title,subtitle:directory.workspace+' · '+t('محاكاة محلية','Local simulation'),
@@ -222,6 +223,19 @@ function simulatedConnector(trigger, directory, channel, draft) {
      const active=current.status==='active';
      stage.innerHTML='<h3><bdi>'+esc(title)+'</bdi></h3><p>'+esc(directory.workspace)+'</p><p role="status">'+
        (active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
+     if(accounts.length>1){
+       const picker=document.createElement('div');
+       picker.innerHTML='<label class="field">'+t('الحساب','Account')+'<select name="connection">'+accounts.map(a=>
+         '<option value="'+esc(a.id)+'" '+(a.id===current.id?'selected':'')+'>'+esc(a.label+' · '+a.id.slice(-6))+'</option>').join('')+'</select></label>';
+       stage.prepend(picker);
+       picker.querySelector('select').onchange=e=>{
+         current=accounts.find(a=>a.id===e.target.value);
+         draft[channel+'-id']=current.id;render(2);
+       };
+     }
+     if(active&&['x','telegram','instagram','messenger'].includes(channel)){
+       socialHistory(stage,current,title,live);
+     }
      if(active&&channel==='whatsapp'){
        stage.insertAdjacentHTML('beforeend','<p>'+t('رقم اصطناعي واحد • 0123. لا إرسال خارجي.','One fictional phone • 0123. No external send.')+'</p>'+
           action('sandbox',t('بدء جلسة الاختبار','Start sandbox session'))+
@@ -326,5 +340,98 @@ function whatsappSample(container,account){
      if(!active())return;
      reset();status.textContent=t('تغيّرت الحالة. راجع البيانات وأعد المعاينة.','Status changed. Review the fields and preview again.');
    }finally{if(active())check.disabled=false}
+ };
+}
+
+function socialHistory(stage,account,title,live){
+ const t=sv, root=document.createElement('section'), aid=account.id;
+ const path='/v2/zernio/social/'+encodeURIComponent(aid)+'/';
+ const label=title+' · '+aid.slice(-6);
+ const privateLabel=t('رسائل خاصة','Private messages'), publicLabel=t('رد علني على X','Public reply on X');
+ const limits={
+   x:t('قد لا تظهر بعض الرسائل المشفّرة. قد تترتب رسوم على التفاعل الفعلي.','Encrypted messages may be missing. Live actions may incur charges.'),
+   telegram:t('محادثات البوت فقط. لا يشمل سجل الحساب الشخصي أو إرسال ملفات.','Bot chats only. No personal history or file sending.'),
+   instagram:t('رسائل خاصة خلال 24 ساعة. التفاعل التجريبي مع المنشورات غير متاح.','DMs within 24 hours. Beta post engagement unavailable.'),
+   messenger:t('الرد النصي من الصفحة خلال 24 ساعة.','Page text replies within 24 hours.')
+ };
+ root.innerHTML='<h4><bdi>'+esc(label)+'</bdi></h4><p>'+t('سجل جزئي','Partial history')+' · '+limits[account.channel]+'</p>'+
+   '<div class="v3-actions"><button type="button" class="outline" data-surface="dm">'+privateLabel+'</button>'+
+   (account.channel==='x'?'<button type="button" class="outline" data-surface="public">'+publicLabel+'</button>':'')+
+   '</div><p data-items-error role="alert"></p><div data-items aria-live="off"></div>'+
+   '<button type="button" class="link-button" data-demo>'+t('إضافة مثال محلي','Add local example')+'</button>';
+ stage.append(root);
+ const list=root.querySelector('[data-items]'), error=root.querySelector('[role=alert]');
+ const valid=()=>live()&&root.isConnected;
+ let epoch=0;
+ const button=(text,action)=>{
+   const b=document.createElement('button');b.type='button';b.className='outline';b.textContent=text;b.onclick=action;return b;
+ };
+ const failure=()=>{error.textContent=t('تعذّرت العملية. تحقّق من صلاحية الحساب والهدف قبل المتابعة.','Unavailable. Check account permissions and target before continuing.')};
+ function compose(card,item){
+   const field=document.createElement('textarea'), preview=document.createElement('p');
+   field.setAttribute('aria-label',publicLabel+' · '+label+' · '+item.author_ref);
+   field.dir='auto';field.maxLength=280;preview.dir='auto';
+   let version=0,confirmation='';
+   const text=t('معاينة الرد العلني','Preview public reply');
+   const reset=()=>{version++;confirmation='';preview.textContent='';check.disabled=false;check.textContent=text};
+   const check=button(text,async()=>{
+     if(!field.value.trim()){field.focus();return}
+     const current=++version;
+     check.disabled=true;error.textContent='';
+     const data={thread:item.thread_id,parent:item.platform_id,body:field.value};
+     const confirming=!!confirmation;
+     if(confirming){data.confirm_public=true;data.confirmation=confirmation;field.readOnly=true}
+     const active=()=>valid()&&card.isConnected&&current===version;
+     try{
+       const result=await send(path+'public','POST',data);
+       if(!active())return;
+       if(confirming){
+         preview.textContent=result.status==='accepted'?t('قُبل الرد في المحاكاة فقط.','Accepted in simulation only.'):
+           t('لم يتأكد الرد. راجع الحالة قبل أي محاولة.','Unconfirmed. Reconcile before retrying.');
+         check.hidden=true;return;
+       }
+       confirmation=result.confirmation;
+       preview.textContent=publicLabel+' · '+label+' · '+item.author_ref+' · '+result.body;
+       check.textContent=t('تأكيد محاكاة الرد العلني','Confirm simulated public reply');check.disabled=false;check.focus();
+     }catch{if(active()){field.readOnly=false;reset();failure()}}
+   });
+   field.oninput=reset;
+   card.append(field,preview,check);
+ }
+ async function load(surface,offset=0){
+   const run=++epoch;
+   const active=()=>valid()&&run===epoch;
+   const name=surface==='dm'?privateLabel:publicLabel;
+   for(const b of root.querySelectorAll('[data-surface]'))b.setAttribute('aria-pressed',String(b.dataset.surface===surface));
+   error.textContent='';
+   list.replaceChildren();list.setAttribute('aria-busy','true');
+   try{
+     const data=await api(path+surface+'?offset='+offset);
+     if(!active()||data.surface!==surface||data.account!==aid)return;
+     if(!data.items.length)list.textContent=t('لا توجد محادثات هنا.','No conversations here.');
+     for(const item of data.items){
+       const card=document.createElement('article');
+       const identity=name+' · '+label+' · '+(item.author_ref||t('الفريق','Team'));
+       card.setAttribute('aria-label',identity);
+       card.innerHTML='<strong><bdi>'+esc(identity)+'</bdi></strong><p dir="auto">'+esc(item.body||'')+'</p>';
+       if(item.imported)card.append(t('من السجل','Imported history'));
+       if(surface==='public'&&item.status==='unknown')card.append(t('نتيجة غير معروفة. طابق الرد أولًا.','Unknown outcome. Reconcile before retrying.'));
+       if(surface==='dm'&&item.ticket_id){
+         const link=document.createElement('a');link.href='/app/inbox?lang='+LANG+'&ticket='+encodeURIComponent(item.ticket_id);
+         link.textContent=t('فتح المحادثة الخاصة','Open private chat');card.append(link);
+       }
+       if(surface==='public'&&item.direction==='in'&&item.status==='received'&&data.can_reply)compose(card,item);
+       list.append(card);
+     }
+     if(!data.can_reply)list.append(t('للقراءة فقط. راجع الصلاحيات.','Read only. Check permissions.'));
+     if(offset)list.append(button(t('الأحدث','Newer'),()=>load(surface,offset-25)));
+     if(data.more)list.append(button(t('الأقدم','Older'),()=>load(surface,offset+25)));
+   }catch{if(active())failure()}finally{if(active())list.removeAttribute('aria-busy')}
+ }
+ root.querySelectorAll('[data-surface]').forEach(b=>b.onclick=()=>load(b.dataset.surface));
+ root.querySelector('[data-demo]').onclick=async e=>{
+   const b=e.currentTarget;b.disabled=true;
+   try{await send(path+'sample','POST',{});if(valid())b.textContent=t('أُضيف المثال للمزامنة.','Example queued for sync.')}
+   catch{if(valid()){b.disabled=false;failure()}}
  };
 }
