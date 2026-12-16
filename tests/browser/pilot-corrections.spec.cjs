@@ -235,13 +235,26 @@ test('F03c: hover and focus show what each variable means in that card only, wit
   const restAr=await marks(page,ar), restEn=await marks(page,en), before=[await box(page,ar),await box(page,en)];
   expect(restAr).toEqual(['{{1}}','{{2}}','{{3}}','{{4}}','{{5}}']);
   await expect(page.locator(`.lib-card[data-key="${ar}"] mark.tpl-var`).first()).toHaveCSS('background-color','rgb(253, 239, 200)');
+  // The class is intentionally transient. Observe it while the animation runs,
+  // even if the layout assertions below take longer than the 280 ms pulse.
+  const preview=page.locator(`.lib-card[data-key="${ar}"] .tpl-preview`);
+  await preview.evaluate(el=>{
+    el.addEventListener('animationstart',event=>{
+      if(event.target===el&&event.animationName==='lib-pulse'&&el.classList.contains('lib-pulse'))el.dataset.pulseStarted='yes';
+    });
+    el.addEventListener('animationend',event=>{
+      if(event.target===el&&event.animationName==='lib-pulse')el.dataset.pulseEnded='yes';
+    });
+  });
   await page.locator(`.lib-card[data-key="${ar}"] .lib-preview`).hover();
   // Meanings come from the template's own metadata, in its own language; no sample name or date.
   expect(await marks(page,ar)).toEqual(['اسم العميل','اسم الطبيب','تاريخ الموعد','وقت الموعد','اسم الفرع']);
   expect(await marks(page,en)).toEqual(restEn);
   const after=[await box(page,ar),await box(page,en)];
   for (const i of [0,1]) for (const k of [0,1,2,3]) expect(Math.abs(after[i][k]-before[i][k])).toBeLessThanOrEqual(1);
-  await expect(page.locator(`.lib-card[data-key="${ar}"] .tpl-preview`)).toHaveClass(/lib-pulse/);
+  await expect(preview).toHaveAttribute('data-pulse-started','yes');
+  await expect(preview).toHaveAttribute('data-pulse-ended','yes');
+  await expect(preview).not.toHaveClass(/lib-pulse/);
   await page.mouse.move(2,890);
   expect(await marks(page,ar)).toEqual(restAr);
   await page.locator(`.lib-card[data-key="${en}"] .lib-preview`).focus();
