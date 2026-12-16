@@ -255,7 +255,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
      const repair=current.status==='revoked'?t('فُصل الحساب. أعد تفويض الحساب نفسه لاستئناف العمل.','Disconnected. Reauthorize this account to resume.'):
        t('تعذّر التحقق من الصلاحيات. راجع المسؤول ثم أعد التفويض.','Permissions unverified. Contact an administrator and reauthorize.');
      stage.insertAdjacentHTML('beforeend','<p class="micro">'+t('آخر فحص','Last checked')+' · <bdi>'+esc(date(current.verified_at*1000||null))+'</bdi></p>'+
-       (!active?'<p>'+icon('warning')+repair+'</p>':'')+
+       (!active?alertBox({tone:'warning',body:repair}):'')+
        '<details data-usage><summary>'+t('الاستخدام المحلي والمساعدة','Local usage and help')+'</summary><p class="micro">'+
        t('عناصر خاصة','Private items')+' '+(current.private_count||0)+' · '+t('عناصر علنية','Public items')+' '+(current.public_count||0)+
        ' · '+t('منها مستوردة','Imported')+' '+(current.imports||0)+'</p><p>'+guide+'</p></details>');
