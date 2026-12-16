@@ -1,14 +1,14 @@
 {
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
-  "status": "planned",
-  "next": "P14.00",
+  "status": "in_progress",
+  "next": "P14.01",
   "packs": [
     {
       "id": "P14.00",
       "title": "حدود العمل",
-      "status": "pending",
-      "evidence": null
+      "status": "done",
+      "evidence": "evidence/P14.00.md"
     },
     {
       "id": "P14.01",
