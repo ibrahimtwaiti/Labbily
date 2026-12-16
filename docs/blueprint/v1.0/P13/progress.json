@@ -571,6 +571,53 @@
           "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
         }
       }
+    },
+    "P13.14": {
+      "sha": "a2096fd342b4b7d10299ceebfef2fd29e9fab0d6",
+      "gates": {
+        "Z-Q15": "report:qa-reports/ltees/20261216T165218.804018Z-P13.14-gate.json docs/blueprint/v1.0/P13/evidence/P13.14.md"
+      },
+      "evidence": "6600d6ff08f7a5191732672a7a62c53fbf20edf1cb6ebcf87daa5c750b13d5cd",
+      "task_digest": "9e9e58252f36bc4be901cd3a88ad690b8e863c21ae090d0317b2b43ca81d279a",
+      "recorded": "2026-12-16T17:22:51+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261216T165218.804018Z-P13.14-gate.json": {
+          "sha": "a2096fd342b4b7d10299ceebfef2fd29e9fab0d6",
+          "label": "P13.14-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "concurrency",
+            "pg-dispatch",
+            "postgres",
+            "python",
+            "reuse"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 570,
+              "skipped": 42
+            },
+            {
+              "skipped": 1,
+              "passed": 192
+            },
+            {
+              "tests": 31
+            },
+            {
+              "tests": 3
+            },
+            {
+              "tests": 8
+            },
+            {}
+          ],
+          "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
+        }
+      }
     }
   }
 }
