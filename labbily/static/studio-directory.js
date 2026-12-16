@@ -13,6 +13,13 @@ async function workflowDirectory(main){
   '<div class="flows-toolbar"><label class="flows-search control-search">'+icon('search')+'<input type="search" id="flow-search" placeholder="'+sv('ابحث عن سير عمل…','Search workflows…')+'" aria-label="'+sv('بحث','Search')+'"></label>'+
   '<div class="flows-filter" role="group" aria-label="'+sv('الحالة','Status')+'">'+[['',sv('الكل','All')],['active',sv('نشط','Active')],['draft',aw('draft')]].map(([k,l])=>'<button type="button" data-state="'+k+'" aria-pressed="'+(k==='')+'">'+l+'</button>').join('')+'</div>'+
   '<select name="active" hidden aria-hidden="true" tabindex="-1"><option value="">'+sv('الكل','All')+'</option><option value="active">'+sv('نشط','Active')+'</option><option value="draft">'+aw('draft')+'</option></select></div><section id="flow-list" class="flows-grid"></section></div>';
+ if(me.role==="admin"&&["localhost","127.0.0.1","[::1]"].includes(location.hostname)){
+   const review=document.createElement("button");
+   review.type="button";review.className="outline";review.id="smart-followups";
+   review.textContent=sv("المتابعات الذكية","Smart follow-ups");
+   review.onclick=studioActions(main,()=>followupView(main));
+   main.querySelector(".flows-toolbar").before(review);
+ }
  const open=(id=null,preset=null)=>workflowsView(main,id,preset);
  main.querySelector('#new-flow').onclick=studioActions(main,()=>open());
  // Graph workflows start from a Labbily template or an exported file; both create a new draft only.
@@ -55,4 +62,74 @@ async function workflowDirectory(main){
  main.querySelector('#flow-search').oninput=draw;main.querySelector('[name=active]').onchange=draw;
  main.querySelectorAll('[data-state]').forEach(b=>b.onclick=()=>{main.querySelector('[name=active]').value=b.dataset.state;main.querySelectorAll('[data-state]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw()});
  draw();
+}
+
+function followupReason(code){
+ const t=sv;
+ return ({
+   ELIGIBLE:t('مؤهلة في المحاكاة فقط','Eligible in simulation only'),
+   DISABLED:t('المتابعات متوقفة لهذه المساحة.','Follow-ups are disabled for this workspace.'),
+   X_MANUAL_ONLY:t('على X يمكن الرد يدويًا فقط.','X supports manual replies only.'),
+   CAPABILITY_UNKNOWN:t('تحقق من صلاحية القناة والمستلم.','Verify channel and recipient access.'),
+   CONSENT_REQUIRED:t('وثّق موافقة العميل لهذا الغرض أولًا.','Record consent for this purpose first.'),
+   OPT_OUT:t('ألغى العميل الاشتراك. تلزم موافقة جديدة موثقة.','Opted out. Document renewed consent first.'),
+   QUIET_HOURS:t('ساعات الهدوء. أقرب موعد مسموح','Quiet hours. Earliest permitted time'),
+   INVALID_ZONE:t('تحقق من المنطقة الزمنية للمؤسسة.','Check the organization time zone.'),
+   EXPIRED:t('لا يوجد وقت متاح قبل انتهاء المدة.','No eligible time before expiry.'),
+   TEMPLATE_REQUIRED:t('انتهت نافذة الرد. يلزم قالب معتمد.','Reply window closed. An approved template is required.'),
+   TEMPLATE_UNAPPROVED:t('تحقق من اعتماد القالب وفئته ولغته.','Check template approval, category and language.'),
+   WINDOW_CLOSED:t('انتهت نافذة الرد. انتظر رسالة جديدة من العميل.','Reply window closed. Wait for a new customer message.'),
+   HUMAN_CONTROL:t('المحادثة تحت إدارة موظف. يلزم استئناف صريح.','Human control. Explicit resume required.'),
+   BUDGET_EXCEEDED:t('بلغت الحد المتاح. راجع الميزانية.','Limit reached. Review the budget.'),
+   FREQUENCY_CAP:t('بلغ هذا العميل حد المتابعة خلال ٢٤ ساعة.','The contact reached the 24-hour limit.'),
+   ACCOUNT_DISCONNECTED:t('تحقق من اتصال الحساب.','Verify the account connection.'),
+   SUPPRESSED:t('التواصل محظور لهذا العميل.','Contact is suppressed.'),
+   CAMPAIGN_ACTIVE:t('توجد حملة نشطة لهذا العميل.','An active campaign includes this contact.')
+ })[code]||t('تعذر تأكيد الأهلية. راجع المحادثة والسياسة.','Eligibility unconfirmed. Review the conversation and policy.');
+}
+
+async function followupView(main){
+ const t=sv,scope=workspaceScope(me),base='/v2/followups';
+ const data=await api(base);
+ if(!main.isConnected||!me||workspaceScope(me)!==scope||!main.querySelector('.flows-page'))return;
+ const accounts=new Map(data.accounts.map(a=>[a.id,a]));
+ const options=data.conversations.map(c=>[c.id,(accounts.get(c.account_id)?.label||'')+' · '+c.name]);
+ const dialog=openDrawer({title:t('المتابعات الذكية','Smart follow-ups'),
+   subtitle:t('محاكاة محلية · المعاينة لا ترسل أي رسالة','Local simulation · Preview sends nothing'),
+   body:'<section data-followup-policy><h3>'+t('فحص الأهلية','Check eligibility')+'</h3>'+
+    (options.length?select('conversation',t('المحادثة','Conversation'),options,options[0][0])+
+    select('purpose',t('الغرض','Purpose'),[['service',t('خدمة','Service')],['marketing',t('تسويق','Marketing')]])+
+    field('delay',t('بعد كم دقيقة؟','Delay in minutes'),'number','60')+
+    field('template',t('اسم القالب إن لزم','Template name if needed'),'text','',false)+
+    select('language',t('اللغة','Language'),[['ar','العربية'],['en','English']],LANG)+
+    '<button class="outline" type="button" data-check-policy>'+t('فحص السياسة','Check policy')+'</button>':
+    '<p>'+t('ابدأ بمحادثة واردة.','Start with an inbound conversation.')+'</p>')+
+    '<p role="status" aria-atomic="true" data-decision></p></section>'});
+ const form=dialog.querySelector('form'),output=form.querySelector('[data-decision]');
+ dialog.addEventListener('close',()=>main.querySelector('#smart-followups')?.focus(),{once:true});
+ const button=form.querySelector('[data-check-policy]');
+ if(!button)return;
+ let generation=0;
+ const invalidate=()=>{generation++;output.textContent='';output.removeAttribute('aria-busy');dialog.markClean()};
+ form.addEventListener('input',invalidate);
+ form.addEventListener('change',invalidate);
+ button.onclick=async()=>{
+   const run=++generation,fields=form.elements;
+   const active=()=>run===generation&&dialog.open&&main.isConnected&&me&&workspaceScope(me)===scope;
+   const current=data.conversations.find(c=>c.id===fields.conversation.value);
+   const template=fields.template.value.trim(),delay=Number(fields.delay.value)*60;
+   if(!Number.isInteger(delay)||delay<60||delay>=259200){
+     output.textContent=t('اختر مدة بين دقيقة و٤٣١٩ دقيقة.','Choose 1 to 4319 minutes.');return;
+   }
+   output.setAttribute('aria-busy','true');
+   output.textContent='';
+   try{
+     const result=await send(base+'/preview','POST',{account:current.account_id,ticket:current.id,
+       step:{delay,purpose:fields.purpose.value,text:template?'':'Preview',template,language:fields.language.value}});
+     if(!active())return;
+     const time=result.next_at?new Date(result.next_at*1000).toLocaleString(LANG,{timeZone:result.zone}):'';
+     output.textContent=followupReason(result.reason)+(time?' · '+time+' · '+result.zone:'');
+   }catch{if(active())output.textContent=followupReason('unverified')}
+   finally{if(active())output.removeAttribute('aria-busy')}
+ };
 }

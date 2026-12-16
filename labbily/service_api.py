@@ -389,10 +389,15 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
 
 @router.post('/api/v2/identities/{ident}/consents')
 def consent(ident:str,data:dict,u=Depends(user)):
-    permit(u,'inbox'); purpose=choice(data,'purpose',{'template_messages','marketing','identity_link','conversation_automation'}); source=text(data,'source',3,500)
+    permit(u,'inbox'); purpose=choice(data,'purpose',{'template_messages','marketing','identity_link','conversation_automation','followup_service','followup_marketing'}); source=text(data,'source',3,500)
     with transaction() as db:
         identity = get(db, 'service_identities', ident, u)
         require_identity_access(db, u, identity)
+        if purpose.startswith('followup_'):
+            if type(data.get('revoke',False)) is not bool:
+                raise HTTPException(422,'invalid_consent')
+            from .zernio_connect import admin
+            admin(u)
         if purpose=='conversation_automation':
             from .zernio_connect import admin
             from .zernio import binding
@@ -404,6 +409,9 @@ def consent(ident:str,data:dict,u=Depends(user)):
                 if data.get('revoke') is True:
                     stop_ticket_runs(db,item['id'],'consent_revoked')
         if data.get('revoke') is True:
+            if purpose in ('followup_service','followup_marketing','marketing','template_messages'):
+                from .followups import stop
+                stop(db,u['tenant_id'],'OPT_OUT',identity=ident,actor=u)
             db.execute('UPDATE service_consents SET revoked_at=? WHERE tenant_id=? AND identity_id=? AND purpose=? AND revoked_at IS NULL',(int(time.time()),u['tenant_id'],ident,purpose))
         else: db.execute('INSERT INTO service_consents VALUES(?,?,?,?,?,?,NULL)',(uid(),u['tenant_id'],ident,purpose,source,int(time.time())))
         audit(db,u,'service.consent.revoked' if data.get('revoke') is True else 'service.consent.recorded',ident,purpose)

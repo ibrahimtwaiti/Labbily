@@ -6,7 +6,7 @@ from .db import transaction, one, audit, now
 from .main import user, text
 from .security import permit
 from .service_api import router, get
-from . import service as s, zernio_connect, zernio_events, zernio_sandbox, zernio_business, zernio_social, zernio_usage, zernio_transfer
+from . import service as s, zernio_connect, zernio_events, zernio_sandbox, zernio_business, zernio_social, zernio_usage, zernio_transfer, followups
 from .runtime_configuration import value as configured_value
 
 @router.put('/api/v2/accounts/{ident}/approval')
@@ -85,7 +85,10 @@ def link_crm(ident:str,data:dict,u=Depends(user)):
 def unlink_crm(ident:str,u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
-        get(db,'service_identities',ident,u,True);db.execute('UPDATE service_identities SET customer_id=NULL,verified_at=NULL WHERE id=?',(ident,));audit(db,u,'service.identity.crm_unlinked',ident)
+        get(db,'service_identities',ident,u,True)
+        from .followups import stop
+        stop(db,u['tenant_id'],'DELETED',identity=ident,actor=u)
+        db.execute('UPDATE service_identities SET customer_id=NULL,verified_at=NULL WHERE id=?',(ident,));audit(db,u,'service.identity.crm_unlinked',ident)
     return {'ok':True}
 
 @router.get('/api/v2/tickets/{ident}/suggestions')

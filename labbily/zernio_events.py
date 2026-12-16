@@ -210,6 +210,8 @@ def project(db,account,event):
     if not bound or bound['grant_version']!=event['grant'] or bound['status']!='active' or not bound['enabled']:
         raise ValueError('stale_grant')
     if event['type']=='account.disconnected':
+        from .followups import stop
+        stop(db,tid,'ACCOUNT_DISCONNECTED',account=aid)
         db.execute("UPDATE channel_bindings SET status='revoked',grant_version=grant_version+1 WHERE account_id=? AND tenant_id=?",(aid,tid))
         db.execute("UPDATE service_accounts SET state='disconnected' WHERE id=? AND tenant_id=?",(aid,tid))
         return False

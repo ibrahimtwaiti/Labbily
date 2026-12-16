@@ -558,6 +558,10 @@ def contact_consent(ident:str,data:dict,u=Depends(user)):
     with transaction() as db:
         scoped(db,'contacts',ident,u)
         db.execute('UPDATE contacts SET marketing_consent=?,consent_source=?,consented_at=?,withdrawn_at=? WHERE id=?',(int(consent),source,now() if consent else None,None if consent else now(),ident))
+        if not consent:
+            from .followups import stop
+            for identity in rows(db,'SELECT id FROM service_identities WHERE tenant_id=? AND customer_id=?',(u['tenant_id'],ident)):
+                stop(db,u['tenant_id'],'OPT_OUT',identity=identity['id'],actor=u)
         audit(db,u,'consent.updated',ident,'opt-in' if consent else 'withdrawn')
     return {'ok':True}
 

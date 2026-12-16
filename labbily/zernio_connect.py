@@ -189,6 +189,8 @@ def lifecycle(aid:str, operation:str, u=Depends(user)):
                    WHERE tenant_id=? AND account_id=?""",
                    (status,clock,int(status!=current['status']),u['tenant_id'],aid))
         if status!='active':
+            from .followups import stop
+            stop(db,u['tenant_id'],'ACCOUNT_DISCONNECTED',account=aid,actor=u)
             db.execute("UPDATE service_accounts SET state='disconnected' WHERE tenant_id=? AND id=?",(u['tenant_id'],aid))
         audit(db,u,'zernio.'+operation,aid,status)
         return {'status':status,'verified_at':clock}

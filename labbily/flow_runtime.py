@@ -97,6 +97,12 @@ def on_contact_created(db, tenant, ident, source):
 
 
 def trigger(db, tid, ticket_id, kind, event_id, flow_id=None):
+    if kind=='stage_changed':
+        from .followups import signal
+        stage=one(db,'''SELECT p.stage FROM service_tickets t JOIN service_identities i
+            ON t.identity_id=i.id AND t.tenant_id=i.tenant_id JOIN contact_profiles p ON p.contact_id=i.customer_id
+            WHERE t.tenant_id=? AND t.id=?''',(tid,ticket_id))
+        signal(db,tid,ticket_id,kind,event_id,int(time.time()),goal=stage and stage['stage'])
     sql='SELECT * FROM workspace_flows WHERE tenant_id=? AND active_trigger=?'
     flow=one(db,sql+' AND id=?',(tid,kind,flow_id)) if flow_id else one(db,sql,(tid,kind))
     if not flow:return None
@@ -128,6 +134,11 @@ def trigger(db, tid, ticket_id, kind, event_id, flow_id=None):
 def stop_ticket_runs(db,ticket_id,reason):
     db.execute("UPDATE workspace_flow_runs SET state='stopped',detail=? WHERE ticket_id=? AND state IN ('pending','queued','answer','dispatch')",(reason,ticket_id))
     graph_runtime.stop_ticket(db,ticket_id,reason)
+    from .followups import stop
+    ticket=one(db,'SELECT tenant_id,status FROM service_tickets WHERE id=?',(ticket_id,))
+    if ticket:
+        closed=ticket['status'] in ('closed','resolved')
+        stop(db,ticket['tenant_id'],'CLOSED' if closed else 'HUMAN_CONTROL',ticket=ticket_id,pause=not closed)
 
 
 _HANDOVER_TERMS=tuple(normalized(word) for word in HUMAN)

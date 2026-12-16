@@ -101,6 +101,9 @@ def transition(aid:str,data:dict,u=Depends(user)):
                     info['version'],info['stage']))
         if changed.rowcount!=1:
             raise HTTPException(409,'stale_transfer')
+        if action=='pause':
+            from .followups import stop
+            stop(db,tid,'ACCOUNT_DISCONNECTED',account=aid,actor=u)
         audit(db,u,'zernio.transfer.'+action,aid,target)
         return impact(db,u,aid,profile)
 

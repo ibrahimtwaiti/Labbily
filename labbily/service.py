@@ -254,6 +254,8 @@ def process_event():
                 body=str(e['body'])[:4000]
                 from .campaign_delivery import on_reply as campaign_reply
                 campaign_reply(db,tid,ident)
+                from .followups import signal
+                signal(db,tid,ticket_id,'inbound',message_id,stamp)
                 if blocked:
                     # A blocked contact's message is kept for the record only: no AI, workflow or notification.
                     db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
@@ -291,7 +293,8 @@ def process_event():
         wake(tid, ticket_id)
     return True
 
-def policy(db,a,ticket,payload):
+def policy(db,a,ticket,payload,*,clock=None):
+    clock=int(time.time()) if clock is None else clock
     social=(a.get('provider_id') or '').startswith('z:') and a['channel']!='whatsapp'
     if (a.get('provider_id') or '').startswith('z:') and any(k in payload for k in ('agent_id','flow_run_id','graph_run_id')):
         raise HTTPException(409,'human_text_only')
@@ -310,7 +313,7 @@ def policy(db,a,ticket,payload):
     if not social and not capabilities(a['channel'])['messaging']: raise HTTPException(409,'channel_not_supported_for_customer_messaging')
     if a['state']!='verified': raise HTTPException(409,'channel_requires_connection_check')
     if a['channel']!='webchat' and not a['provider_id'].startswith('z:') and not token(a): raise HTTPException(409,'channel_credentials_missing')
-    if a['expires_at'] and a['expires_at']<=int(time.time()): raise HTTPException(409,'token_expired_reauthorize')
+    if a['expires_at'] and a['expires_at']<=clock: raise HTTPException(409,'token_expired_reauthorize')
     if settings(db,a['tenant_id'])['sending_paused']: raise HTTPException(409,'sending_paused')
     if one(db,"""SELECT p.contact_id FROM service_identities i JOIN contacts c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id
                  JOIN contact_profiles p ON p.contact_id=c.id WHERE i.id=? AND i.tenant_id=? AND p.blocked=1""",(ticket['identity_id'],a['tenant_id'])):
@@ -322,16 +325,16 @@ def policy(db,a,ticket,payload):
     if kind in {'text','interactive'}:
         # The website visitor reads replies whenever they return; there is no provider messaging window.
         window=WINDOW.get(a['channel']) if social else (86400 if a['channel']!='webchat' else None)
-        if window and int(time.time())-ticket['last_customer_at']>=window: raise HTTPException(409,'reply_window_expired_template_required')
+        if window and clock-ticket['last_customer_at']>=window: raise HTTPException(409,'reply_window_expired_template_required')
     elif kind=='template':
-        template=one(db,"SELECT * FROM service_templates WHERE account_id=? AND name=? AND language=? AND status='APPROVED' AND checked_at>?",(a['id'],payload.get('template'),payload.get('language'),int(time.time())-86400))
+        template=one(db,"SELECT * FROM service_templates WHERE account_id=? AND name=? AND language=? AND status='APPROVED' AND checked_at>?",(a['id'],payload.get('template'),payload.get('language'),clock-86400))
         if not template: raise HTTPException(409,'approved_recent_template_required')
         from .service_templates import components
         components(db,json.loads(template['components']),payload,ticket)
         if not one(db,'SELECT id FROM service_consents WHERE identity_id=? AND purpose=? AND revoked_at IS NULL',(ticket['identity_id'],'template_messages')):
             raise HTTPException(409,'template_consent_required')
     if kind in {'image','document','audio','video'}:
-        if int(time.time())-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
+        if clock-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
         media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state IN ('attached','clean')",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
         if not media: raise HTTPException(422,'clean_attachment_required')
         from .media_policy import kind_of,limit

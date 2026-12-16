@@ -16,6 +16,10 @@ from .meta_onboarding import configuration, graph, validate_token, throttle
 
 def disconnect_local(db, ident, reason):
     """Erase credentials and block queued work atomically; in-flight sends may finish."""
+    from .followups import stop
+    account=one(db,'SELECT tenant_id FROM service_accounts WHERE id=?',(ident,))
+    if account:
+        stop(db,account['tenant_id'],'ACCOUNT_DISCONNECTED',account=ident)
     db.execute("UPDATE service_accounts SET state='disconnected',token_ref='',checked_at=? WHERE id=?",(now(),ident))
     db.execute("UPDATE meta_connections SET subscription_state='disconnected',registration_state='pending' WHERE account_id=?",(ident,))
     db.execute("UPDATE meta_grants SET health='revoked',checked_at=? WHERE account_id=?",(int(time.time()),ident))
