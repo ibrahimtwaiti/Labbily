@@ -47,11 +47,14 @@ for(const [width,lang,theme] of [[390,'ar','dark'],[768,'en','light'],[1440,'ar'
   await expect(drawer.locator('[data-usage]')).toContainText(ar?'عناصر علنية 1':'Public items 1');
   await expect(drawer).toContainText(ar?'الرصيد':'funding');
   await page.evaluate(()=>document.fonts.ready);
+  // Keyboard interaction above runs during entry. Check contrast only at the final opacity.
+  await drawer.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).map(a=>a.finished)));
+  await expect(drawer).toHaveCSS('opacity','1');
   const stats=await drawer.evaluate(el=>[el.scrollWidth-el.clientWidth,getComputedStyle(el).animationDuration,getComputedStyle(el).transitionDuration]);
   expect(stats[0]).toBeLessThanOrEqual(1);
   if(process.env.P13_SCREENSHOTS)await page.screenshot({path:'qa-reports/usage-'+width+'.png'});
   const axe=await new AxeBuilder({page}).include('dialog[open].v3-drawer').withRules(['color-contrast','button-name','label','aria-valid-attr-value']).analyze();
-  expect(axe.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+  expect(axe.violations.map(v=>[v.id,v.nodes.map(n=>[n.target,n.failureSummary])])).toEqual([]);
   await drawer.locator('[data-choice=health]').press('Enter');
   await expect(drawer.locator('[data-progress]')).toContainText(ar?'تم التحقق':'checked');
   await page.keyboard.press('Escape');
