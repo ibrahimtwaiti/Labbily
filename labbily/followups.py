@@ -85,8 +85,13 @@ class FollowupRevision(Strict):
     revision:int
 
 
+class FollowupPublish(FollowupRevision):
+    reviewed:bool
+
+
 class FollowupManual(Strict):
     ticket:str
+    version:int|None=None
 
 
 def require_enabled(db,tid):
@@ -133,7 +138,7 @@ def directory(u=Depends(user)):
     tid=u['tenant_id']
     with transaction() as db:
         flags=one(db,'SELECT enabled,daily_limit FROM followup_settings WHERE tenant_id=?',(tid,))
-        return dict(enabled=bool(flags and flags['enabled']),daily_limit=flags['daily_limit'] if flags else 10,
+        return dict(zone=one(db,'SELECT timezone FROM tenants WHERE id=?',(tid,))['timezone'],enabled=bool(flags and flags['enabled']),daily_limit=flags['daily_limit'] if flags else 10,
             accounts=rows(db,"""SELECT id,label,channel,state FROM service_accounts
                WHERE tenant_id=? ORDER BY channel,id""",(tid,)),
             conversations=rows(db,"""SELECT t.id,i.name,i.account_id FROM service_tickets t JOIN service_identities i
@@ -169,8 +174,11 @@ def save(data:FollowupDraft,u=Depends(user)):
 
 
 @router.post(BASE+'/{ident}/publish')
-def publish(ident:str,data:FollowupRevision,u=Depends(user)):
+def publish(ident:str,data:FollowupPublish,u=Depends(user)):
+    from .followup_builder import check_account
     admin(u)
+    if not data.reviewed:
+        raise HTTPException(422,'REVIEW_REQUIRED')
     tid=u['tenant_id']
     with transaction() as db:
         lock_tenant(db,tid)
@@ -181,6 +189,7 @@ def publish(ident:str,data:FollowupRevision,u=Depends(user)):
         account=get(db,'service_accounts',seq['account_id'],u)
         deny_unsupported(account)
         spec=FollowupSpec.model_validate_json(seq['draft'])
+        check_account(db,u,account,spec)
         if seq['published']==data.revision:
             return dict(version=data.revision)
         if one(db,"""SELECT 1 FROM followup_sequences WHERE tenant_id=? AND account_id=?
@@ -263,6 +272,8 @@ def manual(ident:str,data:FollowupManual,request:Request,u=Depends(user)):
         lock_tenant(db,u['tenant_id'])
         require_enabled(db,u['tenant_id'])
         seq=get(db,'followup_sequences',ident,u)
+        if data.version is not None and seq['published']!=data.version:
+            raise HTTPException(409,'STALE_DRAFT')
         peer=get(db,'service_identities',ticket['identity_id'],u)
         deny_unsupported(get(db,'service_accounts',peer['account_id'],u))
         clock=int(time.time())

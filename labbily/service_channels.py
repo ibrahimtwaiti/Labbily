@@ -6,7 +6,7 @@ from .db import transaction, one, audit, now
 from .main import user, text
 from .security import permit
 from .service_api import router, get
-from . import service as s, zernio_connect, zernio_events, zernio_sandbox, zernio_business, zernio_social, zernio_usage, zernio_transfer, followups, followup_dispatch
+from . import service as s, zernio_connect, zernio_events, zernio_sandbox, zernio_business, zernio_social, zernio_usage, zernio_transfer, followups, followup_dispatch, followup_builder
 from .runtime_configuration import value as configured_value
 
 @router.put('/api/v2/accounts/{ident}/approval')

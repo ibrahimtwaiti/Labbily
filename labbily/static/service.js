@@ -698,7 +698,9 @@ async function inboxView(main){
   await refreshThread();
  });
  wireRows('data-download',async mid=>{try{const r=await api('/v2/attachments/'+mid+'/download');location.assign(r.url)}catch(e){toast(serviceError(e))}});
- document.querySelector('#ticket-consent').onclick=()=>modal(sv('توثيق موافقة العميل','Record customer consent'),select('purpose',sv('الغرض','Purpose'),['template_messages','marketing','identity_link'])+area('source',sv('مصدر الموافقة ودليلها','Consent source and evidence'))+select('action',sv('الإجراء','Action'),[['record',sv('تسجيل','Record')],['revoke',sv('سحب','Revoke')]]),async d=>{await send('/v2/identities/'+t.identity_id+'/consents','POST',{...d,revoke:d.action==='revoke'});await open(id)});
+ document.querySelector('#ticket-consent').onclick=()=>modal(sv('توثيق موافقة العميل','Record customer consent'),select('purpose',sv('الغرض','Purpose'),['template_messages','marketing','identity_link',
+    ...(me.role==='admin'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)?
+    [['followup_service',sv('متابعة خدمية','Service follow-up')],['followup_marketing',sv('متابعة تسويقية','Marketing follow-up')]]:[])])+area('source',sv('مصدر الموافقة ودليلها','Consent source and evidence'))+select('action',sv('الإجراء','Action'),[['record',sv('تسجيل','Record')],['revoke',sv('سحب','Revoke')]]),async d=>{await send('/v2/identities/'+t.identity_id+'/consents','POST',{...d,revoke:d.action==='revoke'});await open(id)});
  document.querySelector('#ticket-rating').onclick=()=>modal(sv('تقييم العميل الموثق','Evidenced customer rating'),select('score',sv('الدرجة من 5','Score out of 5'),['1','2','3','4','5'])+area('source',sv('مصدر التقييم','Rating source')),d=>send('/v2/tickets/'+id+'/rating','POST',{...d,score:Number(d.score)}));
  if(document.querySelector('#ticket-hold'))document.querySelector('#ticket-hold').onclick=()=>modal(sv('حفظ محتوى الطلب','Retain ticket content'),select('release',sv('الإجراء','Action'),[['false',sv('حظر حذف المحتوى','Hold content deletion')],['true',sv('رفع حظر الحذف','Release deletion hold')]])+area('reason',sv('سبب موثق','Documented reason')),d=>send('/v2/tickets/'+id+'/hold','POST',{reason:d.reason,release:d.release==='true'}));
  document.querySelector('#ticket-suggest').onclick=async()=>{const r=await api('/v2/tickets/'+id+'/suggestions');if(!form.isConnected)return;if(!r.suggestions.length){toast(sv('لا يوجد رد معتمد مطابق؛ يرجى متابعة الموظف.','No matching approved reply. Human follow-up required.'));return}modal(sv('اقتراح يحتاج مراجعتك','Suggestion requires your review'),select('reply',sv('المصدر: الردود المحفوظة','Source: saved replies'),r.suggestions.map(x=>[x.id,x.title])),async d=>{form.elements.body.value=r.suggestions.find(x=>x.id===d.reply).body})};
@@ -996,8 +998,8 @@ async function startConversation(){
 
 function followupTimeline(context,ticket,refresh){
  let panel=context.querySelector('[data-followup-timeline]');
- const runs=ticket.followups||[];
- if(!runs.length){panel?.remove();return}
+ const runs=ticket.followups||[],option=ticket.followup_option;
+ if(!runs.length&&!option){panel?.remove();return}
  const t=sv;
  if(!panel){
    panel=document.createElement('details');panel.className='context-card';panel.dataset.followupTimeline='';panel.open=true;
@@ -1005,11 +1007,36 @@ function followupTimeline(context,ticket,refresh){
    context.querySelector('[data-card=contact]')?.after(panel);
  }
  const list=panel.querySelector('div'),feedback=panel.querySelector('p[role=status]');
- const signature=JSON.stringify(runs.map(r=>[r.id,r.fence,r.outcome,r.reason]));
+ const signature=JSON.stringify([option?.id,option?.version,option?.reason,runs.map(r=>[r.id,r.fence,r.outcome,r.reason])]);
  if(list.dataset.signature===signature)return;
  const restore=list.contains(document.activeElement);
  list.dataset.signature=signature;
  list.replaceChildren();
+ if(option&&option.reason!=='ALREADY_ENROLLED'){
+   const add=document.createElement('button'),note=document.createElement('p'),key=crypto.randomUUID();
+   add.type='button';add.className='outline';add.dataset.enroll='';
+   add.disabled=!option.next_at;
+   add.textContent=t('تسجيل في ','Enroll in ')+option.name+' · v'+option.version;
+   note.textContent=option.next_at?t('موعد المحاكاة','Simulation due')+' · '+date(option.next_at*1000):
+     ({CONSENT_REQUIRED:t('وثّق الموافقة أولًا','Record consent first'),OPT_OUT:t('ألغى العميل الاشتراك','Opted out'),
+       WINDOW_CLOSED:t('انتهت نافذة الرد','Reply window closed'),HUMAN_CONTROL:t('المحادثة لدى موظف','Human control'),
+       FREQUENCY_CAP:t('بلغ العميل حد المتابعات','Contact limit reached'),BUDGET_EXCEEDED:t('نفدت الحصة','Quota exhausted'),
+       TEMPLATE_REQUIRED:t('يلزم قالب معتمد','Approved template required')})[option.reason]||
+       t('التسجيل محظور. راجع السياسة والحساب.','Enrollment blocked. Review policy and account.');
+   add.onclick=async()=>{
+     if(add.disabled)return;
+     add.disabled=true;
+     try{
+       await send('/v2/followups/'+encodeURIComponent(option.id)+'/enroll','POST',
+         {ticket:ticket.id,version:option.version},{'Idempotency-Key':key});
+       if(panel.isConnected)await refresh();
+     }catch{
+       feedback.textContent=t('لم يتأكد التسجيل. راجع الإصدار والأهلية.','Enrollment unconfirmed. Check version and eligibility.');
+       add.disabled=false;
+     }
+   };
+   list.append(note,add);
+ }
  for(const row of runs){
    const action=({active:t('الموعد','Due')+' · '+date(row.due_at*1000),paused:t('معلّقة','Held'),
      stopped:t('توقفت الخطوات اللاحقة','Future steps stopped'),completed:t('اكتملت الخطوات','Steps completed'),

@@ -68,6 +68,7 @@ function followupReason(code){
  const t=sv;
  return ({
    ELIGIBLE:t('مؤهلة في المحاكاة فقط','Eligible in simulation only'),
+   PREVIOUS_BLOCKED:t('الخطوة السابقة محظورة.','Previous step blocked.'),
    DISABLED:t('المتابعات متوقفة لهذه المساحة.','Follow-ups are disabled for this workspace.'),
    X_MANUAL_ONLY:t('على X يمكن الرد يدويًا فقط.','X supports manual replies only.'),
    CAPABILITY_UNKNOWN:t('تحقق من صلاحية القناة والمستلم.','Verify channel and recipient access.'),
@@ -96,7 +97,7 @@ async function followupView(main){
  const options=data.conversations.map(c=>[c.id,(accounts.get(c.account_id)?.label||'')+' · '+c.name]);
  const dialog=openDrawer({title:t('المتابعات الذكية','Smart follow-ups'),
    subtitle:t('محاكاة محلية · المعاينة لا ترسل أي رسالة','Local simulation · Preview sends nothing'),
-   body:'<section data-followup-policy><h3>'+t('فحص الأهلية','Check eligibility')+'</h3>'+
+   size:'lg',body:'<section data-library></section><section data-followup-policy><h3>'+t('فحص الأهلية','Check eligibility')+'</h3>'+
     (options.length?select('conversation',t('المحادثة','Conversation'),options,options[0][0])+
     select('purpose',t('الغرض','Purpose'),[['service',t('خدمة','Service')],['marketing',t('تسويق','Marketing')]])+
     field('delay',t('بعد كم دقيقة؟','Delay in minutes'),'number','60')+
@@ -106,6 +107,7 @@ async function followupView(main){
     '<p>'+t('ابدأ بمحادثة واردة.','Start with an inbound conversation.')+'</p>')+
     '<p role="status" aria-atomic="true" data-decision></p></section>'+
     '<section data-run-list hidden><h3>'+t('سجل المتابعات','Follow-up timeline')+'</h3><button type="button" class="link-button">'+t('تحديث الحالة','Refresh status')+'</button><p role="status"></p><ol></ol></section>'});
+ followupLibrary(dialog,data);
  followupRuns(dialog);
  const form=dialog.querySelector('form'),output=form.querySelector('[data-decision]');
  dialog.addEventListener('close',()=>main.querySelector('#smart-followups')?.focus(),{once:true});
@@ -198,4 +200,342 @@ async function followupRuns(dialog){
  }
  refresh.onclick=()=>load();
  await load();
+}
+
+function sequenceButton(key,label,primary=false){
+ return '<button type="button" class="'+(primary?'':'outline')+'" data-sequence="'+key+'">'+esc(label)+'</button>';
+}
+
+function followupLibrary(dialog,data){
+ const t=sv,b=sequenceButton,root=dialog.querySelector('[data-library]'),base='/v2/followups';
+ const all=['all',t('الكل','All')],states={draft:t('مسودة','Draft'),active:t('نشطة','Active'),
+   paused:t('متوقفة','Paused'),archived:t('مؤرشفة','Archived')};
+ const eligible=data.accounts.filter(a=>a.state==='verified'&&['whatsapp','messenger','instagram','telegram'].includes(a.channel));
+ const labels=data.accounts.map(a=>[a.id,a.channel+' · '+a.label]);
+ const channels=[...new Set(data.accounts.map(a=>a.channel))].map(c=>[c,c]);
+ root.innerHTML='<div class="actions">'+b('new',t('متابعة جديدة','New sequence'),true)+
+   b('toggle',data.enabled?t('إيقاف المحاكاة','Disable simulation'):t('تفعيل المحاكاة','Enable simulation'))+'</div>'+
+   '<p data-counts></p><details><summary>'+t('تصفية حسب آخر تعديل','Filter by last edit')+'</summary>'+
+   uiSelect('channel',t('القناة','Channel'),[all,...channels])+uiSelect('account',t('الحساب','Account'),[all,...labels])+
+   uiSelect('status',t('الحالة','Status'),[all,...Object.entries(states)])+
+   uiSelect('days',t('الفترة','Period'),[all,['7',t('أسبوع','Week')],['30',t('٣٠ يومًا','30 days')]])+'</details>'+
+   '<p role="status"></p><div data-results></div><div class="actions">'+
+   b('previous',t('السابق','Previous'))+b('next',t('التالي','Next'))+'</div>';
+ const button=k=>root.querySelector('[data-sequence="'+k+'"]'),status=root.querySelector('[role=status]');
+ const list=root.querySelector('[data-results]');
+ let page=0,turn=0;
+ const open=(item,copy=false)=>sequenceEditor(data,eligible,item,copy,refresh);
+ button('new').onclick=()=>open();
+ button('toggle').onclick=async()=>{
+   if(!await confirmDialog({title:button('toggle').textContent,body:data.enabled?
+     t('ستتوقف كل الخطوات المستقبلية. لا يمكن استرجاع ما أُرسل.','All future steps stop. Sent messages cannot be recalled.'):
+     t('محاكاة محلية فقط. راجع الموافقات قبل التسجيل.','Local only. Verify consent before enrollment.')}))return;
+   try{
+     const flags=await send(base+'/settings','PUT',{enabled:!data.enabled,daily_limit:data.daily_limit});
+     data.enabled=flags.enabled;
+     button('toggle').textContent=data.enabled?t('إيقاف المحاكاة','Disable simulation'):t('تفعيل المحاكاة','Enable simulation');
+     dialog.querySelector('[data-run-list] button')?.click();
+     await refresh();
+   }catch{status.textContent=t('تعذر تحديث الإعداد.','Could not update the setting.')}
+ };
+ button('previous').onclick=()=>{page--;refresh()};
+ button('next').onclick=()=>{page++;refresh()};
+ root.onchange=()=>{dialog.markClean();page=0;refresh()};
+ async function refresh(){
+   const request=++turn,params=new URLSearchParams({page});
+   root.querySelectorAll('select').forEach(el=>{if(el.value!=='all')params.set(el.name,el.value)});
+   status.textContent=t('تحميل المتابعات…','Loading sequences…');
+   list.replaceChildren();
+   button('new').disabled=!data.enabled||!eligible.length;
+   button('previous').disabled=button('next').disabled=true;
+   try{
+     const {items,totals:v,more}=await api(base+'/library?'+params);
+     if(!dialog.open||turn!==request)return;
+     button('previous').disabled=!page;button('next').disabled=!more;
+     button('previous').parentElement.hidden=!more&&!page;
+     root.querySelector('[data-counts]').textContent=[
+       t('نشطة','Active')+' '+v.active+'/'+v.sequences,t('قيد التنفيذ','Running')+' '+v.running,
+       t('معلّقة','Held')+' '+v.paused,t('ردود','Replies')+' '+v.replies,t('أهداف','Goals')+' '+v.goals,
+       v.upcoming?t('التالي','Next')+' '+date(v.upcoming*1000):'',t('محاكاة مجانية','Simulation · $0')
+     ].filter(Boolean).join(' · ');
+     status.textContent=!data.enabled?followupReason('DISABLED'):!eligible.length?
+       t('اربط حسابًا مدعومًا وموثّقًا من القنوات.','Connect a verified, supported account in Channels.'):
+       items.length?'':t('لا توجد نتائج. أنشئ متابعة أو غيّر عوامل التصفية.','No results. Create a sequence or adjust filters.');
+     if(!eligible.length){
+       const link=document.createElement('a');link.href='/app/channels';link.textContent=t('القنوات','Channels');list.append(link);
+     }
+     for(const item of items){
+       const spec=JSON.parse(item.draft),row=document.createElement('article');
+       const state=item.archived?'archived':item.active_trigger?'active':item.published?'paused':'draft';
+       row.className='card';
+       row.innerHTML='<h3>'+icon(state==='active'?'check':'file-text')+' <bdi>'+esc(spec.name)+'</bdi> · '+states[state]+'</h3>'+
+         '<p>'+esc([item.channel,item.label,sequenceTriggers()[spec.trigger],t('مسودة','Draft')+' v'+item.revision,
+         item.published?t('منشور','Published')+' v'+item.published:'',t('مسجلون','Enrolled')+' '+item.enrolled,
+         date(item.updated_at*1000)].filter(Boolean).join(' · '))+'</p><div class="actions">'+
+         (item.archived?'':b('edit',t('تحرير ومعاينة','Edit & preview')))+b('copy',t('نسخ','Duplicate'))+
+         (item.active_trigger?b('pause',t('تعليق','Pause')):'')+(item.archived?'':b('archive',t('أرشفة','Archive')))+'</div>';
+       row.onclick=async e=>{
+         const action=e.target.closest('button')?.dataset.sequence;
+         if(!action)return;
+         if(['edit','copy'].includes(action))return open(item,action==='copy');
+         if(!await confirmDialog({title:e.target.textContent+' · '+spec.name,
+           body:t('تتوقف الخطوات المستقبلية والتسجيلات الحالية. قد تصل رسائل قيد الإرسال.',
+             'Current enrollments and future steps stop. In-flight messages may arrive.'),danger:true}))return;
+         try{
+           await send(base+'/'+encodeURIComponent(item.id)+'/state/'+action,'POST',{revision:item.revision});
+           dialog.querySelector('[data-run-list] button')?.click();
+           await refresh();
+         }catch{status.textContent=t('راجع أحدث إصدار قبل التغيير.','Check the latest version before changing it.')}
+       };
+       list.append(row);
+     }
+   }catch{if(request===turn)status.textContent=t('تعذر التحميل. غيّر عامل التصفية لإعادة المحاولة.','Load failed. Change a filter to retry.')}
+ }
+ refresh();
+}
+
+function sequenceTriggers(){
+ return {manual:sv('تسجيل يدوي','Manual enrollment'),inbound:sv('رسالة واردة','Inbound message'),
+   no_response:sv('عدم الرد','No response'),stage_changed:sv('تغيّر المرحلة','Stage changed'),
+   workflow:sv('سير العمل','Workflow'),booking:sv('قبل الاجتماع','Before meeting')};
+}
+
+function sequenceEditor(data,eligible,item,copy,refresh){
+ const t=sv,b=sequenceButton,base='/v2/followups',scope=workspaceScope(me);
+ const blank=()=>({delay:3600,anchor:'previous',purpose:'service',text:'',template:'',language:LANG});
+ const spec=item?JSON.parse(item.draft):{name:'',expiry:259200,trigger:'manual',goal:'reply',steps:[{...blank(),anchor:'trigger'}]};
+ const fixed=item&&!copy,accounts=eligible.map(a=>[a.id,a.channel+' · '+a.label]);
+ if(fixed&&!accounts.some(([id])=>id===item.account_id))accounts.push([item.account_id,item.label]);
+ let id=fixed?item.id:'',revision=fixed?item.revision:0,saved=fixed?JSON.stringify(spec):'',serial=0;
+ const goals={reply:t('رد العميل','Reply'),customer:t('تحول إلى عميل','Customer'),booked:t('حجز موعد','Booked')};
+ const drawer=openDrawer({title:t('تصميم المتابعة','Sequence builder'),size:'full',
+   subtitle:t('محاكاة · لا ترسل المعاينة رسائل','Simulation · Preview sends nothing'),
+   footer:b('save',t('حفظ المسودة','Save draft'))+b('publish',t('مراجعة ونشر','Review & publish'),true),
+   body:'<section data-builder><div class="actions">'+b('switch',t('معاينة','Preview'))+
+     '<span role="status" aria-atomic="true"></span></div><div data-layout><section data-editor>'+
+     '<details data-assist><summary>'+t('اقتراح ذكي اختياري · محاكاة','Optional AI suggestion · Simulation')+'</summary>'+
+     '<p>'+t('يستهلك محاولة من حصة المساعد. لا نرسل بيانات العميل.','Uses one assistant run. No customer data is shared.')+'</p>'+
+     uiSelect('intent',t('الفكرة','Strategy'),[['check_in',t('متابعة','Check in')],['clarify',t('توضيح','Clarify')],['reminder',t('تذكير','Reminder')]])+
+     b('suggest',t('إنشاء اقتراح','Generate suggestion'))+'<p data-tip role="status"></p></details>'+
+     field('title',t('اسم المتابعة','Sequence name'),'text',spec.name)+
+     uiSelect('account',t('حساب الإرسال','Sending account'),accounts,item?.account_id||accounts[0]?.[0])+
+     uiSelect('goal',t('الهدف','Goal'),Object.entries(goals),spec.goal)+
+     uiSelect('trigger',t('بداية المتابعة','Trigger'),Object.entries(sequenceTriggers()),spec.trigger)+
+     field('expiry',t('الصلاحية بالدقائق','Expiry in minutes'),'number',spec.expiry/60)+
+     '<div data-steps></div>'+b('add',t('إضافة خطوة','Add step'))+
+     '</section><section data-preview tabindex="-1" class="card"><h3>'+t('الجدول المتوقع','Estimated timeline')+'</h3>'+
+     '<p>'+t('عند عدم الرد فقط. يتوقف عند الرد أو تحقيق الهدف أو إلغاء الاشتراك.','Only if unanswered. Stops on reply, goal or opt-out.')+'</p>'+
+     '<p>'+t('تقدير قبل ساعات الهدوء · يوم بين الرسائل','Before quiet-hour adjustment · one day between messages')+'</p>'+
+     '<p><bdi>09:00 – 20:00 · '+esc(data.zone)+'</bdi> · '+t('حد يومي ','Daily cap ')+data.daily_limit+
+     t(' · محاكاة مجانية. قد تُطبّق رسوم القناة الفعلية.',' · $0 simulation. Real channel fees may apply.')+'</p>'+
+     '<ol></ol><div data-sample></div>'+b('check',t('اختبار الأهلية','Test eligibility'))+
+     '<p role="status" data-policy-result></p></section></div></section>'});
+ const q=s=>drawer.querySelector(s),button=k=>q('[data-sequence="'+k+'"]'),form=q('form'),f=form.elements;
+ const editor=q('[data-editor]'),preview=q('[data-preview]'),steps=q('[data-steps]'),status=q('[role=status]');
+ const layout=q('[data-layout]'),compact=matchMedia('(max-width: 800px)');
+ let showing=false,last=f.title,busy=false;
+ const valid=()=>drawer.open&&me&&workspaceScope(me)===scope;
+ const guard=e=>{if(valid()&&!savedMatch()){e.preventDefault();e.returnValue=true}};
+ window.addEventListener('beforeunload',guard);
+ function arrange(){
+   layout.style.display='grid';layout.style.gap='var(--space-4,16px)';
+   layout.style.gridTemplateColumns=compact.matches?'minmax(0,1fr)':'repeat(2,minmax(0,1fr))';
+   layout.style.alignItems='start';
+   preview.style.position=compact.matches?'static':'sticky';preview.style.top='0';
+   preview.style.overflowWrap='anywhere';
+   editor.hidden=compact.matches&&showing;preview.hidden=compact.matches&&!showing;
+   editor.style.display=editor.hidden?'none':'grid';editor.style.gap='var(--space-3,12px)';
+   editor.style.gridTemplateColumns='minmax(0,1fr)';
+   button('switch').hidden=!compact.matches;
+   button('switch').textContent=showing?t('العودة للتحرير','Back to editing'):t('معاينة','Preview');
+ }
+ compact.addEventListener('change',arrange);
+ drawer.addEventListener('close',()=>{
+   compact.removeEventListener('change',arrange);
+   window.removeEventListener('beforeunload',guard);
+ },{once:true});
+ editor.addEventListener('focusin',e=>{if(e.target.matches('input,textarea,.v3-trigger'))last=e.target});
+ button('switch').onclick=()=>{
+   showing=!showing;arrange();
+   (showing?preview:last.isConnected?last:f.title).focus();
+ };
+ function card(step){
+   const node=document.createElement('section');
+   node.className='card';
+   node.style.display='grid';node.style.gap='var(--space-3,12px)';
+   node.style.gridTemplateColumns='minmax(0,1fr)';node.style.marginBlockEnd='var(--space-3,12px)';
+   node.innerHTML='<h3></h3><div class="actions">'+b('up',t('تحريك لأعلى','Move up'))+
+    b('down',t('تحريك لأسفل','Move down'))+b('remove',t('حذف','Remove'))+'</div>'+
+    field('minutes',t('الانتظار بالدقائق','Wait in minutes'),'number',step.delay/60)+
+    uiSelect('anchor',t('من','From'),[['trigger',t('البداية','Trigger')],['previous',t('الخطوة السابقة','Previous step')]],step.anchor)+
+    uiSelect('purpose',t('الغرض','Purpose'),[['service',t('خدمة','Service')],['marketing',t('تسويق','Marketing')]],step.purpose)+
+    area('message',t('نص الرسالة','Message'),step.text,false)+
+    '<div class="actions">'+['customer.first_name','company.name','conversation.channel'].map((key,i)=>
+     '<button type="button" class="link-button" data-token="'+key+'">'+
+       [t('اسم العميل','First name'),t('المؤسسة','Organization'),t('القناة','Channel')][i]+'</button>').join('')+'</div>'+
+    '<details data-template '+(step.template?'open':'')+'><summary>'+t('قالب واتساب بدل النص','WhatsApp template instead of text')+'</summary>'+
+    field('reference',t('القالب المعتمد','Approved template'),'text',step.template,false)+
+    uiSelect('language',t('اللغة','Language'),[['ar','العربية'],['en','English'],['en_US','English (US)']],step.language)+'</details>';
+   steps.append(node);
+   node.onclick=e=>{
+     const el=e.target.closest('button');
+     if(!el)return;
+     const body=node.querySelector('textarea');
+     if(el.dataset.token){
+       body.setRangeText('{{'+el.dataset.token+'}}',body.selectionStart,body.selectionEnd,'end');
+       body.focus();body.dispatchEvent(new Event('input',{bubbles:true}));return;
+     }
+     const action=el.dataset.sequence;
+     if(!action)return;
+     const neighbor=action==='up'?node.previousElementSibling:node.nextElementSibling;
+     if(action==='remove')node.remove();
+     else if(neighbor){
+       // Anchors belong to positions. Reordering keeps the leading step relative to the trigger.
+       const a=node.querySelector('[name=anchor]'),z=neighbor.querySelector('[name=anchor]');
+       [a.value,z.value]=[z.value,a.value];
+       for(const field of [a,z])field.dispatchEvent(new Event('change',{bubbles:true}));
+       if(action==='up')neighbor.before(node);else neighbor.after(node);
+     }
+     changed();
+     if(node.isConnected){
+       body.focus();status.textContent=node.querySelector('h3').textContent;
+     }else button('add').focus();
+   };
+ }
+ function payload(){
+   return {name:f.title.value.trim(),trigger:f.trigger.value,goal:f.goal.value,expiry:Number(f.expiry.value)*60,
+     steps:Array.from(steps.children,node=>{
+       const value=k=>node.querySelector('[name="'+k+'"]').value.trim();
+       return {delay:Number(value('minutes'))*60,anchor:value('anchor'),purpose:value('purpose'),
+         text:value('message'),template:value('reference'),language:value('language')};
+     })};
+ }
+ const savedMatch=()=>saved===JSON.stringify(payload());
+ function sample(){
+   const options=data.conversations.filter(c=>c.account_id===f.account.value).map(c=>[c.id,c.name]);
+   q('[data-sample]').innerHTML=options.length?uiSelect('sample',t('محادثة تجريبية','Sample conversation'),options,options[0][0]):
+     '<p>'+t('لا توجد محادثة واردة لهذا الحساب.','No inbound conversation on this account.')+'</p>';
+   button('check').disabled=!options.length;
+ }
+ function paint(){
+   serial++;
+   q('[data-policy-result]').textContent='';
+   const draft=payload(),account=eligible.find(a=>a.id===f.account.value);
+   let elapsed=0;
+   preview.querySelector('ol').replaceChildren();
+   draft.steps.forEach((step,i)=>{
+     const node=steps.children[i],control=k=>node.querySelector('[data-sequence="'+k+'"]');
+     node.querySelector('h3').textContent=t('الخطوة ','Step ')+(i+1)+' / '+steps.children.length;
+     control('up').disabled=!i;control('down').disabled=i===steps.children.length-1;
+     control('remove').disabled=steps.children.length===1;
+     node.querySelector('[data-template]').hidden=account?.channel!=='whatsapp'&&!step.template;
+     elapsed=Math.max(i?elapsed+86400:0,step.delay+(step.anchor==='previous'?elapsed:0));
+     const li=document.createElement('li'),message=document.createElement('p');
+     li.textContent=(draft.trigger==='booking'?t('اجتماع بعد ٢٤ ساعة · قبله بالدقائق ','Meeting in 24h · minutes before ')+elapsed/60:date(Date.now()+elapsed*1000));
+     message.dir='auto';message.textContent=step.template||step.text.replaceAll('{{customer.first_name}}',t('ريم','Sam'))
+       .replaceAll('{{company.name}}',t('المثال','Example')).replaceAll('{{conversation.channel}}',account?.channel||'—')||'—';
+     li.append(message);preview.querySelector('ol').append(li);
+   });
+   button('add').disabled=steps.children.length>=3||draft.trigger==='booking';
+   button('publish').disabled=busy||!id||!savedMatch()||!account||!data.enabled;
+   button('save').disabled=busy||!account||!data.enabled;
+   if(!account)status.textContent=followupReason('ACCOUNT_DISCONNECTED');
+ }
+ function changed(){
+   editor.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ function edit(e){
+   if(e.target===f.account)sample();
+   status.textContent='';
+   paint();
+ }
+ form.addEventListener('input',edit);form.addEventListener('change',edit);
+ function invalid(){
+   const draft=payload();
+   let total=0;
+   if(!draft.name||draft.name.length>100)return [f.title,t('اكتب اسمًا حتى ١٠٠ حرف.','Enter a name up to 100 characters.')];
+   if(!Number.isInteger(draft.expiry)||draft.expiry>259200||draft.expiry<61)return [f.expiry,t('الصلاحية حتى ٣ أيام.','Expiry must be within three days.')];
+   if(draft.trigger==='booking'&&(draft.steps.length!==1||draft.goal==='booked'))
+     return [f.trigger,t('للاجتماع تذكير واحد وهدف آخر.','Use one reminder and a non-booking goal.')];
+   for(const [i,step] of draft.steps.entries()){
+     const node=steps.children[i],next=step.delay+(step.anchor==='previous'?total:0);
+     if(!Number.isInteger(step.delay)||step.delay<60||next<=total||next>=draft.expiry||(!i&&step.anchor==='previous'))
+       return [node.querySelector('input'),t('راجع نقطة البداية والترتيب والصلاحية.','Check anchor, order and expiry.')];
+     if(!!step.text===!!step.template||step.text.length>900||
+         /[{}]/.test(step.text.replace(/\{\{(customer\.first_name|company\.name|conversation\.channel)\}\}/g,'')))
+       return [node.querySelector('textarea'),t('اختر نصًا بمتغيّرات معتمدة أو قالبًا فقط.','Use approved variables or a template alone.')];
+     total=next;
+   }
+ }
+ function validate(){
+   const issue=invalid();
+   if(!issue)return true;
+   showing=false;arrange();issue[0].focus();issue[0].setAttribute('aria-invalid','true');
+   issue[0].addEventListener('input',()=>issue[0].removeAttribute('aria-invalid'),{once:true});
+   status.textContent=issue[1];issue[0].setCustomValidity(issue[1]);issue[0].reportValidity();issue[0].setCustomValidity('');
+   return false;
+ }
+ button('add').onclick=()=>{card(blank());changed();steps.lastChild.querySelector('textarea').focus()};
+ button('check').onclick=async()=>{
+   if(!validate())return;
+   const run=++serial,out=q('[data-policy-result]'),draft=payload();
+   out.textContent=t('فحص…','Checking…');
+   try{
+     const decisions=await send(base+'/timeline/preview','POST',{account:f.account.value,ticket:f.sample.value,spec:draft});
+     if(run===serial&&valid())out.textContent=decisions.map((d,i)=>(i+1)+' · '+followupReason(d.reason)+(d.next_at?' · '+date(d.next_at*1000):'')).join(' / ');
+   }catch{if(run===serial&&valid())out.textContent=followupReason('unknown')}
+ };
+ button('suggest').onclick=async()=>{
+   const tip=q('[data-tip]'),run=++serial;
+   if((f.title.value||[...steps.querySelectorAll('textarea,[name=reference]')].some(el=>el.value))&&!await confirmDialog({
+     title:t('استبدال المحتوى؟','Replace content?'),body:t('ستتغير المسودة في المحرر فقط.','Only the editor content will change.')}))return;
+   button('suggest').disabled=true;
+   try{
+     const response=await send(base+'/suggest','POST',{intent:f.intent.value,locale:LANG});
+     if(!valid()||run!==serial)return;
+     const draft=response.spec;
+     if(!draft?.name||!Array.isArray(draft.steps)||draft.steps.length!==1||!draft.steps[0].text||!Array.isArray(response.suggestions))throw Error();
+     f.title.value=draft.name;f.expiry.value=draft.expiry/60;
+     for(const key of ['trigger','goal']){
+       f[key].value=draft[key];f[key].dispatchEvent(new Event('change',{bubbles:true}));
+     }
+     steps.replaceChildren();draft.steps.forEach(card);changed();
+     tip.textContent=response.suggestions.join(' · ');steps.querySelector('textarea').focus();
+   }catch{tip.textContent=t('تعذر إنشاء اقتراح. تابع التحرير يدويًا.','Suggestion unavailable. Continue editing manually.')}
+   finally{button('suggest').disabled=false}
+ };
+ async function persist(publish){
+   if(busy||!validate())return;
+   const draft=payload(),account=f.account.value;
+   if(publish&&(!id||!savedMatch()||!await confirmDialog({title:t('راجعت الإصدار ','I reviewed version ')+revision+' · '+draft.name,
+     body:[eligible.find(a=>a.id===account)?.label,sequenceTriggers()[draft.trigger],goals[draft.goal],
+       ...draft.steps.map(s=>s.delay/60+' · '+(s.text||s.template)),
+       t('التسجيلات الحالية تحتفظ بإصدارها. المحاكاة فقط.','Existing enrollments keep their version. Simulation only.')].join(' / '),
+     confirm:t('أوافق وأنشر','Approve & publish')})))return;
+   if(!valid())return;
+   busy=true;paint();
+   try{
+     if(publish){
+       await send(base+'/'+encodeURIComponent(id)+'/publish','POST',{revision,reviewed:true});
+       if(valid()){drawer.markClean();drawer.close();await refresh()}
+     }else{
+       const result=await send(base+'/draft','POST',{id,revision,account,spec:draft});
+       if(!valid())return;
+       id=result.id;revision=result.revision;saved=JSON.stringify(draft);
+       f.account.value=account;f.account.disabled=true;
+       f.account.dispatchEvent(new Event('change',{bubbles:true}));
+       if(savedMatch())drawer.markClean();
+       status.textContent=(savedMatch()?t('حُفظ الإصدار ','Saved version '):t('توجد تغييرات بعد الإصدار ','New changes after version '))+revision;
+       await refresh();
+     }
+   }catch(e){
+     status.textContent=({STALE_DRAFT:t('تغير الإصدار. احتفظ بنسخة من تعديلاتك قبل إعادة الفتح.','Version conflict. Copy your edits before reopening.'),
+       DUPLICATE_TRIGGER:t('توجد متابعة بهذه البداية للحساب.','This account already uses this trigger.')})[e.code]||followupReason(e.code);
+     status.scrollIntoView({block:'nearest'});
+   }finally{busy=false;if(valid())paint()}
+ }
+ button('save').onclick=()=>persist(false);
+ button('publish').onclick=()=>persist(true);
+ f.account.disabled=!!fixed;
+ spec.steps.forEach(card);sample();arrange();paint();f.title.focus();
 }

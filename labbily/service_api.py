@@ -226,6 +226,11 @@ def ticket(ident:str,u=Depends(user)):
                 t['followups']=runs
         t['identity']=get(db,'service_identities',t['identity_id'],u)
         a=get(db,'service_accounts',t['identity']['account_id'],u)
+        if u['role']=='admin' and not u.get('api_key_id') and os.getenv('LABBILY_LOCAL_ONLY')=='1' and not os.getenv('VERCEL_ENV'):
+            from .followup_builder import inbox_option
+            option=inbox_option(db,u,t,t['identity'],a)
+            if option:
+                t['followup_option']=option
         t['account']={k:a[k] for k in ('id','channel','label','state')}
         from .media_policy import public_rules
         t['media_rules']=public_rules(a['channel'])

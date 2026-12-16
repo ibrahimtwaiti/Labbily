@@ -45,7 +45,7 @@ class Fixture:
         saved.raise_for_status()
         self.draft.update(saved.json())
         self.seq=self.root+'/'+self.draft['id']
-        return self.client.post(self.seq+'/publish',json=dict(revision=self.draft['revision']))
+        return self.client.post(self.seq+'/publish',json=dict(reviewed=True,revision=self.draft['revision']))
 
     def enroll(self):
         return self.client.post(self.seq+'/enroll',json=dict(ticket=self.tid),headers={'Idempotency-Key':self.key})

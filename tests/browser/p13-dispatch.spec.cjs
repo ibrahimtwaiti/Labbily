@@ -27,7 +27,7 @@ for(const lang of ['ar','en'])test('Stable stop and receipt timeline '+lang,asyn
   const base='v2/followups/';
   await post(base+'settings',{enabled:true},'PUT');
   const saved=await post(base+'draft',{account,spec:{name:'Care',trigger:'manual',steps:[{delay:60,text:'Hello'}]}});
-  await post(base+saved.id+'/publish',{revision:saved.revision});
+  await post(base+saved.id+'/publish',{reviewed:true,revision:saved.revision});
   headers['Idempotency-Key']=require('node:crypto').randomUUID();
   const run=await post(base+saved.id+'/enroll',{ticket:ticket.id});
   await page.goto('/app/inbox?lang='+lang+'&ticket='+ticket.id);
