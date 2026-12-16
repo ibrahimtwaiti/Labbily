@@ -315,8 +315,13 @@ def select(files, changed, closure=False, root=None):
         suites.append({"name": "node", "commands": ["node --test " + (" ".join(sorted(node)) if node and "node" not in full
                                                                      else "tests/test_*.cjs")]})
     if browser:
-        suites.append({"name": "browser", "commands": [
-            "npx playwright test --project=chromium-desktop " + " ".join(sorted(Path(p).name for p in browser))]})
+        # Broad UI closures can exceed Playwright's per-invocation global budget on
+        # a single worker. Keep the exact selection and every project's timeouts.
+        command = "npx playwright test --project=chromium-desktop " + " ".join(sorted(Path(p).name for p in browser))
+        shards = (len(browser) + 9) // 10
+        commands = [command] if shards == 1 else [
+            f"{command} --shard={part}/{shards}" for part in range(1, shards + 1)]
+        suites.append({"name": "browser", "commands": commands})
     gates = sorted(x for x in full if x in ("postgres", "a11y-gate"))
     return {"suites": suites, "phase_gates": gates, "reasons": reasons,
             "note": "Iteration selection. Phase gates still run the full suites, PostgreSQL job and three engines in CI."}

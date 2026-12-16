@@ -558,14 +558,24 @@ class IndexAndSelectionTest(unittest.TestCase):
         self.assertEqual(index.select(files, ["docs/only.md"], root=ROOT)["suites"], [])
         tooling = index.select(files, ["tools/ai-engineering/ltees.py", ".claude/settings.json"], root=ROOT)
         self.assertEqual(tooling["suites"], [{"name": "python", "commands": ["PYTHONPATH=tests python -m unittest test_ltees"]}])
+        specs = [f"tests/browser/screen-{i}.spec.cjs" for i in range(21)]
+        parts = index.select(files, specs, root=ROOT)["suites"][0]["commands"]
+        self.assertEqual([cmd.split()[-1] for cmd in parts], ["--shard=1/3", "--shard=2/3", "--shard=3/3"])
+        for cmd in parts:
+            self.assertEqual(cmd.split()[4:-1], sorted(Path(path).name for path in specs))
         # Regression: "--project chromium-desktop a.spec.cjs" makes Playwright read the specs as project names.
         browser = index.select(files, ["labbily/static/calendar.js"], root=ROOT)["suites"]
-        command = next(s for s in browser if s["name"] == "browser")["commands"][0]
+        commands = next(s for s in browser if s["name"] == "browser")["commands"]
+        command = commands[0].split(" --shard=")[0]
         self.assertTrue(command.startswith("npx playwright test --project=chromium-desktop "))
         if shutil.which("npx") and (ROOT / "node_modules" / "@playwright" / "test").exists():
-            listed = subprocess.run(command + " --list", shell=True, cwd=ROOT, capture_output=True, text=True, timeout=120)
-            self.assertEqual(listed.returncode, 0, listed.stdout[-400:] + listed.stderr[-400:])
-            self.assertIn("tasks-advanced.spec.cjs", listed.stdout)
+            def cases(cmd):
+                listed = subprocess.run(cmd + " --list", shell=True, cwd=ROOT, capture_output=True, text=True, timeout=120)
+                self.assertEqual(listed.returncode, 0, listed.stdout[-400:] + listed.stderr[-400:])
+                return [line for line in listed.stdout.splitlines() if "[chromium-desktop]" in line]
+            full = cases(command)
+            self.assertTrue(any("tasks-advanced.spec.cjs" in line for line in full))
+            self.assertCountEqual(full, [case for cmd in commands for case in cases(cmd)])
 
 
 class ReportingAndUsageTest(unittest.TestCase):

@@ -443,3 +443,8 @@ def recover(ident:str,data:FollowupRevision,u=Depends(user)):
                       WHERE tenant_id=? AND id=?""",(payload['fence'],clock,tid,item['id']))
         touch(db,run)
         return decision
+
+
+# Register builder routes only after the domain is ready. Workers can import the
+# domain before main imports service_channels on a cold process start.
+from . import followup_builder  # noqa: E402,F401
