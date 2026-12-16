@@ -1,0 +1,32 @@
+"""Exercise only disposable loopback databases."""
+import os, sys, subprocess, uuid, psycopg
+from psycopg import sql
+from unittest.mock import patch
+from labbily import db
+prefix='postgresql://127.0.0.1:55493/'
+name='p13_'+uuid.uuid4().hex[:12]
+with psycopg.connect(prefix+'postgres',autocommit=True) as admin:
+    admin.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
+    url=prefix+name
+    os.environ.update(DATABASE_URL=url,DATABASE_URL_UNPOOLED=url,LABBILY_TEST_DATABASE_URL=url,LABBILY_LOCAL_ONLY='1',LABBILY_ENV='development')
+    with patch.object(db,'LATER_MIGRATIONS',tuple(m for m in db.LATER_MIGRATIONS if m[0]<39)):
+        db.migrate()
+    with psycopg.connect(url) as c:
+        c.execute("INSERT INTO tenants(id,name,created_at) VALUES('old','Old','2026')")
+        c.execute("""INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,created_at)
+                    VALUES('account','old','whatsapp','123','Legacy','v27.0','2026')""")
+        before=c.execute('SELECT * FROM service_accounts').fetchall()
+    admin.execute(sql.SQL('CREATE DATABASE {} TEMPLATE {}').format(sql.Identifier(name+'_backup'),sql.Identifier(name)))
+    db.migrate()
+    db.migrate()
+    with psycopg.connect(url) as c:
+        assert c.execute('SELECT * FROM service_accounts').fetchall()==before
+        assert c.execute('SELECT max(version) FROM schema_migrations').fetchone()[0]>=39
+        assert c.execute('SELECT count(*) FROM channel_bindings').fetchone()[0]==0
+    admin.execute(sql.SQL('CREATE DATABASE {} TEMPLATE {}').format(sql.Identifier(name+'_restore'),sql.Identifier(name+'_backup')))
+    with psycopg.connect(url+'_restore') as c:
+        assert c.execute('SELECT * FROM service_accounts').fetchall()==before
+        assert c.execute('SELECT max(version) FROM schema_migrations').fetchone()[0]==38
+    print('PostgreSQL 17 v38 upgrade, reapply and restore passed',flush=True)
+    if '--upgrade-only' not in sys.argv:
+        sys.exit(subprocess.call([sys.executable,'-m','unittest','discover','-s','tests','-p','test_postgres.py']))
