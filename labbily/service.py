@@ -137,7 +137,7 @@ def persist_events(channel, payload):
     with transaction() as db:
         for asset,key,event in events:
             account=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.channel=? AND a.provider_id=? AND t.status!='suspended' AND "+INBOUND_ASSET,(channel,asset,int(time.time())))
-            if not account: raise HTTPException(403,'unknown_or_disconnected_account')
+            if not account or asset.startswith('z:'): raise HTTPException(403,'unknown_or_disconnected_account')
             if not event['id'] or len(event['id'])>300: raise HTTPException(400,'invalid_message_id')
             db.execute('INSERT INTO service_events(id,account_id,event_key,payload,received_at) VALUES(?,?,?,?,?) ON CONFLICT(account_id,event_key) DO NOTHING',
                        (uid(),account['id'],key,json.dumps(event),int(time.time())))
@@ -175,12 +175,25 @@ def process_event():
     eid=None; attempts=0; ticket_id=None
     try:
         with transaction() as db:
-            event=one(db,"SELECT * FROM service_events WHERE state='pending' AND next_attempt<=? ORDER BY received_at,id LIMIT 1"+(' FOR UPDATE SKIP LOCKED' if postgres() else ''),(int(time.time()),))
+            event=one(db,"""SELECT e.* FROM service_events e
+                JOIN service_accounts a ON a.id=e.account_id
+                LEFT JOIN channel_queue_turns q ON q.tenant_id=a.tenant_id
+                WHERE e.state='pending' AND e.next_attempt<=?
+                ORDER BY COALESCE(q.last_turn,0),e.received_at,e.id LIMIT 1"""+
+                (' FOR UPDATE OF e SKIP LOCKED' if postgres() else ''),(int(time.time()),))
             if not event: return False
             eid=event['id']; attempts=event['attempts']; e=json.loads(event['payload'])
             a=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.id=? AND t.status!='suspended' AND "+INBOUND_ASSET+(' FOR UPDATE OF a' if postgres() else ''),(event['account_id'],int(time.time())))
             if not a: raise ValueError('account_unavailable')
             aid=a['id']; tid=a['tenant_id']; clock=int(time.time())
+            db.execute('''INSERT INTO channel_queue_turns VALUES(?,?) ON CONFLICT(tenant_id)
+                DO UPDATE SET last_turn=excluded.last_turn''',(tid,time.time_ns()))
+            if e.get('adapter')=='zernio':
+                from .zernio_events import project
+                if not project(db,a,e):
+                    db.execute("UPDATE service_events SET state='processed',payload='{}',processed_at=?,error='' WHERE id=?",(clock,eid))
+                    return True
+                db.execute("UPDATE service_events SET payload='{}' WHERE id=?",(eid,))
             if e['type']=='status': apply_status(db,aid,e['id'],e['status'],e['at'])
             elif e['type']=='read':
                 from .messenger_metrics import apply_watermark
@@ -240,12 +253,12 @@ def process_event():
                     db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
                     db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
                     return True
-                text_event=e['kind']=='text' and not e.get('media')
+                text_event=e['kind']=='text' and not e.get('media') and not e.get('suppress')
                 human=text_event and requests_human(body)
                 if human:
                     handle_inbound(db,a,ticket_id,message_id,body,stamp)
                 claimed=False
-                if not ticket or stamp>=ticket['last_customer_at']:
+                if not e.get('suppress') and (not ticket or stamp>=ticket['last_customer_at']):
                     opened=not ticket or (ticket['status'] in ('closed','resolved') and new_state=='new')
                     claimed=on_inbound(db,tid,ticket_id,message_id,body,opened)
                 if text_event and not human and not claimed:

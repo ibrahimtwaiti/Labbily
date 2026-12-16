@@ -15,6 +15,7 @@ from .zernio import RUNTIME_REF
 
 FIELDS={
  RUNTIME_REF:('Zernio scoped runtime key','secret'),
+ 'LABBILY_ZERNIO_WEBHOOK_SECRET':('Zernio simulation signing secret','secret'),
  **{k:(label,kind) for k,label,kind in [("LABBILY_EMAIL_MODE","Email transport: disabled, smtp or local (development)","text"),("LABBILY_EMAIL_ORIGIN","Email verification HTTPS origin","url"),("LABBILY_SMTP_HOST","SMTP hostname","text"),("LABBILY_SMTP_PORT","SMTP port","text"),("LABBILY_SMTP_FROM","Sender address","text"),("LABBILY_SMTP_USER","SMTP user","text"),("LABBILY_SMTP_PASSWORD","SMTP password","secret")]},
  'LABBILY_SELF_SIGNUP_MODE':('Self signup: disabled, test or enabled after owner review','text'),
  'LABBILY_SIGNUP_APPROVAL_REFERENCE':('Owner launch approval reference','text'),

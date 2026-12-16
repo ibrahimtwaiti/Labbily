@@ -26244,6 +26244,52 @@
           }
         ]
       }
+    },
+    "/api/webhooks/zernio": {
+      "post": {
+        "summary": "Receive",
+        "operationId": "receive_api_webhooks_zernio_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "MetaSignature": []
+          }
+        ],
+        "description": "GET verifies hub.verify_token. JSON POST verifies raw-body HMAC-SHA256. Form callbacks verify signed_request with the app secret. No cookie or CSRF is required."
+      }
     }
   },
   "components": {

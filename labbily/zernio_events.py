@@ -1,0 +1,226 @@
+"""Authenticated fixture ingress. Use the existing service queue for retries and atomic projection."""
+from datetime import datetime
+import hashlib
+import hmac
+import json
+import re
+import time
+
+from fastapi import HTTPException, Request
+from . import zernio
+from .db import one, transaction, uid
+from .runtime_configuration import value
+from .service_api import router
+
+MAX_BYTES = 262144
+SECRET_REF = 'LABBILY_ZERNIO_WEBHOOK_SECRET'
+WORKSPACE = 'simulation'
+RECEIPTS = {'message.delivered', 'message.read', 'message.failed'}
+
+
+def required(text, limit=256):
+    if not isinstance(text,str) or not text.strip() or len(text)>limit or '\x00' in text:
+        raise ValueError('invalid_field')
+    return text
+
+
+def timestamp(text):
+    stamp = datetime.fromisoformat(required(text,48))
+    if not stamp.tzinfo or stamp.timestamp()<0:
+        raise ValueError('invalid_timestamp')
+    return int(stamp.timestamp())
+
+
+def normalize(data):
+    kind, account = data['event'], data['account']
+    external = required(account['accountId'] if kind=='account.disconnected' else account['id'])
+    if account.get('accountId',external)!=external or account.get('id',external)!=external or data.get('truncated'):
+        raise ValueError('account_mismatch')
+    base = dict(external=external, platform=required(account['platform']), profile=account.get('profileId'),
+                type=kind, at=timestamp(data['timestamp']), surface='dm')
+    if kind=='account.disconnected':
+        return base
+    if kind=='conversation.control_changed':
+        owner=data['control']['owner']
+        if owner not in ('app','ai_agent','other'):
+            raise ValueError('invalid_control')
+        return dict(base,thread=required(data['conversation']['id']),owner=owner,at=timestamp(data['changedAt']))
+    if kind=='comment.received':
+        if data['comment'].get('parentCommentId') is not None:
+            required(data['comment']['parentCommentId'])
+        item=data['comment']
+        if item['platform']!=base['platform'] or data['post']['id']!=item['postId']:
+            raise ValueError('wrong_post')
+        return dict(base,surface='public',thread=required(item['postId']),id=required(item['id']),
+                    provider_id=item['id'],user=required(item['author']['id']),at=timestamp(item['createdAt']),
+                    direction='out' if item['author'].get('isOwnAccount') else 'in',
+                    parent=item.get('parentCommentId'),body=required(item['text'],4000))
+    if kind not in RECEIPTS | {'message.received','message.sent'}:
+        raise ValueError('unsupported_event')
+    m=data['message']
+    if m['platform']!=base['platform'] or m['conversationId']!=data['conversation']['id']:
+        raise ValueError('wrong_thread')
+    base.update(id=required(m['platformMessageId']),provider_id=required(m['id']),thread=required(m['conversationId']))
+    if kind in RECEIPTS:
+        if m['direction']!='outgoing' or base['platform']=='twitter':
+            raise ValueError('unsupported_receipt')
+        return dict(base,type='status',status=kind.split('.')[1],at=timestamp(data['statusAt']))
+    incoming = kind=='message.received'
+    if m['direction']!=('incoming' if incoming else 'outgoing'):
+        raise ValueError('invalid_direction')
+    body=m.get('text')
+    return dict(base,type='message',direction='in' if incoming else 'out',at=timestamp(m['sentAt']),
+                user=required(m['sender']['id']),body=required(body,4000) if body else '',
+                kind='text',source=m.get('source',''),standby=bool((data.get('metadata') or {}).get('standby')))
+
+
+def mapping(db, event):
+    bound = one(db, """SELECT b.*,a.channel,p.enabled,a.state FROM channel_bindings b
+        JOIN channel_profiles p ON b.tenant_id=p.tenant_id
+        JOIN service_accounts a ON a.tenant_id=b.tenant_id AND a.id=b.account_id
+        JOIN tenants t ON b.tenant_id=t.id WHERE b.workspace_id=? AND b.external_account=?
+        AND t.status!='suspended'""",(WORKSPACE,event['external']))
+    if (not bound or (event['profile'] is not None and event['profile']!=bound['profile_id'])
+            or zernio.PLATFORMS.get(bound['channel'],bound['channel'])!=event['platform']
+            or not bound['enabled'] or bound['status']!='active' or bound['state']!='verified'):
+        return None
+    if event['type']!='account.disconnected' and zernio.decision(bound,event['surface']+'.read')!='eligible':
+        return None
+    return bound
+
+
+def enqueue(db,bound,event,key,clock,imported=False):
+    job=uid()
+    payload=dict(event,adapter='zernio',grant=bound['grant_version'],imported=imported)
+    for k in ('external','profile','platform'):
+        payload.pop(k,None)
+    db.execute("""INSERT INTO service_events(id,account_id,event_key,payload,received_at)
+        VALUES(?,?,?,?,?) ON CONFLICT(account_id,event_key) DO NOTHING""",
+        (job,bound['account_id'],key,json.dumps(payload),clock))
+    return job
+
+
+def accept(raw, signature, header, secret):
+    if len(raw)>MAX_BYTES:
+        raise HTTPException(413,'event_too_large')
+    if not secret:
+        raise HTTPException(503,'secret_unavailable')
+    if not re.fullmatch('[a-f0-9]{64}',signature) or not hmac.compare_digest(
+            hmac.new(secret.encode(),raw,hashlib.sha256).hexdigest(),signature):
+        raise HTTPException(401,'invalid_signature')
+    try:
+        data=json.loads(raw)
+        event_id=required(data['id'])
+        if header and header!=event_id:
+            raise ValueError('event_id_conflict')
+        event=normalize(data)
+    except (KeyError,ValueError,AttributeError,TypeError,OverflowError,RecursionError):
+        raise HTTPException(400,'invalid_payload') from None
+    clock, fingerprint = int(time.time()),hashlib.sha256(raw).hexdigest()
+    with transaction() as db:
+        keys=(WORKSPACE,event_id)
+        inserted=db.execute("""INSERT INTO channel_receipts(workspace_id,event_id,fingerprint,outcome,received_at)
+            VALUES(?,?,?,'quarantine',?) ON CONFLICT(workspace_id,event_id) DO NOTHING""",(*keys,fingerprint,clock))
+        if not inserted.rowcount:
+            prior=one(db,'SELECT fingerprint FROM channel_receipts WHERE workspace_id=? AND event_id=?',keys)
+            if prior['fingerprint']!=fingerprint:
+                raise HTTPException(409,'event_id_conflict')
+        else:
+            bound=mapping(db,event)
+            if bound:
+                job=enqueue(db,bound,event,'z:'+event_id,clock)
+                db.execute("UPDATE channel_receipts SET outcome='queued',job_id=? WHERE workspace_id=? AND event_id=?",
+                           (job,*keys))
+    return {'received':True}
+
+
+@router.post('/api/webhooks/zernio')
+async def receive(request:Request):
+    zernio.local_only()
+    buf=bytearray()
+    async for chunk in request.stream():
+        if len(buf)+len(chunk)>MAX_BYTES:
+            raise HTTPException(413,'event_too_large')
+        buf.extend(chunk)
+    return accept(bytes(buf),request.headers.get('X-Zernio-Signature',''),
+                  request.headers.get('X-Zernio-Event-Id',''),value(SECRET_REF))
+
+
+def sync_page(db,actor,aid,surface,grant,cursor,next_cursor,records):
+    """Apply a bounded mock page. Cursor and queue insertions share one commit."""
+    zernio.local_only()
+    if actor['role']!='admin' or surface not in ('dm','public') or len(records)>100:
+        raise HTTPException(403,'sync_denied')
+    bound=zernio.binding(db,actor,aid)
+    if bound['grant_version']!=grant or zernio.decision(bound,surface+'.read')!='eligible':
+        raise HTTPException(409,'invalid_grant')
+    args=(actor['tenant_id'],aid,surface,grant)
+    clock=int(time.time())
+    db.execute('INSERT INTO channel_sync VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',(*args,'',clock))
+    changed=db.execute("""UPDATE channel_sync SET cursor_value=?,updated_at=? WHERE tenant_id=? AND account_id=?
+        AND surface=? AND grant_version=? AND cursor_value=?""",(next_cursor,clock,*args,cursor))
+    if changed.rowcount!=1:
+        raise HTTPException(409,'stale_cursor')
+    for data in records:
+        event=normalize(data)
+        owner=mapping(db,event)
+        if not owner or owner['account_id']!=aid or event['surface']!=surface or event['type'] not in ('message','comment.received'):
+            raise HTTPException(403,'wrong_account')
+        enqueue(db,bound,event,'import:'+surface+':'+event['id'],clock,True)
+    return {'cursor':next_cursor,'partial':bound['channel']=='x','count':len(records)}
+
+
+def project(db,account,event):
+    """Return true only for a new private inbound that needs the standard ticket pipeline."""
+    from .service import apply_status
+    aid,tid = account['id'],account['tenant_id']
+    bound = one(db, """SELECT b.grant_version,b.status,p.enabled FROM channel_bindings b
+        JOIN channel_profiles p ON p.tenant_id=b.tenant_id WHERE b.tenant_id=? AND b.account_id=?""",(tid,aid))
+    if not bound or bound['grant_version']!=event['grant'] or bound['status']!='active' or not bound['enabled']:
+        raise ValueError('stale_grant')
+    if event['type']=='account.disconnected':
+        db.execute("UPDATE channel_bindings SET status='revoked',grant_version=grant_version+1 WHERE account_id=? AND tenant_id=?",(aid,tid))
+        db.execute("UPDATE service_accounts SET state='disconnected' WHERE id=? AND tenant_id=?",(aid,tid))
+        return False
+    if event['type']=='status':
+        apply_status(db,aid,event['id'],event['status'],event['at'])
+        update_status(db,tid,aid,event['id'])
+        return False
+    thread=(tid,aid,event['surface'],event['thread'])
+    db.execute('INSERT INTO channel_threads VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',(*thread,uid()))
+    thread_id=one(db,"""SELECT id FROM channel_threads WHERE tenant_id=? AND account_id=?
+        AND surface=? AND external_thread=?""",thread)['id']
+    if event['type']=='conversation.control_changed':
+        db.execute("""INSERT INTO channel_control VALUES(?,?,?,?,?)
+            ON CONFLICT(tenant_id,account_id,thread_id) DO UPDATE SET owner=excluded.owner,changed_at=excluded.changed_at
+            WHERE excluded.changed_at>channel_control.changed_at""",(tid,aid,thread_id,event['owner'],event['at']))
+        return False
+    public = event['surface']=='public'
+    echo = event['direction']=='out'
+    historical = event['imported']
+    stored = db.execute("""INSERT INTO channel_items(tenant_id,account_id,surface,thread_id,platform_id,
+        external_id,direction,occurred_at,imported,preview_text,parent_id,status)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+        (tid,aid,event['surface'],thread_id,event['id'],event['provider_id'],event['direction'],event['at'],
+         int(historical),event['body'] if public or historical or echo else None,event.get('parent'),
+         'sent' if echo else 'received'))
+    if not stored.rowcount or public or historical:
+        return False
+    if echo:
+        apply_status(db,aid,event['id'],'sent',event['at'])
+        update_status(db,tid,aid,event['id'])
+        return False
+    control=one(db,"SELECT owner FROM channel_control WHERE tenant_id=? AND account_id=? AND thread_id=?",
+                (tid,aid,thread_id))
+    event['suppress']=account['channel']=='x' or event.get('standby') or (control and control['owner']!='app')
+    return True
+
+
+def update_status(db,tid,aid,ident):
+    # Positive delivery evidence outranks failures. An older sent echo cannot undo a failure.
+    history=db.execute('SELECT status FROM service_status_history WHERE account_id=? AND provider_id=?',(aid,ident))
+    statuses={row['status'] for row in history.fetchall()}
+    state=next((s for s in ('read','delivered','failed','sent') if s in statuses),None)
+    if state:
+        db.execute("""UPDATE channel_items SET status=? WHERE tenant_id=? AND account_id=?
+                   AND surface='dm' AND platform_id=? AND direction='out'""",(state,tid,aid,ident))
