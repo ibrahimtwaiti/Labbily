@@ -1,8 +1,8 @@
 {
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
-  "status": "in_progress",
-  "next": "P14.14",
+  "status": "review_ready",
+  "next": null,
   "packs": [
     {
       "id": "P14.00",
@@ -91,10 +91,12 @@
     {
       "id": "P14.14",
       "title": "التسليم",
-      "status": "pending",
-      "evidence": null
+      "status": "done",
+      "evidence": "evidence/P14.14.md"
     }
   ],
   "integration": "pending",
-  "calls_21st": 0
+  "calls_21st": 0,
+  "tested_candidate": "e9bc9616fbfb56c85f7c38e74e58c0069ef8ea2e",
+  "handover": "HANDOVER.md"
 }
