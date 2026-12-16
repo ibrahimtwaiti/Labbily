@@ -93,7 +93,7 @@ channelsView=async function(target){
      telegram:'Telegram',tiktok:'TikTok Business',googlebusiness:'Google Business'};
    const tiles=data.simulation.channels.map(key=>{
      const linked=data.simulation.linked.filter(a=>a.channel===key);
-     const active=linked.filter(a=>a.status==='active'&&a.state==='verified').length;
+     const active=linked.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
      const state=linked.length?active===linked.length?['connected',sv('محاكاة مرتبطة','Linked simulation')+' · '+active,'success']:
        ['attention',sv('راجع التفويض','Check authorization'),'warning']:['tool',sv('محاكاة','Simulation')];
      const help={x:sv('إكس · تويتر · رسائل خاصة وردود علنية','Private messages and public replies'),
@@ -246,7 +246,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
      const active=current.status==='active'&&current.state==='verified';
      const chip=trigger.closest('.app-card').querySelector('.status');
      const members=directory.linked.filter(a=>a.channel===channel);
-     const count=members.filter(a=>a.status==='active'&&a.state==='verified').length;
+     const count=members.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
      const healthy=count===members.length;
      chip.className='status '+(healthy?'success':'warning');
      chip.textContent=healthy?t('محاكاة مرتبطة','Linked simulation')+' · '+count:t('راجع التفويض','Check authorization');
@@ -277,6 +277,20 @@ function simulatedConnector(trigger, directory, channel, draft) {
        stage.insertAdjacentHTML('beforeend','<p>'+t('رقم اصطناعي واحد • 0123. لا إرسال خارجي.','One fictional phone • 0123. No external send.')+'</p>'+
           action('sandbox',t('بدء جلسة الاختبار','Start sandbox session'))+
           '<p>'+t('ربط رقمك أو استخدامه مع تطبيق الأعمال يتطلب التحقق من الملكية والأهلية.','Own-number signup and coexistence require verified ownership and eligibility.')+'</p>');
+       const phone=document.createElement('button');
+       phone.type='button';phone.className='outline';phone.dataset.businessPhone='';
+       phone.textContent=t('خيارات رقم الأعمال','Business number options');
+       stage.querySelector('[data-choice=sandbox]').before(phone);
+       const reflect=info=>{
+         if(!live()||!phone.isConnected||!info?.mode)return;
+         current.phone_health=info.active?'connected':'reverify';
+         stage.querySelector('[data-choice=sandbox]').hidden=true;
+         chip.className='status '+(info.active?'success':'warning');
+         chip.textContent=info.active?t('رقم محاكاة نشط','Simulated number active'):t('تحقق من الرقم','Check number');
+         stage.querySelector('p[role=status]').textContent=chip.textContent;
+       };
+       if(current.phone_health)reflect({mode:true,active:current.phone_health==='connected'});
+       phone.onclick=()=>businessPhone(current.id,live,reflect);
        whatsappSample(stage,current.id);
        const sample=draft['sample-'+current.id];
        if(sample){form.elements.sample_name.value=sample.name;form.elements.sample_language.value=sample.language}
@@ -675,4 +689,144 @@ function channelUsage(directory){
  form.addEventListener('input',()=>{revision++;result.inert=true;modal.markClean()});
  form.addEventListener('change',update);
  update();
+}
+
+function businessPhone(aid,live,reflect){
+ const t=sv,base='/v2/zernio/phone/'+encodeURIComponent(aid);
+ const modal=openDrawer({title:t('رقم واتساب للأعمال','WhatsApp Business number'),
+   subtitle:t('محاكاة محلية · رقم واحد · لا رسوم أو رسائل فعلية','Local simulation · One number · No charges or live messages'),
+   body:'<section data-phone><p role="status" aria-atomic="true"></p><div data-phone-stage></div></section>'});
+ const root=modal.querySelector('[data-phone]'),stage=root.querySelector('[data-phone-stage]'),status=root.querySelector('[role=status]');
+ const safe=()=>live()&&modal.open&&root.isConnected;
+ const button=(key,text,primary=false)=>'<button type="button" data-phone-action="'+key+'" class="'+(primary?'':'outline')+'">'+esc(text)+'</button>';
+ const labels={cloud:t('السحابة فقط','Cloud API only'),coexistence:t('الهاتف ولبيلي معًا','Keep Business app + Cloud API'),
+   activate:t('تنشيط الرقم','Activate number'),check:t('فحص الرقم والاشتراك','Check number and subscription'),
+   disconnect:t('محاكاة فصل الهاتف','Simulate phone disconnect'),rollback:t('تعليق الرقم','Pause number'),
+   history:t('استيراد الصفحة التالية','Import next page'),decline:t('إيقاف الاستيراد','Stop import'),
+   incoming:t('محاكاة وارد','Simulate inbound'),phone_reply:t('محاكاة رد من الهاتف','Simulate phone reply'),
+   resume:t('استعادة التحكم','Resume control'),reload:t('تحديث','Refresh'),refresh:t('تجديد الجلسة','Refresh session'),
+   deny:t('رفض','Decline'),allow:t('موافقة تجريبية','Simulate approval'),cancel:t('رجوع','Back')};
+ const history={declined:t('لم تتم مشاركة السجل','History declined'),partial:t('سجل جزئي','Partial history'),
+   requested:t('استيراد محدود بموافقة المسؤول','Limited import with consent'),
+   already_synced:t('سبق استخدام فرصة المشاركة','History already shared'),refused:t('رُفض الاستيراد','Import refused')};
+ const sources={cloud_api:t('الواجهة السحابية','Cloud API'),whatsapp_business_app:t('تطبيق الأعمال','Business app'),
+   meta_business_agent:t('مساعد Meta','Meta Business Agent'),unknown:t('مصدر غير معروف','Unknown source')};
+ const b=key=>button(key,labels[key]);
+ let info,mode='',state='',timer,busy=false;
+ const cancel=()=>{
+   clearTimeout(timer);
+   const previous=state;state='';
+   if(previous&&live())send(base+'/complete','POST',{state:previous,decision:'cancel'}).catch(()=>{});
+ };
+ modal.addEventListener('close',cancel,{once:true});
+ function focus(key){
+   (stage.querySelector('[data-phone-action="'+key+'"]')||stage.querySelector('button'))?.focus();
+ }
+ function render(result,restore){
+   info=result;reflect(info);
+   const note=info.health==='phone_disconnected'?t('فُصل الرقم من الهاتف. يلزم ربط جديد ولو كان الرمز صالحًا.',
+     'Disconnected on the phone. Reconnect even if the access token is valid.'):
+     t('يلزم التحقق من الرقم والاشتراك قبل أي إرسال.','Verify the number and subscription before sending.');
+   stage.innerHTML='<details><summary>'+t('الأهلية والتكلفة','Eligibility and fees')+'</summary><p>'+
+    t('لأرقام أعمال موثّقة فقط. لا تدعم الأرقام الشخصية أو المكالمات أو المجموعات. قد تطبق رسوم المزوّد وMeta. تجنّب نقل الرقم من مزوّد آخر دون خطة مستقلة.',
+      'Verified business numbers only. Personal accounts, calls and groups are unsupported. Provider and Meta fees may apply. Transferring from another provider requires a separate plan.')+'</p></details>';
+   if(!info.mode){
+     stage.insertAdjacentHTML('beforeend','<h3>'+labels.cloud+'</h3><p>'+
+       t('رقم سحابي موجود، بلا استخدام تطبيق الهاتف أو استيراد سجله.','Existing cloud number without phone app or history import.')+'</p>'+b('cloud')+
+       '<h3>'+labels.coexistence+'</h3><p>'+t('يتطلب تطبيق الأعمال المؤهل وتأكيد الملكية. السجل اختياري وجزئي، بحد ٢٠ رسالة في الثانية.',
+       'Requires an eligible Business app and proof of ownership. Optional partial history, up to 20 messages per second.')+'</p>'+b('coexistence'));
+   }else{
+     mode=info.mode;
+     const health=info.active?t('الرقم والاشتراك متصلان في المحاكاة','Number and subscription connected in simulation'):note;
+     stage.insertAdjacentHTML('beforeend','<h3>'+labels[mode]+'</h3><p data-phone-health>'+health+'</p><p>'+
+       t('آخر فحص','Last checked')+' · <bdi>'+esc(date(info.checked_at*1000))+'</bdi></p>');
+     if(!info.active){
+       stage.insertAdjacentHTML('beforeend',info.health==='setup'?b('activate'):
+         button(mode,t('إعادة ربط الرقم نفسه','Reconnect same number'))+
+         (info.health==='reverify'?b('check'):''));
+     }else{
+       const text=history[info.history]||t('السجل غير متاح','History unavailable');
+       stage.insertAdjacentHTML('beforeend','<p data-history>'+text+' · '+t('جهات اتصال ','Contacts ')+info.contacts+
+         ' · '+t('رسائل ','Messages ')+info.messages+'</p>'+
+         (info.history==='requested'?b('history')+b('decline'):'')+
+         '<p>'+t('لا يغيّر الاستيراد عدد غير المقروء. حدّث بعد معالجة الصف.','Import does not add unread messages. Refresh after queue processing.')+'</p>'+
+         '<div class="actions">'+b('incoming')+(mode==='coexistence'?b('phone_reply'):'')+b('reload')+'</div><div data-owners></div>'+
+         '<div class="actions">'+b('check')+b('disconnect')+b('rollback')+'</div>');
+       const owners=stage.querySelector('[data-owners]'),seen=new Set();
+       for(const [i,item] of info.sources.entries()){
+         const row=document.createElement('p');
+         const origin=item.direction==='in'?t('وارد','Inbound'):sources[item.send_origin]||sources.unknown;
+         const outside=item.owner&&item.owner!=='app';
+         row.textContent=[origin,date(item.occurred_at*1000),item.imported?t('سجل مستورد','Imported'):
+           outside?t('تحكّم خارجي','External control'):t('تحكّم لبيلي','Labbily control')].join(' · ');
+         if(!item.imported&&outside&&!seen.has(item.thread_id)){
+           row.append(document.createTextNode(t(' · المتابعات معلّقة. استئنافها منفصل.',' · Follow-ups paused. Resume them separately.')));
+           row.insertAdjacentHTML('beforeend',b('resume'));
+           row.querySelector('button').dataset.index=String(i);seen.add(item.thread_id);
+         }
+         owners.append(row);
+       }
+     }
+   }
+   modal.markClean();focus(restore);
+ }
+ async function action(key,el){
+   if(busy||!safe())return;
+   busy=true;stage.setAttribute('aria-busy','true');status.textContent=t('جارٍ التحقق…','Checking…');
+   let next=key;
+   try{
+     if(['cloud','coexistence','refresh'].includes(key)){
+       if(key!=='refresh')mode=key;
+       const session=await send(base+'/start','POST',{mode});
+       state=session.state;
+       if(!safe()){cancel();return}
+       const qr=mode==='coexistence';
+       stage.innerHTML='<h3>'+labels[mode]+'</h3><p>'+
+         (qr?t('محاكاة QR في نافذة Meta المستضافة. لا يوجد رمز قابل للمسح. لا تشارك رمز التحقق أو PIN.',
+         'Simulated QR in Meta’s hosted signup. No scannable code. Never share a verification code or PIN.'):
+         t('محاكاة اختيار الحساب السحابي الموثّق.','Simulate selecting the verified cloud account.'))+'</p>'+
+         (qr?'<label><input type="checkbox" name="history"> '+t('أوافق على استيراد جهات الاتصال والسجل المتاح فقط','Import contacts and available history with my consent')+'</label>':'')+
+         '<div class="actions">'+b('cancel')+b('deny')+b('allow')+'</div>';
+       status.textContent=t('تنتهي الجلسة خلال دقيقتين.','The session expires in two minutes.');
+       clearTimeout(timer);
+       timer=setTimeout(()=>{
+         if(!safe()||state!==session.state||busy)return;
+         state='';stage.innerHTML=b('refresh')+b('cancel');
+         status.textContent=t('انتهت جلسة الربط. جدّدها للمتابعة.','Signup expired. Refresh to continue.');focus('refresh');
+       },session.expires_in*1000);
+       focus('allow');return;
+     }
+     let result,message='';
+     if(['allow','deny','cancel'].includes(key)){
+       clearTimeout(timer);
+       const token=state;state='';
+       if(token)result=await send(base+'/complete','POST',{state:token,decision:key,history:!!stage.querySelector('[name=history]')?.checked});
+       if(key!=='allow'){
+         result=info;next=mode;
+         if(key==='deny')message=t('رُفض التفويض. لم يتغيّر الرقم.','Access denied. Number unchanged.');
+       }
+     }else if(key==='reload')result=await api(base);
+     else{
+       if(['rollback','resume','disconnect'].includes(key)&&!await confirmDialog({title:labels[key],
+         body:t('لا يمكن استرجاع ما قُبل. لا تُستأنف أي متابعة تلقائيًا.','Accepted messages cannot be recalled. Follow-ups do not restart automatically.')})){
+         status.textContent='';return;
+       }
+       const owner=info.sources?.[Number(el.dataset.index)];
+       result=await send(base+'/action','POST',{action:key,grant:info.grant,cursor:info.cursor||'',
+         thread:owner?.thread_id||'',changed_at:owner?.changed_at||0});
+       if(['phone_reply','history','incoming'].includes(key))message=t('أُضيف للمعالجة المحلية. حدّث بعد المعالجة.','Queued locally. Refresh after processing.');
+     }
+     if(safe()){render(result,next);status.textContent=message}
+   }catch(error){
+     if(!safe())return;
+     if(info)render(info,mode);else stage.innerHTML=b('reload');
+     status.textContent=({expired_signup:t('انتهت الجلسة. ابدأ من جديد.','Session expired. Start again.'),
+       sandbox_busy:t('انتظر انتهاء جلسة الاختبار.','Wait for the sandbox session to expire.'),
+       not_registered:t('الرقم غير مسجل في تطبيق الأعمال. لم يتم تحويله.','Number not registered in the Business app. No conversion made.'),
+       reconcile_before_retry:t('طابق النتائج المجهولة قبل إعادة الربط.','Reconcile unknown outcomes before reconnecting.')
+     })[error.code]||t('تعذر التحقق. راجع الملكية والحالة قبل إعادة المحاولة.','Could not verify. Check ownership and status before retrying.');
+   }finally{busy=false;stage.removeAttribute('aria-busy')}
+ }
+ stage.onclick=e=>{const el=e.target.closest('[data-phone-action]');if(el)action(el.dataset.phoneAction,el)};
+ action('reload');
 }

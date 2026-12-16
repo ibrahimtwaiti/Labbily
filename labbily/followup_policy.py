@@ -138,8 +138,13 @@ def assess(db,actor,account,ticket,step,at,expires,clock,*,binding=None,recipien
             return deny('HUMAN_CONTROL')
         if channel=='whatsapp':
             from .zernio_sandbox import lookup
+            from . import zernio_phone
+            phone=zernio_phone.lookup(db,tid,aid)
             session=lookup(db,tid,aid)
-            if (not session or not session['activated_at'] or session['expires_at']<=allowed
+            if phone:
+                if not zernio_phone.active(phone,bound['grant_version'],allowed) or step['template']:
+                    return deny('CAPABILITY_UNKNOWN')
+            elif (not session or not session['activated_at'] or session['expires_at']<=allowed
                     or session['recipient']!=peer['provider_user_id'] or session['grant_version']!=bound['grant_version']):
                 return deny('CAPABILITY_UNKNOWN')
     elif channel=='telegram':

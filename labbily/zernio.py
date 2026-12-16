@@ -40,6 +40,8 @@ def configure(db, actor, enabled):
         VALUES(?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET enabled=excluded.enabled,
         revision=channel_profiles.revision+1 WHERE channel_profiles.enabled<>excluded.enabled""",
         (tid, 'simulation', uid(), int(enabled)))
+    if not enabled:
+        db.execute("UPDATE channel_phone_links SET health='paused' WHERE tenant_id=?",(tid,))
     audit(db, actor, 'zernio.enable' if enabled else 'zernio.pause', tid)
     return {'enabled': enabled, 'mode': 'simulation'}
 

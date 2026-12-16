@@ -35,8 +35,14 @@ def access(db,t,manual=False):
     if not one(db,"""SELECT id FROM service_consents WHERE tenant_id=? AND identity_id=?
                AND purpose=? AND revoked_at IS NULL""",(tid,t['identity_id'],CONSENT)):
         return 'consent'
-    if one(db,'SELECT 1 FROM channel_sandbox WHERE tenant_id=? AND account_id=?',(tid,row['account_id'])):
+    if one(db,'SELECT 1 FROM channel_sandbox WHERE tenant_id=? AND account_id=? AND expires_at>?',
+           (tid,row['account_id'],int(time.time()))):
         return 'human_only'
+    if row['channel']=='whatsapp':
+        from . import zernio_phone
+        phone=zernio_phone.lookup(db,tid,row['account_id'])
+        if phone and not zernio_phone.active(phone,row['grant_version'],int(time.time())):
+            return 'grant'
     latest=one(db,"""SELECT c.status,o.owner FROM service_messages m JOIN channel_items c
         ON c.tenant_id=m.tenant_id AND c.account_id=m.account_id AND c.platform_id=m.provider_id
         LEFT JOIN channel_control o ON o.tenant_id=c.tenant_id AND o.account_id=c.account_id AND o.thread_id=c.thread_id

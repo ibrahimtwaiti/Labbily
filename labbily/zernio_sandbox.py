@@ -33,6 +33,9 @@ def start(aid:str,data:dict,u=Depends(user)):
     with transaction() as db:
         p=profile(db,u)
         b=zernio.binding(db,u,aid)
+        from .zernio_phone import lookup as phone
+        if phone(db,u['tenant_id'],aid):
+            raise HTTPException(409,'mode_pinned')
         if b['channel']!='whatsapp' or zernio.decision(b,'dm.reply')!='eligible':
             raise HTTPException(409,'sandbox_unavailable')
         clock=int(time.time())
@@ -92,6 +95,12 @@ def authorize(db,account,ticket,payload,*,enqueue=False):
     link=one(db,"""SELECT b.*,p.enabled,a.state,a.channel,p.revision FROM channel_bindings b
         JOIN channel_profiles p ON p.tenant_id=b.tenant_id JOIN service_accounts a ON a.id=b.account_id
         WHERE b.tenant_id=? AND b.account_id=?""",(tid,aid))
+    from . import zernio_phone
+    number=zernio_phone.lookup(db,tid,aid)
+    if number:
+        if not link or link['channel']!='whatsapp' or link['transfer_stage']!='source':
+            raise HTTPException(409,'phone_unavailable')
+        return zernio_phone.authorize(db,link,number,ticket,payload,enqueue)
     if (not link or link['channel']!='whatsapp' or zernio.decision(link,'dm.reply')!='eligible'
             or summary(row)['state']!='active' or row['grant_version']!=link['grant_version']):
         raise HTTPException(409,'sandbox_inactive')

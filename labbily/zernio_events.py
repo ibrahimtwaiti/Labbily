@@ -72,6 +72,10 @@ def normalize(data):
     incoming = kind=='message.received'
     if m['direction']!=('incoming' if incoming else 'outgoing'):
         raise ValueError('invalid_direction')
+    if base['platform']=='whatsapp' and (data['conversation'].get('isGroup') or
+            data['conversation'].get('type') in ('group','call') or m.get('type') in ('group','call') or
+            (incoming and m.get('source') in ('cloud_api','whatsapp_business_app','meta_business_agent'))):
+        raise ValueError('unsupported_phone_event')
     body=m.get('text')
     attachment = None
     parts = m.get('attachments') or []
@@ -181,6 +185,12 @@ def sync_page(db,actor,aid,surface,grant,cursor,next_cursor,records):
     if actor['role']!='admin' or surface not in ('dm','public') or len(records)>100:
         raise HTTPException(403,'sync_denied')
     bound=zernio.binding(db,actor,aid)
+    if bound['channel']=='whatsapp':
+        from . import zernio_phone
+        phone=zernio_phone.lookup(db,actor['tenant_id'],aid)
+        if (not zernio_phone.active(phone,grant,int(time.time())) or phone['history']!='requested'
+                or surface!='dm' or phone['mode']!='coexistence'):
+            raise HTTPException(409,'history_unavailable')
     if bound['channel']=='telegram':
         raise HTTPException(409,'bot_history_unavailable')
     if bound['grant_version']!=grant or zernio.decision(bound,surface+'.read')!='eligible':
@@ -219,11 +229,23 @@ def project(db,account,event):
         apply_status(db,aid,event['id'],event['status'],event['at'])
         update_status(db,tid,aid,event['id'])
         return False
+    phone=None
+    if account['channel']=='whatsapp':
+        from . import zernio_phone
+        phone=zernio_phone.lookup(db,tid,aid)
+        if phone and event['imported'] and phone['history'] not in ('requested','partial'):
+            return False
+        if phone and event['type']=='message' and not event['imported'] and event['at']>int(time.time())+60:
+            raise ValueError('future_phone_message')
+        if phone and not zernio_phone.active(phone,event['grant'],int(time.time())):
+            event['standby']=True
     thread=(tid,aid,event['surface'],event['thread'])
     db.execute('INSERT INTO channel_threads VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING',(*thread,uid()))
     thread_id=one(db,"""SELECT id FROM channel_threads WHERE tenant_id=? AND account_id=?
         AND surface=? AND external_thread=?""",thread)['id']
     if event['type']=='conversation.control_changed':
+        if phone and event['owner']=='app':
+            return False  # Only explicit authorized resumption clears the external owner.
         applied=db.execute("""INSERT INTO channel_control VALUES(?,?,?,?,?)
             ON CONFLICT(tenant_id,account_id,thread_id) DO UPDATE SET owner=excluded.owner,changed_at=excluded.changed_at
             WHERE excluded.changed_at>channel_control.changed_at""",(tid,aid,thread_id,event['owner'],event['at']))
@@ -240,6 +262,16 @@ def project(db,account,event):
         (tid,aid,event['surface'],thread_id,event['id'],event['provider_id'],event['direction'],event['at'],
          int(historical),event['body'] if public or historical or echo else None,event.get('parent'),
          'sent' if echo else 'standby' if event.get('standby') else 'received',event.get('author',event['user'])))
+    if (not stored.rowcount and phone and not historical and
+            int(time.time())-86400<event['at']<=int(time.time())):
+        # Imported/live overlap: prefer the verified live envelope once.
+        stored=db.execute("""UPDATE channel_items SET imported=0,occurred_at=?,status=?,preview_text=?
+                 WHERE tenant_id=? AND account_id=? AND surface='dm' AND platform_id=? AND external_id=?
+                 AND thread_id=? AND direction=? AND imported=1""",
+                 (event['at'],'sent' if echo else 'standby' if event.get('standby') else 'received',
+                  event['body'] if echo else None,tid,aid,event['id'],event['provider_id'],thread_id,event['direction']))
+    if stored.rowcount and echo and phone:
+        zernio_phone.source(db,account,event,thread_id)
     if not stored.rowcount or public or historical:
         return False
     if echo:

@@ -26,7 +26,7 @@ def signup(db, actor, mode, observation=None):
             or (mode=='coexistence' and evidence.get('business_app_eligible') is not True)):
         raise HTTPException(409,'ownership_or_eligibility_unverified')
     return {'method':'GET','path':'/v1/connect/whatsapp','profileId':p['profile_id'],
-            'onboarding':mode,'external_allowed':False,'number_release':False}
+            'onboarding':'business_app' if mode=='coexistence' else 'api','external_allowed':False,'number_release':False}
 
 
 def link(db, actor, aid, permission):

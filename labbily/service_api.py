@@ -235,8 +235,19 @@ def ticket(ident:str,u=Depends(user)):
         from .media_policy import public_rules
         t['media_rules']=public_rules(a['channel'])
         if a['provider_id'].startswith('z:') and a['channel']=='whatsapp':
-            from . import zernio_sandbox
-            t['sandbox']=zernio_sandbox.summary(zernio_sandbox.lookup(db,u['tenant_id'],a['id']))
+            from . import zernio_sandbox,zernio_phone
+            phone=zernio_phone.lookup(db,u['tenant_id'],a['id'])
+            if phone:
+                bound=zernio_phone.zernio.binding(db,u,a['id'])
+                try:
+                    zernio_phone.authorize(db,bound,phone,t,{'kind':'text'},True)
+                    state='eligible'
+                except HTTPException:
+                    state='unavailable'
+                t['social']=dict(state=state,partial=True,audience='dm',limit=4000)
+                t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
+            else:
+                t['sandbox']=zernio_sandbox.summary(zernio_sandbox.lookup(db,u['tenant_id'],a['id']))
         if a['provider_id'].startswith('z:'):
             from .zernio_automation import handoff
             t['handoff']=handoff(db,t,a['id'])
