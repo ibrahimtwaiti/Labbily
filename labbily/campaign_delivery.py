@@ -105,6 +105,8 @@ def launch(ident: str, data: Launch, u=Depends(user)):
             # Messenger and Instagram cannot start conversations outside the customer's window with templates.
             raise HTTPException(409, 'campaign_channel_requires_templates')
         a = get(db, 'service_accounts', data.account_id, u)
+        if a['provider_id'].startswith('z:'):
+            raise HTTPException(409, 'external_broadcast_disabled')
         if a['channel'] != c['channel'] or a['state'] != 'verified':
             raise HTTPException(409, 'channel_requires_connection_check')
         for s in steps:

@@ -180,7 +180,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
    if(me && workspaceScope(me)===identity)call('complete',{state:old,decision:'cancel'}).catch(()=>{});
  };
  dialog.addEventListener('close',()=>{cancel();if(trigger.isConnected)trigger.focus()},{once:true});
- form.addEventListener('change',()=>dialog.markClean());
+ form.addEventListener('change',event=>{if(!event.target.closest('details'))dialog.markClean()});
  stage.addEventListener('click',async event=>{
    const choice=event.target.closest('button')?.dataset.choice;
    if(!['sandbox','simulate'].includes(choice)||busy||!live())return;
@@ -224,7 +224,9 @@ function simulatedConnector(trigger, directory, channel, draft) {
        (active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
      if(active&&channel==='whatsapp'){
        stage.insertAdjacentHTML('beforeend','<p>'+t('رقم اصطناعي واحد • 0123. لا إرسال خارجي.','One fictional phone • 0123. No external send.')+'</p>'+
-          action('sandbox',t('بدء جلسة الاختبار','Start sandbox session')));
+          action('sandbox',t('بدء جلسة الاختبار','Start sandbox session'))+
+          '<p>'+t('ربط رقمك أو استخدامه مع تطبيق الأعمال يتطلب التحقق من الملكية والأهلية.','Own-number signup and coexistence require verified ownership and eligibility.')+'</p>');
+       whatsappSample(stage,current.id);
      }
      nav.innerHTML=active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
    }
@@ -282,4 +284,47 @@ function simulatedConnector(trigger, directory, channel, draft) {
    }
  };
  render(linked?2:0);
+}
+
+function whatsappSample(container,account){
+ const t=sv;
+ const form=container.closest('form');
+ const section=document.createElement('details');
+ section.innerHTML='<summary>'+t('معاينة قالب تجريبي','Preview a sample template')+'</summary>'+
+   '<p>'+t('مثال فقط. يتطلب إرسال القوالب اعتمادًا وموافقة وقد تترتب عليه رسوم.','Example only. Template sending requires approval and consent and may incur charges.')+'</p>'+
+   '<label class="field">'+t('لغة القالب','Template language')+'<select name="sample_language"><option value="ar">العربية</option><option value="en">English</option></select></label>'+
+   '<label class="field">'+t('اسم تجريبي','Sample name')+'<input name="sample_name" maxlength="80" autocomplete="off"></label>'+
+   '<p>'+t('المرفقات غير متاحة في المحاكاة','Attachments unavailable in simulation')+'</p>'+
+   '<p dir="auto" data-sample-text></p><p role="status"></p><button type="button" class="outline" data-sample-check></button>';
+ container.append(section);
+ const language=form.elements.sample_language, name=form.elements.sample_name;
+ language.value=LANG==='ar'?'ar':'en';
+ const output=section.querySelector('[data-sample-text]'), status=section.querySelector('[role=status]'), check=section.querySelector('button');
+ let revision='',generation=0;
+ const reset=()=>{
+   generation++;revision='';check.disabled=false;output.textContent='';status.textContent='';
+   check.textContent=t('عرض المعاينة','Preview');
+ };
+ section.addEventListener('input',reset);
+ section.addEventListener('change',reset);
+ section.addEventListener('toggle',()=>{if(!section.open)reset()});
+ reset();
+ check.onclick=async()=>{
+   if(!name.value.trim()){status.textContent=t('أدخل اسمًا للمعاينة.','Enter a sample name.');name.focus();return}
+   const run=++generation,scope=workspaceScope(me);
+   check.disabled=true;
+   status.textContent=t('جارٍ التحقق…','Checking…');
+   const active=()=>run===generation&&section.isConnected&&section.open&&form.closest('dialog')?.open&&me&&workspaceScope(me)===scope;
+   try{
+     const r=await send('/v2/zernio/whatsapp/'+encodeURIComponent(account)+'/preview','POST',
+       {language:language.value,name:name.value.trim(),...(revision?{revision}:{})});
+     if(!active())return;
+     output.textContent=r.preview;
+     status.textContent=revision?t('تم التحقق من المثال دون إرسال.','Sample checked. Nothing sent.'):t('مثال غير معتمد','Unapproved sample');
+     revision=r.revision;check.textContent=t('إعادة التحقق دون إرسال','Recheck without sending');
+   }catch{
+     if(!active())return;
+     reset();status.textContent=t('تغيّرت الحالة. راجع البيانات وأعد المعاينة.','Status changed. Review the fields and preview again.');
+   }finally{if(active())check.disabled=false}
+ };
 }

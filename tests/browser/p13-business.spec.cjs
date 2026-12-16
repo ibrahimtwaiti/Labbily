@@ -1,0 +1,58 @@
+const {test,expect}=require('./fixture.cjs');
+
+for(const lang of ["ar","en"])test("Sample preview and cancellation "+lang,async({page,baseURL})=>{
+  const login=async(email,password)=>{
+    const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
+    expect(result.ok()).toBeTruthy();
+    const csrf=(await (await page.request.get('/api/me')).json()).csrf;
+    return {Origin:baseURL,'X-CSRF-Token':csrf};
+  };
+  const provider=await login('ui@example.test','ui-only-long-password');
+  const flag=await page.request.put('/api/admin/workspaces/ui-service/zernio',{headers:provider,data:{enabled:true}});
+  expect(flag.ok()).toBeTruthy();
+  await page.context().clearCookies();
+  const headers=await login('meta@example.test','service-test-password');
+  const post=async(path,data={})=>{
+    const result=await page.request.post('/api/'+path,{headers,data});
+    expect(result.ok()).toBeTruthy();
+    return result.json();
+  };
+  const {state}=await post('v2/zernio/start',{channel:'whatsapp'});
+  const {account}=await post('v2/zernio/complete',{state,decision:'allow'});
+  if(lang==='ar')await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:lang==='ar'?'reduce':'no-preference'});
+  await page.goto('/app/channels?lang='+lang);
+  const open=page.locator('[data-simulate=whatsapp]');
+  await open.press('Enter');
+  const sample=page.locator('.v3-drawer details:has([data-sample-check])');
+  await sample.locator('summary').press('Enter');
+  const name=sample.locator('input[name=sample_name]');
+  const check=sample.locator('[data-sample-check]');
+  await name.fill('Demo');
+  await check.press('Enter');
+  await expect(sample.locator('[data-sample-text]')).toContainText(lang==='ar'?'مرحبًا Demo':'Hello Demo');
+  await expect(sample).toContainText(lang==='ar'?'رسوم':'charges');
+  await expect(sample).toContainText(lang==='ar'?'المرفقات':'Attachments');
+  const url='**/whatsapp/'+account+'/preview';
+  await page.route(url,route=>route.fulfill({status:409,json:{detail:'preview_changed'}}),{times:1});
+  await check.press('Enter');
+  await expect(sample.locator('[role=status]')).toContainText(lang==='ar'?'تغيّرت':'Status changed');
+  await expect(name).toHaveValue('Demo');
+  let release;
+  const hold=new Promise(resolve=>release=resolve);
+  await page.route(url,async route=>{await hold;await route.continue()});
+  await check.press('Enter');
+  await expect(check).toBeDisabled();
+  await name.fill('Changed');
+  const response=page.waitForResponse(r=>r.url().endsWith('/preview'));
+  release();
+  await response;
+  await expect(sample.locator('[data-sample-text]')).toBeEmpty();
+  await page.keyboard.press('Escape');
+  const confirm=page.getByRole('alertdialog');
+  await confirm.getByRole('button',{name:lang==='ar'?'متابعة التعديل':'Keep editing'}).press('Enter');
+  await expect(name).toHaveValue('Changed');
+  await name.press('Escape');
+  await confirm.getByRole('button',{name:lang==='ar'?'تجاهل':'Discard'}).press('Enter');
+  await expect(open).toBeFocused();
+});

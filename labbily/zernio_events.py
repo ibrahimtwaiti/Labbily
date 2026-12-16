@@ -69,9 +69,21 @@ def normalize(data):
     if m['direction']!=('incoming' if incoming else 'outgoing'):
         raise ValueError('invalid_direction')
     body=m.get('text')
+    attachment = None
+    parts = m.get('attachments') or []
+    if parts and incoming and base['platform']=='whatsapp':
+        # Reduce the signed fixture to an opaque ID. Never persist or follow a remote URL.
+        part = parts[0] if isinstance(parts,list) and len(parts)==1 else {}
+        match = re.fullmatch(r'https://zernio\.com/api/v1/whatsapp/media/([0-9]{1,64})(?:\?accountId=([^&?#]+))?',
+                             part.get('url',''))
+        if (match and match[2] in (None,external) and not part.get('unavailableReason')
+                and part.get('type') in {'image','audio','video','document','file'}):
+            attachment = {'id':match[1],'adapter':'zernio'}
+        else:
+            body = body or '[مرفق غير مدعوم / Unsupported attachment]'
     return dict(base,type='message',direction='in' if incoming else 'out',at=timestamp(m['sentAt']),
                 user=required(m['sender']['id']),body=required(body,4000) if body else '',
-                kind='text',source=m.get('source',''),standby=bool((data.get('metadata') or {}).get('standby')))
+                kind='attachment' if parts else 'text',media=attachment,source=m.get('source',''),standby=bool((data.get('metadata') or {}).get('standby')))
 
 
 def mapping(db, event):

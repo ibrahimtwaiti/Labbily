@@ -321,6 +321,8 @@ def fetch_provider_media(account, descriptor, spool):
     import ipaddress
     import socket
     from . import service as s
+    if (account.get('provider_id') or '').startswith('z:'):
+        raise HTTPException(409, 'external_media_disabled')
     headers = {}; expected = ''; url = descriptor.get('url', '')
     if account['channel'] == 'whatsapp':
         provider_mid = descriptor.get('id', '')
@@ -381,6 +383,8 @@ def process_media():
             a = one(db, "SELECT a.* FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.id=? AND a.state!='disconnected' AND t.status!='suspended'", (job['account_id'],))
             if not a:
                 raise HTTPException(409, 'account_unavailable')
+            if (a.get('provider_id') or '').startswith('z:'):
+                raise HTTPException(409, 'external_media_disabled')
             storage = client()
             # Bounded memory: the download spills to a temporary file past 8 MB and is streamed onwards from there.
             with tempfile.SpooledTemporaryFile(max_size=SPOOL_MEMORY) as spool:
