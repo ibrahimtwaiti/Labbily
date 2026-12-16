@@ -88,6 +88,18 @@ channelsView=async function(target){
  const group=(id,title,body)=>'<section class="app-group" aria-labelledby="apps-'+id+'"><h3 id="apps-'+id+'">'+title+'</h3><div class="app-grid">'+body+'</div></section>';
  const groups=document.createElement('div');groups.className='app-groups';
  groups.innerHTML=group('channels',sv('قنوات المراسلة','Messaging channels'),channelCards.join(''))+group('site',sv('أدوات الموقع','Site tools'),toolCards)+group('integrations',sv('التكاملات','Integrations'),integrationCards);
+ if(data.simulation){
+   const draft={}, titles={x:'X (Twitter)',whatsapp:'WhatsApp',instagram:'Instagram',messenger:'Messenger',
+     telegram:'Telegram',tiktok:'TikTok Business',googlebusiness:'Google Business'};
+   const tiles=data.simulation.channels.map(key=>card({app:'simulation-'+key,mark:appMark('integrations'),title:titles[key],
+     text:key==='x'?sv('إكس · تويتر · الرسائل والتعليقات','Private messages and public comments'):sv('حساب تجريبي دون إرسال','Test account without sending'),
+     state:['tool',sv('محاكاة','Simulation')],actions:'<button class="outline" type="button" data-simulate="'+esc(key)+'">'+sv('إعداد الربط','Set up connection')+'</button>'})).join('');
+   groups.insertAdjacentHTML('beforeend',group('simulation',sv('تجربة ربط القنوات','Simulate channel connections'),tiles));
+   for(const trigger of groups.querySelectorAll('[data-simulate]')){
+     const key=trigger.dataset.simulate;trigger.dataset.title=titles[key];
+     trigger.onclick=()=>simulatedConnector(trigger,data.simulation,key,draft);
+   }
+ }
  grid.replaceWith(groups);catalog.append(detail);
  const cards=[...groups.querySelectorAll('.app-card')];
  groups.querySelectorAll('[data-connect]').forEach(b=>b.onclick=()=>openConnector(b.dataset.connect));
@@ -148,3 +160,102 @@ channelsView=async function(target){
  const requested=new URLSearchParams(location.search).get('app');if(selectors[requested])openConnector(requested);
  else if(requested==='google_calendar')groups.querySelector('[data-app=google_calendar]')?.scrollIntoView({block:'center'});
 };
+
+// The mock grant lives only in the open drawer. Keep safe team choices in this directory instance.
+function simulatedConnector(trigger, directory, channel, draft) {
+ const t=sv, linked=directory.linked.find(a=>a.channel===channel);
+ const title=channel==='x'?'X (Twitter)':trigger.dataset.title;
+ const labels=[t('الوجهة','Destination'),t('التفويض','Authorization'),t('الحساب المرتبط','Linked account')];
+ const dialog=openDrawer({title,subtitle:directory.workspace+' · '+t('محاكاة محلية','Local simulation'),
+   body:'<ol class="connection-steps" data-steps></ol><div data-stage></div><p role="status" data-progress></p>',
+   footer:'<div class="v3-actions" data-nav></div>'});
+ const find=s=>dialog.querySelector(s), form=find('form'), stage=find('[data-stage]'), nav=find('[data-nav]');
+ const progress=find('[data-progress]'), error=find('.v3-drawer-body > .error');
+ let state='', busy=false, index=0, current=linked;
+ const identity=workspaceScope(me), live=()=>dialog.open && trigger.isConnected && me && workspaceScope(me)===identity;
+ const call=(name,data)=>send('/v2/zernio/'+name,'POST',data);
+ const cancel=()=>{
+   if(!state)return;
+   const old=state;state='';
+   if(me && workspaceScope(me)===identity)call('complete',{state:old,decision:'cancel'}).catch(()=>{});
+ };
+ dialog.addEventListener('close',()=>{cancel();if(trigger.isConnected)trigger.focus()},{once:true});
+ form.addEventListener('change',()=>dialog.markClean());
+ const action=(id,text,primary=false)=>'<button type="button" data-choice="'+id+'" class="'+(primary?'':'outline')+'">'+text+'</button>';
+ function render(step) {
+   index=step;
+   find('[data-steps]').innerHTML=labels.map((x,i)=>'<li'+(i===index?' aria-current="step"':'')+'><b>'+(i<index?icon('check'):i+1)+'</b><div><strong>'+x+'</strong>'+(i===index?'<p>'+t('الخطوة الحالية','Current step')+'</p>':'')+'</div></li>').join('');
+   if(step===0){
+     stage.innerHTML='<p>'+t('لن نرسل رسائل أو نخصم أي رصيد.','No messages or charges will be made.')+'</p>'+
+       (current?'<p><bdi>'+esc(current.label)+'</bdi> · '+t('إعادة تفويض نفس الحساب فقط','Reauthorize this account only')+'</p>':
+        '<label class="field">'+t('القسم','Department')+'<select name="team" required><option value="">'+t('اختر الوجهة','Choose destination')+'</option>'+
+        [['all',t('صندوق الوارد المشترك','Shared inbox')],...directory.teams.map(item=>[item.id,item.name])].map(([id,name])=>
+          '<option value="'+esc(id)+'"'+(draft[channel]===id?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>')+
+       '<details><summary>'+t('كيف يعمل الربط؟','How does this work?')+'</summary><p>'+t('تُلغى الجلسة عند الرجوع. نحتفظ باختيار القسم هنا فقط.','Going back cancels authorization. Only your department choice stays here.')+'</p></details>';
+     nav.innerHTML=action('start',t('متابعة','Continue'),true);
+   } else if(step===1) {
+     stage.innerHTML='<h3>'+t('السماح بالربط التجريبي؟','Allow simulated connection?')+'</h3><p>'+
+       (channel==='x'?t('الرسائل الخاصة والتعليقات العلنية منفصلة. قد تغيب الرسائل المشفّرة. قد تُحتسب تكلفة للقراءة والرد عند التشغيل الفعلي.','Private messages and public comments are separate. Encrypted messages may be missing. Live reads and replies may cost money.'):
+         t('هذه معاينة للحساب وصلاحياته دون اتصال خارجي.','Preview the account and its permissions offline.'))+'</p>';
+     nav.innerHTML=action('back',t('رجوع','Back'))+action('deny',t('رفض','Decline'))+action('allow',t('سماح','Allow'),true);
+   } else {
+     const active=current.status==='active';
+     stage.innerHTML='<h3><bdi>'+esc(title)+'</bdi></h3><p>'+esc(directory.workspace)+'</p><p role="status">'+
+       (active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
+     nav.innerHTML=active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
+   }
+   enhanceWithin(stage);
+   (stage.querySelector('.v3-trigger')||nav.querySelector('button'))?.focus();
+ }
+ function setBusy(value){
+   busy=value;
+   form.setAttribute('aria-busy',String(value));
+   dialog.querySelectorAll('button').forEach(b=>b.disabled=value);
+   progress.textContent=value?t('جارٍ التحقق…','Checking…'):'';
+ }
+ dialog.addEventListener('cancel',e=>{if(busy){e.preventDefault();e.stopImmediatePropagation()}},true);
+ nav.onclick=async e=>{
+   const choice=e.target.closest('button')?.dataset.choice;
+   if(!choice||busy||!live())return;
+   error.textContent='';
+   if(choice==='back'||choice==='restart'){cancel();render(0);return}
+   const team=form.elements.team;
+   if(choice==='start' && team && !team.value){
+     error.textContent=t('اختر القسم أولًا.','Choose a department first.');
+     (stage.querySelector('.v3-trigger')||team).focus();return;
+   }
+   if(team)draft[channel]=team.value;
+   setBusy(true);
+   let next=0, message='';
+   try {
+     if(choice==='start'){
+       const result=await call('start',{channel,team:team&&team.value!=='all'?team.value:'',account:current?.id||''});
+       state=result.state;
+       if(!live()){cancel();return}
+       next=1;
+     } else if(choice==='allow'||choice==='deny'){
+       const token=state;state='';
+       const result=await call('complete',{state:token,decision:choice});
+       if(!live())return;
+       if(result.connected){
+         if(!current){current={id:result.account,label:title,channel};directory.linked.push(current)}
+         current.status='active';next=2;
+       }else message=t('رُفض التفويض. ابدأ جلسة جديدة للمتابعة.','Consent declined. Start a new session to continue.');
+     } else if(choice==='health'||choice==='disconnect'){
+       const result=await call('accounts/'+encodeURIComponent(current.id)+'/'+choice,{});
+       if(!live())return;
+       current.status=result.status;next=2;
+       if(choice==='health')message=t('تم التحقق من حالة المحاكاة.','Simulation status checked.');
+     }
+   } catch(err) {
+     message=({invalid_session:t('انتهت الجلسة. ابدأ تفويضًا جديدًا.','Session expired. Start a new authorization.'),
+       twitter_passthrough:t('راجع الفوترة قبل الربط.','Review billing before connecting.'),
+       insufficient_balance:t('الرصيد غير كافٍ. راجع المسؤول.','Insufficient balance. Contact an administrator.'),
+       account_mismatch:t('الحساب مختلف. أعد ربط الحساب الأصلي.','Account mismatch. Reconnect the original account.')
+     })[err.code]||t('تعذّر تأكيد الربط. تحقّق من الحساب قبل المحاولة مجددًا.','Could not confirm. Check the account before trying again.');
+   } finally {
+     if(live()){setBusy(false);render(next);progress.textContent=message}
+   }
+ };
+ render(linked?2:0);
+}

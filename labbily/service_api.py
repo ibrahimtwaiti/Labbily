@@ -37,6 +37,7 @@ def version(data,current):
 
 @router.get('/api/v2/accounts')
 def accounts(u=Depends(user)):
+    from .zernio_connect import directory
     permit(u,'settings')
     with transaction() as db:
         data=rows(db,"""SELECT a.*,g.health token_health,g.checked_at token_checked_at,
@@ -45,10 +46,12 @@ def accounts(u=Depends(user)):
             LEFT JOIN meta_connections w ON w.account_id=a.id AND w.tenant_id=a.tenant_id
             LEFT JOIN meta_page_connections p ON p.account_id=a.id AND p.tenant_id=a.tenant_id
             WHERE a.tenant_id=? ORDER BY a.created_at""",(u['tenant_id'],))
+        simulation = directory(db,u)
     for a in data:
         a['capabilities']=s.capabilities(a['channel']); a['credentials_configured']=bool(s.token(a))
         a['token_ref']='LABBILY_CHANNEL_'+a['id'].upper()+'_TOKEN'
-    return {'accounts':data,'capabilities':[s.capabilities(c) for c in sorted(s.CHANNELS)]}
+    return {'accounts':data,'capabilities':[s.capabilities(c) for c in sorted(s.CHANNELS)],
+            **({'simulation':simulation} if simulation else {})}
 
 @router.post('/api/v2/accounts',status_code=201)
 def create_account(data:dict,u=Depends(user)):

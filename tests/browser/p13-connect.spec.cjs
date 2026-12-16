@@ -1,0 +1,50 @@
+const {test,expect}=require('./fixture.cjs');
+
+for(const lang of ['ar','en'])test('simulated X consent, safe resume and revoke '+lang,async({page,baseURL})=>{
+  if(lang==='ar')await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:lang==='ar'?'reduce':'no-preference'});
+  const login=async(email,password)=>{
+    const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
+    expect(result.ok()).toBeTruthy();
+    return (await (await page.request.get('/api/me')).json()).csrf;
+  };
+  const csrf=await login('ui@example.test','ui-only-long-password');
+  const configured=await page.request.put('/api/admin/workspaces/ui-service/zernio',{
+    headers:{Origin:baseURL,'X-CSRF-Token':csrf},data:{enabled:true}});
+  expect(configured.ok()).toBeTruthy();
+  await page.context().clearCookies();
+  await login('meta@example.test','service-test-password');
+  await page.goto('/app/channels?lang='+lang);
+  const open=page.locator('[data-simulate=x]');
+  await page.locator('.channel-apps header input').fill('Twitter');
+  await open.press('Enter');
+  const drawer=page.locator('dialog[open].v3-drawer');
+  const choose=name=>drawer.locator('[data-choice='+name+']');
+  await choose('start').click();
+  await expect(drawer.locator('[role=alert]')).not.toBeEmpty();
+  await expect(drawer.locator('.v3-trigger')).toBeFocused();
+  await drawer.locator('.v3-trigger').click();
+  await page.getByRole('option',{name:lang==='ar'?'صندوق الوارد المشترك':'Shared inbox'}).click();
+  await choose('start').click();
+  await expect(choose('back')).toBeVisible();
+  if(process.env.P13_SCREENSHOTS)await drawer.screenshot({path:'qa-reports/wizard-'+lang+'.png',animations:'disabled'});
+  await choose('back').click();
+  await expect(drawer.locator('select')).toHaveValue('all');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await open.press('Enter');
+  await expect(drawer.locator('select')).toHaveValue('all');
+  await choose('start').click();
+  await choose('deny').click();
+  await expect(drawer.locator('[data-progress]')).toContainText(lang==='ar'?'رُفض':'declined');
+  await choose('start').click();
+  let completions=0;
+  page.on('request',r=>{if(r.url().endsWith('/zernio/complete'))completions++});
+  await choose('allow').evaluate(b=>{b.click();b.click()});
+  await expect(choose('health')).toBeVisible();
+  expect(completions).toBe(1);
+  await expect(drawer).toContainText(lang==='ar'?'محاكاة':'simulation');
+  expect(await drawer.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await choose('disconnect').click();
+  await expect(choose('restart')).toBeVisible();
+});
