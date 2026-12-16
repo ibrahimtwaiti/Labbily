@@ -2,8 +2,8 @@
 
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0
 
-Owner authorized P13 on this existing branch only. [P13.12 · Z-Q13](P13/evidence/P13.12.md) locally verified at `f334d59eaec789178f501cd778403464b6f39895`.
-Resume **P13.13** via LTEES status and context. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
+Owner authorized P13 on this existing branch only. [P13.13 · Z-Q14](P13/evidence/P13.13.md) locally verified at `92c3308fc49f29789c9c6388fed8972db772efb6`.
+Resume **P13.14** via LTEES status and context. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
 
 ## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-15 UTC
 
