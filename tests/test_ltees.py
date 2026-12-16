@@ -896,7 +896,8 @@ class P13Tests(unittest.TestCase):
         self.root = self.repo.root
         self.phase = engine.P10.with_name("P13")
         for phase in (engine.P11, engine.P12, self.phase):
-            shutil.copytree(ROOT / phase, self.root / phase)
+            shutil.copytree(ROOT / phase, self.root / phase,
+                            ignore=shutil.ignore_patterns("progress.json") if phase == self.phase else None)
         for phase in (engine.P11, engine.CORRECTIONS, engine.P12):
             for spec in engine.load(ROOT / phase / "context-map.json")["tasks"].values():
                 for name in spec["read"]:
@@ -906,7 +907,7 @@ class P13Tests(unittest.TestCase):
                         shutil.copyfile(ROOT / phase / name, target)
         self.repo.commit("closed", engine.PHASE_POINTER, json.dumps({"phase": str(engine.P12)}))
 
-    def test_activation_and_pointer_rollback_preserve_history(self):
+    def activate(self):
         # This isolated git repo lacks the historical commit objects. Only stub ancestry.
         original = subprocess.run
         def run(args, *rest, **kwargs):
@@ -915,14 +916,25 @@ class P13Tests(unittest.TestCase):
             return original(args, *rest, **kwargs)
         with patch.object(engine, "PHASE", engine.P12), patch.object(subprocess, "run", run):
             engine.activate_p13(self.root)
-            self.assertEqual(engine.active_phase(self.root), self.phase)
-            plan, lines = engine.read_plan(self.root, self.phase)
-            data = engine.get_progress(self.root, plan, lines)[1]
-            self.assertEqual(data["completed"], {})
-            self.assertEqual(len({r for t in plan["tasks"] for r in t["requirements"]}), 118)
-            sh(self.root, "git", "restore", str(engine.PHASE_POINTER))
-            self.assertEqual(engine.active_phase(self.root), engine.P12)
-            self.assertEqual(sh(self.root, "git", "diff", "HEAD", "--", str(engine.P11), str(engine.P12)), "")
+
+    def test_activation_and_pointer_rollback_preserve_history(self):
+        self.activate()
+        self.assertEqual(engine.active_phase(self.root), self.phase)
+        plan, lines = engine.read_plan(self.root, self.phase)
+        data = engine.get_progress(self.root, plan, lines)[1]
+        self.assertEqual(data["completed"], {})
+        self.assertEqual(len({r for t in plan["tasks"] for r in t["requirements"]}), 118)
+        sh(self.root, "git", "restore", str(engine.PHASE_POINTER))
+        self.assertEqual(engine.active_phase(self.root), engine.P12)
+        self.assertEqual(sh(self.root, "git", "diff", "HEAD", "--", str(engine.P11), str(engine.P12)), "")
+
+    def test_resume_preserves_existing_checkpoints(self):
+        path = ROOT / self.phase / "progress.json"
+        if not path.exists():
+            self.skipTest("Phase has no recorded progress yet")
+        self.repo.commit("existing progress", self.phase / "progress.json", path.read_text())
+        self.activate()
+        self.assertEqual(path.read_bytes(), (self.root / self.phase / "progress.json").read_bytes())
 
     def test_invalid_scope_and_gate(self):
         for name, key in [("workpacks.json", "gates"), ("context-map.json", "read")]:
