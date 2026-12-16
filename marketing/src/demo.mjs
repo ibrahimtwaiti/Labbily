@@ -7,7 +7,7 @@ import { esc, t, icon } from './site.mjs';
 
 const STEPS = [
   { ar: ['تصل الرسالة', 'تظهر في صندوق وارد الفريق كمحادثة جديدة.'], en: ['A message arrives', 'It lands in the team inbox as a new conversation.'] },
-  { ar: ['تُسند تلقائيًا', 'إلى الموظف المتاح الأقل انشغالًا ضمن حد محادثاته.'], en: ['It is assigned', 'To the least-busy available teammate, within their limit.'] },
+  { ar: ['تُسند تلقائيًا', 'لحظة وصولها، إلى الموظف المتاح الأقل انشغالًا ضمن حد محادثاته.'], en: ['It is assigned', 'On arrival, to the least-busy available teammate, within their limit.'] },
   { ar: ['يتابعها الفريق', 'رد للعميل وملاحظة داخلية لا يراها.'], en: ['The team follows up', 'A reply to the customer and an internal note they never see.'] },
   { ar: ['تُغلق بحالة واضحة', 'تصبح محلولة، مع متابعة مجدولة للعميل.'], en: ['It closes clearly', 'Marked resolved, with a follow-up scheduled.'] },
 ];
@@ -48,14 +48,14 @@ export function demo(c) {
           <span class="avatar avatar--lg" aria-hidden="true">${L('ن', 'N')}</span>
           <span class="thread-head__who"><span class="thread-head__name">${L('نورة', 'Noura')}</span>
             <span class="thread-head__state">
-              <span class="chip" data-only="1"><span class="signal"></span>${L('جديدة', 'New')}</span>
-              <span class="chip" data-only="2 3"><span class="signal"></span>${L('قيد المعالجة', 'In progress')}</span>
+              <span class="chip" data-only="1 2"><span class="signal"></span>${L('جديدة', 'New')}</span>
+              <span class="chip" data-only="3"><span class="signal"></span>${L('قيد المعالجة', 'In progress')}</span>
               <span class="chip chip--done" data-only="4">${icon(c, 'check')}${L('محلولة', 'Resolved')}</span>
             </span></span>
         </div>
         <ol class="messages">
           <li class="msg msg--in">${L('مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.', 'Hi, I would like to move my order pickup to Thursday.')}<time>10:42</time></li>
-          <li class="event" data-from="2">${icon(c, 'team')}${L('أُسندت تلقائيًا إلى ريم', 'Assigned automatically to Reem')}</li>
+          <li class="event" data-from="2">${icon(c, 'team')}${L('أُسندت تلقائيًا إلى ريم عند وصولها', 'Assigned to Reem automatically on arrival')}</li>
           <li class="msg msg--note" data-from="3"><span class="msg__label">${icon(c, 'note')}${L('ملاحظة داخلية', 'Internal note')}</span>${L('الطلب جاهز في الفرع الشمالي.', 'The order is ready at the north branch.')}</li>
           <li class="msg msg--out" data-from="3">${L('أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.', 'Hi Noura, your pickup is now Thursday, 4 to 6 pm.')}<time>10:47</time></li>
           <li class="event" data-from="4">${icon(c, 'check')}${L('أغلقت ريم المحادثة كمحلولة', 'Reem marked the conversation resolved')}</li>
@@ -63,7 +63,7 @@ export function demo(c) {
       </div>
       <aside class="inbox__panel" aria-label="${L('بطاقة العميل', 'Customer card')}">
         <dl class="facts">
-          <div><dt>${L('المسؤول', 'Owner')}</dt><dd><span data-only="1">${L('بانتظار الإسناد', 'Waiting for assignment')}</span><span data-from="2" class="owner"><span class="avatar avatar--sm" aria-hidden="true">${L('ر', 'R')}</span>${L('ريم', 'Reem')}</span></dd></div>
+          <div data-from="2"><dt>${L('المسؤول', 'Owner')}</dt><dd><span class="owner"><span class="avatar avatar--sm" aria-hidden="true">${L('ر', 'R')}</span>${L('ريم', 'Reem')}</span></dd></div>
           <div data-from="2"><dt>${L('سبب الإسناد', 'Why Reem')}</dt><dd>${L('الأقل انشغالًا الآن: 3 من 8 محادثات', 'Least busy now: 3 of 8 conversations')}</dd></div>
           <div><dt>${L('مرحلة العميل', 'Customer stage')}</dt><dd><span data-until="2">${L('جديد', 'New')}</span><span data-from="3">${L('مهتم', 'Interested')}</span></dd></div>
           <div data-from="4"><dt>${L('متابعة', 'Follow-up')}</dt><dd>${icon(c, 'calendar')}${L('الخميس 10:00 صباحًا', 'Thursday, 10:00 am')}</dd></div>
@@ -79,7 +79,7 @@ export function heroScene(c) {
   const L = (ar, en) => t(c.lang, ar, en);
   return `<figure class="scene" aria-label="${L('مثال: رسالة عميل تُسند إلى موظفة ويُرد عليها', 'Example: a customer message is assigned and answered')}">
   <div class="scene__card">
-    <div class="scene__top"><span class="avatar" aria-hidden="true">${L('ن', 'N')}</span><span class="scene__name">${L('نورة', 'Noura')}</span><span class="chip"><span class="signal"></span>${L('جديدة', 'New')}</span></div>
+    <div class="scene__top"><span class="avatar" aria-hidden="true">${L('ن', 'N')}</span><span class="scene__name">${L('نورة', 'Noura')}</span><time class="scene__time">10:42</time></div>
     <p class="msg msg--in">${L('مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.', 'Hi, I would like to move my order pickup to Thursday.')}</p>
     <div class="scene__assign"><span class="avatar" aria-hidden="true">${L('ر', 'R')}</span><span><span class="scene__assign-title">${L('أُسندت إلى ريم', 'Assigned to Reem')}</span><span class="scene__assign-why">${L('الأقل انشغالًا الآن: 3 من 8 محادثات', 'Least busy now: 3 of 8 conversations')}</span></span></div>
     <p class="msg msg--out">${L('أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.', 'Hi Noura, your pickup is now Thursday, 4 to 6 pm.')}</p>

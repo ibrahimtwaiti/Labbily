@@ -50,7 +50,7 @@
     </div>
     <figure class="scene" aria-label="Example: a customer message is assigned and answered">
   <div class="scene__card">
-    <div class="scene__top"><span class="avatar" aria-hidden="true">N</span><span class="scene__name">Noura</span><span class="chip"><span class="signal"></span>New</span></div>
+    <div class="scene__top"><span class="avatar" aria-hidden="true">N</span><span class="scene__name">Noura</span><time class="scene__time">10:42</time></div>
     <p class="msg msg--in">Hi, I would like to move my order pickup to Thursday.</p>
     <div class="scene__assign"><span class="avatar" aria-hidden="true">R</span><span><span class="scene__assign-title">Assigned to Reem</span><span class="scene__assign-why">Least busy now: 3 of 8 conversations</span></span></div>
     <p class="msg msg--out">Hi Noura, your pickup is now Thursday, 4 to 6 pm.</p>
@@ -70,7 +70,7 @@
   <div class="demo-side">
     <ol class="demo-steps" role="tablist" aria-label="Steps of following up a message"><li role="presentation"><button type="button" role="tab" id="demo-tab-1" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="1">
       <span class="demo-steps__n" aria-hidden="true">1</span><span><span class="demo-steps__title">A message arrives</span><span class="demo-steps__text">It lands in the team inbox as a new conversation.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-2" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="2">
-      <span class="demo-steps__n" aria-hidden="true">2</span><span><span class="demo-steps__title">It is assigned</span><span class="demo-steps__text">To the least-busy available teammate, within their limit.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
+      <span class="demo-steps__n" aria-hidden="true">2</span><span><span class="demo-steps__title">It is assigned</span><span class="demo-steps__text">On arrival, to the least-busy available teammate, within their limit.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
       <span class="demo-steps__n" aria-hidden="true">3</span><span><span class="demo-steps__title">The team follows up</span><span class="demo-steps__text">A reply to the customer and an internal note they never see.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-4" aria-controls="demo-stage" aria-selected="true" tabindex="0" data-step-to="4">
       <span class="demo-steps__n" aria-hidden="true">4</span><span><span class="demo-steps__title">It closes clearly</span><span class="demo-steps__text">Marked resolved, with a follow-up scheduled.</span></span></button></li></ol>
     <div class="demo-controls">
@@ -102,14 +102,14 @@
           <span class="avatar avatar--lg" aria-hidden="true">N</span>
           <span class="thread-head__who"><span class="thread-head__name">Noura</span>
             <span class="thread-head__state">
-              <span class="chip" data-only="1"><span class="signal"></span>New</span>
-              <span class="chip" data-only="2 3"><span class="signal"></span>In progress</span>
+              <span class="chip" data-only="1 2"><span class="signal"></span>New</span>
+              <span class="chip" data-only="3"><span class="signal"></span>In progress</span>
               <span class="chip chip--done" data-only="4"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#check"></use></svg>Resolved</span>
             </span></span>
         </div>
         <ol class="messages">
           <li class="msg msg--in">Hi, I would like to move my order pickup to Thursday.<time>10:42</time></li>
-          <li class="event" data-from="2"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg>Assigned automatically to Reem</li>
+          <li class="event" data-from="2"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg>Assigned to Reem automatically on arrival</li>
           <li class="msg msg--note" data-from="3"><span class="msg__label"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg>Internal note</span>The order is ready at the north branch.</li>
           <li class="msg msg--out" data-from="3">Hi Noura, your pickup is now Thursday, 4 to 6 pm.<time>10:47</time></li>
           <li class="event" data-from="4"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#check"></use></svg>Reem marked the conversation resolved</li>
@@ -117,7 +117,7 @@
       </div>
       <aside class="inbox__panel" aria-label="Customer card">
         <dl class="facts">
-          <div><dt>Owner</dt><dd><span data-only="1">Waiting for assignment</span><span data-from="2" class="owner"><span class="avatar avatar--sm" aria-hidden="true">R</span>Reem</span></dd></div>
+          <div data-from="2"><dt>Owner</dt><dd><span class="owner"><span class="avatar avatar--sm" aria-hidden="true">R</span>Reem</span></dd></div>
           <div data-from="2"><dt>Why Reem</dt><dd>Least busy now: 3 of 8 conversations</dd></div>
           <div><dt>Customer stage</dt><dd><span data-until="2">New</span><span data-from="3">Interested</span></dd></div>
           <div data-from="4"><dt>Follow-up</dt><dd><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg>Thursday, 10:00 am</dd></div>
@@ -169,7 +169,7 @@
       <li><a href="https://www.labbily.com/login?lang=en">Sign in</a></li>
     </ul></nav>
   </div>
-  <div class="wrap site-footer__base"><p>© 2026 Labbily</p><a class="lang-switch lang-switch--dark" href="../" hreflang="ar" lang="ar">العربية</a></div>
+  <div class="wrap site-footer__base"><p><bdi dir="ltr" lang="en">© 2026 Labbily</bdi></p><a class="lang-switch lang-switch--dark" href="../" hreflang="ar" lang="ar">العربية</a></div>
 </footer>
 </body>
 </html>

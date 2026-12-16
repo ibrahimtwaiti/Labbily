@@ -88,7 +88,7 @@ export function footer(c) {
       <li><a href="${c.app('/login')}">${L('تسجيل الدخول', 'Sign in')}</a></li>
     </ul></nav>
   </div>
-  <div class="wrap site-footer__base"><p>© 2026 Labbily</p><a class="lang-switch lang-switch--dark" href="${c.other}" hreflang="${c.lang === 'en' ? 'ar' : 'en'}" lang="${c.lang === 'en' ? 'ar' : 'en'}">${c.lang === 'en' ? 'العربية' : 'English'}</a></div>
+  <div class="wrap site-footer__base"><p><bdi dir="ltr" lang="en">© 2026 Labbily</bdi></p><a class="lang-switch lang-switch--dark" href="${c.other}" hreflang="${c.lang === 'en' ? 'ar' : 'en'}" lang="${c.lang === 'en' ? 'ar' : 'en'}">${c.lang === 'en' ? 'العربية' : 'English'}</a></div>
 </footer>`;
 }
 

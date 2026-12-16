@@ -53,13 +53,17 @@ for (const lang of ['ar', 'en']) {
     await expect(demo).toHaveAttribute('data-step', '4'); // reduced motion: final state
     await page.locator('#demo-tab-1').click();
     await expect(demo).toHaveAttribute('data-step', '1');
-    await expect(page.locator('.thread-head [data-only="1"]')).toBeVisible();
+    await expect(page.locator('.thread-head .chip:visible')).toHaveText(lang === 'ar' ? 'جديدة' : 'New');
+    await expect(page.locator('.inbox__panel .owner')).toBeHidden();
     await expect(page.locator('.messages .msg--out')).toBeHidden();
     const next = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight';
     await page.keyboard.press(next);
     await expect(demo).toHaveAttribute('data-step', '2');
     await expect(page.locator('#demo-tab-2')).toBeFocused();
     await expect(page.locator('#demo-stage')).toHaveAttribute('aria-labelledby', 'demo-tab-2');
+    // Assignment happens on arrival; the status stays new until the agent acts (labbily/service.py).
+    await expect(page.locator('.thread-head .chip:visible')).toHaveText(lang === 'ar' ? 'جديدة' : 'New');
+    await expect(page.locator('.inbox__panel .owner')).toBeVisible();
     await page.keyboard.press('End');
     await expect(demo).toHaveAttribute('data-step', '4');
     await expect(page.locator('.messages .msg--out')).toBeVisible();

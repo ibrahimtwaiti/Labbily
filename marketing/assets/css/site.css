@@ -79,7 +79,7 @@
 .scene__card{background:var(--c-mist);border-radius:var(--r-frame);box-shadow:var(--shadow-frame),inset 0 0 0 1px var(--c-line);padding:clamp(16px,2.4vw,28px);display:grid;gap:var(--s-3)}
 .scene__top{display:flex;align-items:center;gap:var(--s-3)}
 .scene__name{font-weight:700}
-.scene__top .chip{margin-inline-start:auto}
+.scene__time{margin-inline-start:auto;font-size:var(--fs-micro);color:var(--c-muted)}
 .scene__assign{display:flex;align-items:center;gap:var(--s-3);background:var(--c-paper);border-radius:var(--r-panel);padding:var(--s-3) var(--s-4);box-shadow:inset 0 0 0 1px var(--c-line)}
 .scene__assign-title{display:block;font-weight:700;font-size:var(--fs-small)}
 .scene__assign-why{display:block;font-size:var(--fs-micro);color:var(--c-muted)}

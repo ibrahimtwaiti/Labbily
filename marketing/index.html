@@ -50,7 +50,7 @@
     </div>
     <figure class="scene" aria-label="مثال: رسالة عميل تُسند إلى موظفة ويُرد عليها">
   <div class="scene__card">
-    <div class="scene__top"><span class="avatar" aria-hidden="true">ن</span><span class="scene__name">نورة</span><span class="chip"><span class="signal"></span>جديدة</span></div>
+    <div class="scene__top"><span class="avatar" aria-hidden="true">ن</span><span class="scene__name">نورة</span><time class="scene__time">10:42</time></div>
     <p class="msg msg--in">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.</p>
     <div class="scene__assign"><span class="avatar" aria-hidden="true">ر</span><span><span class="scene__assign-title">أُسندت إلى ريم</span><span class="scene__assign-why">الأقل انشغالًا الآن: 3 من 8 محادثات</span></span></div>
     <p class="msg msg--out">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.</p>
@@ -70,7 +70,7 @@
   <div class="demo-side">
     <ol class="demo-steps" role="tablist" aria-label="خطوات متابعة رسالة"><li role="presentation"><button type="button" role="tab" id="demo-tab-1" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="1">
       <span class="demo-steps__n" aria-hidden="true">1</span><span><span class="demo-steps__title">تصل الرسالة</span><span class="demo-steps__text">تظهر في صندوق وارد الفريق كمحادثة جديدة.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-2" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="2">
-      <span class="demo-steps__n" aria-hidden="true">2</span><span><span class="demo-steps__title">تُسند تلقائيًا</span><span class="demo-steps__text">إلى الموظف المتاح الأقل انشغالًا ضمن حد محادثاته.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
+      <span class="demo-steps__n" aria-hidden="true">2</span><span><span class="demo-steps__title">تُسند تلقائيًا</span><span class="demo-steps__text">لحظة وصولها، إلى الموظف المتاح الأقل انشغالًا ضمن حد محادثاته.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
       <span class="demo-steps__n" aria-hidden="true">3</span><span><span class="demo-steps__title">يتابعها الفريق</span><span class="demo-steps__text">رد للعميل وملاحظة داخلية لا يراها.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-4" aria-controls="demo-stage" aria-selected="true" tabindex="0" data-step-to="4">
       <span class="demo-steps__n" aria-hidden="true">4</span><span><span class="demo-steps__title">تُغلق بحالة واضحة</span><span class="demo-steps__text">تصبح محلولة، مع متابعة مجدولة للعميل.</span></span></button></li></ol>
     <div class="demo-controls">
@@ -102,14 +102,14 @@
           <span class="avatar avatar--lg" aria-hidden="true">ن</span>
           <span class="thread-head__who"><span class="thread-head__name">نورة</span>
             <span class="thread-head__state">
-              <span class="chip" data-only="1"><span class="signal"></span>جديدة</span>
-              <span class="chip" data-only="2 3"><span class="signal"></span>قيد المعالجة</span>
+              <span class="chip" data-only="1 2"><span class="signal"></span>جديدة</span>
+              <span class="chip" data-only="3"><span class="signal"></span>قيد المعالجة</span>
               <span class="chip chip--done" data-only="4"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#check"></use></svg>محلولة</span>
             </span></span>
         </div>
         <ol class="messages">
           <li class="msg msg--in">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.<time>10:42</time></li>
-          <li class="event" data-from="2"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#team"></use></svg>أُسندت تلقائيًا إلى ريم</li>
+          <li class="event" data-from="2"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#team"></use></svg>أُسندت تلقائيًا إلى ريم عند وصولها</li>
           <li class="msg msg--note" data-from="3"><span class="msg__label"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#note"></use></svg>ملاحظة داخلية</span>الطلب جاهز في الفرع الشمالي.</li>
           <li class="msg msg--out" data-from="3">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.<time>10:47</time></li>
           <li class="event" data-from="4"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#check"></use></svg>أغلقت ريم المحادثة كمحلولة</li>
@@ -117,7 +117,7 @@
       </div>
       <aside class="inbox__panel" aria-label="بطاقة العميل">
         <dl class="facts">
-          <div><dt>المسؤول</dt><dd><span data-only="1">بانتظار الإسناد</span><span data-from="2" class="owner"><span class="avatar avatar--sm" aria-hidden="true">ر</span>ريم</span></dd></div>
+          <div data-from="2"><dt>المسؤول</dt><dd><span class="owner"><span class="avatar avatar--sm" aria-hidden="true">ر</span>ريم</span></dd></div>
           <div data-from="2"><dt>سبب الإسناد</dt><dd>الأقل انشغالًا الآن: 3 من 8 محادثات</dd></div>
           <div><dt>مرحلة العميل</dt><dd><span data-until="2">جديد</span><span data-from="3">مهتم</span></dd></div>
           <div data-from="4"><dt>متابعة</dt><dd><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#calendar"></use></svg>الخميس 10:00 صباحًا</dd></div>
@@ -169,7 +169,7 @@
       <li><a href="https://www.labbily.com/login">تسجيل الدخول</a></li>
     </ul></nav>
   </div>
-  <div class="wrap site-footer__base"><p>© 2026 Labbily</p><a class="lang-switch lang-switch--dark" href="en/" hreflang="en" lang="en">English</a></div>
+  <div class="wrap site-footer__base"><p><bdi dir="ltr" lang="en">© 2026 Labbily</bdi></p><a class="lang-switch lang-switch--dark" href="en/" hreflang="en" lang="en">English</a></div>
 </footer>
 </body>
 </html>
