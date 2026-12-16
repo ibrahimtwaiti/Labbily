@@ -90,6 +90,41 @@
           "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
         }
       }
+    },
+    "P13.3": {
+      "sha": "1cfaed33b20cfbe034aea74ad4232c31231f875d",
+      "gates": {
+        "Z-Q04": "report:qa-reports/ltees/20261216T043153.012468Z-P13.3-gate.json docs/blueprint/v1.0/P13/evidence/P13.3.md"
+      },
+      "evidence": "18d5ae178ac4df1984eee7eb5e46c82450bf15b1cc4350e573e54cd287ac7523",
+      "task_digest": "bba7c4ae50cf40ac463914075dd70a9f76fcdbef7e968b658f8e9bdecb1211b2",
+      "recorded": "2026-12-16T04:46:38+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261216T043153.012468Z-P13.3-gate.json": {
+          "sha": "1cfaed33b20cfbe034aea74ad4232c31231f875d",
+          "label": "P13.3-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "openapi",
+            "python"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 507,
+              "skipped": 39
+            },
+            {
+              "passed": 73
+            },
+            {
+              "tests": 1
+            }
+          ],
+          "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
+        }
+      }
     }
   }
 }
