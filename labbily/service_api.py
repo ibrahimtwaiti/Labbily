@@ -259,12 +259,18 @@ def ticket(ident:str,u=Depends(user)):
         if a['provider_id'].startswith('z:') and a['channel']!='whatsapp':
             from . import zernio, zernio_social
             bound=zernio.binding(db,u,a['id'])
-            zernio_social.granted(bound,'dm')
+            if a['channel']!='tiktok':
+                zernio_social.granted(bound,'dm')
             window=zernio_social.WINDOW.get(a['channel'])
             t['reply_window_open']=not window or int(time.time())-t['last_customer_at']<window
             t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
             t['social']={'state':zernio.decision(bound,'dm.reply'),'partial':True,'audience':'dm',
                          'limit':zernio_social.TEXT_LIMIT[a['channel']]}
+            if a['channel']=='tiktok':
+                from . import zernio_tiktok
+                t['social'].update(zernio_tiktok.status(db,bound,t,int(time.time())))
+                if t['social']['image']:
+                    t['media_rules']['reply']={'image':zernio_tiktok.IMAGES}
         t['attachments']=rows(db,"SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state IN ('attached','clean')",(ident,u['tenant_id']))
         # P10.4: a media message names its validated attachment so the bubble can show and download it.
         media={x['id']:x for x in t['attachments']}

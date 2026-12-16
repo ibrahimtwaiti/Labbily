@@ -302,7 +302,8 @@ def policy(db,a,ticket,payload,*,clock=None):
         raise HTTPException(409,'human_text_only')
     if social:
         from .zernio_social import TEXT_LIMIT, WINDOW
-        if a['channel'] not in TEXT_LIMIT or payload.get('kind')!='text' or 'agent_id' in payload or 'flow_run_id' in payload:
+        allowed_image=a['channel']=='tiktok' and payload.get('kind')=='image'
+        if a['channel'] not in TEXT_LIMIT or (payload.get('kind')!='text' and not allowed_image) or 'agent_id' in payload or 'flow_run_id' in payload:
             raise HTTPException(409,'human_text_only')
     if a['channel']=='messenger' and not social:
         from .runtime_configuration import value
@@ -336,7 +337,8 @@ def policy(db,a,ticket,payload,*,clock=None):
         if not one(db,'SELECT id FROM service_consents WHERE identity_id=? AND purpose=? AND revoked_at IS NULL',(ticket['identity_id'],'template_messages')):
             raise HTTPException(409,'template_consent_required')
     if kind in {'image','document','audio','video'}:
-        if clock-ticket['last_customer_at']>=86400: raise HTTPException(409,'reply_window_expired_template_required')
+        if clock-ticket['last_customer_at']>=(172800 if social and a['channel']=='tiktok' else 86400):
+            raise HTTPException(409,'reply_window_expired_template_required')
         media=one(db,"SELECT * FROM service_media WHERE id=? AND tenant_id=? AND ticket_id=? AND scan_state IN ('attached','clean')",(payload.get('attachment_id'),a['tenant_id'],ticket['id']))
         if not media: raise HTTPException(422,'clean_attachment_required')
         from .media_policy import kind_of,limit
@@ -344,7 +346,11 @@ def policy(db,a,ticket,payload,*,clock=None):
         if kind_of(media['mime_type'])!=kind:raise HTTPException(422,'attachment_kind_mismatch')
         # R12.2: only a file released for replies, of a type and size this channel carries, reaches the provider.
         if not sendable(media):raise HTTPException(422,'internal_attachment_not_sendable')
-        ceiling=limit(a['channel'],'reply',media['mime_type'])
+        if social and a['channel']=='tiktok':
+            from .zernio_tiktok import IMAGES
+            ceiling=IMAGES.get(media['mime_type'])
+        else:
+            ceiling=limit(a['channel'],'reply',media['mime_type'])
         if ceiling is None:raise HTTPException(422,'unsupported_format_for_channel')
         if media['size_bytes']>ceiling:raise HTTPException(422,'attachment_too_large')
 
@@ -411,7 +417,7 @@ def send_outbox(clock=None):
             if o['followup_ref'] or 'followup_id' in p:
                 a,t=follow.prepare(db,o,m,p,clock)
             else:
-                policy(db,a,t,p)
+                policy(db,a,t,p,clock=clock if a['channel']=='tiktok' else None)
             simulated = a['provider_id'].startswith('z:')
             if simulated:
                 # Serialize the last authorization and sending claim with profile/transfer changes.
@@ -498,7 +504,9 @@ def send_outbox(clock=None):
             response = send_circuit.call(a, lambda: follow.mock_direct(a,body))
         else:
             response = send_circuit.call(a, lambda: provider_request(a, 'POST', '/messages', body))
-        if response.status_code==429:
+        if simulated and a['channel']=='tiktok' and response.status_code in (400,403,422):
+            state,error,reauth='blocked','tiktok_platform_limitation',True
+        elif response.status_code==429:
             state='retry' if o['attempts']<4 else 'dead'; error='rate_limited'
             retry = retry_after(response.headers.get('Retry-After'))
         elif response.status_code in (401,403): state='blocked'; error='authorization_revoked'; reauth=True

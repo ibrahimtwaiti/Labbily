@@ -167,6 +167,13 @@ def authorize_upload(ident: str, data: dict, u=Depends(user)):
         t = get(db, 'service_tickets', ident, u, True)
         identity = get(db, 'service_identities', t['identity_id'], u); account = get(db, 'service_accounts', identity['account_id'], u)
         ceiling = policy.limit(account['channel'], purpose, mime)
+        if purpose=='reply' and account['channel']=='tiktok' and account['provider_id'].startswith('z:'):
+            from . import zernio,zernio_tiktok
+            bound=zernio.binding(db,u,account['id'])
+            status=zernio_tiktok.status(db,bound,t,int(time.time()))
+            if status['state']!='eligible' or not status['image']:
+                raise HTTPException(409,'tiktok_image_unavailable')
+            ceiling=zernio_tiktok.IMAGES.get(mime)
         if ceiling is None:
             raise HTTPException(415, 'unsupported_format_for_channel')
         if size > ceiling:

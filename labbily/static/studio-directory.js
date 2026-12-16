@@ -210,7 +210,7 @@ function followupLibrary(dialog,data){
  const t=sv,b=sequenceButton,root=dialog.querySelector('[data-library]'),base='/v2/followups';
  const all=['all',t('الكل','All')],states={draft:t('مسودة','Draft'),active:t('نشطة','Active'),
    paused:t('متوقفة','Paused'),archived:t('مؤرشفة','Archived')};
- const eligible=data.accounts.filter(a=>a.state==='verified'&&['whatsapp','messenger','instagram','telegram'].includes(a.channel));
+ const eligible=data.accounts.filter(a=>a.state==='verified'&&['whatsapp','messenger','instagram','telegram','tiktok'].includes(a.channel));
  const labels=data.accounts.map(a=>[a.id,a.channel+' · '+a.label]);
  const channels=[...new Set(data.accounts.map(a=>a.channel))].map(c=>[c,c]);
  root.innerHTML='<div class="actions">'+b('new',t('متابعة جديدة','New sequence'),true)+b('insights',t('نتائج المتابعات','Insights'))+

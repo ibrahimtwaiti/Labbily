@@ -89,6 +89,11 @@ def normalize(data):
             attachment = {'id':match[1],'adapter':'zernio'}
         else:
             body = body or '[مرفق غير مدعوم / Unsupported attachment]'
+    if base['platform']=='tiktok' and incoming and not body:
+        media_type=m.get('tiktokMessageType')
+        if not media_type and not parts:
+            raise ValueError('empty_message')
+        body='[صورة / Image]' if media_type=='image' else '[محتوى غير مدعوم / Unsupported content]'
     sender=required(m['sender']['id'])
     # A Telegram bot conversation is identified by its chat, never by a group member's handle.
     return dict(base,type='message',direction='in' if incoming else 'out',at=timestamp(m['sentAt']),

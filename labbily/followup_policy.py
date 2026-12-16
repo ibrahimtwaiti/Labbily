@@ -11,7 +11,7 @@ from .security import digest
 
 DAY = 86400
 TRIGGERS = {'manual','inbound','no_response','stage_changed','booking','workflow'}
-CHANNELS = {'whatsapp','instagram','messenger','telegram'}
+CHANNELS = {'whatsapp','instagram','messenger','telegram','tiktok'}
 
 
 def local_instant(wall,zone):
@@ -136,6 +136,21 @@ def assess(db,actor,account,ticket,step,at,expires,clock,*,binding=None,recipien
             AND c.platform_id=? AND c.imported=0""",(tid,aid,last['provider_id']))
         if not current or current['owner'] not in (None,'app') or current['status']=='standby':
             return deny('HUMAN_CONTROL')
+        if channel=='tiktok':
+            from .zernio_tiktok import status
+            held=''
+            if exclude:
+                job=one(db,"""SELECT j.payload FROM followup_occurrences o JOIN service_outbox j
+                      ON o.message_id=j.message_id AND o.tenant_id=j.tenant_id WHERE o.tenant_id=? AND o.id=?""",(tid,exclude))
+                if job:
+                    import json
+                    held=json.loads(job['payload']).get('tiktok_reply','')
+            access=status(db,bound,ticket,allowed,exclude=held)
+            if access['state']!='eligible' or access.get('automation_revoked'):
+                return deny('WINDOW_CLOSED' if access['state']=='tiktok_window_closed' else
+                            'FREQUENCY_CAP' if access['state']=='tiktok_capacity' else 'CAPABILITY_UNKNOWN')
+            if step['purpose']!='service' or step['template'] or len(step['text'])>500:
+                return deny('CAPABILITY_UNKNOWN')
         if channel=='whatsapp':
             from .zernio_sandbox import lookup
             from . import zernio_phone
@@ -147,7 +162,7 @@ def assess(db,actor,account,ticket,step,at,expires,clock,*,binding=None,recipien
             elif (not session or not session['activated_at'] or session['expires_at']<=allowed
                     or session['recipient']!=peer['provider_user_id'] or session['grant_version']!=bound['grant_version']):
                 return deny('CAPABILITY_UNKNOWN')
-    elif channel=='telegram':
+    elif channel in ('telegram','tiktok'):
         return deny('CAPABILITY_UNKNOWN')
     reason=consent(db,tid,ident,'followup_'+step['purpose'],clock)
     if reason:
@@ -173,7 +188,7 @@ def assess(db,actor,account,ticket,step,at,expires,clock,*,binding=None,recipien
         reason=consent(db,tid,ident,'template_messages',clock)
         if reason:
             return deny(reason)
-    elif channel!='telegram' and allowed-last['occurred_at']>=DAY:
+    elif channel not in ('telegram','tiktok') and allowed-last['occurred_at']>=DAY:
         return deny('TEMPLATE_REQUIRED' if channel=='whatsapp' else 'WINDOW_CLOSED')
     try:
         service.policy(db,account,ticket,dict(kind='template' if step['template'] else 'text',

@@ -172,6 +172,7 @@ def report(db,u,month,aid=''):
     quota=one(db,"SELECT used FROM service_usage_counters WHERE tenant_id=? AND period=? AND metric='outbound_messages'",(tid,month))
     plan=one(db,'SELECT snapshot FROM service_subscriptions WHERE tenant_id=?',(tid,))
     return {'provider':'zernio','scope':aid,'period':month,'zone':'UTC','mock':True,
+            'tiktok_local':{item['resource']:item['calls'] for item in ledger if item['resource'].startswith('tiktok_')},
             'price_version':X_VERSION,'meters':totals,'private_outbound':breakdown,'imports_and_public':history,
             'workspace':{'budget':budget(db,tid,month),'base':estimate(active,counts['n']) if month==period() else None,
             'plan_limit':json.loads(plan['snapshot'])['message_limit'] if plan and month==period() else None,
