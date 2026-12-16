@@ -33,6 +33,34 @@
           "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
         }
       }
+    },
+    "P13.1": {
+      "sha": "1ce9199888ec67d916badc5123aab92dc71f0f59",
+      "gates": {
+        "Z-Q02": "report:qa-reports/ltees/20261216T041210.652449Z-P13.1-gate.json docs/blueprint/v1.0/P13/evidence/P13.1.md"
+      },
+      "evidence": "bdc569330a46c6d92871eedc2a50515e809f95f8715b95e95741f8a2d5bc2eab",
+      "task_digest": "88175bbbcafa60dff9604fba15623d412f1257c7c555963208ca3f813fcfe23f",
+      "recorded": "2026-12-16T04:12:41+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261216T041210.652449Z-P13.1-gate.json": {
+          "sha": "1ce9199888ec67d916badc5123aab92dc71f0f59",
+          "label": "P13.1-gate",
+          "suites": [
+            "baseline",
+            "python"
+          ],
+          "counts": [
+            {
+              "tests": 3
+            },
+            {
+              "tests": 32
+            }
+          ],
+          "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
+        }
+      }
     }
   }
 }
