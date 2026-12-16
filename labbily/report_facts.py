@@ -81,7 +81,7 @@ def archive_contact(db, tenant, contact, archived, actor):
 
 
 def dispatch(db, message, payload):
-    origin = next((name for key, name in [('campaign_id','campaign'), ('flow_run_id','workflow'),
+    origin = next((name for key, name in [('followup_id','followup'), ('campaign_id','campaign'), ('flow_run_id','workflow'),
                   ('agent_id','ai')] if key in payload), 'human' if message['author_id'] else 'system')
     template = payload.get('template') or None
     meta = template and one(db, """SELECT category FROM service_templates

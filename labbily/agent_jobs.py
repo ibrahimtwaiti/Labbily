@@ -179,6 +179,8 @@ def start_agent_workflow(db,job,info,allowed):
     db.execute('UPDATE agent_runs SET result=?,source_title=? WHERE id=?',('workflow_started' if run else 'handover',flow['name'] if flow else '',job['run_id']))
     db.execute('UPDATE agent_jobs SET state=?,error=? WHERE id=?',('done','' if run else ('usage_limit' if not allowed else 'workflow_unavailable'),job['id']))
     if not run:
+        from .followups import stop
+        stop(db,t['tenant_id'],'HUMAN_CONTROL',ticket=t['id'],pause=True)
         db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',version=version+1 WHERE id=?",(t['id'],))
     return True
 
@@ -251,6 +253,8 @@ def process_job():
         if not answer:
             result='handover'
             answer='تحويل للموظف / Human review: '+reason+'\n'+question[:700]
+            from .followups import stop
+            stop(db,t['tenant_id'],'HUMAN_CONTROL',ticket=t['id'],pause=True)
             db.execute("UPDATE service_tickets SET automation_paused=1,status='waiting_internal',summary=? WHERE id=?",(answer,t['id']))
         stamp=int(time.time())
         db.execute('INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,kind,body,status,occurred_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',

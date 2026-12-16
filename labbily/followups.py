@@ -8,9 +8,9 @@ from typing import Literal
 from fastapi import Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .main import operation, user
 from . import followup_policy as policy
 from .db import audit, one, rows, transaction, uid
-from .main import operation, user
 from .saas import lock_tenant
 from .security import digest
 from .service_api import get, router
@@ -50,6 +50,8 @@ class FollowupSpec(Strict):
 
     @model_validator(mode='after')
     def timeline(self):
+        if self.trigger=='booking' and (len(self.steps)!=1 or self.goal=='booked'):
+            raise ValueError('one_pre_meeting_reminder')
         due=0
         for step in self.steps:
             if not due and step.anchor=='previous':
@@ -214,7 +216,7 @@ def enroll(db,seq,ticket,peer,kind,event_id,anchor,clock):
     tid,aid,sid=seq['tenant_id'],seq['account_id'],seq['id']
     if (ticket['tenant_id']!=tid or peer['tenant_id']!=tid or peer['id']!=ticket['identity_id']
             or aid!=peer['account_id'] or seq['archived'] or seq['active_trigger']!=kind
-            or not event_id or anchor>clock or anchor<=0):
+            or not event_id or (anchor>clock and kind!='booking') or anchor<=0):
         return policy.outcome('INVALID_TRIGGER')
     previous=one(db,"""SELECT * FROM followup_runs WHERE tenant_id=? AND account_id=? AND sequence_id=?
         AND identity_id=? ORDER BY created_at DESC LIMIT 1""",(tid,aid,sid,peer['id']))
@@ -232,7 +234,13 @@ def enroll(db,seq,ticket,peer,kind,event_id,anchor,clock):
     spec=json.loads(rev['spec'])
     expires=anchor+spec['expiry']
     first=spec['steps'][0]
-    decision=policy.assess(db,author,account,ticket,first,anchor+first['delay'],expires,clock,binding=rev['binding'])
+    due=anchor+first['delay']
+    if kind=='booking':
+        due=anchor-first['delay']
+        expires=min(anchor,clock+spec['expiry'])
+        if due<=clock:
+            return policy.outcome('EXPIRED')
+    decision=policy.assess(db,author,account,ticket,first,due,expires,clock,binding=rev['binding'])
     if not decision['next_at']:
         return decision
     ident=uid()
@@ -251,17 +259,19 @@ def enroll(db,seq,ticket,peer,kind,event_id,anchor,clock):
 def manual(ident:str,data:FollowupManual,request:Request,u=Depends(user)):
     admin(u)
     with transaction() as db:
+        ticket=get(db,'service_tickets',data.ticket,u,True)
         lock_tenant(db,u['tenant_id'])
         require_enabled(db,u['tenant_id'])
         seq=get(db,'followup_sequences',ident,u)
-        ticket=get(db,'service_tickets',data.ticket,u,True)
         peer=get(db,'service_identities',ticket['identity_id'],u)
         deny_unsupported(get(db,'service_accounts',peer['account_id'],u))
         clock=int(time.time())
         result=enroll(db,seq,ticket,peer,'manual',operation(request),clock,clock)
         if 'id' not in result:
             raise HTTPException(409,result['reason'])
-        audit(db,u,'followup.manual',result['id'])
+        if result['reason']!='DUPLICATE':
+            touch(db,dict(ticket_id=ticket['id'],tenant_id=u['tenant_id']))
+            audit(db,u,'followup.manual',result['id'])
         return result
 
 
@@ -269,10 +279,15 @@ def manual(ident:str,data:FollowupManual,request:Request,u=Depends(user)):
 def cancel(ident:str,data:FollowupRevision,u=Depends(user)):
     admin(u)
     with transaction() as db:
+        initial=get(db,'followup_runs',ident,u)
+        get(db,'service_tickets',initial['ticket_id'],u,True)
         run=get(db,'followup_runs',ident,u,True)
         if run['fence']!=data.revision:
             raise HTTPException(409,'STALE_RUN')
+        if run['state'] not in ('active','paused'):
+            raise HTTPException(409,'STALE_RUN')
         stop(db,u['tenant_id'],'CANCELLED',run=ident,actor=u)
+        touch(db,run)
         return {'id':ident}
 
 
@@ -320,3 +335,100 @@ def signal(db,tid,ticket_id,kind,event_id,anchor,*,goal=None):
         if goal and spec['goal']==goal:
             return policy.outcome('GOAL_REACHED')
         return enroll(db,seq,ticket,peer,kind,event_id,anchor,clock)
+
+
+@router.get(BASE+'/runs')
+def runs(u=Depends(user)):
+    from .followup_dispatch import public_summary
+    admin(u)
+    with transaction() as db:
+        return public_summary(db,u['tenant_id'])
+
+
+@router.post(BASE+'/runs/{ident}/pause')
+def pause(ident:str,data:FollowupRevision,u=Depends(user)):
+    from .followup_dispatch import move
+    admin(u)
+    with transaction() as db:
+        initial=get(db,'followup_runs',ident,u)
+        get(db,'service_tickets',initial['ticket_id'],u,True)
+        run=get(db,'followup_runs',ident,u,True)
+        if run['state']!='active' or run['fence']!=data.revision:
+            raise HTTPException(409,'STALE_RUN')
+        move(db,run,'paused','MANUAL',int(time.time()),u)
+        touch(db,run)
+    return {'id':ident}
+
+
+@router.post(BASE+'/runs/{ident}/resume')
+def resume(ident:str,data:FollowupRevision,u=Depends(user)):
+    from .followup_dispatch import context,move
+    admin(u)
+    clock=int(time.time())
+    with transaction() as db:
+        run=get(db,'followup_runs',ident,u)
+        get(db,'service_tickets',run['ticket_id'],u,True)
+        lock_tenant(db,u['tenant_id'])
+        run=get(db,'followup_runs',ident,u,True)
+        if run['state']!='paused' or run['fence']!=data.revision:
+            raise HTTPException(409,'STALE_RUN')
+        item=one(db,'SELECT * FROM followup_occurrences WHERE tenant_id=? AND run_id=? AND step=?',
+                 (u['tenant_id'],ident,run['step']))
+        if item:
+            raise HTTPException(409,'REVIEW_OUTBOX')
+        due=max(clock+60,run['due_at'])
+        *_,decision=context(db,run,clock,at=due)
+        move(db,run,'active',decision['reason'],clock,u,due=decision['next_at'])
+        touch(db,run)
+        return decision
+
+
+def touch(db,run):
+    db.execute('UPDATE service_tickets SET version=version+1 WHERE id=? AND tenant_id=?',
+               (run['ticket_id'],run['tenant_id']))
+
+
+def meeting(db,tid,contact,task,at):
+    # One explicit meeting on a verified linked contact. No recurring/bulk task fan-out.
+    if not one(db,'SELECT 1 FROM followup_settings WHERE tenant_id=? AND enabled=1',(tid,)):
+        return
+    records=rows(db,"""SELECT t.id FROM service_tickets t JOIN service_identities i
+        ON t.identity_id=i.id AND t.tenant_id=i.tenant_id WHERE i.tenant_id=? AND i.customer_id=?
+        AND i.verified_at IS NOT NULL AND t.status NOT IN ('closed','resolved')
+        AND t.archived_at IS NULL ORDER BY t.updated_at DESC,t.id LIMIT 2""",(tid,contact))
+    if len(records)==1:
+        signal(db,tid,records[0]['id'],'booking',task,at,goal='booked')
+
+
+@router.post(BASE+'/runs/{ident}/recover')
+def recover(ident:str,data:FollowupRevision,u=Depends(user)):
+    """Deliberate requeue for a confirmed rejection only. Never reset uncertain dispatches."""
+    from .followup_dispatch import context,move,locked
+    admin(u)
+    tid=u['tenant_id']
+    clock=int(time.time())
+    with transaction() as db:
+        run=get(db,'followup_runs',ident,u)
+        item=one(db,'SELECT * FROM followup_occurrences WHERE tenant_id=? AND run_id=? AND step=?',
+                 (tid,ident,run['step']))
+        if not item:
+            raise HTTPException(409,'NO_SAFE_RETRY')
+        job=one(db,'SELECT * FROM service_outbox WHERE tenant_id=? AND message_id=?'+locked(db),(tid,item['message_id']))
+        get(db,'service_tickets',run['ticket_id'],u,True)
+        lock_tenant(db,tid)
+        run=get(db,'followup_runs',ident,u,True)
+        if (not job or run['fence']!=data.revision or run['state']!='paused' or job['state']!='dead'
+                or job['error'] not in ('rate_limited','connection_failed') or item['state']!='dead'
+                or job['attempts']!=5 or job['next_attempt']>clock):
+            raise HTTPException(409,'NO_SAFE_RETRY')
+        payload=json.loads(job['payload'])
+        *_,decision=context(db,run,clock,item['id'],at=clock+60)
+        payload['fence']=run['fence']+1
+        move(db,run,'active','RECOVERY',clock,u,due=decision['next_at'])
+        db.execute("""UPDATE service_outbox SET state='retry',payload=?,next_attempt=?,error=''
+                      WHERE id=? AND tenant_id=?""",(json.dumps(payload),decision['next_at'],job['id'],tid))
+        db.execute("UPDATE service_messages SET status='retry' WHERE id=? AND tenant_id=?",(job['message_id'],tid))
+        db.execute("""UPDATE followup_occurrences SET state='retry',reason='RECOVERY',fence=?,updated_at=?
+                      WHERE tenant_id=? AND id=?""",(payload['fence'],clock,tid,item['id']))
+        touch(db,run)
+        return decision

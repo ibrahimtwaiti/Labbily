@@ -168,6 +168,8 @@ def apply_status(db, aid, pid, status, stamp):
     message=one(db,'SELECT * FROM service_messages WHERE account_id=? AND provider_id=? AND direction=\'out\'',(aid,pid))
     if message and RANK.get(message['status'],-1)<RANK[status]:
         db.execute('UPDATE service_messages SET status=? WHERE id=?',(status,message['id']))
+        from .followup_dispatch import receipt
+        receipt(db,message,status,stamp)
         from .developer import emit
         emit(db,message['tenant_id'],'message.status_changed',message['id'],{'message_id':message['id'],'conversation_id':message['ticket_id'],'status':status,'sequence':RANK[status]})
 
@@ -361,6 +363,9 @@ def recover_outbox(db, clock):
         WHERE id IN (SELECT id FROM batch) AND state='sending'
         RETURNING tenant_id,message_id""", (clock-120,))
     if expired:
+        from .followup_dispatch import settle
+        for record in expired:
+            settle(db,record['tenant_id'],record['message_id'],'unknown','dispatch_outcome_unknown',clock)
         values = ','.join('(?,?)' for _ in expired)
         db.execute("UPDATE service_messages SET status='unknown' WHERE status IN ('queued','retry') "
                    f"AND (tenant_id,id) IN (VALUES {values})",
@@ -375,7 +380,9 @@ def next_outbound(db, clock):
             SELECT tenant_id,row_number() OVER (ORDER BY tenant_id) AS slot,count(*) OVER () AS total
             FROM service_outbox WHERE state IN ('queued','retry') AND next_attempt<=? GROUP BY tenant_id
         )
-        SELECT o.* FROM service_outbox o JOIN active a ON a.tenant_id=o.tenant_id
+        SELECT o.*,(SELECT f.id FROM followup_occurrences f
+            WHERE f.tenant_id=o.tenant_id AND f.message_id=o.message_id) AS followup_ref
+        FROM service_outbox o JOIN active a ON a.tenant_id=o.tenant_id
         WHERE o.state IN ('queued','retry') AND o.next_attempt<=?
         ORDER BY CASE WHEN a.slot=1+COALESCE((SELECT position FROM worker_cursors
                  WHERE name='outbound_turn'),0)%a.total THEN 0 ELSE 1 END,o.created_at,o.id LIMIT 1""" + lock,
@@ -386,8 +393,10 @@ def next_outbound(db, clock):
     return job
 
 
-def send_outbox():
-    clock=int(time.time())
+def send_outbox(clock=None):
+    from . import followup_dispatch as follow
+    supplied=clock
+    clock=int(time.time()) if clock is None else clock
     with transaction() as db:
         recover_outbox(db, clock)
         o = next_outbound(db, clock)
@@ -399,7 +408,10 @@ def send_outbox():
         dispatch(db, m, p)
         try:
             if not a: raise HTTPException(409,'tenant_suspended')
-            policy(db,a,t,p)
+            if o['followup_ref'] or 'followup_id' in p:
+                a,t=follow.prepare(db,o,m,p,clock)
+            else:
+                policy(db,a,t,p)
             simulated = a['provider_id'].startswith('z:')
             if simulated:
                 # Serialize the last authorization and sending claim with profile/transfer changes.
@@ -424,6 +436,8 @@ def send_outbox():
                     raise HTTPException(403,'sender_permission_changed')
                 require_ticket(db, actor, t['id'])
         except HTTPException as e:
+            if o['followup_ref']:
+                follow.settle(db,o['tenant_id'],m['id'],'blocked',str(e.detail),clock)
             db.execute("UPDATE service_outbox SET state='blocked',error=? WHERE id=?",(str(e.detail),o['id']))
             db.execute("UPDATE service_messages SET status='blocked' WHERE id=?",(m['id'],)); return True
         identity=one(db,'SELECT provider_user_id FROM service_identities WHERE id=?',(t['identity_id'],))
@@ -480,6 +494,8 @@ def send_outbox():
             raise _Stored()
         if simulated:
             response = send_circuit.call(a, lambda: adapter.mock_api('POST',path,request_body))
+        elif o['followup_ref']:
+            response = send_circuit.call(a, lambda: follow.mock_direct(a,body))
         else:
             response = send_circuit.call(a, lambda: provider_request(a, 'POST', '/messages', body))
         if response.status_code==429:
@@ -518,11 +534,13 @@ def send_outbox():
         state='accepted'; error=''; pid='webchat:'+m['id']
     except Deferred as deferred:
         with transaction() as db:
-            db.execute("UPDATE service_outbox SET state='retry',error='provider_temporarily_unavailable',"
+            changed=db.execute("UPDATE service_outbox SET state='retry',error='provider_temporarily_unavailable',"
                        "attempts=attempts-1,next_attempt=? WHERE id=? AND tenant_id=? AND state='sending' "
                        "AND claimed_at=? AND attempts=?",
-                       (int(time.time()) + deferred.seconds + random.randint(0, 5),
+                       (clock + deferred.seconds + random.randint(0, 5),
                         o['id'], o['tenant_id'], clock, o['attempts']+1))
+            if changed.rowcount and o['followup_ref']:
+                follow.settle(db,o['tenant_id'],m['id'],'retry','circuit_open',clock)
         return True
     except httpx.ConnectError:
         state='retry' if o['attempts']<4 else 'dead'; error='connection_failed'; retry=min(3600,15*2**o['attempts'])
@@ -533,27 +551,33 @@ def send_outbox():
     except (httpx.HTTPError, ValueError):
         # A malformed success or timeout is not evidence that a send failed.
         state, error = 'unknown', 'dispatch_outcome_unknown'
+    finished=int(time.time()) if supplied is None else clock
     with transaction() as db:
         # A late result must not overwrite reconciliation or a successor's claim.
         completed = db.execute("UPDATE service_outbox SET state=?,error=?,next_attempt=? "
                                "WHERE id=? AND tenant_id=? AND state='sending' AND claimed_at=? AND attempts=?",
-                               (state, error, int(time.time())+retry+random.randint(0,5),
+                               (state, error, finished+retry+random.randint(0,5),
                                 o['id'], o['tenant_id'], clock, o['attempts']+1))
         if not completed.rowcount:
             return True
         db.execute('UPDATE service_messages SET status=?,provider_id=? WHERE id=?',(state,pid,m['id']))
+        if o['followup_ref']:
+            follow.settle(db,o['tenant_id'],m['id'],state,error,finished)
         if reauth and db.execute("UPDATE service_accounts SET state='reauthorize' WHERE id=? AND state NOT IN ('disconnected','reauthorize')",(a['id'],)).rowcount:
             from .access_policy import alert_channel_reauthorization
             alert_channel_reauthorization(db,a['id'])
         if pid:
             db.execute('UPDATE service_accounts SET last_outbound_at=? WHERE id=?',(now(),a['id']))
             db.execute('UPDATE report_dispatch SET accepted_at=? WHERE tenant_id=? AND message_id=?',
-                       (int(time.time()),m['tenant_id'],m['id']))
+                       (finished,m['tenant_id'],m['id']))
             if 'flow_run_id' in p:
                 db.execute("""UPDATE workspace_flow_runs SET state=CASE WHEN ?=1 AND early_answer_id IS NULL THEN 'answer' ELSE 'queued' END,
                               inbound_id=COALESCE(early_answer_id,inbound_id),early_answer_id=NULL,due_at=0 WHERE id=? AND state='dispatch'""",
                            (int(p['flow_question']),p['flow_run_id']))
-            if 'agent_id' not in p and 'flow_run_id' not in p: db.execute('UPDATE service_tickets SET first_human_at=COALESCE(first_human_at,?) WHERE id=?',(int(time.time()),t['id']))
+            if not o['followup_ref']:
+                from .followups import signal
+                signal(db,m['tenant_id'],t['id'],'no_response',m['id'],finished)
+            if 'agent_id' not in p and 'flow_run_id' not in p and not o['followup_ref']: db.execute('UPDATE service_tickets SET first_human_at=COALESCE(first_human_at,?) WHERE id=?',(int(time.time()),t['id']))
             for event in rows(db,'SELECT * FROM service_status_history WHERE account_id=? AND provider_id=? ORDER BY occurred_at',(a['id'],pid)):
                 apply_status(db,a['id'],pid,event['status'],event['occurred_at'])
             if a['channel']=='messenger':

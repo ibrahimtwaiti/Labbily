@@ -720,7 +720,10 @@ def _finish(db, run_id, state, error='', result=None):
     if not updated:
         return
     db.execute("UPDATE workflow_steps SET state='cancelled',updated_at=? WHERE run_id=? AND state IN ('ready','retrying','waiting','running')", (clock, run_id))
-    run = one(db, 'SELECT parent_step_id,result,tenant_id FROM workflow_runs WHERE id=?', (run_id,))
+    run = one(db, 'SELECT parent_step_id,result,tenant_id,ticket_id FROM workflow_runs WHERE id=?', (run_id,))
+    if state=='succeeded' and run['ticket_id'] and not run['parent_step_id']:
+        from .followups import signal
+        signal(db,run['tenant_id'],run['ticket_id'],'workflow',run_id,clock)
     if run['parent_step_id']:
         # Wake the caller with the child's outcome; the caller's fence protects against double wake-ups.
         db.execute("UPDATE workflow_steps SET state='ready',due_at=0,port=?,output=?,fence=fence+1,updated_at=? WHERE id=? AND state='waiting'",

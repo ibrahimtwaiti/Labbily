@@ -104,7 +104,9 @@ async function followupView(main){
     select('language',t('اللغة','Language'),[['ar','العربية'],['en','English']],LANG)+
     '<button class="outline" type="button" data-check-policy>'+t('فحص السياسة','Check policy')+'</button>':
     '<p>'+t('ابدأ بمحادثة واردة.','Start with an inbound conversation.')+'</p>')+
-    '<p role="status" aria-atomic="true" data-decision></p></section>'});
+    '<p role="status" aria-atomic="true" data-decision></p></section>'+
+    '<section data-run-list hidden><h3>'+t('سجل المتابعات','Follow-up timeline')+'</h3><button type="button" class="link-button">'+t('تحديث الحالة','Refresh status')+'</button><p role="status"></p><ol></ol></section>'});
+ followupRuns(dialog);
  const form=dialog.querySelector('form'),output=form.querySelector('[data-decision]');
  dialog.addEventListener('close',()=>main.querySelector('#smart-followups')?.focus(),{once:true});
  const button=form.querySelector('[data-check-policy]');
@@ -132,4 +134,68 @@ async function followupView(main){
    }catch{if(active())output.textContent=followupReason('unverified')}
    finally{if(active())output.removeAttribute('aria-busy')}
  };
+}
+
+async function followupRuns(dialog){
+ const host=dialog.querySelector('[data-run-list]'),t=sv,scope=workspaceScope(me);
+ const live=()=>dialog.open&&host.isConnected&&me&&scope===workspaceScope(me);
+ const list=host.querySelector('ol'),notice=host.querySelector('[role=status]');
+ const refresh=host.querySelector('button');
+ const labels={pause:t('إيقاف مؤقت','Pause'),stop:t('إيقاف','Stop'),resume:t('استئناف بعد التحقق','Recheck and resume'),
+  recover:t('إعادة جدولة الرفض المؤكد','Reschedule confirmed rejection')};
+ let active=false,previous='';
+ async function load(id,action,fence){
+   if(!live()||active)return;
+   active=true;
+   host.setAttribute('aria-busy','true');
+   try{
+     if(id)await send('/v2/followups/runs/'+encodeURIComponent(id)+'/'+action,'POST',{revision:fence});
+     const items=await api('/v2/followups/runs');
+     if(!live())return;
+     const signature=JSON.stringify(items.map(r=>[r.id,r.fence,r.outcome,r.reason]));
+     if(previous===signature)return;
+     previous=signature;
+     list.replaceChildren();
+     if(!items.length){host.hidden=true;return}
+     host.hidden=false;
+     for(const row of items){
+       const li=document.createElement('li');
+       const uncertain=row.outcome==='unknown',inflight=row.outcome==='dispatching',dead=row.outcome==='dead';
+       const final=['completed','expired','stopped'].includes(row.state);
+       const outcome=uncertain?t('النتيجة غير محسومة. طابق السجل قبل أي إجراء.','Uncertain. Reconcile before taking action.'):
+         inflight?t('قيد الإرسال. لا يمكن ضمان استرجاع الرسالة.','In flight. Recall is not guaranteed.'):
+         dead?t('توقفت المحاولات. راجع سبب الرفض.','Retry limit reached. Review the rejection.'):
+         row.outcome==='accepted'?t('مقبولة، لم يتأكد التسليم','Accepted, delivery unconfirmed'):
+         row.outcome==='read'?t('مقروءة','Read'):row.outcome==='delivered'?t('تم التسليم','Delivered'):
+         row.outcome==='failed'?t('تعذر التسليم','Delivery failed'):
+         row.outcome==='blocked'?t('مُنعت قبل الإرسال','Blocked before dispatch'):'';
+       const state={active:t('موعد المتابعة','Due'),paused:t('معلّقة','Held'),completed:t('اكتملت الخطوات','Steps completed'),
+         expired:t('انتهت المدة','Expired'),stopped:t('متوقفة','Stopped')}[row.state];
+       const actionText=row.reason==='REPLIED'?t('رد العميل. لا توجد خطوات لاحقة.','Customer replied. No further steps.'):
+         final?t('لا توجد خطوات لاحقة.','No further steps.'):row.state==='active'?date(row.due_at*1000):
+         !row.outcome?followupReason(row.reason):'';
+       li.innerHTML='<h4>'+icon(uncertain||dead?'history':row.state==='completed'?'check':'clock')+' <bdi>'+esc(row.name)+'</bdi></h4>'+
+         '<p>'+esc([state,outcome,actionText].filter(Boolean).join(' · '))+'</p><div class="v3-actions"></div>';
+       const actions=row.state==='active'?['pause','stop']:final?[]:
+         dead?['recover','stop']:row.outcome?['stop']:['resume','stop'];
+       for(const key of actions){
+         const button=document.createElement('button');
+         button.type='button';button.className='outline';button.textContent=labels[key];
+         button.dataset.runAction=key;
+         button.onclick=()=>load(row.id,key,row.fence);
+         li.lastElementChild.append(button);
+       }
+       list.append(li);
+     }
+     if(id){
+       notice.textContent=action==='stop'?t('توقفت الخطوات اللاحقة. لا يمكن سحب رسالة قُبلت بالفعل.',
+         'Future steps stopped. An accepted message cannot be recalled.'):t('حُدّثت المتابعة.','Follow-up updated.');
+       refresh.focus();
+     }
+   }catch{
+     if(live()){previous='';host.hidden=false;notice.textContent=t('حدّث الحالة وراجع الأهلية قبل المتابعة.','Refresh and review eligibility before continuing.')}
+   }finally{active=false;host.removeAttribute('aria-busy')}
+ }
+ refresh.onclick=()=>load();
+ await load();
 }

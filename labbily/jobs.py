@@ -21,7 +21,8 @@ def tick(max_jobs=20,max_seconds=18):
     from .graph_runtime import process_graph
     from .task_engine import process_tasks
     from .google_calendar import process_calendar
-    tasks=[('workflows',process_flow),('graphs',process_graph),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('uploads',sweep_uploads),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post),('webhooks',deliver_webhooks),('campaigns',process_campaigns),('tasks',process_tasks),('calendar',process_calendar)]
+    from .followup_dispatch import process_due
+    tasks=[('workflows',process_flow),('graphs',process_graph),('agents',process_job),('knowledge',process_knowledge),('inbound',process_event),('outbound',send_outbox),('media',process_media),('uploads',sweep_uploads),('legacy',process_one),('email',process_email),('deletions',process_deletion),('leads',process_lead),('page_posts',process_post),('webhooks',deliver_webhooks),('campaigns',process_campaigns),('tasks',process_tasks),('calendar',process_calendar),('followups',process_due)]
     result={name:0 for name,_ in tasks};end=time.monotonic()+max_seconds;empty=0
     # Rotate the starting queue once per tick. Queue claims still use their own
     # transactional locks, including when scheduled invocations overlap.

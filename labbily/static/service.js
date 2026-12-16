@@ -779,6 +779,7 @@ async function inboxView(main){
   renderDashboard('inbox');
  }
  function paintThreadHeader(ticket){
+  followupTimeline(context,ticket,refreshThread);
   const assignee=team.find(member=>member.id===ticket.assignee_id);
   const heading=thread.querySelector('#ticket-overview');
   heading.innerHTML='<span class="service-channel channel-label">'+channelBadge(ticket.account.channel,{decorative:true})+'<span>'+esc(ticket.account.label||channelName(ticket.account.channel))+'</span></span> · '+ss(ticket.status)+
@@ -991,4 +992,60 @@ async function startConversation(){
   }catch(e){toast(serviceError(e))}
  },250)};
  input.focus();
+}
+
+function followupTimeline(context,ticket,refresh){
+ let panel=context.querySelector('[data-followup-timeline]');
+ const runs=ticket.followups||[];
+ if(!runs.length){panel?.remove();return}
+ const t=sv;
+ if(!panel){
+   panel=document.createElement('details');panel.className='context-card';panel.dataset.followupTimeline='';panel.open=true;
+   panel.innerHTML='<summary>'+t('المتابعات الذكية','Smart follow-ups')+'</summary><div></div><p role="status"></p>';
+   context.querySelector('[data-card=contact]')?.after(panel);
+ }
+ const list=panel.querySelector('div'),feedback=panel.querySelector('p[role=status]');
+ const signature=JSON.stringify(runs.map(r=>[r.id,r.fence,r.outcome,r.reason]));
+ if(list.dataset.signature===signature)return;
+ const restore=list.contains(document.activeElement);
+ list.dataset.signature=signature;
+ list.replaceChildren();
+ for(const row of runs){
+   const action=({active:t('الموعد','Due')+' · '+date(row.due_at*1000),paused:t('معلّقة','Held'),
+     stopped:t('توقفت الخطوات اللاحقة','Future steps stopped'),completed:t('اكتملت الخطوات','Steps completed'),
+     expired:t('انتهت المدة','Expired')})[row.state];
+   const result=({dispatching:t('قيد الإرسال. قد تصل الرسالة.','In flight. May still arrive.'),
+     unknown:t('النتيجة غير محسومة. طابق السجل.','Uncertain. Reconcile the outcome.'),
+     accepted:t('قُبلت ولم يتأكد التسليم','Accepted, delivery unconfirmed'),delivered:t('تم التسليم','Delivered'),
+     read:t('مقروءة','Read'),dead:t('راجع الرفض في الأتمتة','Review rejection in Automation'),
+     failed:t('فشل التسليم','Delivery failed'),blocked:t('لم تُرسل','Not sent')})[row.outcome];
+   const reason=row.reason==='REPLIED'?t('رد العميل','Customer replied'):'';
+   const item=document.createElement('section');
+   item.innerHTML='<p>'+icon(row.outcome==='unknown'?'history':row.state==='completed'?'check':'clock')+
+     ' <bdi>'+esc(row.name)+'</bdi></p><p class="micro">'+esc([action,result,reason].filter(Boolean).join(' · '))+'</p>';
+   if(['active','paused'].includes(row.state)){
+     const controls=document.createElement('div');controls.className='v3-actions';
+     const actions=row.state==='active'?['pause','stop']:row.outcome?['stop']:['resume','stop'];
+     for(const key of actions){
+       const button=document.createElement('button');
+       button.type='button';button.className='link-button';button.dataset.runAction=key;
+       button.textContent=({pause:t('تعليق','Pause'),stop:t('إيقاف','Stop'),resume:t('تحقق واستأنف','Recheck and resume')})[key];
+       button.onclick=async()=>{
+         if(panel.getAttribute('aria-busy')==='true')return;
+         panel.setAttribute('aria-busy','true');
+         try{
+           await send('/v2/followups/runs/'+encodeURIComponent(row.id)+'/'+key,'POST',{revision:row.fence});
+           if(!panel.isConnected)return;
+           feedback.textContent=key==='stop'?t('لا يسترجع الإيقاف الرسائل المقبولة.','Stopping cannot recall accepted messages.'):t('حُدّثت الحالة.','State updated.');
+           await refresh();
+         }catch{feedback.textContent=t('تحقق من الحالة والموافقة.','Check the latest status and consent.')}
+         finally{panel.removeAttribute('aria-busy')}
+       };
+       controls.append(button);
+     }
+     item.append(controls);
+   }
+   list.append(item);
+ }
+ if(restore)panel.querySelector('summary').focus({preventScroll:true});
 }

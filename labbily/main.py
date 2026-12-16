@@ -701,6 +701,9 @@ def task_create(data:dict,u=Depends(user)):
             task_priority(db,data,ident)
             task_engine.save_details(db,u['tenant_id'],ident,extra)
             task_engine.set_reminders(db,u['tenant_id'],ident,due,extra.get('reminders',[]))
+        if contact and not series_id and extra.get('kind')=='meeting':
+            from .followups import meeting
+            meeting(db,u['tenant_id'],contact,ident,int(task_engine.parse_utc(due).timestamp()))
         task_engine.notify_assignment(db,ident,owner,u['id'],title,'create')
         task_engine.notify_mentions(db,ident,extra.get('mentions',()),u['id'],title)
         audit(db,u,'task.created',ident,'series' if series_id else '')

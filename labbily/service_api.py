@@ -219,6 +219,11 @@ def ticket(ident:str,u=Depends(user)):
             (ident, u['tenant_id'], TICKET_WINDOW))
         t['stream_state'] = stream_state(t['version'], messages)
         t['messages'] = list(reversed(messages))
+        if u['role']=='admin' and not u.get('api_key_id') and os.getenv('LABBILY_LOCAL_ONLY')=='1' and not os.getenv('VERCEL_ENV'):
+            from .followup_dispatch import public_summary
+            runs=public_summary(db,u['tenant_id'],ident)
+            if runs:
+                t['followups']=runs
         t['identity']=get(db,'service_identities',t['identity_id'],u)
         a=get(db,'service_accounts',t['identity']['account_id'],u)
         t['account']={k:a[k] for k in ('id','channel','label','state')}
@@ -519,7 +524,16 @@ def reconcile(ident:str,data:dict,u=Depends(user)):
         pid=text(data,'provider_id',1,300) if action=='accepted' else None
         db.execute('UPDATE service_outbox SET state=?,error=? WHERE id=?',(action,'manually_reconciled',ident))
         db.execute('UPDATE service_messages SET status=?,provider_id=? WHERE id=?',(action,pid,o['message_id']))
-        audit(db,u,'service.outbox.reconciled',ident,evidence)
+        followup=one(db,'SELECT run_id FROM followup_occurrences WHERE tenant_id=? AND message_id=?',(u['tenant_id'],o['message_id']))
+        if followup:
+            from .followup_dispatch import settle
+            from .followups import stop,admin
+            admin(u)
+            if o['state']!='unknown' and action=='accepted':
+                raise HTTPException(409,'not_reconcilable')
+            settle(db,u['tenant_id'],o['message_id'],'accepted' if action=='accepted' else 'cancelled','RECONCILED',int(time.time()))
+            stop(db,u['tenant_id'],'RECONCILED',run=followup['run_id'],actor=u)
+        audit(db,u,'service.outbox.reconciled',ident,'followup.'+action if followup else evidence)
     return {'ok':True}
 
 @router.post('/api/v2/tickets/{ident}/rating')
