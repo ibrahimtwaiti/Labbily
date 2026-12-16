@@ -48,6 +48,35 @@ class Ingress(unittest.TestCase):
             zernio.configure(db,dict(self.actor,provider_delegated=True),True)
             self.aid=attach(db,self.actor,'external','x')
 
+    def test_health_is_redacted_scoped_and_recovers(self):
+        path='/api/v2/zernio/health/'+self.aid
+        self.login('admin-b')
+        self.assertEqual(self.client.get(path).status_code,404)
+        self.login()
+        first=sample('private')
+        submit(first,self.secret)
+        submit(first,self.secret)
+        with transaction() as db:
+            db.execute("UPDATE service_events SET received_at=received_at-10 WHERE account_id=?",(self.aid,))
+        data=self.client.get(path).json()
+        self.assertTrue(data['active'] and data['delayed'])
+        self.assertEqual(data['queue']['backlog'],1)
+        self.assertEqual(data['process_ack']['samples'],1)
+        self.assertIsNone(data['last_sync'])
+        self.assertGreaterEqual(data['process_ack']['p95_ms'],0)
+        self.assertTrue(service.process_event())
+        with transaction() as db:
+            events.sync_page(db,self.actor,self.aid,'dm',1,'','private',[])
+            ticket=one(db,"SELECT id FROM service_tickets WHERE tenant_id='a'")['id']
+        snapshot=self.client.get('/api/v2/tickets/'+ticket).json()
+        data=self.client.get(path).json()
+        self.assertEqual(data['queue']['backlog'],0)
+        self.assertFalse(data['delayed'])
+        self.assertGreater(data['last_sync'],0)
+        self.assertEqual(snapshot['channel_sync'],dict(delayed=False,last_sync=data['last_sync']))
+        for value in ('external','Synthetic','private','peer','thread',self.aid,self.secret):
+            self.assertNotIn(value,json.dumps(data))
+
     def test_raw_signature_and_malformed(self):
         raw=json.dumps(sample('one')).encode()
         signature=sign(raw,self.secret)

@@ -230,6 +230,8 @@ def ticket(ident:str,u=Depends(user)):
         if a['provider_id'].startswith('z:'):
             from .zernio_automation import handoff
             t['handoff']=handoff(db,t,a['id'])
+            from .zernio_events import sync_state
+            t['channel_sync']=sync_state(db,u['tenant_id'],a['id'])
         if 'sandbox' in t:
             t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400

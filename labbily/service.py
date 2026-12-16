@@ -171,6 +171,12 @@ def apply_status(db, aid, pid, status, stamp):
         from .developer import emit
         emit(db,message['tenant_id'],'message.status_changed',message['id'],{'message_id':message['id'],'conversation_id':message['ticket_id'],'status':status,'sequence':RANK[status]})
 
+def finish_event(db,clock,eid,event):
+    db.execute("""UPDATE service_events SET state='processed',processed_at=?,error='',
+        payload=CASE WHEN ?=1 THEN '{}' ELSE payload END WHERE id=?""",
+        (clock,int(event.get('adapter')=='zernio'),eid))
+
+
 def process_event():
     eid=None; attempts=0; ticket_id=None
     try:
@@ -180,10 +186,11 @@ def process_event():
                 LEFT JOIN channel_queue_turns q ON q.tenant_id=a.tenant_id
                 WHERE e.state='pending' AND e.next_attempt<=?
                 ORDER BY COALESCE(q.last_turn,0),e.received_at,e.id LIMIT 1"""+
-                (' FOR UPDATE OF e SKIP LOCKED' if postgres() else ''),(int(time.time()),))
+                (' FOR NO KEY UPDATE OF a,e SKIP LOCKED' if postgres() else ''),(int(time.time()),))
             if not event: return False
             eid=event['id']; attempts=event['attempts']; e=json.loads(event['payload'])
-            a=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.id=? AND t.status!='suspended' AND "+INBOUND_ASSET+(' FOR UPDATE OF a' if postgres() else ''),(event['account_id'],int(time.time())))
+            # Serialize account writers while allowing webhook FK checks (KEY SHARE) to commit.
+            a=one(db,"SELECT a.* FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.id=? AND t.status!='suspended' AND "+INBOUND_ASSET+(' FOR NO KEY UPDATE OF a' if postgres() else ''),(event['account_id'],int(time.time())))
             if not a: raise ValueError('account_unavailable')
             aid=a['id']; tid=a['tenant_id']; clock=int(time.time())
             db.execute('''INSERT INTO channel_queue_turns VALUES(?,?) ON CONFLICT(tenant_id)
@@ -191,9 +198,8 @@ def process_event():
             if e.get('adapter')=='zernio':
                 from .zernio_events import project
                 if not project(db,a,e):
-                    db.execute("UPDATE service_events SET state='processed',payload='{}',processed_at=?,error='' WHERE id=?",(clock,eid))
+                    finish_event(db,clock,eid,e)
                     return True
-                db.execute("UPDATE service_events SET payload='{}' WHERE id=?",(eid,))
             if e['type']=='status': apply_status(db,aid,e['id'],e['status'],e['at'])
             elif e['type']=='read':
                 from .messenger_metrics import apply_watermark
@@ -251,7 +257,7 @@ def process_event():
                 if blocked:
                     # A blocked contact's message is kept for the record only: no AI, workflow or notification.
                     db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
-                    db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
+                    finish_event(db,clock,eid,e)
                     return True
                 if e.get('adapter')=='zernio':
                     from .zernio_automation import access, scrub
@@ -275,7 +281,7 @@ def process_event():
                 if text_event and not human and not claimed:
                     handle_inbound(db,a,ticket_id,message_id,body,stamp)
                 db.execute('UPDATE service_accounts SET last_inbound_at=? WHERE id=?',(now(),aid))
-            db.execute("UPDATE service_events SET state='processed',processed_at=?,error='' WHERE id=?",(clock,eid))
+            finish_event(db,clock,eid,e)
     except Exception:
         if eid:
             with transaction() as db:

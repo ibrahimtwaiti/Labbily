@@ -1,16 +1,18 @@
 """Authenticated fixture ingress. Use the existing service queue for retries and atomic projection."""
+from collections import OrderedDict, deque
 from datetime import datetime
+from threading import Lock
 import hashlib
 import hmac
 import json
 import re
 import time
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from . import zernio
 from .db import one, transaction, uid
 from .runtime_configuration import value
-from .service_api import router
+from .service_api import router, user
 
 MAX_BYTES = 262144
 SECRET_REF = 'LABBILY_ZERNIO_WEBHOOK_SECRET'
@@ -118,6 +120,8 @@ def enqueue(db,bound,event,key,clock,imported=False):
 
 
 def accept(raw, signature, header, secret):
+    started = time.perf_counter()
+    bound = None
     if len(raw)>MAX_BYTES:
         raise HTTPException(413,'event_too_large')
     if not secret:
@@ -148,6 +152,14 @@ def accept(raw, signature, header, secret):
                 job=enqueue(db,bound,event,'z:'+event_id,clock)
                 db.execute("UPDATE channel_receipts SET outcome='queued',job_id=? WHERE workspace_id=? AND event_id=?",
                            (job,*keys))
+    if bound:
+        elapsed = (time.perf_counter()-started)*1000
+        with _lock:
+            key = (bound['tenant_id'],bound['account_id'])
+            _acks.setdefault(key,deque(maxlen=256)).append(elapsed)
+            _acks.move_to_end(key)
+            if len(_acks)>512:
+                _acks.popitem(last=False)
     return {'received':True}
 
 
@@ -249,3 +261,51 @@ def update_status(db,tid,aid,ident):
     if state:
         db.execute("""UPDATE channel_items SET status=? WHERE tenant_id=? AND account_id=?
                    AND surface='dm' AND platform_id=? AND direction='out'""",(state,tid,aid,ident))
+
+# Per-process sample of newly committed mapped deliveries. Never store request data.
+_lock = Lock()
+_acks = OrderedDict()
+
+
+def sync_state(db,tid,aid):
+    info = one(db,"""SELECT b.status,p.enabled,s.updated_at,
+        EXISTS(SELECT 1 FROM service_events e WHERE e.account_id=b.account_id
+               AND e.state IN ('pending','dead') AND e.received_at<=?) AS delayed
+        FROM channel_bindings b JOIN channel_profiles p ON p.tenant_id=b.tenant_id
+        LEFT JOIN channel_sync s ON s.account_id=b.account_id AND s.tenant_id=b.tenant_id
+              AND s.grant_version=b.grant_version AND s.surface='dm'
+        WHERE b.tenant_id=? AND b.account_id=?""",(int(time.time())-5,tid,aid))
+    if not info:
+        return dict(delayed=True,last_sync=None)
+    return dict(delayed=bool(info['delayed'] or not info['enabled'] or info['status']!='active'),
+                last_sync=info['updated_at'])
+
+
+@router.get('/api/v2/zernio/health/{aid}')
+def metrics(aid:str,u=Depends(user)):
+    from .zernio_connect import admin
+    admin(u)
+    tid = u['tenant_id']
+    with transaction() as db:
+        bound = zernio.binding(db,u,aid)
+        state = sync_state(db,tid,aid)
+        queue = one(db,"""SELECT COUNT(*) AS backlog,
+            COUNT(CASE WHEN state='dead' THEN 1 END) AS dead, MIN(received_at) AS oldest
+            FROM service_events WHERE account_id=? AND state IN ('pending','dead')""",(aid,))
+        oldest = queue.pop('oldest')
+        queue['age_s'] = max(0,int(time.time())-oldest) if oldest is not None else 0
+        dispatch = one(db,"""SELECT COUNT(*) AS total,
+            COUNT(CASE WHEN o.state='sending' THEN 1 END) AS sending,
+            COUNT(CASE WHEN o.state='unknown' THEN 1 END) AS uncertain,
+            COUNT(CASE WHEN o.error='rate_limited' THEN 1 END) AS limited,
+            COUNT(CASE WHEN o.state='retry' THEN 1 END) AS retrying
+            FROM service_outbox o JOIN service_messages m ON m.id=o.message_id AND m.tenant_id=o.tenant_id
+            WHERE m.account_id=? AND o.tenant_id=? AND m.direction='out'""",(aid,tid))
+        receipts = one(db,"""SELECT COUNT(*) AS updates,
+            COUNT(DISTINCT CASE WHEN status IN ('delivered','read') THEN provider_id END) AS delivered
+            FROM service_status_history WHERE account_id=?""",(aid,))
+        with _lock:
+            values = sorted(_acks.get((tid,aid),()))
+        return dict(**state,active=bool(bound['enabled'] and bound['status']=='active' and bound['state']=='verified'),
+                    queue=queue,dispatch=dispatch,receipts=receipts,
+                    process_ack=dict(samples=len(values),p95_ms=round(values[(95*len(values)-1)//100],2) if values else None))

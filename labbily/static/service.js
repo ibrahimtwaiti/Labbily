@@ -705,6 +705,33 @@ async function inboxView(main){
  if(document.querySelector('#ticket-crm'))document.querySelector('#ticket-crm').onclick=()=>modal(sv('ربط هوية مؤكدة بعميل','Link verified customer identity'),field('customer_id',sv('معرف العميل الحالي، أو اتركه لإنشاء عميل','Existing customer ID, or leave empty to create'),'text',t.identity.customer_id||'',false)+field('name',sv('اسم العميل الجديد','New customer name'),'text','',false)+field('phone',sv('رقم العميل المؤكد','Verified phone'),'text','',false)+area('evidence',sv('دليل تحقق الهوية','Identity verification evidence')),d=>send('/v2/identities/'+t.identity_id+'/crm','POST',d));
  const streamStatus=main.querySelector('#stream-status');
  let connections=0;
+ const syncLabel=document.createElement('span');
+ const retrySync=document.createElement('button');
+ retrySync.type='button';
+ retrySync.className='link-button';
+ retrySync.hidden=true;
+ retrySync.textContent=sv('تحديث المحادثة','Refresh thread');
+ retrySync.onclick=async()=>{
+   if(retrySync.getAttribute('aria-busy')==='true')return;
+   retrySync.setAttribute('aria-busy','true');
+   try{await refreshThread()}finally{retrySync.removeAttribute('aria-busy')}
+ };
+ streamStatus.after(retrySync,syncLabel);
+ function showConnection(online){
+   const sync=current.channel_sync;
+   const delayed=Boolean(sync?.delayed);
+   const next= !online ? sv('التحديثات المباشرة غير متصلة','Live updates disconnected') :
+     delayed ? sv('تأخرت تحديثات القناة','Channel updates delayed') :
+     sv('متصل بالتحديثات المباشرة','Live updates connected');
+   streamStatus.dataset.online=String(online);
+   if(streamStatus.textContent!==next)streamStatus.textContent=next;
+   if(online&&!sync&&document.activeElement===retrySync)form.elements.body.focus({preventScroll:true});
+   retrySync.hidden=online&&!sync;
+   const label=sync ? (sync.last_sync ?
+     sv('آخر مزامنة ','Last sync ')+new Date(sync.last_sync*1000).toLocaleString(document.documentElement.lang) :
+     sv('لم تتم المزامنة بعد','No sync yet')) : '';
+   if(syncLabel.textContent!==label)syncLabel.textContent=label;
+ }
  const controller=new TicketUpdates({
    snapshot:t.stream_state,
    verifyAccess:async()=>{
@@ -726,9 +753,7 @@ async function inboxView(main){
      return new EventSource('/api/v2/tickets/'+encodeURIComponent(id)+'/stream');
    },
    onState:online=>{
-     streamStatus.dataset.online=String(online);
-     streamStatus.textContent=online ? sv('متصل بالتحديثات المباشرة','Live updates connected') :
-       sv('التحديثات المباشرة غير متصلة','Live updates disconnected');
+     showConnection(online);
      if(online && thread.querySelector('#retry-thread')) refreshThread();
    },
    onDenied:denyTicket,
@@ -797,6 +822,7 @@ async function inboxView(main){
  }
  function applySnapshot(snapshot){
   current=snapshot;
+  showConnection(streamStatus.dataset.online==='true');
   paintThreadHeader(snapshot);
   sandboxStatus(snapshot);
   reconcileThreadMessages(messages,timeline(snapshot));
