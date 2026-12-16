@@ -113,3 +113,21 @@ ${footer(c)}
 </html>
 `;
 }
+
+/** Closing call to action, shared by pages. demoHref: where "watch the demo" points. */
+export function ctaBand(c, { title, text, demoHref }) {
+  const L = (ar, en) => t(c.lang, ar, en);
+  return `<section class="section cta-band section--navy" aria-labelledby="cta-title">
+  <div class="wrap cta-band__inner">
+    <h2 id="cta-title">${title}</h2>
+    <p class="lede">${text}</p>
+    <div class="ctas"><a class="btn btn-signal" href="${c.app('/request')}">${L('اطلب الوصول', 'Request access')}</a><a class="btn btn-on-navy" href="${demoHref}">${L('شاهد العرض', 'Watch the demo')}</a></div>
+  </div>
+</section>`;
+}
+
+/** Page opening for inner pages: one h1, a lede and optional in-page links. */
+export function pageHead(c, { title, lede, links = [] }) {
+  const nav = links.length ? `<nav class="page-head__nav" aria-label="${t(c.lang, 'في هذه الصفحة', 'On this page')}"><ul>${links.map(([href, label]) => `<li><a href="${href}">${esc(label)}</a></li>`).join('')}</ul></nav>` : '';
+  return `<section class="page-head"><div class="wrap page-head__inner"><h1>${title}</h1><p class="lede">${lede}</p>${nav}</div></section>`;
+}

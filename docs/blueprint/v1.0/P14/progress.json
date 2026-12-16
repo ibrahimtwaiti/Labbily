@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.07",
+  "next": "P14.08",
   "packs": [
     {
       "id": "P14.00",
@@ -49,8 +49,8 @@
     {
       "id": "P14.07",
       "title": "المزايا والحلول",
-      "status": "pending",
-      "evidence": null
+      "status": "done",
+      "evidence": "evidence/P14.07.md"
     },
     {
       "id": "P14.08",

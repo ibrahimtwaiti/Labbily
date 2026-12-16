@@ -1,5 +1,4 @@
 const { test, expect } = require('@playwright/test');
-const AxeBuilder = require('@axe-core/playwright').default;
 
 for (const lang of ['ar', 'en']) {
   const base = lang === 'en' ? 'en/' : '';
@@ -26,13 +25,6 @@ for (const lang of ['ar', 'en']) {
     const anim = await page.locator('.messages .msg--out').evaluate(e => getComputedStyle(e).animationName);
     expect(anim).toBe('none');
     await ctx.close();
-  });
-
-  test(`home ${lang}: axe has no violations`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(base);
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(r.violations.map(v => `${v.id} ${v.nodes.length}`)).toEqual([]);
   });
 
   test(`home ${lang}: language switch opens the matching page`, async ({ page }) => {

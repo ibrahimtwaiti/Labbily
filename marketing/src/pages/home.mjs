@@ -1,4 +1,4 @@
-import { t, icon } from '../site.mjs';
+import { t, icon, ctaBand } from '../site.mjs';
 import { demo, heroScene } from '../demo.mjs';
 
 export const meta = c => ({
@@ -60,11 +60,9 @@ export function body(c) {
   </div>
 </section>
 
-<section class="section cta-band section--navy" aria-labelledby="cta-title">
-  <div class="wrap cta-band__inner">
-    <h2 id="cta-title">${L('جرّب طريقة عمل فريقك مع لبيلي', 'See how your team would work in Labbily')}</h2>
-    <p class="lede">${L('اطلب الوصول من تطبيق لبيلي، ونتواصل معك لإعداد مساحة فريقك.', 'Request access in the Labbily app and we will get in touch to set up your team’s workspace.')}</p>
-    <div class="ctas"><a class="btn btn-signal" href="${c.app('/request')}">${L('اطلب الوصول', 'Request access')}</a><a class="btn btn-on-navy" href="#demo">${L('شاهد العرض مرة أخرى', 'Watch the demo again')}</a></div>
-  </div>
-</section>`;
+${ctaBand(c, {
+  title: L('جرّب طريقة عمل فريقك مع لبيلي', 'See how your team would work in Labbily'),
+  text: L('اطلب الوصول من تطبيق لبيلي، ونتواصل معك لإعداد مساحة فريقك.', 'Request access in the Labbily app and we will get in touch to set up your team’s workspace.'),
+  demoHref: '#demo',
+})}`;
 }
