@@ -224,6 +224,11 @@ def ticket(ident:str,u=Depends(user)):
         t['account']={k:a[k] for k in ('id','channel','label','state')}
         from .media_policy import public_rules
         t['media_rules']=public_rules(a['channel'])
+        if a['provider_id'].startswith('z:') and a['channel']=='whatsapp':
+            from . import zernio_sandbox
+            t['sandbox']=zernio_sandbox.summary(zernio_sandbox.lookup(db,u['tenant_id'],a['id']))
+        if 'sandbox' in t:
+            t['media_rules']={**t['media_rules'],'reply':{},'caption':[]}
         t['reply_window_open']=int(time.time())-t['last_customer_at']<86400
         t['attachments']=rows(db,"SELECT id,mime_type,size_bytes,scan_state FROM service_media WHERE ticket_id=? AND tenant_id=? AND scan_state IN ('attached','clean')",(ident,u['tenant_id']))
         # P10.4: a media message names its validated attachment so the bubble can show and download it.
@@ -328,6 +333,9 @@ def enqueue(ident:str,data:dict,request:Request,u=Depends(user)):
         elif p['kind'] in MEDIA_KINDS: raise HTTPException(422,'clean_attachment_required')
         if direction=='out':
             s.policy(db,a,t,p)
+            if a['provider_id'].startswith('z:'):
+                from .zernio_sandbox import authorize
+                authorize(db,a,t,p,enqueue=True)
             from .saas import consume_message
             consume_message(db,u['tenant_id'])
         # IN-08: a reply quotes a message of the same conversation only.

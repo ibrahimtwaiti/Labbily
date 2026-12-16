@@ -181,6 +181,26 @@ function simulatedConnector(trigger, directory, channel, draft) {
  };
  dialog.addEventListener('close',()=>{cancel();if(trigger.isConnected)trigger.focus()},{once:true});
  form.addEventListener('change',()=>dialog.markClean());
+ stage.addEventListener('click',async event=>{
+   const choice=event.target.closest('button')?.dataset.choice;
+   if(!['sandbox','simulate'].includes(choice)||busy||!live())return;
+   const button=event.target.closest('button');
+   setBusy(true);
+   let message='';
+   try {
+     const result=await call('sandbox/'+encodeURIComponent(current.id)+(choice==='simulate'?'/simulate-reply':''),
+       choice==='simulate'?{}:{consent:true});
+     if(result.state==='pending'){
+       button.dataset.choice='simulate';button.textContent=t('محاكاة رد الرقم','Simulate phone reply');
+       message=t('بانتظار رد الرقم التجريبي.','Waiting for the test phone to reply.');
+     }else{
+       button.hidden=true;
+       message=result.queued?t('الرد في قائمة المعالجة. افتح صندوق الوارد بعد معالجته.','Reply queued. Open the inbox after processing.'):
+         t('جلسة الاختبار نشطة.','Sandbox session active.');
+     }
+   }catch{message=t('تعذر بدء الاختبار. تحقق من الجلسة الحالية.','Could not start the test. Check the current session.')}
+   finally{if(live()){setBusy(false);progress.textContent=message;(button.hidden?nav.querySelector('button'):button)?.focus()}}
+ });
  const action=(id,text,primary=false)=>'<button type="button" data-choice="'+id+'" class="'+(primary?'':'outline')+'">'+text+'</button>';
  function render(step) {
    index=step;
@@ -202,6 +222,10 @@ function simulatedConnector(trigger, directory, channel, draft) {
      const active=current.status==='active';
      stage.innerHTML='<h3><bdi>'+esc(title)+'</bdi></h3><p>'+esc(directory.workspace)+'</p><p role="status">'+
        (active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
+     if(active&&channel==='whatsapp'){
+       stage.insertAdjacentHTML('beforeend','<p>'+t('رقم اصطناعي واحد • 0123. لا إرسال خارجي.','One fictional phone • 0123. No external send.')+'</p>'+
+          action('sandbox',t('بدء جلسة الاختبار','Start sandbox session')));
+     }
      nav.innerHTML=active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
    }
    enhanceWithin(stage);

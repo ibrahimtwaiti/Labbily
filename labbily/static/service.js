@@ -1,6 +1,6 @@
 'use strict';
 let serviceSelection=null, serviceStream=null, inboxFilters;
-const inboxDrafts=new Map();
+const inboxDrafts=new Map(), modeDrafts=new Map();
 let inboxPeople=[];
 const TICKET_WINDOW=1000;
 const renderedMessages=new WeakMap();
@@ -207,7 +207,7 @@ function stopTicketUpdates() {
   serviceStream = null;
 }
 addEventListener('labbily:routeleave', stopTicketUpdates);
-addEventListener('labbily:identitychange', () => {stopTicketUpdates(); serviceSelection = null; inboxDrafts.clear(); inboxFilters=null});
+addEventListener('labbily:identitychange', () => {stopTicketUpdates(); serviceSelection = null; inboxDrafts.clear(); modeDrafts.clear(); inboxFilters=null});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) serviceStream?.stop();
   else serviceStream?.start();
@@ -332,7 +332,7 @@ async function inboxView(main){
    t=await api('/v2/tickets/'+id,{signal:detailRead.signal});
   } catch(error){
    if(error.name==='AbortError' || attempt!==ticketRequest || !thread.isConnected) return;
-   if([403,404].includes(error.status)) inboxDrafts.delete(id);
+   if([403,404].includes(error.status)){inboxDrafts.delete(id);modeDrafts.delete(id)}
    thread.innerHTML=errorState(serviceError(error),button('retry-ticket',tr("إعادة المحاولة")));
    thread.querySelector('#retry-ticket').onclick=()=>open(id);
    thread.prepend(backButton(id));
@@ -511,18 +511,60 @@ async function inboxView(main){
  const attachments=mountAttachments(form,{ticket:id,rules:t.media_rules,direction:()=>modeInput.value});
  const attachButton=form.querySelector('#attach-file');
  attachButton.onclick=()=>attachments.pick();
+ const sandboxNotice=document.createElement('div');
+ if(t.sandbox){
+   sandboxNotice.className='reply-target';sandboxNotice.setAttribute('role','status');
+   editor.prepend(sandboxNotice);
+   form.querySelector('#template-reply').hidden=true;
+ }
+ function sandboxStatus(ticket){
+   if(!ticket.sandbox)return;
+   const note=form.elements.direction.value==='note', active=ticket.sandbox.state==='active'&&ticket.reply_window_open;
+   const last=ticket.messages.findLast(m=>m.direction==='out');
+   const uncertain=last?.status==='unknown';
+   const label=note?sv('ملاحظة داخلية للفريق فقط','Private team note'):
+     [sv('اختبار واتساب','WhatsApp sandbox'),ticket.sandbox.recipient,
+      active?sv('نافذة الرد مفتوحة','Reply window open'):sv('الرد غير متاح','Replies unavailable'),
+      sv('المرفقات غير متاحة','No attachments')].filter(Boolean).join(' · ');
+   sandboxNotice.innerHTML=(note?icon('privacy-lock'):'')+'<span>'+esc(label)+'</span>';
+   form.querySelector('.composer-send').disabled=!note&&(!active||uncertain);
+   if(!note&&uncertain){
+     sandboxNotice.querySelector('span').textContent=sv('نتيجة الإرسال غير معروفة. اطلب من المسؤول مطابقتها قبل أي إعادة.','Send outcome unknown. Ask an administrator to reconcile before resending.');
+     const check=document.createElement('button');check.type='button';check.className='link-button';
+     check.textContent=sv('تحديث الحالة','Refresh status');check.onclick=refreshThread;sandboxNotice.append(check);
+   }else if(!note&&last?.status==='failed'&&last.kind==='text'){
+     const restore=document.createElement('button');restore.type='button';restore.className='link-button';
+     restore.textContent=sv('استعادة الرد الفاشل','Restore failed reply');
+     restore.onclick=()=>{if(!form.elements.body.value){form.elements.body.value=last.body;form.elements.body.dispatchEvent(new Event('input'))}form.elements.body.focus()};
+     sandboxNotice.append(restore);
+   }
+ }
  const setMode=()=>{
   const note=modeInput.value==='note';
   form.classList.toggle('mode-note',note);mention.hidden=!note;
   form.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.mode===modeInput.value)));
-  const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note;
+  const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note||!!t.sandbox;
+  sandboxStatus(current);
   attachButton.hidden=!attachments.available();
   sendLabel.textContent=note?sv('إضافة ملاحظة','Add note'):sv('إرسال','Send');
   sendLabel.parentElement.title=sendLabel.textContent;
   form.elements.body.placeholder=note?sv('ملاحظة يراها الفريق فقط…','Note only your team can see…'):sv('اكتب رسالة','Write a message');
  };
  modeInput.addEventListener('change',setMode);
- form.querySelectorAll('[data-mode]').forEach(tab=>tab.onclick=()=>{modeInput.value=tab.dataset.mode;setMode();form.elements.body.focus()});
+ form.querySelectorAll('[data-mode]').forEach(tab=>tab.onclick=()=>{
+   if(modeInput.value===tab.dataset.mode)return;
+   if(t.sandbox){
+     const cache=modeDrafts.get(id)||{};
+     cache[modeInput.value]={body:form.elements.body.value,quote:form.elements.reply_to_id.value};
+     modeDrafts.set(id,cache);
+     if(modeDrafts.size>20)modeDrafts.delete(modeDrafts.keys().next().value);
+     form.elements.body.value=cache[tab.dataset.mode]?.body||'';
+     setReply(cache[tab.dataset.mode]?.quote||'');
+     modeInput.value=tab.dataset.mode;
+     form.elements.body.dispatchEvent(new Event('input'));
+   }
+   modeInput.value=tab.dataset.mode;setMode();form.elements.body.focus();
+ });
  form.elements.body.addEventListener('keydown',event=>{
   // Enter sends; Shift+Enter keeps a new line; IME composition is never interrupted.
   if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!event.ctrlKey&&!event.altKey){
@@ -613,6 +655,7 @@ async function inboxView(main){
    if(saved?.operation===submitted && sameReply(saved.fields,d)) inboxDrafts.delete(id);
    if(!form.isConnected) return;
    operation=null;
+   if(t.sandbox&&modeDrafts.has(id))delete modeDrafts.get(id)[d.direction];
    if(!form.elements.body.value){
     setReply('');
     clearTimeout(draftTimer);
@@ -689,6 +732,7 @@ async function inboxView(main){
   serviceSelection=null;
   workspaceCache.clear();
   inboxDrafts.delete(id);
+  modeDrafts.delete(id);
   if(dialog.open) dialog.close();
   const url=new URL(location.href);
   url.searchParams.delete('ticket');
@@ -729,6 +773,7 @@ async function inboxView(main){
  function applySnapshot(snapshot){
   current=snapshot;
   paintThreadHeader(snapshot);
+  sandboxStatus(snapshot);
   reconcileThreadMessages(messages,timeline(snapshot));
   markSeen(snapshot);
   thread.querySelector('#thread-feedback').replaceChildren();

@@ -285,7 +285,7 @@ def policy(db,a,ticket,payload):
         raise HTTPException(409,'meta_onboarding_incomplete')
     if not capabilities(a['channel'])['messaging']: raise HTTPException(409,'channel_not_supported_for_customer_messaging')
     if a['state']!='verified': raise HTTPException(409,'channel_requires_connection_check')
-    if a['channel']!='webchat' and not token(a): raise HTTPException(409,'channel_credentials_missing')
+    if a['channel']!='webchat' and not a['provider_id'].startswith('z:') and not token(a): raise HTTPException(409,'channel_credentials_missing')
     if a['expires_at'] and a['expires_at']<=int(time.time()): raise HTTPException(409,'token_expired_reauthorize')
     if settings(db,a['tenant_id'])['sending_paused']: raise HTTPException(409,'sending_paused')
     if one(db,"""SELECT p.contact_id FROM service_identities i JOIN contacts c ON c.id=i.customer_id AND c.tenant_id=i.tenant_id
@@ -372,6 +372,10 @@ def send_outbox():
         try:
             if not a: raise HTTPException(409,'tenant_suspended')
             policy(db,a,t,p)
+            simulated = a['provider_id'].startswith('z:')
+            if simulated:
+                from . import zernio_sandbox
+                path, request_body = zernio_sandbox.dispatch(db,a,t,p,m['body'])
             actor=one(db,"SELECT * FROM users WHERE id=? AND tenant_id=? AND active=1 AND role IN ('admin','supervisor','sales')",(m['author_id'],m['tenant_id']))
             if 'agent_id' in p:
                 from .agent_engine import dispatch_allowed
@@ -439,11 +443,16 @@ def send_outbox():
         if a['channel']=='webchat':
             # CH-08: stored for the visitor's session; there is no provider to call.
             raise _Stored()
-        response = send_circuit.call(a, lambda: provider_request(a, 'POST', '/messages', body))
+        if simulated:
+            response = send_circuit.call(a, lambda: zernio_sandbox.mock_api('POST',path,request_body))
+        else:
+            response = send_circuit.call(a, lambda: provider_request(a, 'POST', '/messages', body))
         if response.status_code==429:
             state='retry' if o['attempts']<4 else 'dead'; error='rate_limited'
             retry = retry_after(response.headers.get('Retry-After'))
         elif response.status_code in (401,403): state='blocked'; error='authorization_revoked'; reauth=True
+        elif simulated and response.status_code==402:
+            state,error='blocked','billing_required'
         elif 400<=response.status_code<500:
             # CH-14: permanent policy/recipient errors fail; only transient rate limits retry.
             from .meta_errors import classify
@@ -457,7 +466,10 @@ def send_outbox():
             result=response.json()
             if isinstance(result, dict):
                 items = result.get('messages')
-                if a['channel'] == 'whatsapp':
+                if simulated:
+                    if result.get('success') is True and isinstance(result.get('data'),dict):
+                        pid = result['data'].get('messageId')
+                elif a['channel'] == 'whatsapp':
                     if isinstance(items, list) and items and isinstance(items[0], dict):
                         pid = items[0].get('id')
                 else:

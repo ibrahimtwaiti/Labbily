@@ -210,6 +210,9 @@ def project(db,account,event):
         apply_status(db,aid,event['id'],'sent',event['at'])
         update_status(db,tid,aid,event['id'])
         return False
+    if account['channel']=='whatsapp':
+        from .zernio_sandbox import activate
+        activate(db,account,event)
     control=one(db,"SELECT owner FROM channel_control WHERE tenant_id=? AND account_id=? AND thread_id=?",
                 (tid,aid,thread_id))
     event['suppress']=account['channel']=='x' or event.get('standby') or (control and control['owner']!='app')
