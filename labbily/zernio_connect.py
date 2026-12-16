@@ -24,6 +24,11 @@ def admin(actor):
     gateway.local_only()
 
 
+def require_source(entry):
+    if entry['transfer_stage']!='source':
+        raise HTTPException(409,'transfer_in_progress')
+
+
 def profile(db, actor):
     tid = actor['tenant_id']
     lock_tenant(db, tid)
@@ -44,7 +49,7 @@ def directory(db, actor):
         return None
     return {'workspace': info['name'], 'mode':'simulation', 'channels':list(gateway.REGISTRY),
             'teams':rows(db, 'SELECT id,name FROM workspace_teams WHERE tenant_id=? ORDER BY name,id', (tid,)),
-            'linked':rows(db, """SELECT a.id,a.channel,a.label,b.status,b.verified_at,a.state,
+            'linked':rows(db, """SELECT a.id,a.channel,a.label,b.status,b.verified_at,a.state,b.transfer_stage,
                     COALESCE(i.private_count,0) AS private_count, COALESCE(i.public_count,0) AS public_count,
                     COALESCE(i.imports,0) AS imports, i.last_item_at
                 FROM channel_bindings b
@@ -85,6 +90,7 @@ def start(data: dict, request: Request, u=Depends(user)):
         grant = 0
         if aid:
             existing = gateway.binding(db,u,aid)
+            require_source(existing)
             if existing['channel'] != channel or team:
                 raise HTTPException(409,'account_mismatch')
             grant = existing['grant_version']
@@ -140,6 +146,7 @@ def complete(data:dict, request:Request, u=Depends(user)):
             raise HTTPException(409,'profile_mismatch')
         if aid:
             current = gateway.binding(db,u,aid)
+            require_source(current)
             if (current['external_account'],current['grant_version'],current['channel']) != (observed.external,grant,channel):
                 raise HTTPException(409,'account_mismatch')
             db.execute("""UPDATE channel_bindings SET status='active',grant_version=grant_version+1,
@@ -164,6 +171,7 @@ def lifecycle(aid:str, operation:str, u=Depends(user)):
     with transaction() as db:
         p = profile(db,u)
         current = gateway.binding(db,u,aid)
+        require_source(current)
         if operation == 'health':
             if current['status'] != 'active':
                 return {'status':current['status'],'verified_at':current['verified_at']}

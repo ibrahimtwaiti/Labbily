@@ -178,6 +178,8 @@ def public_reply(aid:str,data:dict,u=Depends(user)):
         raise HTTPException(422,'public_context_required')
     with transaction() as db:
         tid=u['tenant_id']
+        from .saas import lock_tenant
+        lock_tenant(db,tid)
         thread,parent,body=data['thread'],data['parent'],data['body']
         bound,path,request,digest=public_target(db,u,aid,thread,parent,body)
         now=int(time.time())

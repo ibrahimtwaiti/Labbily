@@ -34,6 +34,8 @@ def configure(db, actor, enabled):
     if type(enabled) is not bool:
         raise HTTPException(422, 'invalid_flag')
     tid = actor['tenant_id']
+    from .saas import lock_tenant
+    lock_tenant(db,tid)
     db.execute("""INSERT INTO channel_profiles(tenant_id,workspace_id,profile_id,enabled)
         VALUES(?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET enabled=excluded.enabled,
         revision=channel_profiles.revision+1 WHERE channel_profiles.enabled<>excluded.enabled""",

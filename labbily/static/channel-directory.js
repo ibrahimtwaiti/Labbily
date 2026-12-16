@@ -225,7 +225,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
    finally{if(live()){setBusy(false);progress.textContent=message;(button.hidden?nav.querySelector('button'):button)?.focus()}}
  });
  const action=(id,text,primary=false)=>'<button type="button" data-choice="'+id+'" class="'+(primary?'':'outline')+'">'+text+'</button>';
- function render(step) {
+ function render(step,confirmed) {
    index=step;
    find('[data-steps]').innerHTML=labels.map((x,i)=>'<li'+(i===index?' aria-current="step"':'')+'><b>'+(i<index?icon('check'):i+1)+'</b><div><strong>'+x+'</strong>'+(i===index?'<p>'+t('الخطوة الحالية','Current step')+'</p>':'')+'</div></li>').join('');
    if(step===0){
@@ -242,6 +242,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
          t('هذه معاينة للحساب وصلاحياته دون اتصال خارجي.','Preview the account and its permissions offline.'))+'</p>';
      nav.innerHTML=action('back',t('رجوع','Back'))+action('deny',t('رفض','Decline'))+action('allow',t('سماح','Allow'),true);
    } else {
+     const moving=current.status==='paused';
      const active=current.status==='active'&&current.state==='verified';
      const chip=trigger.closest('.app-card').querySelector('.status');
      const members=directory.linked.filter(a=>a.channel===channel);
@@ -251,11 +252,11 @@ function simulatedConnector(trigger, directory, channel, draft) {
      chip.textContent=healthy?t('محاكاة مرتبطة','Linked simulation')+' · '+count:t('راجع التفويض','Check authorization');
      trigger.textContent=t('إدارة المحاكاة','Manage simulation');
      stage.innerHTML='<h3><bdi>'+esc(current.label)+' · '+esc(current.id.slice(-6))+'</bdi></h3><p role="status">'+
-       (active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
+       (moving?t('الإرسال متوقف. راجع خطوات الاستعادة.','Sending paused. Review recovery steps.'):active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
      const repair=current.status==='revoked'?t('فُصل الحساب. أعد تفويض الحساب نفسه لاستئناف العمل.','Disconnected. Reauthorize this account to resume.'):
        t('تعذّر التحقق من الصلاحيات. راجع المسؤول ثم أعد التفويض.','Permissions unverified. Contact an administrator and reauthorize.');
      stage.insertAdjacentHTML('beforeend','<p class="micro">'+t('آخر فحص','Last checked')+' · <bdi>'+esc(date(current.verified_at*1000||null))+'</bdi></p>'+
-       (!active?alertBox({tone:'warning',body:repair}):'')+
+       (!active&&!moving?alertBox({tone:'warning',body:repair}):'')+
        '<details data-usage><summary>'+t('الاستخدام المحلي والمساعدة','Local usage and help')+'</summary><p class="micro">'+
        t('عناصر خاصة','Private items')+' '+(current.private_count||0)+' · '+t('عناصر علنية','Public items')+' '+(current.public_count||0)+
        ' · '+t('منها مستوردة','Imported')+' '+(current.imports||0)+'</p><p>'+guide+'</p></details>');
@@ -277,11 +278,28 @@ function simulatedConnector(trigger, directory, channel, draft) {
           action('sandbox',t('بدء جلسة الاختبار','Start sandbox session'))+
           '<p>'+t('ربط رقمك أو استخدامه مع تطبيق الأعمال يتطلب التحقق من الملكية والأهلية.','Own-number signup and coexistence require verified ownership and eligibility.')+'</p>');
        whatsappSample(stage,current.id);
+       const sample=draft['sample-'+current.id];
+       if(sample){form.elements.sample_name.value=sample.name;form.elements.sample_language.value=sample.language}
      }
-     nav.innerHTML=active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
+     if(active||moving)transferPanel(stage,current,live,info=>{
+       if(!info){
+         chip.className='status warning';
+         chip.textContent=t('تحقق من الحالة','Check state');
+         stage.querySelector('p[role=status]').textContent=chip.textContent;
+         for(const el of stage.children)if(!el.matches('[data-transfer]'))el.inert=true;
+         nav.replaceChildren();
+         return;
+       }
+       if(form.elements.sample_name)draft['sample-'+current.id]={name:form.elements.sample_name.value,language:form.elements.sample_language.value};
+       current.status=info.stage==='source'?'active':'paused';
+       current.transfer_stage=info.stage;
+       current.verified_at=info.verified_at;
+       render(2,info);
+     },confirmed);
+     nav.innerHTML=moving?'':active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
    }
    enhanceWithin(stage);
-   (stage.querySelector('.v3-trigger')||nav.querySelector('button'))?.focus();
+   if(!confirmed&&!stage.querySelector('[data-transfer][open]'))(stage.querySelector('.v3-trigger')||nav.querySelector('button'))?.focus();
  }
  function setBusy(value){
    busy=value;
@@ -335,6 +353,107 @@ function simulatedConnector(trigger, directory, channel, draft) {
    }
  };
  render(linked?2:0);
+}
+
+function transferPanel(stage,account,live,changed,confirmed){
+ const t=sv, aid=encodeURIComponent(account.id), path='/v2/zernio/transfer/'+aid;
+ const labels={
+   source:t('المصدر هو زيرنيو','Source is Zernio'),
+   paused:t('الإرسال متوقف','Sending paused'),
+   mock_meta:t('وجهة تجريبية فقط · لا إرسال','Mock destination only · sending off'),
+   restoring:t('العودة بانتظار التحقق','Return pending verification')
+ };
+ const choices={
+   pause:t('إيقاف الإرسال التجريبي','Pause simulated sending'),
+   cancel:t('إلغاء النقل واستعادة المصدر','Cancel and restore source'),
+   switch:t('محاكاة التحويل إلى ميتا','Simulate switch to Meta'),
+   rollback:t('بدء التراجع','Start rollback'),
+   resume:t('تأكيد العودة إلى زيرنيو','Confirm return to Zernio')
+ };
+ const root=document.createElement('details');
+ root.dataset.transfer='';
+ root.innerHTML='<summary>'+t('النقل والاستعادة والتصدير','Migration, recovery and export')+'</summary>'+
+   '<div data-impact></div><p role="status"></p><div class="v3-actions" data-moves></div>'+
+   '<button class="link-button" type="button" data-inspect>'+t('تحديث الفحص','Refresh preflight')+'</button>'+
+   '<p class="micro">'+t('تصدير المعرّفات والحالات فقط. احفظ الملف في مكان آمن وفق سياسة الاحتفاظ.','IDs and states only. Store the export securely under your retention policy.')+'</p>'+
+   '<button class="outline" type="button" data-portable>'+t('تنزيل سجل الحساب','Download account records')+'</button>';
+ stage.append(root);
+ const summary=root.querySelector('summary'), status=root.querySelector('[role=status]');
+ const steps=root.querySelector('[data-moves]'), impact=root.querySelector('[data-impact]');
+ const refresh=root.querySelector('[data-inspect]'), download=root.querySelector('[data-portable]');
+ const active=()=>root.isConnected&&live();
+ let info=confirmed,reading=false,run=0;
+ function draw(){
+   const target=info.destination?'Meta · '+t('محاكاة','Simulation'):t('إيقاف فقط','Pause only');
+   impact.innerHTML='<h3>'+labels[info.stage]+'</h3><p>'+t('من','From')+' <bdi>Zernio</bdi> · '+t('إلى','To')+
+    ' <bdi>'+target+'</bdi> · '+t('حساب واحد','One account')+'</p><p>'+t('في الطابور','Queued')+
+    ' '+info.queued+' · '+t('نتيجة غير محسومة','Unresolved')+' '+info.unresolved+'</p>'+
+    '<p class="micro">'+t('الخطوات تجريبية. تتوقف المهام السابقة ولا تُعاد تلقائيًا. لا نحرر الرقم أو نحذف السجل.',
+    'Rehearsal only. Old jobs will not replay. The number and history stay with the customer.')+'</p>'+
+    (info.destination?'<p>'+t('تحقق من الملكية ورمز التحقق وأهلية الرقم والقوالب. حدّد وقت الانقطاع، ثم أعد اشتراك الإشعارات وطابق سجل التسليم قبل الاستئناف.',
+    'Check ownership, PIN, phone and template eligibility. Plan downtime, resubscribe webhooks and reconcile delivery before resuming.')+'</p>':'');
+   const options={source:['pause'],paused:info.destination?['switch','cancel']:['cancel'],mock_meta:['rollback'],restoring:['resume']};
+   const blocked=info.unresolved>0||!info.ready;
+   status.textContent=info.unresolved?t('راجع الإرسال غير المحسوم قبل المتابعة.','Reconcile unresolved sends before proceeding.'):
+    !info.ready?t('تعذر التحقق من الحساب الأصلي. راجع المسؤول.','Original account unverified. Contact the administrator.'):'';
+   steps.replaceChildren();
+   for(const action of options[info.stage]){
+     if(action==='switch'&&!info.destination_ready){
+       status.textContent=t('تحقق من أهلية الوجهة قبل النقل.','Check destination eligibility before switching.');continue;
+     }
+     if(blocked&&action!=='rollback'&&!(action==='pause'&&info.ready))continue;
+     const b=document.createElement('button');
+     b.type='button';b.dataset.move=action;b.textContent=choices[action];b.className='outline';
+     steps.append(b);
+   }
+ }
+ async function check(action){
+   if(!active()||reading)return;
+   if(action&&[...stage.querySelectorAll('textarea')].some(el=>el.value.trim())){
+     status.textContent=t('احتفظ بمسودة الرد قبل الإيقاف.','Save your reply draft before pausing.');return;
+   }
+   const stamp=++run;
+   reading=true;root.setAttribute('aria-busy','true');
+   status.textContent=t('جارٍ التحقق…','Checking…');
+   try{
+     const updated=action?await send(path,'POST',{action,version:info.version,revision:info.revision,confirm:'mock_only'}):await api(path);
+     if(!active()||run!==stamp)return;
+     if(action||stage.querySelector('[inert]')||updated.stage!==(account.transfer_stage||'source')){changed(updated);return}
+     info=updated;draw();
+   }catch{
+     if(!active()||run!==stamp)return;
+     info=null;steps.replaceChildren();impact.replaceChildren();changed(null);
+     status.textContent=t('لم تتأكد الحالة. حدّث الفحص قبل أي خطوة.','State unconfirmed. Refresh preflight before another action.');
+     if(root.open)refresh.focus();
+   }finally{reading=false;root.removeAttribute('aria-busy')}
+ }
+ steps.onclick=e=>{
+   const action=e.target.closest('button')?.dataset.move;
+   if(info&&action)check(action);
+ };
+ refresh.onclick=()=>check();
+ root.ontoggle=()=>{if(root.open&&!info)check()};
+ download.onclick=async()=>{
+   if(!active()||reading)return;
+   reading=true;download.setAttribute('aria-busy','true');
+   const parts=[];
+   try{
+     for(const dataset of ['contacts','messages','items']){
+       let after='';
+       do{
+         const page=await api('/v2/zernio/portable/'+aid+'?'+new URLSearchParams({dataset,after}));
+         if(!active())return;
+         parts.push(page);after=page.next;
+       }while(after);
+     }
+     const link=document.createElement('a');
+     link.href=URL.createObjectURL(new Blob([JSON.stringify(parts)],{type:'application/json'}));
+     link.download='account-records.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+   }catch{if(active())status.textContent=t('تعذر التصدير. تحقق من الصلاحيات.','Export failed. Check access.')}
+   finally{reading=false;download.removeAttribute('aria-busy')}
+ };
+ if(confirmed){root.open=true;draw();summary.focus()}
+ else if(account.transfer_stage&&account.transfer_stage!=='source'){root.open=true;summary.focus()}
 }
 
 function whatsappSample(container,account){

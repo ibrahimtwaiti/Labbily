@@ -399,6 +399,9 @@ def send_outbox():
             policy(db,a,t,p)
             simulated = a['provider_id'].startswith('z:')
             if simulated:
+                # Serialize the last authorization and sending claim with profile/transfer changes.
+                from .saas import lock_tenant
+                lock_tenant(db,a['tenant_id'])
                 if a['channel']=='whatsapp':
                     from . import zernio_sandbox as adapter
                     path, request_body = adapter.dispatch(db,a,t,p,m['body'])
