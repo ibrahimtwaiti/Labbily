@@ -570,8 +570,11 @@ async function inboxView(main){
    cache[modeInput.value]={body:form.elements.body.value,quote:form.elements.reply_to_id.value};
    modeDrafts.set(id,cache);
    if(modeDrafts.size>20)modeDrafts.delete(modeDrafts.keys().next().value);
-   form.elements.body.value=cache[tab.dataset.mode]?.body||'';
-   setReply(cache[tab.dataset.mode]?.quote??(tab.dataset.mode==='note'?cache.out?.quote||'':''));
+   // Direct channels historically let a teammate turn a reply into a note. Never copy in reverse.
+   const seedNote=tab.dataset.mode==='note'&&!t.social&&!t.sandbox;
+   const target=cache[tab.dataset.mode];
+   form.elements.body.value=target?.body||(seedNote?cache.out.body:'');
+   setReply(target?.quote??(seedNote?cache.out.quote:''));
    modeInput.value=tab.dataset.mode;
    form.elements.body.dispatchEvent(new Event('input'));
    setMode();form.elements.body.focus();
