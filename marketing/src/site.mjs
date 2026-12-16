@@ -1,6 +1,13 @@
 // Shared components for the Labbily marketing site. Every page is rendered from
 // these functions by build.mjs, so header, footer, language switch and demo exist once.
 export const APP_ORIGIN = 'https://www.labbily.com'; // documented production origin (docs/BRAND_VERIFICATION_AR.md)
+// Public origin of this marketing site. Unset until the owner confirms a domain: pages are then
+// noindex and carry no canonical, absolute hreflang or sitemap. Set at build time, e.g.
+// LABBILY_MARKETING_ORIGIN=https://example.com node marketing/build.mjs
+export const SITE_ORIGIN = (process.env.LABBILY_MARKETING_ORIGIN || '').replace(/\/+$/, '');
+if (SITE_ORIGIN && !/^https:\/\/[a-z0-9.-]+(?::\d+)?(\/[\w./-]*)?$/i.test(SITE_ORIGIN)) throw new Error('LABBILY_MARKETING_ORIGIN must be an https origin');
+/** Absolute URL of a page in a language (only with SITE_ORIGIN). */
+export const pageUrl = (lang, file) => `${SITE_ORIGIN}/${lang === 'en' ? 'en/' : ''}${file === 'index.html' ? '' : file}`;
 
 export const PAGES = [
   { id: 'home', file: 'index.html', ar: 'الرئيسية', en: 'Home' },
@@ -29,7 +36,6 @@ export const t = (lang, ar, en) => (lang === 'en' ? en : ar);
 /** Context for one rendered page: language, relative root and helpers. */
 export function context(lang, page) {
   const root = lang === 'en' ? '../' : '';
-  const self = lang === 'en' ? '' : 'en/';
   return {
     lang, page, root,
     dir: lang === 'en' ? 'ltr' : 'rtl',
@@ -37,7 +43,6 @@ export function context(lang, page) {
     href: file => (file === 'index.html' ? './' : file), // same-language page, relative
     other: lang === 'en' ? `../${page.file === 'index.html' ? '' : page.file}` : `en/${page.file === 'index.html' ? '' : page.file}`,
     app: path => `${APP_ORIGIN}${path}${lang === 'en' ? (path.includes('?') ? '&' : '?') + 'lang=en' : ''}`,
-    self,
   };
 }
 
@@ -89,7 +94,6 @@ export function footer(c) {
 
 /** Full document. meta: {title, description}. main: page body HTML. */
 export function layout(c, meta, main) {
-  const otherLang = c.lang === 'en' ? 'ar' : 'en';
   return `<!doctype html>
 <html lang="${c.lang}" dir="${c.dir}">
 <head>
@@ -97,12 +101,15 @@ export function layout(c, meta, main) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(meta.title)}</title>
 <meta name="description" content="${esc(meta.description)}">
-<meta name="robots" content="noindex,nofollow" data-preview-robots>
-<link rel="alternate" hreflang="${otherLang}" href="${c.other}">
+${SITE_ORIGIN ? `<link rel="canonical" href="${pageUrl(c.lang, c.page.file)}">
+<link rel="alternate" hreflang="ar" href="${pageUrl('ar', c.page.file)}">
+<link rel="alternate" hreflang="en" href="${pageUrl('en', c.page.file)}">
+<link rel="alternate" hreflang="x-default" href="${pageUrl('ar', c.page.file)}">` : '<meta name="robots" content="noindex,nofollow" data-preview-robots>'}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(meta.title)}">
 <meta property="og:description" content="${esc(meta.description)}">
-<meta property="og:image" content="${c.asset('brand/open-graph.png')}">
+${SITE_ORIGIN ? `<meta property="og:url" content="${pageUrl(c.lang, c.page.file)}">
+<meta property="og:image" content="${SITE_ORIGIN}/assets/brand/open-graph.png">` : ''}
 <meta property="og:locale" content="${c.lang === 'en' ? 'en_US' : 'ar_SA'}">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="${c.asset('brand/favicon.svg')}" type="image/svg+xml">

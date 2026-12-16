@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.12",
+  "next": "P14.13",
   "packs": [
     {
       "id": "P14.00",
@@ -79,8 +79,8 @@
     {
       "id": "P14.12",
       "title": "الأداء والبحث",
-      "status": "pending",
-      "evidence": null
+      "status": "done",
+      "evidence": "evidence/P14.12.md"
     },
     {
       "id": "P14.13",
