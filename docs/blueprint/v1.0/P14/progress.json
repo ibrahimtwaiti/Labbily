@@ -1,0 +1,100 @@
+{
+  "phase": "P14",
+  "branch": "docs/blueprint-v1.0",
+  "status": "planned",
+  "next": "P14.00",
+  "packs": [
+    {
+      "id": "P14.00",
+      "title": "حدود العمل",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.01",
+      "title": "الأدوات",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.02",
+      "title": "المحتوى",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.03",
+      "title": "اتجاه التصميم",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.04",
+      "title": "نظام التصميم",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.05",
+      "title": "المكونات",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.06",
+      "title": "الرئيسية",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.07",
+      "title": "المزايا والحلول",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.08",
+      "title": "القنوات",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.09",
+      "title": "الأسعار والتجربة",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.10",
+      "title": "التعريف والسياسات",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.11",
+      "title": "التجاوب والتعريب",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.12",
+      "title": "الأداء والبحث",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.13",
+      "title": "التحقق",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "P14.14",
+      "title": "التسليم",
+      "status": "pending",
+      "evidence": null
+    }
+  ],
+  "integration": "pending",
+  "calls_21st": 0
+}

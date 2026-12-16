@@ -1,0 +1,10 @@
+{
+  "fields": [
+    "name",
+    "path",
+    "source",
+    "license",
+    "used_by"
+  ],
+  "items": []
+}
