@@ -342,6 +342,51 @@
           "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
         }
       }
+    },
+    "P13.9": {
+      "sha": "31cb66eb49547805827e58a5ce2c159e2a1b76f8",
+      "gates": {
+        "Z-Q10": "report:qa-reports/ltees/20261216T110242.107912Z-P13.9-gate.json docs/blueprint/v1.0/P13/evidence/P13.9.md"
+      },
+      "evidence": "369953070b0b6535e8689468a967727ea80cfa4d99b706a1292aa71c6bd23084",
+      "task_digest": "24c85c891e4cd9b445ba090090fabe8696dfd795464039496803bc11e73a92e5",
+      "recorded": "2026-12-16T11:28:05+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261216T110242.107912Z-P13.9-gate.json": {
+          "sha": "31cb66eb49547805827e58a5ce2c159e2a1b76f8",
+          "label": "P13.9-gate",
+          "suites": [
+            "browser",
+            "checks",
+            "concurrency",
+            "postgres",
+            "python",
+            "reuse"
+          ],
+          "counts": [
+            {},
+            {},
+            {
+              "tests": 541,
+              "skipped": 40
+            },
+            {
+              "skipped": 1,
+              "passed": 186
+            },
+            {
+              "tests": 31
+            },
+            {
+              "tests": 1
+            },
+            {
+              "tests": 8
+            }
+          ],
+          "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
+        }
+      }
     }
   }
 }
