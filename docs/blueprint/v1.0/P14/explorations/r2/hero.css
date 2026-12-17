@@ -1,0 +1,11 @@
+/* R2 prototype chrome shared by hero-a/b/c. Exploration only. */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:32px;height:68px;padding-inline:var(--gutter);
+  background:rgba(255,255,255,.82);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid rgba(226,228,236,.7)}
+.bar img{height:28px;width:auto}.bar nav{display:flex;gap:28px;flex:1;font-size:15px}.bar nav a{color:var(--c-ink);text-decoration:none}
+.bar .end{display:flex;gap:16px;align-items:center;font-size:15px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:var(--r-button);font-weight:700;font-size:16px;text-decoration:none;border:1px solid transparent;cursor:pointer}
+.btn.primary{background:var(--c-blue);color:#fff}.btn.ghost{border-color:var(--c-line-strong);color:var(--c-navy);background:#fff}
+.btn.sm{min-height:40px;padding:0 16px;font-size:15px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.h1{font-size:clamp(2.25rem,1.2rem + 3.4vw,4.25rem)}
+@media (max-width:760px){.bar nav,.bar .end a.lang{display:none}}
