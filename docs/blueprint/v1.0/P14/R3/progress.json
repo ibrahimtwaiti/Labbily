@@ -101,6 +101,10 @@
     "guard_exception": {
       "added": "ab851c1",
       "removed": "22cc09b"
+    },
+    "oc3": {
+      "status": "pending_owner_dashboard",
+      "note": "OC3 commit pushed; Git Integration created no deployment within 4 minutes (none for the earlier P13 pushes either). Last preview still the OC2 one (dpl_85XGWtTdG1RhWMVzwdxRCHYqrxTo, target preview, SSO protection all). Owner creates the OC3 Preview from the dashboard on branch docs/blueprint-v1.0."
     }
   }
 }
