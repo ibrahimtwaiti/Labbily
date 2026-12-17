@@ -18,7 +18,7 @@ async function workflowDirectory(main){
    review.type="button";review.className="outline";review.id="smart-followups";
    review.textContent=sv("المتابعات الذكية","Smart follow-ups");
    review.onclick=studioActions(main,()=>followupView(main));
-   main.querySelector(".flows-toolbar").before(review);
+   main.querySelector(".flows-head .actions").append(review);
  }
  const open=(id=null,preset=null)=>workflowsView(main,id,preset);
  main.querySelector('#new-flow').onclick=studioActions(main,()=>open());

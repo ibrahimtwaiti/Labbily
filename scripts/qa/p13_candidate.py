@@ -50,12 +50,17 @@ def freeze():
         command='node -e "'+probe+'"'
         add(engine+'-installed',command)
         if subprocess.run(['node','-e',probe],capture_output=True).returncode:
-            print(project,'unavailable. Required preflight will fail.',flush=True)
-            continue
+            raise SystemExit(f'Install {project} before freezing the gate')
         # File-based shards keep every original test and Playwright's original per-test deadlines.
         for shard in range(1,7):
             add(engine+str(shard),f'npx playwright test --project={project} --shard={shard}/6')
-        add(engine+'-motion',f'P13_MATRIX=1 npx playwright test --project={project} {JOURNEYS} -g "D0[1-9] |D10 "')
+        motion=f'P13_MATRIX=1 npx playwright test --project={project} {JOURNEYS} -g "D0[1-9] |D10 "'
+        if engine=='webkit':
+            # Full-density mobile emulation also exercises the 1440px journeys.
+            for shard in (1,2):
+                add(f'{engine}-motion{shard}',f'{motion} --shard={shard}/2')
+        else:
+            add(engine+'-motion',motion)
     add('a11y','npm run qa:a11y')
     add('visual','npm run qa:visual -- --update-snapshots=none')
     subprocess.run([*LTEES,*args],check=True)

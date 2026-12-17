@@ -379,8 +379,11 @@ html[data-theme] body:not(:has(.public-site)) table td { border-color: var(--str
 /* Things that float keep a shadow. */
 
 html[data-theme] body:not(:has(.public-site)) dialog::backdrop { background: #0d153066; backdrop-filter: blur(2px); }
-
-
+/* Keep dimming behind channel setup and follow-up panels. Blurring the layers
+   again for each nested dialog stalls input on high-density screens. */
+html[data-theme] body:not(:has(.public-site)):has(dialog[open] :is(
+  .connection-steps[data-steps], [data-builder], [data-phone], [data-insights]
+)) dialog::backdrop { backdrop-filter: none; }
 
 /* WCAG 2.2 target size: the standalone reset link on the sign-in card gets a 24px hit area. */
 .login .login-help a { display: inline-block; min-block-size: 24px; padding-block: 3px; }

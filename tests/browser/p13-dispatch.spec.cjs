@@ -32,7 +32,9 @@ for(const lang of ['ar','en'])test('Stable stop and receipt timeline '+lang,asyn
   const run=await post(base+saved.id+'/enroll',{ticket:ticket.id});
   await page.goto('/app/inbox?lang='+lang+'&ticket='+ticket.id);
   const timeline=page.locator('[data-followup-timeline]');
-  if(ar)await page.locator('#thread-details').click();
+  const details=page.locator('#thread-details');
+  if(await details.getAttribute('aria-pressed')==='false')await details.press('Enter');
+  await expect(timeline).toBeVisible();
   await expect(timeline).toContainText('Care');
   await timeline.locator('[data-run-action=pause]').press('Enter');
   await expect(timeline).toContainText(ar?'معلّقة':'Held');
