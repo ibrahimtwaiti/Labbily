@@ -80,7 +80,10 @@ def team_access(db, tid, team):
 @router.post('/api/v2/zernio/start')
 def start(data: dict, request: Request, u=Depends(user)):
     admin(u)
-    if set(data) - {'channel','team','account'} or any(not isinstance(v,str) for v in data.values()):
+    replace=data.get('replace')=='confirmed'
+    if 'replace' in data and (not replace or data.get('channel')!='tiktok' or not data.get('account')):
+        raise HTTPException(422,'replacement_confirmation_required')
+    if set(data) - {'channel','team','account','replace'} or any(not isinstance(v,str) for v in data.values()):
         raise HTTPException(422, 'invalid_request')
     channel, aid, team = data.get('channel'), data.get('account',''), data.get('team','')
     if channel not in gateway.REGISTRY:
@@ -98,7 +101,7 @@ def start(data: dict, request: Request, u=Depends(user)):
                 raise HTTPException(409,'account_mismatch')
             grant = existing['grant_version']
         state = secrets.token_urlsafe(32)
-        safe = json.dumps([channel,aid,grant,team,RETURN])
+        safe = json.dumps([channel,aid,grant,team,RETURN,replace])
         db.execute("""DELETE FROM meta_data_sessions WHERE kind=? AND tenant_id=?
             AND (expires_at<=? OR (user_id=? AND session_hash=?))""",(KIND,tid,clock,u['id'],session))
         db.execute("""INSERT INTO meta_data_sessions
@@ -137,7 +140,9 @@ def observe(p,channel):
 @router.post('/api/v2/zernio/complete')
 def complete(data:dict, request:Request, u=Depends(user)):
     admin(u)
-    expected, (channel,aid,grant,team,redirect) = consume(data,request,u)
+    expected, params = consume(data,request,u)
+    channel,aid,grant,team,redirect,*optional=params
+    replace=bool(optional and optional[0])
     if data['decision'] != 'allow':
         return {'connected':False,'reason':'oauth_denied' if data['decision']=='deny' else 'cancelled'}
     observed = observe(expected,channel)
@@ -147,6 +152,21 @@ def complete(data:dict, request:Request, u=Depends(user)):
                 or (p['workspace_id'],p['profile_id']) != (observed.workspace,observed.profile)
                 or not observed.permissions or not observed.permissions <= gateway.REGISTRY[channel]):
             raise HTTPException(409,'profile_mismatch')
+        if channel=='tiktok':
+            from . import zernio_tiktok
+            if aid:
+                previous=gateway.binding(db,u,aid)
+                require_source(previous)
+                if previous['channel']!=channel or previous['grant_version']!=grant:
+                    raise HTTPException(409,'account_mismatch')
+                if not replace:
+                    observed=zernio_tiktok.resolve(db,u['tenant_id'],observed,previous['external_account'])
+            observed=zernio_tiktok.connect(db,u['tenant_id'],observed,aid,replace)
+            if replace:
+                zernio_tiktok.evidence(observed.external)
+                prior=aid
+                audit(db,u,'tiktok.replaced',aid)
+                aid=''
         if aid:
             current = gateway.binding(db,u,aid)
             require_source(current)
@@ -160,6 +180,13 @@ def complete(data:dict, request:Request, u=Depends(user)):
         else:
             team_access(db,u['tenant_id'],team)
             aid = gateway.bind(db,u,observed)
+            if replace:
+                tid=u['tenant_id']
+                db.execute('''UPDATE service_accounts SET grants_restricted=(SELECT grants_restricted
+                       FROM service_accounts WHERE tenant_id=? AND id=?) WHERE tenant_id=? AND id=?''',(tid,prior,tid,aid))
+                for g in rows(db,'SELECT * FROM workspace_channel_grants WHERE tenant_id=? AND account_id=?',(tid,prior)):
+                    db.execute('INSERT INTO workspace_channel_grants VALUES(?,?,?,?,?,?)',
+                               (uid(),tid,aid,g['subject_type'],g['subject_id'],int(time.time())))
             if team:
                 db.execute('UPDATE service_accounts SET grants_restricted=1 WHERE tenant_id=? AND id=?',(u['tenant_id'],aid))
                 db.execute("INSERT INTO workspace_channel_grants VALUES(?,?,?,'team',?,?)",
@@ -179,6 +206,10 @@ def lifecycle(aid:str, operation:str, u=Depends(user)):
             if current['status'] != 'active':
                 return {'status':current['status'],'verified_at':current['verified_at']}
             result = observe(p,current['channel'])
+            if current['channel']=='tiktok':
+                from . import zernio_tiktok
+                result=zernio_tiktok.resolve(db,u['tenant_id'],result,current['external_account'])
+                zernio_tiktok.evidence(result.external)
             healthy = (result.external == current['external_account'] and result.profile == p['profile_id']
                        and result.workspace == p['workspace_id'] and result.channel == current['channel']
                        and set(json.loads(current['permissions'])) <= result.permissions)

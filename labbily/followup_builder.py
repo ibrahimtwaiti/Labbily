@@ -20,7 +20,12 @@ def check_account(db,u,a,spec):
         bound=zernio.binding(db,u,a['id'])
         if any(zernio.decision(bound,op)!='eligible' for op in ('dm.read','dm.reply')):
             raise HTTPException(409,'CAPABILITY_UNKNOWN')
-    elif a['channel']=='telegram':
+        if a['channel']=='tiktok':
+            from .zernio_tiktok import evidence
+            evidence(bound['external_account'])
+            if any(s.purpose!='service' or s.template or len(s.text)>500 for s in spec.steps):
+                raise HTTPException(409,'CAPABILITY_UNKNOWN')
+    elif a['channel'] in ('telegram','tiktok'):
         raise HTTPException(409,'CAPABILITY_UNKNOWN')
     for step in spec.steps:
         if step.template:

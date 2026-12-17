@@ -12,11 +12,12 @@ from . import zernio, zernio_events as events
 from .db import audit, one, rows, transaction, uid
 from .main import user
 from .service_api import router
+from .security import digest as digest_id
 from .zernio_connect import admin
 from .zernio_sandbox import reserve
 
-TEXT_LIMIT = {'instagram': 1000, 'messenger': 2000, 'telegram': 4000, 'x': 4000}
-WINDOW = {'instagram': 86400, 'messenger': 86400}
+TEXT_LIMIT = {'instagram': 1000, 'messenger': 2000, 'telegram': 4000, 'x': 4000, 'tiktok': 500}
+WINDOW = {'instagram': 86400, 'messenger': 86400, 'tiktok': 172800}
 
 
 def segment(value):
@@ -49,7 +50,8 @@ def authorize(db,account,ticket,payload,body,*,enqueue=False,operation=None):
         JOIN channel_profiles p ON p.tenant_id=b.tenant_id JOIN service_accounts a ON a.id=b.account_id
         WHERE b.tenant_id=? AND b.account_id=?""",(tid,aid))
     granted(bound,'dm',True)
-    if (payload.get('kind')!='text' or not body.strip() or len(body)>TEXT_LIMIT[account['channel']]
+    image=account['channel']=='tiktok' and payload.get('kind')=='image'
+    if ((not image and (payload.get('kind')!='text' or not body.strip() or len(body)>TEXT_LIMIT[account['channel']]))
             or 'agent_id' in payload or 'flow_run_id' in payload):
         raise HTTPException(409,'human_text_only')
     target=one(db,"""SELECT t.external_thread,c.thread_id,c.platform_id,co.owner FROM service_messages m
@@ -73,8 +75,13 @@ def authorize(db,account,ticket,payload,body,*,enqueue=False,operation=None):
         if not operation:
             raise HTTPException(409,'operation_required')
         meter(db,bound,'dm_reply','private:'+operation,1)
-    return '/v1/inbox/conversations/'+segment(target['external_thread'])+'/messages', {
-        'accountId':bound['external_account'],'message':body}
+    request={'accountId':bound['external_account'],'message':body}
+    if account['channel']=='tiktok':
+        from . import zernio_tiktok
+        zernio_tiktok.authorize(db,bound,ticket,payload,body,target,enqueue)
+        if image:
+            request['attachment']={'type':'image','fixture':digest_id(payload['attachment_id'])}
+    return '/v1/inbox/conversations/'+segment(target['external_thread'])+'/messages',request
 
 
 def mock_api(method,path,body):
@@ -125,14 +132,14 @@ def timeline(aid:str,surface:str,offset:int=Query(0,ge=0,le=10000),u=Depends(use
             AND m.account_id=c.account_id AND m.provider_id=c.platform_id
             WHERE c.tenant_id=? AND c.account_id=? AND c.surface=?
             ORDER BY c.occurred_at DESC,c.thread_id,c.platform_id LIMIT 26 OFFSET ?""",(u['tenant_id'],aid,surface,offset))
-        return {'account':aid,'channel':bound['channel'],'surface':surface,'items':items[:25],
+        return {'account':aid,'grant':bound['grant_version'],'channel':bound['channel'],'surface':surface,'items':items[:25],
                 'partial':True,'more':len(items)>25,'can_reply':zernio.decision(bound,surface+'.reply')=='eligible'}
 
 
 def proof(db,bound,thread,parent,author,*,own_post,mentioned,allowed):
     """Server-only fixture for a verified author/mention and reply permission observation."""
     zernio.local_only()
-    if allowed is not True or (own_post is not True and mentioned is not True):
+    if allowed is not True or (own_post is not True and (bound['channel']=='tiktok' or mentioned is not True)):
         db.execute('DELETE FROM channel_public_grants WHERE tenant_id=? AND account_id=? AND thread_id=? AND parent_ref=?',
                    (bound['tenant_id'],bound['account_id'],thread,parent))
         return False
@@ -148,7 +155,10 @@ def public_target(db,actor,aid,thread,parent,body):
     bound=zernio.binding(db,actor,aid)
     granted(bound,'public',True)
     tid=actor['tenant_id']
-    if bound['channel']!='x' or settings(db,tid)['sending_paused']:
+    if bound['channel']=='tiktok':
+        from .zernio_tiktok import evidence
+        evidence(bound['external_account'])
+    if bound['channel'] not in ('x','tiktok') or settings(db,tid)['sending_paused']:
         raise HTTPException(409,'public_reply_denied')
     if not isinstance(body,str) or not body.strip() or '\x00' in body or len(body.encode())>280:
         raise HTTPException(422,'invalid_public_text')
@@ -197,6 +207,9 @@ def public_reply(aid:str,data:dict,u=Depends(user)):
         from .saas import consume_message
         consume_message(db,tid)
         meter(db,bound,'public_reply','public:'+token,1)
+        if bound['channel']=='tiktok':
+            from .zernio_tiktok import track
+            track(db,bound,'tiktok_public','public:'+token)
         # Claim this exact target before the synthetic write. A second preview cannot race the first.
         if not db.execute("""UPDATE channel_items SET status='replying' WHERE tenant_id=? AND account_id=?
             AND surface='public' AND thread_id=? AND platform_id=? AND status='received'""",
@@ -237,12 +250,12 @@ def sample_conversation(aid:str,u=Depends(user)):
                   message=dict(id='sample-dm',platformMessageId='sample-dm',conversationId='sample-chat',
                   text='Private demo',sender={'id':'@demo'},direction='incoming',platform=platform,sentAt=at))
         events.enqueue(db,bound,events.normalize(data),'sample:dm',int(time.time()))
-        if platform=='twitter' and zernio.decision(bound,'public.read')=='eligible':
+        if platform in ('twitter','tiktok') and zernio.decision(bound,'public.read')=='eligible':
             comment=dict(event='comment.received',timestamp=at,account=account,post={'id':'sample-post'},
                          comment=dict(id='sample-parent',postId='sample-post',text='Public demo',
                                       platform=platform,createdAt=at,author={'id':'@demo'}))
             event=events.normalize(comment)
-            project(db,{'tenant_id':u['tenant_id'],'id':aid,'channel':'x'},
+            project(db,{'tenant_id':u['tenant_id'],'id':aid,'channel':bound['channel']},
                     dict(event,grant=bound['grant_version'],imported=False))
             row=one(db,"""SELECT thread_id FROM channel_items WHERE tenant_id=? AND account_id=?
                        AND surface='public' AND platform_id='sample-parent'""",(u['tenant_id'],aid))

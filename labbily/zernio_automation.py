@@ -22,7 +22,7 @@ def access(db,t,manual=False):
         WHERE i.id=? AND i.tenant_id=?""",(t['identity_id'],tid))
     if not row:
         return None
-    if row['channel'] not in ('instagram','messenger','whatsapp'):
+    if row['channel'] not in ('instagram','messenger','whatsapp','tiktok'):
         return 'human_only'
     if row['ai_paused'] or t['status'] in ('closed','resolved') or t['snoozed_until']>int(time.time()):
         return 'paused'
@@ -38,6 +38,9 @@ def access(db,t,manual=False):
     if one(db,'SELECT 1 FROM channel_sandbox WHERE tenant_id=? AND account_id=? AND expires_at>?',
            (tid,row['account_id'],int(time.time()))):
         return 'human_only'
+    if row['channel']=='tiktok':
+        from .zernio_tiktok import status
+        return 'local' if status(db,row,t,int(time.time()))['state']=='eligible' else 'window'
     if row['channel']=='whatsapp':
         from . import zernio_phone
         phone=zernio_phone.lookup(db,tid,row['account_id'])

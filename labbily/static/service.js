@@ -523,13 +523,42 @@ async function inboxView(main){
    editor.prepend(sandboxNotice);
    form.querySelector('#template-reply').hidden=true;
  }
+ const isTikTok=t.social&&t.account.channel==='tiktok';
+ let expiresTimer;
+ if(isTikTok){
+   sandboxNotice.dataset.tiktok='';
+   sandboxNotice.style.cssText='block-size:5.8em;overflow:auto;font-variant-numeric:tabular-nums;align-items:flex-start;overflow-wrap:anywhere';
+   sandboxNotice.tabIndex=0;
+   detailRead.signal.addEventListener('abort',()=>clearTimeout(expiresTimer),{once:true});
+   // bindForm restores its original disabled flag when an async submit completes.
+   new MutationObserver(()=>{if(form.isConnected&&!form.hasAttribute('aria-busy'))sandboxStatus(current)})
+     .observe(form,{attributes:true,attributeFilter:['aria-busy']});
+ }
  function sandboxStatus(ticket){
    if(!ticket.sandbox&&!ticket.social)return;
-   const note=form.elements.direction.value==='note', active=(ticket.social?ticket.social.state==='eligible':ticket.sandbox.state==='active')&&ticket.reply_window_open;
+   const note=form.elements.direction.value==='note';
+   let active=(ticket.social?ticket.social.state==='eligible':ticket.sandbox.state==='active')&&ticket.reply_window_open;
    const last=ticket.messages.findLast(m=>m.direction==='out');
    const uncertain=last?.status==='unknown';
+   let summary='';
+   if(isTikTok){
+     const {deadline,remaining,account_eligible,image}=ticket.social;
+     const delay=deadline*1000-Date.now();
+     clearTimeout(expiresTimer);
+     if(delay>0)expiresTimer=setTimeout(()=>{if(form.isConnected)sandboxStatus(current)},delay);
+     active=active&&delay>0&&remaining>0;
+     summary=[sv('رسالة خاصة','Private message'),'TikTok · '+ticket.account.id.slice(-6),
+       !account_eligible?sv('أعد التحقق من الحساب','Recheck account permissions'):
+       !deadline?sv('بانتظار رسالة من العميل','Waiting for customer message'):
+       delay<=0?sv('انتهت مهلة الرد','Reply window expired'):
+       !remaining?sv('نفدت الردود المسموحة','Reply limit reached'):sv('حساب مؤهل','Eligible account'),
+       remaining!=null?(delay>0?remaining:0)+'/10':'',
+       deadline?date(deadline*1000)+' '+orgZone():'',
+       image?sv('محاكاة نص أو صورة واحدة','Simulate text or one image'):sv('محاكاة نصية فقط','Text simulation only')
+     ].filter(Boolean).join(' · ');
+   }
    const label=note?sv('ملاحظة داخلية للفريق فقط','Private team note'):
-     ticket.social?[
+     summary|| (ticket.social?[
        sv('رسالة خاصة','Private message'),ticket.account.channel==='x'?'X (Twitter)':channelName(ticket.account.channel),
        ticket.account.label+' · '+ticket.account.id.slice(-6),sv('محاكاة نصية فقط','Text simulation only'),
        ticket.account.channel==='x'?sv('قد تغيب رسائل مشفّرة','Encrypted messages may be missing'):sv('سجل جزئي','Partial history'),
@@ -537,9 +566,16 @@ async function inboxView(main){
      ].filter(Boolean).join(' · '):
      [sv('اختبار واتساب','WhatsApp sandbox'),ticket.sandbox.recipient,
       active?sv('نافذة الرد مفتوحة','Reply window open'):sv('الرد غير متاح','Replies unavailable'),
-      sv('المرفقات غير متاحة','No attachments')].filter(Boolean).join(' · ');
+      sv('المرفقات غير متاحة','No attachments')].filter(Boolean).join(' · '));
+   form.querySelector('.composer-send').disabled=!note&&(!active||uncertain)||form.hasAttribute('aria-busy');
+   if(isTikTok){
+     attachButton.hidden=!attachments.available()||!note&&(!active||!ticket.social.image);
+     const stamp=JSON.stringify([label,last?.status,last?.id]);
+     if(sandboxNotice.dataset.stamp===stamp)return;
+     sandboxNotice.dataset.stamp=stamp;
+   }
    sandboxNotice.innerHTML=(note?icon('privacy-lock'):'')+'<span>'+esc(label)+'</span>';
-   form.querySelector('.composer-send').disabled=!note&&(!active||uncertain);
+
    if(!note&&uncertain){
      sandboxNotice.querySelector('span').textContent=sv('نتيجة الإرسال غير معروفة. اطلب من المسؤول مطابقتها قبل أي إعادة.','Send outcome unknown. Ask an administrator to reconcile before resending.');
      const check=document.createElement('button');check.type='button';check.className='link-button';
@@ -558,7 +594,7 @@ async function inboxView(main){
   const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note||!!t.sandbox||!!t.social;
   if(t.social)form.elements.body.maxLength=note?4000:t.social.limit;
   sandboxStatus(current);
-  attachButton.hidden=!attachments.available();
+  if(!isTikTok)attachButton.hidden=!attachments.available();
   sendLabel.textContent=note?sv('إضافة ملاحظة','Add note'):sv('إرسال','Send');
   sendLabel.parentElement.title=sendLabel.textContent;
   form.elements.body.placeholder=note?sv('ملاحظة يراها الفريق فقط…','Note only your team can see…'):sv('اكتب رسالة','Write a message');
@@ -639,6 +675,14 @@ async function inboxView(main){
  }
  bindForm(form,async d=>{
   const files=attachments.items();
+  if(isTikTok&&d.direction==='out'){
+    if(current.social.state!=='eligible'||current.social.deadline*1000<=Date.now()||current.social.remaining<1){
+      sandboxStatus(current);
+      throw new Error(sv('الرد غير متاح. راجع الموعد وعدد الردود المتبقية.','Reply unavailable. Check the deadline and remaining replies.'));
+    }
+    if(files.length&&(!current.social.image||files.length!==1||files[0].kind!=='image'||d.body.trim()))
+      throw new Error(sv('اختر نصًا أو صورة واحدة دون تعليق.','Choose text or one image without a caption.'));
+  }
   if(files.some(file=>file.state==='failed'))throw new Error(sv('أعد رفع الملفات التي تعذر رفعها أو أزلها قبل الإرسال.','Retry or remove the files that could not upload before sending.'));
   if(files.some(file=>file.state!=='ready'))throw new Error(sv('انتظر حتى تجهز المرفقات، ثم اضغط إرسال.','Wait until the attachments are ready, then press Send.'));
   // Files added to a team note never go to the customer.

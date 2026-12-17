@@ -94,12 +94,13 @@ channelsView=async function(target){
    const tiles=data.simulation.channels.map(key=>{
      const linked=data.simulation.linked.filter(a=>a.channel===key);
      const active=linked.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
-     const state=linked.length?active===linked.length?['connected',sv('محاكاة مرتبطة','Linked simulation')+' · '+active,'success']:
+     const state=linked.length?(active===linked.length||key==='tiktok'&&active===1)?['connected',sv('محاكاة مرتبطة','Linked simulation')+' · '+active,'success']:
        ['attention',sv('راجع التفويض','Check authorization'),'warning']:['tool',sv('محاكاة','Simulation')];
      const help={x:sv('إكس · تويتر · رسائل خاصة وردود علنية','Private messages and public replies'),
        whatsapp:sv('رقم اختباري واحد. لا إرسال فعلي.','One test number. No live sending.'),
        instagram:sv('رسائل خاصة لحساب احترافي. التفاعل العام غير متاح.','Professional DMs. Public engagement unavailable.'),
        messenger:sv('رسائل الصفحة خلال 24 ساعة.','Page messages within 24 hours.'),
+       tiktok:sv('ردود خاصة خلال 48 ساعة وتعليقات علنية منفصلة.','Private replies within 48 hours and separate public comments.'),
        telegram:sv('رسائل البوت فقط. دون سجل شخصي.','Bot messages only. No personal history.')};
      return card({app:'simulation-'+key,mark:appMark('integrations'),title:titles[key],
        text:'Zernio · '+(help[key]||sv('الربط التجريبي فقط. الرد غير متاح.','Test connection only. Reply unavailable.')),
@@ -182,9 +183,9 @@ channelsView=async function(target){
 // The mock grant lives only in the open drawer. Keep safe team choices in this directory instance.
 function simulatedConnector(trigger, directory, channel, draft) {
  const t=sv, accounts=directory.linked.filter(a=>a.channel===channel);
- const linked=accounts.find(a=>a.id===draft[channel+'-id'])||accounts[0];
+ const linked=accounts.find(a=>a.id===draft[channel+'-id'])||accounts.find(a=>a.status==='active')||accounts[0];
  const title=channel==='x'?'X (Twitter)':trigger.dataset.title;
- const guide=channel==='x'?t(
+ const guide=channel==='tiktok'?t('يتطلب حساب أعمال متقدمًا أو موثّقًا مع الرسائل الخاصة في منطقة مدعومة. تختبر المحاكاة التسجيل السعودي فقط. لا تقبل تطبيقات المطور القديمة.','Requires advanced or verified Business access, enabled DMs and a supported signup region. This demo verifies Saudi registration only. Legacy developer apps are ineligible.'):channel==='x'?t(
    'اختر القسم ثم فوّض الحساب. افتح الرسائل الخاصة من الوارد، وراجع نص الرد العلني قبل تأكيده. قد تغيب الرسائل المشفّرة. عند رفض الصلاحية أعد تفويض الحساب نفسه، وعند نقص الرصيد راجع المسؤول.',
    'Choose a team and authorize the account. Open private messages in Inbox. Review public replies before confirming. Encrypted messages may be missing. Reauthorize the same account for denied permissions. Ask an administrator about funding.'):
    t('تُلغى الجلسة عند الرجوع. نحتفظ باختيار القسم هنا فقط.','Going back cancels authorization. Only your department choice stays here.');
@@ -238,7 +239,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
      nav.innerHTML=action('start',t('متابعة','Continue'),true);
    } else if(step===1) {
      stage.innerHTML='<h3>'+t('السماح بالربط التجريبي؟','Allow simulated connection?')+'</h3><p>'+
-       (channel==='x'?t('الرسائل الخاصة والتعليقات العلنية منفصلة. قد تغيب الرسائل المشفّرة. قد تُحتسب تكلفة للقراءة والرد عند التشغيل الفعلي.','Private messages and public comments are separate. Encrypted messages may be missing. Live reads and replies may cost money.'):
+       (channel==='tiktok'?guide:channel==='x'?t('الرسائل الخاصة والتعليقات العلنية منفصلة. قد تغيب الرسائل المشفّرة. قد تُحتسب تكلفة للقراءة والرد عند التشغيل الفعلي.','Private messages and public comments are separate. Encrypted messages may be missing. Live reads and replies may cost money.'):
          t('هذه معاينة للحساب وصلاحياته دون اتصال خارجي.','Preview the account and its permissions offline.'))+'</p>';
      nav.innerHTML=action('back',t('رجوع','Back'))+action('deny',t('رفض','Decline'))+action('allow',t('سماح','Allow'),true);
    } else {
@@ -247,7 +248,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
      const chip=trigger.closest('.app-card').querySelector('.status');
      const members=directory.linked.filter(a=>a.channel===channel);
      const count=members.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
-     const healthy=count===members.length;
+     const healthy=count===members.length||channel==='tiktok'&&count===1;
      chip.className='status '+(healthy?'success':'warning');
      chip.textContent=healthy?t('محاكاة مرتبطة','Linked simulation')+' · '+count:t('راجع التفويض','Check authorization');
      trigger.textContent=t('إدارة المحاكاة','Manage simulation');
@@ -270,7 +271,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
          draft[channel+'-id']=current.id;render(2);
        };
      }
-     if(active&&['x','telegram','instagram','messenger'].includes(channel)){
+     if(active&&['x','telegram','instagram','messenger','tiktok'].includes(channel)){
        socialHistory(stage,current,title,live);
      }
      if(active&&channel==='whatsapp'){
@@ -311,6 +312,9 @@ function simulatedConnector(trigger, directory, channel, draft) {
        render(2,info);
      },confirmed);
      nav.innerHTML=moving?'':active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
+     if(channel==='tiktok'&&!count&&current.status==='revoked'){
+       nav.innerHTML+=action('replace',t('ربط حساب مختلف','Link a different account'));
+     }
    }
    enhanceWithin(stage);
    if(!confirmed&&!stage.querySelector('[data-transfer][open]'))(stage.querySelector('.v3-trigger')||nav.querySelector('button'))?.focus();
@@ -336,8 +340,13 @@ function simulatedConnector(trigger, directory, channel, draft) {
    setBusy(true);
    let next=0, message='';
    try {
-     if(choice==='start'){
-       const result=await call('start',{channel,team:team&&team.value!=='all'?team.value:'',account:current?.id||''});
+     if(choice==='start'||choice==='replace'){
+       const replace=choice==='replace';
+       if(replace&&!await confirmDialog({title:t('استبدال حساب تيك توك؟','Replace TikTok account?'),
+         body:current.label+' · '+current.id.slice(-6)+' · '+t('يبقى السجل منفصلًا وتنتقل قيود الوصول للحساب الجديد.','History stays separate. Access restrictions carry over to the new account.'),
+         confirm:t('متابعة الاستبدال','Continue replacement'),danger:true})){next=2;return}
+       if(!live())return;
+       const result=await call('start',{channel,team:team&&team.value!=='all'?team.value:'',account:current?.id||'',...(replace?{replace:'confirmed'}:{})});
        state=result.state;
        if(!live()){cancel();return}
        next=1;
@@ -346,7 +355,10 @@ function simulatedConnector(trigger, directory, channel, draft) {
        const result=await call('complete',{state:token,decision:choice});
        if(!live())return;
        if(result.connected){
-         if(!current){current={id:result.account,label:title,channel};directory.linked.push(current)}
+         if(current?.id!==result.account){
+           current={id:result.account,label:title,channel};directory.linked.push(current);accounts.push(current);
+           draft[channel+'-id']=current.id;
+         }
          current.status='active';current.state='verified';current.verified_at=result.verified_at;next=2;
        }else message=t('رُفض التفويض. ابدأ جلسة جديدة للمتابعة.','Consent declined. Start a new session to continue.');
      } else if(choice==='health'||choice==='disconnect'){
@@ -358,6 +370,10 @@ function simulatedConnector(trigger, directory, channel, draft) {
    } catch(err) {
      if(current&&['health','disconnect'].includes(choice))next=2;
      message=({invalid_session:t('انتهت الجلسة. ابدأ تفويضًا جديدًا.','Session expired. Start a new authorization.'),
+       tiktok_region_unknown:t('تعذّر التحقق من منطقة التسجيل.','Signup region could not be verified.'),
+       tiktok_business_required:guide,tiktok_dm_disabled:t('فعّل الرسائل الخاصة أولًا.','Enable private messaging first.'),
+       tiktok_already_linked:t('افصل الحساب النشط أولًا.','Disconnect the active account first.'),
+       reconcile_before_retry:t('راجع الردود المعلّقة أولًا.','Reconcile pending replies first.'),
        twitter_passthrough:t('راجع الفوترة قبل الربط.','Review billing before connecting.'),
        insufficient_balance:t('الرصيد غير كافٍ. راجع المسؤول.','Insufficient balance. Contact an administrator.'),
        account_mismatch:t('الحساب مختلف. أعد ربط الحساب الأصلي.','Account mismatch. Reconnect the original account.')
@@ -517,8 +533,9 @@ function socialHistory(stage,account,title,live){
  const t=sv, root=document.createElement('section'), aid=account.id;
  const path='/v2/zernio/social/'+encodeURIComponent(aid)+'/';
  const label=title+' · '+aid.slice(-6);
- const privateLabel=t('رسائل خاصة','Private messages'), publicLabel=t('رد علني على X','Public reply on X');
+ const privateLabel=t('رسائل خاصة','Private messages'), publicLabel=account.channel==='tiktok'?t('تعليقات تيك توك العلنية','TikTok public comments'):t('رد علني على X','Public reply on X');
  const limits={
+   tiktok:t('حساب أعمال تجريبي. عشرة ردود خاصة خلال 48 ساعة من رسالة العميل. أسعار المزوّد غير مؤكدة.','Simulated Business account. Ten private replies within 48 hours of a customer message. Provider pricing unverified.'),
    x:t('قد لا تظهر بعض الرسائل المشفّرة. قد تترتب رسوم على التفاعل الفعلي.','Encrypted messages may be missing. Live actions may incur charges.'),
    telegram:t('محادثات البوت فقط. لا يشمل سجل الحساب الشخصي أو إرسال ملفات.','Bot chats only. No personal history or file sending.'),
    instagram:t('رسائل خاصة خلال 24 ساعة. التفاعل التجريبي مع المنشورات غير متاح.','DMs within 24 hours. Beta post engagement unavailable.'),
@@ -527,7 +544,7 @@ function socialHistory(stage,account,title,live){
  root.setAttribute('aria-label',label);
  root.innerHTML='<p>'+t('سجل جزئي','Partial history')+' · '+limits[account.channel]+'</p>'+
    '<div class="v3-actions"><button type="button" class="outline" data-surface="dm">'+privateLabel+'</button>'+
-   (account.channel==='x'?'<button type="button" class="outline" data-surface="public">'+publicLabel+'</button>':'')+
+   (['x','tiktok'].includes(account.channel)?'<button type="button" class="outline" data-surface="public">'+publicLabel+'</button>':'')+
    '</div><p data-items-error role="alert"></p><div data-items aria-live="off"></div>'+
    '<button type="button" class="link-button" data-demo>'+t('إضافة مثال محلي','Add local example')+'</button>';
  stage.append(root);
@@ -592,6 +609,20 @@ function socialHistory(stage,account,title,live){
          link.textContent=t('فتح المحادثة الخاصة','Open private chat');card.append(link);
        }
        if(surface==='public'&&item.direction==='in'&&item.status==='received'&&data.can_reply)compose(card,item);
+       if(surface==='public'&&account.channel==='tiktok'&&item.direction==='in'&&data.can_reply&&!item.imported&&['received','hidden'].includes(item.status)){
+         const hide=item.status==='received';
+         const title=hide?t('إخفاء التعليق','Hide comment'):t('إظهار التعليق','Unhide comment');
+         const change=button(title,async()=>{
+           if(!await confirmDialog({title,body:identity+' · '+item.platform_id+' · '+item.body,confirm:title})||!active())return;
+           change.disabled=true;
+           try{
+             await send('/v2/zernio/tiktok/'+encodeURIComponent(aid)+'/moderate','POST',
+               {grant:data.grant,thread:item.thread_id,parent:item.platform_id,hide,confirmed:true});
+             if(active()){await load(surface,offset);if(valid())root.querySelector('[data-surface=public]').focus()}
+           }catch{if(active()){failure();change.disabled=false}}
+         });
+         card.append(change);
+       }
        list.append(card);
      }
      if(!data.can_reply)list.append(t('للقراءة فقط. راجع الصلاحيات.','Read only. Check permissions.'));
@@ -649,7 +680,10 @@ function channelUsage(directory){
      const body=values.map((row,i)=>'<tr>'+row.map((v,k)=>'<td>'+(k===1?
        '<button type="button" class="link-button" data-meter="'+i+'" aria-label="'+esc(row[0]+' · '+v)+'"><meter aria-hidden="true" min="0" max="'+maximum+'" value="'+v+'"></meter> '+v+'</button>':
        '<bdi>'+esc(String(v))+'</bdi>')+'</td>').join('')+'</tr>');
-     result.innerHTML='<h3>'+t('تقدير موارد X','X resource estimates')+'</h3><p>'+esc(data.price_version)+' · '+
+     const tt=data.tiktok_local||{};
+     result.innerHTML=(Object.keys(tt).length?'<h3>TikTok Business</h3><p>'+t('حجوزات الرد الخاص','Private reservations')+' '+(tt.tiktok_reply||0)+
+       ' · '+t('الردود العلنية','Public replies')+' '+(tt.tiktok_public||0)+' · '+t('الإشراف','Moderation')+' '+(tt.tiktok_moderation||0)+
+       ' · '+t('محاكاة. أسعار المزوّد غير مؤكدة.','Simulation. Provider pricing unverified.')+'</p>':'')+'<h3>'+t('تقدير موارد X','X resource estimates')+'</h3><p>'+esc(data.price_version)+' · '+
        t('فتح سجل محلي لا يُحتسب قراءة مدفوعة.','Opening stored history is not a billed read.')+'</p>'+
        table(columns,body)+'<p data-tip role="tooltip" hidden></p>'+
        '<button type="button" class="outline" data-export>'+t('تنزيل الجدول','Download table')+'</button>'+
