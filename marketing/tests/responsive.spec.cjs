@@ -65,3 +65,15 @@ for (const lang of ['ar', 'en']) {
     }
   });
 }
+
+test('role chips stay on one line at narrow widths (regression: "Supervisor" broke mid-word)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const width of [360, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('en/');
+    for (const chip of await page.locator('.pw-role').all()) {
+      const { h, lh } = await chip.evaluate(e => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) || 18 }));
+      expect(h, `${await chip.textContent()} @${width}`).toBeLessThan(lh * 2);
+    }
+  }
+});

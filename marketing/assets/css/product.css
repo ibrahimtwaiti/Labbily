@@ -135,8 +135,9 @@
 [data-step="1"] :is([data-from="2"],[data-from="3"],[data-from="4"]),
 [data-step="2"] :is([data-from="3"],[data-from="4"]),
 [data-step="3"] [data-from="4"],
-[data-step="3"] [data-until="2"],
-[data-step="4"] :is([data-until="2"],[data-until="3"]),
+[data-step="2"] [data-until="1"],
+[data-step="3"] :is([data-until="1"],[data-until="2"]),
+[data-step="4"] :is([data-until="1"],[data-until="2"],[data-until="3"]),
 [data-step="1"] [data-only]:not([data-only~="1"]),
 [data-step="2"] [data-only]:not([data-only~="2"]),
 [data-step="3"] [data-only]:not([data-only~="3"]),
@@ -147,9 +148,9 @@
 /* ---- capability fragments (R2, P14.06) ---- */
 .pw-mini{background:var(--app-canvas);padding:clamp(16px,2vw,24px);display:grid;gap:10px;align-content:center;min-height:184px;font-size:var(--fs-app);color:var(--c-ink)}
 .pw-mini-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.pw-mini-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--app-line)}
+.pw-mini-row{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--app-line)}
 .pw-mini-row small{color:var(--c-muted);font-size:var(--fs-app-xs);text-align:end}
-.pw-role{justify-self:start;padding:2px 9px;border-radius:var(--r-chip);background:var(--c-tint);color:var(--c-navy);font-size:var(--fs-app-xs);font-weight:700}
+.pw-role{justify-self:start;white-space:nowrap;padding:2px 9px;border-radius:var(--r-chip);background:var(--c-tint);color:var(--c-navy);font-size:var(--fs-app-xs);font-weight:700}
 .pw-days{display:flex;flex-wrap:wrap;gap:4px}
 .pw-days span{min-width:44px;padding:5px 6px;text-align:center;border-radius:8px;background:var(--c-paper);box-shadow:inset 0 0 0 1px var(--app-line);color:var(--c-muted);font-size:var(--fs-app-xs)}
 .pw-days .on{background:var(--c-tint);box-shadow:inset 0 0 0 1px var(--c-tint-2);color:var(--c-navy);font-weight:700}

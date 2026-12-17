@@ -147,3 +147,16 @@ test('no JS: tour tabs are hidden and the inbox window still shows', async ({ br
   await expect(page.locator('[data-hero-float]')).toBeVisible();
   await ctx.close();
 });
+
+test('journey: each step shows only its own owner state (regression: "Unassigned" stayed visible after assignment)', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/en/');
+  const stage = page.locator('#demo-stage');
+  const unassigned = stage.locator('.pw-owner--none:visible');
+  for (const [step, expected] of [[1, 2], [2, 0], [3, 0], [4, 0]]) {
+    await page.locator(`#demo-tab-${step}`).click();
+    await expect(page.locator('[data-demo]')).toHaveAttribute('data-step', String(step));
+    await expect(unassigned, `step ${step}`).toHaveCount(expected); // thread head and list row
+  }
+});
