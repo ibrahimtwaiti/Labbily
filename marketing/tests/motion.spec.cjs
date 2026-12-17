@@ -14,6 +14,13 @@ async function toStep(page, n, frac = 0.7) {
     window.scrollBy({ top: r.top + r.height * frac - innerHeight / 2, behavior: 'instant' });
   }, frac);
 }
+/** The script continues from the baked frame (A, beat 8): A resolves, B plays, and A starts again at beat 0 after 26.2 s. */
+async function toLoopStart(page) {
+  await expect(page.locator('[data-live]')).toHaveAttribute('data-mode', 'autoplay');
+  await page.clock.runFor(26200);
+  await expect(page.locator('[data-live]')).toHaveAttribute('data-scn', 'a');
+  await expect(page.locator('[data-live]')).toHaveAttribute('data-beat', '0');
+}
 const storyPos = page => page.locator('[data-story]').evaluate(s => parseFloat(s.style.getPropertyValue('--pos')) || 0);
 
 for (const lang of ['ar', 'en']) {
@@ -37,8 +44,9 @@ for (const lang of ['ar', 'en']) {
     await page.goto(base);
     const s = stage(page);
     await expect(s).toHaveAttribute('data-mode', 'autoplay');
-    await expect(s).toHaveAttribute('data-beat', '0');
+    await expect(s).toHaveAttribute('data-beat', '8'); // continues from the baked frame
     await page.evaluate(() => { window.__noReload = true; });
+    await toLoopStart(page);
     const count = page.locator('.pw--live .pw-count');
     await expect(count).toHaveText('12');
 
@@ -89,6 +97,7 @@ test('hero: pause and resume hold the scene, and also pause ambient motion', asy
   await page.setViewportSize(DESKTOP);
   await page.goto('en/');
   const s = stage(page);
+  await toLoopStart(page);
   await page.clock.runFor(5500);
   await expect(s).toHaveAttribute('data-beat', '4');
   const btn = page.locator('[data-motion-toggle]');
@@ -117,6 +126,7 @@ test('hero: stops off screen and in a hidden tab, and resumes where it was', asy
   await page.setViewportSize(DESKTOP);
   await page.goto('');
   const s = stage(page);
+  await toLoopStart(page);
   await page.clock.runFor(2000);
   await expect(s).toHaveAttribute('data-beat', '2');
   await page.locator('.gov').scrollIntoViewIfNeeded();
@@ -169,6 +179,44 @@ test('hero: the static state is coherent before the script runs (no flash of oth
   await expect(page.locator('.stage__events [data-part="b"]:visible')).toHaveCount(0);
   release();
   await expect(stage(page)).toHaveAttribute('data-mode', 'autoplay');
+  // the loop continues from that frame instead of jumping back to beat 0 (review finding: a visible jump on start)
+  await expect(stage(page)).toHaveAttribute('data-scn', 'a');
+  await expect(stage(page)).toHaveAttribute('data-beat', '8');
+  await expect(page.locator('.stage__events .ev:visible')).toHaveCount(2);
+  await ctx.close();
+});
+
+test('hero: turning on reduced motion mid-scenario settles on the complete state (regression: it froze mid-beat)', async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize(DESKTOP);
+  await page.goto('');
+  const s = stage(page);
+  await toLoopStart(page);
+  await page.clock.runFor(7500); // beat 5: typing, no reply yet
+  await expect(part(page, 'a', '.pw-typing')).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(s).toHaveAttribute('data-mode', 'reduced-motion');
+  await expect(s).toHaveAttribute('data-beat', '8');
+  await expect(part(page, 'a', '.pw-typing')).toBeHidden();
+  await expect(part(page, 'a', '.pw-msg--out')).toBeVisible();
+  await expect(page.locator('.stage__events .ev:visible')).toHaveCount(2);
+  await page.clock.runFor(30000);
+  await expect(s).toHaveAttribute('data-beat', '8');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(s).toHaveAttribute('data-mode', 'autoplay');
+});
+
+test('scenes: under reduced motion every scene still shows its content (regression: stage pills were invisible)', async ({ browser }) => {
+  const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: DESKTOP });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  const pills = page.locator('.sc-life__pills .pw-pill');
+  await pills.first().scrollIntoViewIfNeeded();
+  const shown = await pills.evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').length);
+  expect(shown).toBe(1);
+  for (const sel of ['.sc-inbox__rows li', '.sc-lane', '.sc-flow__node', '.sc-notes .pw-msg--note', '.sc-tasks__card']) {
+    expect(await page.locator(sel).first().evaluate(e => getComputedStyle(e).opacity), sel).not.toBe('0');
+  }
   await ctx.close();
 });
 

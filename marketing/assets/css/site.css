@@ -461,6 +461,6 @@
 .page-head__nav a:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 .page-head :focus-visible{box-shadow:0 0 0 2px var(--c-night),0 0 0 4px var(--c-signal)}
 
-@media (prefers-reduced-motion:reduce){.hero__light i,.stage__tilt::before,.sc *,.beams__glow path{animation:none!important}.stage__tilt{transform:none!important}.btn-hero{transform:none!important}}
+@media (prefers-reduced-motion:reduce){.hero__light i,.stage__tilt::before,.sc *,.beams__glow path{animation:none!important}.sc-life__pills .pw-pill:first-child{opacity:1}.stage__tilt{transform:none!important}.btn-hero{transform:none!important}}
 /* R3.08: the night page head needs air before the first light section (flush-top was set for a white head) */
 .page-head+.section--flush-top{padding-block-start:clamp(40px,5vw,72px)}

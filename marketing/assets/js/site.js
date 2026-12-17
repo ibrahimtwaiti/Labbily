@@ -110,10 +110,13 @@
       stage.dataset.mode = m;
       hero.classList.toggle('is-live', m === 'autoplay');
       if (m === 'autoplay') {
-        if (!started) { started = true; scn = 'a'; beat = 0; render(); arm(T[1]); }
+        // start from the frame baked at build (A, beat 8), so the first step is A resolving, not a jump to beat 0
+        if (!started) { started = true; scn = 'a'; beat = 8; render(); arm(T[9] - T[8]); }
         else if (!timer) { due = performance.now() + remaining; timer = setTimeout(next, remaining); }
-      } else if (timer) {
-        clearTimeout(timer); timer = 0; remaining = Math.max(0, due - performance.now());
+      } else {
+        if (timer) { clearTimeout(timer); timer = 0; remaining = Math.max(0, due - performance.now()); }
+        // reduced motion shows the complete still frame, even when it is turned on mid-scenario
+        if (m === 'reduced-motion' && started) { started = false; scn = 'a'; beat = 8; render(); }
       }
     };
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }, { threshold: 0.15 }).observe(stage);

@@ -69,7 +69,8 @@
     {
       "id": "R3.09",
       "title": "Quality and performance",
-      "status": "pending"
+      "status": "done",
+      "evidence": "R3.09.md"
     },
     {
       "id": "R3.10",
