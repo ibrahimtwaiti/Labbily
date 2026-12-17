@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="assets/css/tokens.css">
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/product.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="assets/js/site.js" defer></script>
 </head>
@@ -42,51 +43,43 @@
 <section class="section section--flush-top" aria-label="حالة القنوات">
   <div class="wrap channels-wrap">
     <div class="notice" role="note"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#clock"></use></svg><p>لم نعلن بعد الإتاحة التجارية لأي قناة. ما يلي يصف ما بُني في المنصة وحدوده الحالية. اطلب الوصول لمعرفة ما يمكن تفعيله لمساحتك.</p></div>
-  <h2 class="group-title" id="ready-title">جاهزة في المنصة</h2><ul class="channels" aria-labelledby="ready-title"><li class="channel" data-channel="whatsapp">
-      <h3 class="channel__name" lang="en">WhatsApp Business</h3>
-      <p class="channel__text">رسائل واتساب الرسمية في صندوق الوارد المشترك.</p>
-      <p class="channel__limit">الوضع الحالي تجريبي: رقم اختبار واحد دون إرسال فعلي للعملاء، ويتطلب التشغيل موافقة Meta.</p>
-      <dl class="channel__status">
-        <div><dt>في المنصة</dt><dd>مدعومة في المنصة</dd></div>
-        <div><dt>الإتاحة التجارية</dt><dd>لم تُعلن بعد</dd></div>
-      </dl></li><li class="channel" data-channel="instagram">
-      <h3 class="channel__name" lang="en">Instagram</h3>
-      <p class="channel__text">الرسائل المباشرة لحسابك الاحترافي.</p>
-      <p class="channel__limit">الرسائل الخاصة فقط؛ التفاعل العام غير متاح.</p>
-      <dl class="channel__status">
-        <div><dt>في المنصة</dt><dd>مدعومة في المنصة</dd></div>
-        <div><dt>الإتاحة التجارية</dt><dd>لم تُعلن بعد</dd></div>
-      </dl></li><li class="channel" data-channel="messenger">
-      <h3 class="channel__name" lang="en">Facebook Messenger</h3>
-      <p class="channel__text">رسائل صفحتك على فيسبوك تصل إلى صندوق الوارد.</p>
-
-      <dl class="channel__status">
-        <div><dt>في المنصة</dt><dd>مدعومة في المنصة</dd></div>
-        <div><dt>الإتاحة التجارية</dt><dd>لم تُعلن بعد</dd></div>
-      </dl></li><li class="channel" data-channel="webchat">
-      <h3 class="channel__name" lang="ar">دردشة الموقع</h3>
-      <p class="channel__text">محادثات زوار موقعك تصل إلى صندوق الوارد نفسه.</p>
-
-      <dl class="channel__status">
-        <div><dt>في المنصة</dt><dd>مدعومة في المنصة</dd></div>
-        <div><dt>الإتاحة التجارية</dt><dd>لم تُعلن بعد</dd></div>
-      </dl></li></ul>
-  <h2 class="group-title" id="other-title">غير متاحة للمراسلة الآن</h2><ul class="channels channels--quiet" aria-labelledby="other-title"><li class="channel" data-channel="tiktok">
-      <h3 class="channel__name" lang="en">TikTok</h3>
-      <p class="channel__text">يحتاج موافقة TikTok على رسائل الأعمال، وهي غير متاحة بعد.</p>
-
-      <dl class="channel__status">
-        <div><dt>في المنصة</dt><dd>بانتظار موافقة المنصة</dd></div>
-        <div><dt>الإتاحة التجارية</dt><dd>لم تُعلن بعد</dd></div>
-      </dl></li><li class="channel" data-channel="snapchat">
-      <h3 class="channel__name" lang="en">Snapchat</h3>
-      <p class="channel__text">لا يتيح Snapchat رسائل خدمة العملاء هنا؛ يُستخدم مصدرًا للإحالة فقط.</p>
-
-      <dl class="channel__status">
-        <div><dt>في المنصة</dt><dd>لا تدعم المراسلة</dd></div>
-        <div><dt>الإتاحة التجارية</dt><dd>لم تُعلن بعد</dd></div>
-      </dl></li></ul>
-    <p class="fine">آخر مراجعة: 2026-12-16. أسماء القنوات علامات تجارية لأصحابها، ولا تعني شراكة.</p>
+  <table class="channels" role="table">
+    <caption class="visually-hidden">حالة كل قناة في لبيلي</caption>
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">القناة</th><th scope="col" role="columnheader">ما تفعله في لبيلي</th><th scope="col" role="columnheader">في المنصة</th><th scope="col" role="columnheader">الإتاحة التجارية</th></tr></thead>
+    <tbody role="rowgroup"><tr class="channels__group" role="row"><th colspan="4" scope="colgroup" role="columnheader">جاهزة في المنصة</th></tr><tr class="channel" role="row" data-channel="whatsapp">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">WhatsApp Business</th>
+        <td role="cell" data-label="ما تفعله في لبيلي"><p class="channel__text">رسائل واتساب الرسمية في صندوق الوارد المشترك.</p><p class="channel__limit">الوضع الحالي تجريبي: رقم اختبار واحد دون إرسال فعلي للعملاء، ويتطلب التشغيل موافقة Meta.</p></td>
+        <td role="cell" data-label="في المنصة"><span class="status status--ready">مدعومة في المنصة</span></td>
+        <td role="cell" data-label="الإتاحة التجارية">لم تُعلن بعد</td>
+      </tr><tr class="channel" role="row" data-channel="instagram">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Instagram</th>
+        <td role="cell" data-label="ما تفعله في لبيلي"><p class="channel__text">الرسائل المباشرة لحسابك الاحترافي.</p><p class="channel__limit">الرسائل الخاصة فقط؛ التفاعل العام غير متاح.</p></td>
+        <td role="cell" data-label="في المنصة"><span class="status status--ready">مدعومة في المنصة</span></td>
+        <td role="cell" data-label="الإتاحة التجارية">لم تُعلن بعد</td>
+      </tr><tr class="channel" role="row" data-channel="messenger">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Facebook Messenger</th>
+        <td role="cell" data-label="ما تفعله في لبيلي"><p class="channel__text">رسائل صفحتك على فيسبوك تصل إلى صندوق الوارد.</p></td>
+        <td role="cell" data-label="في المنصة"><span class="status status--ready">مدعومة في المنصة</span></td>
+        <td role="cell" data-label="الإتاحة التجارية">لم تُعلن بعد</td>
+      </tr><tr class="channel" role="row" data-channel="webchat">
+        <th scope="row" role="rowheader" class="channel__name" lang="ar">دردشة الموقع</th>
+        <td role="cell" data-label="ما تفعله في لبيلي"><p class="channel__text">محادثات زوار موقعك تصل إلى صندوق الوارد نفسه.</p></td>
+        <td role="cell" data-label="في المنصة"><span class="status status--ready">مدعومة في المنصة</span></td>
+        <td role="cell" data-label="الإتاحة التجارية">لم تُعلن بعد</td>
+      </tr></tbody>
+    <tbody role="rowgroup"><tr class="channels__group" role="row"><th colspan="4" scope="colgroup" role="columnheader">غير متاحة للمراسلة الآن</th></tr><tr class="channel" role="row" data-channel="tiktok">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">TikTok</th>
+        <td role="cell" data-label="ما تفعله في لبيلي"><p class="channel__text">يحتاج موافقة TikTok على رسائل الأعمال، وهي غير متاحة بعد.</p></td>
+        <td role="cell" data-label="في المنصة"><span class="status status--blocked">بانتظار موافقة المنصة</span></td>
+        <td role="cell" data-label="الإتاحة التجارية">لم تُعلن بعد</td>
+      </tr><tr class="channel" role="row" data-channel="snapchat">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Snapchat</th>
+        <td role="cell" data-label="ما تفعله في لبيلي"><p class="channel__text">لا يتيح Snapchat رسائل خدمة العملاء هنا؛ يُستخدم مصدرًا للإحالة فقط.</p></td>
+        <td role="cell" data-label="في المنصة"><span class="status status--not_messaging">لا تدعم المراسلة</span></td>
+        <td role="cell" data-label="الإتاحة التجارية">لم تُعلن بعد</td>
+      </tr></tbody>
+  </table>
+    <p class="fine">آخر مراجعة: <time datetime="2026-12-17" dir="ltr">2026-12-17</time>. أسماء القنوات علامات تجارية لأصحابها، ولا تعني شراكة.</p>
   </div>
 </section>
 <section class="section cta-band section--navy" aria-labelledby="cta-title">

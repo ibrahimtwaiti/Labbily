@@ -117,6 +117,7 @@ ${SITE_ORIGIN ? `<meta property="og:url" content="${pageUrl(c.lang, c.page.file)
 <link rel="stylesheet" href="${c.asset('css/tokens.css')}">
 <link rel="stylesheet" href="${c.asset('css/base.css')}">
 <link rel="stylesheet" href="${c.asset('css/site.css')}">
+<link rel="stylesheet" href="${c.asset('css/product.css')}">
 <script>document.documentElement.classList.add('js')</script>
 <script src="${c.asset('js/site.js')}" defer></script>
 </head>

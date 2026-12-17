@@ -53,20 +53,20 @@ for (const lang of ['ar', 'en']) {
     await expect(demo).toHaveAttribute('data-step', '4'); // reduced motion: final state
     await page.locator('#demo-tab-1').click();
     await expect(demo).toHaveAttribute('data-step', '1');
-    await expect(page.locator('.thread-head .chip:visible')).toHaveText(lang === 'ar' ? 'جديدة' : 'New');
-    await expect(page.locator('.inbox__panel .owner')).toBeHidden();
-    await expect(page.locator('.messages .msg--out')).toBeHidden();
+    await expect(page.locator('#demo-stage .pw-thread__head .pw-pill:visible')).toHaveText(lang === 'ar' ? 'جديدة' : 'New');
+    await expect(page.locator('#demo-stage .pw-thread__head .pw-owner:not(.pw-owner--none)')).toBeHidden();
+    await expect(page.locator('#demo-stage .pw-bubble--out')).toBeHidden();
     const next = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight';
     await page.keyboard.press(next);
     await expect(demo).toHaveAttribute('data-step', '2');
     await expect(page.locator('#demo-tab-2')).toBeFocused();
     await expect(page.locator('#demo-stage')).toHaveAttribute('aria-labelledby', 'demo-tab-2');
     // Assignment happens on arrival; the status stays new until the agent acts (labbily/service.py).
-    await expect(page.locator('.thread-head .chip:visible')).toHaveText(lang === 'ar' ? 'جديدة' : 'New');
-    await expect(page.locator('.inbox__panel .owner')).toBeVisible();
+    await expect(page.locator('#demo-stage .pw-thread__head .pw-pill:visible')).toHaveText(lang === 'ar' ? 'جديدة' : 'New');
+    await expect(page.locator('#demo-stage .pw-thread__head .pw-owner:not(.pw-owner--none)')).toBeVisible();
     await page.keyboard.press('End');
     await expect(demo).toHaveAttribute('data-step', '4');
-    await expect(page.locator('.messages .msg--out')).toBeVisible();
+    await expect(page.locator('#demo-stage .pw-bubble--out')).toBeVisible();
     await expect(page.locator('[data-demo-status]')).not.toBeEmpty();
     await expect(page.locator('[data-demo-play]')).toBeHidden(); // no autoplay control under reduced motion
   });
@@ -92,7 +92,58 @@ test('no JS: demo shows the final state and nav is reachable', async ({ browser 
   const page = await ctx.newPage();
   await page.goto('/');
   await expect(page.locator('[data-demo]')).toHaveAttribute('data-step', '4');
-  await expect(page.locator('.messages .msg--out')).toBeVisible();
+  await expect(page.locator('#demo-stage .pw-bubble--out')).toBeVisible();
   await expect(page.locator('.site-nav a').first()).toBeVisible();
+  await ctx.close();
+});
+
+for (const lang of ['ar', 'en']) {
+  const base = lang === 'en' ? 'en/' : '';
+  test(`tour ${lang}: module tabs switch the product window by click and keyboard`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(base);
+    const tabs = page.locator('[data-tour] [role=tab]');
+    await expect(tabs).toHaveCount(5);
+    await expect(page.locator('#tour-panel-inbox')).toBeVisible();
+    await expect(page.locator('#tour-panel-reports')).toBeHidden();
+    await page.locator('#tour-tab-reports').click();
+    await expect(page.locator('#tour-tab-reports')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#tour-panel-reports')).toBeVisible();
+    await expect(page.locator('#tour-panel-inbox')).toBeHidden();
+    // roving tabindex: only the selected tab is in the tab order
+    await expect(page.locator('[data-tour] [role=tab][tabindex="0"]')).toHaveCount(1);
+    await page.keyboard.press(lang === 'ar' ? 'ArrowLeft' : 'ArrowRight');
+    await expect(page.locator('#tour-tab-automation')).toBeFocused();
+    await expect(page.locator('#tour-panel-automation')).toBeVisible();
+    await page.keyboard.press('Home');
+    await expect(page.locator('#tour-tab-inbox')).toBeFocused();
+    await expect(page.locator('#tour-panel-inbox')).toBeVisible();
+    // every panel names what it shows for assistive tech; the window itself is decorative
+    for (const id of ['inbox', 'assign', 'customers', 'reports', 'automation'])
+      expect((await page.locator(`#tour-panel-${id} .visually-hidden`).textContent()).length).toBeGreaterThan(40);
+    await expect(page.locator('#tour-panel-inbox .pw')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test(`hero ${lang}: assignment card ends visible, at once under reduced motion`, async ({ browser }) => {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto('/' + base);
+      const float = page.locator('[data-hero-float]');
+      if (reducedMotion === 'reduce') expect(await float.evaluate(e => getComputedStyle(e).opacity)).toBe('1');
+      await expect.poll(() => float.evaluate(e => getComputedStyle(e).opacity), { timeout: 4000 }).toBe('1');
+      await expect(float).toBeInViewport();
+      await ctx.close();
+    }
+  });
+}
+
+test('no JS: tour tabs are hidden and the inbox window still shows', async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto('/');
+  await expect(page.locator('[data-tour] [role=tablist]')).toBeHidden();
+  await expect(page.locator('#tour-panel-inbox .pw')).toBeVisible();
+  await expect(page.locator('[data-hero-float]')).toBeVisible();
   await ctx.close();
 });

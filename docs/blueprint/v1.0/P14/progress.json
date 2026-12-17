@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.05",
+  "next": "P14.11",
   "packs": [
     {
       "id": "P14.00",
@@ -44,42 +44,42 @@
       "title": "المكونات",
       "status": "done",
       "evidence": "evidence/P14.05.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.06",
       "title": "الرئيسية",
       "status": "done",
       "evidence": "evidence/P14.06.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.07",
       "title": "المزايا والحلول",
       "status": "done",
       "evidence": "evidence/P14.07.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.08",
       "title": "القنوات",
       "status": "done",
       "evidence": "evidence/P14.08.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.09",
       "title": "الأسعار والتجربة",
       "status": "done",
       "evidence": "evidence/P14.09.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.10",
       "title": "التعريف والسياسات",
       "status": "done",
       "evidence": "evidence/P14.10.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.11",

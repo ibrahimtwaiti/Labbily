@@ -44,3 +44,24 @@ for (const base of ['', 'en/']) {
     await expect(page.locator('h1')).toHaveCount(1);
   });
 }
+
+for (const base of ['', 'en/']) {
+  test(`channels table ${base || 'ar'}: one row per documented channel, status from the data, readable when stacked`, async ({ page }) => {
+    const { data } = await load();
+    await page.goto(base + 'channels.html');
+    const lang = base ? 'en' : 'ar';
+    await expect(page.getByRole('table')).toHaveCount(1);
+    await expect(page.locator('.channels thead th')).toHaveCount(4);
+    for (const ch of data.channels) {
+      const row = page.locator(`tr[data-channel="${ch.id}"]`);
+      await expect(row.getByRole('rowheader')).toHaveText(ch.name[lang]);
+      await expect(row.locator('.status')).toHaveClass(new RegExp(`status--${ch.code}`));
+    }
+    await expect(page.locator('.fine time')).toHaveAttribute('dir', 'ltr');
+    await page.setViewportSize({ width: 390, height: 900 });
+    // stacked rows label each value (Firefox reports the attr() expression, so read the attribute it uses)
+    const cell = page.locator('tr[data-channel="tiktok"] td').nth(1);
+    await expect(cell).toHaveAttribute('data-label', lang === 'en' ? 'In the platform' : 'في المنصة');
+    expect(await cell.evaluate(td => getComputedStyle(td, '::before').content)).not.toBe('none');
+  });
+}

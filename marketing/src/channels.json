@@ -1,6 +1,6 @@
 {
-  "reviewed": "2026-12-16",
-  "review_after": "P13 closure (X and Zernio are in development on the same branch and are not listed until verified)",
+  "reviewed": "2026-12-17",
+  "review_after": "P13 closure. Rechecked 2026-12-17 at P13.18 (52f10b9): service.CHANNELS unchanged; X via Zernio, WhatsApp number ownership (P13.17) and TikTok eligibility (P13.18) are simulations only, so no status changes and X stays unlisted",
   "sources": ["labbily/service.py CHANNELS", "labbily/static/channel-directory.js", "labbily/webchat.py"],
   "commercial_note": "No channel has a commercial availability announcement. Set commercial to \"available\" only with an owner-approved announcement.",
   "channels": [

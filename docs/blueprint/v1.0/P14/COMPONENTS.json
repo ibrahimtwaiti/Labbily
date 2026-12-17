@@ -43,20 +43,6 @@
       "used_by": "all pages"
     },
     {
-      "name": "product demo (4-step tabs)",
-      "path": "marketing/src/demo.mjs#demo, assets/js/site.js",
-      "source": "original (written for P14, no third-party code)",
-      "license": "project",
-      "used_by": "index"
-    },
-    {
-      "name": "hero scene",
-      "path": "marketing/src/demo.mjs#heroScene",
-      "source": "original (written for P14, no third-party code)",
-      "license": "project",
-      "used_by": "index"
-    },
-    {
       "name": "design tokens",
       "path": "marketing/assets/css/tokens.css",
       "source": "brand values from labbily/static/labbily/brand-colors.css",
@@ -90,7 +76,45 @@
       "source": "subset of labbily/static/labbily/fonts/Inter.woff2 (Inter 4.000)",
       "license": "SIL OFL 1.1 (Inter-LICENSE.txt)",
       "used_by": "English text and Latin runs"
+    },
+    {
+      "name": "product window (R2)",
+      "path": "marketing/src/product.mjs#frame/#inbox/#assign/#customers/#reports/#automation, assets/css/product.css",
+      "source": "original (written for P14, no third-party code); structure mirrors the Labbily workspace (labbily/static), synthetic data",
+      "license": "project",
+      "used_by": "index, features (P14.07)"
+    },
+    {
+      "name": "module tour (R2)",
+      "path": "marketing/src/product.mjs#tour, assets/js/site.js (data-tour)",
+      "source": "original (written for P14, no third-party code); tab-switched product screen pattern seen in 21st site references (Chatwoot, GitBook), no code taken",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "hero assignment card (R2)",
+      "path": "marketing/src/product.mjs#assignmentCard (in the hero thread), assets/css/product.css (.pw-float--inline), assets/css/site.css (data-hero states), assets/js/site.js (data-hero)",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "journey demo (R2, 4-station ownership line)",
+      "path": "marketing/src/demo.mjs#demo, assets/js/site.js (data-demo)",
+      "source": "original (written for P14, no third-party code); replaces the R1 side-step demo, same step engine",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "header scrolled state (R2)",
+      "path": "assets/js/site.js (data-header .is-scrolled), assets/css/site.css",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
     }
   ],
-  "third_party_ui_components": 0
+  "third_party_ui_components": {
+    "count": 0,
+    "r2_21st": "3 find calls (site references: Crisp, Chatwoot, Productboard, GitBook, Dub, Velt); structure only, no code fetched or copied, no component installed"
+  }
 }
