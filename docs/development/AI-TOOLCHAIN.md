@@ -25,6 +25,7 @@ Set up on 2026-12-04 on `docs/blueprint-v1.0` (Claude Code cloud). This file rec
 | axe-core | Testing library | npm `@axe-core/playwright@4.14.1` (axe-core 4.14.1) | MPL-2.0 | devDependency, `tests/qa/a11y.spec.cjs` | Installed & Verified |
 | Lighthouse | Testing library / CLI | npm `lighthouse@13.7.0` (Node ≥ 22.19) | Apache-2.0 | devDependency, `scripts/qa/lighthouse.mjs` | Installed & Verified |
 | Context7 | MCP server (HTTP) | `https://mcp.context7.com/mcp` (Upstash, hosted) | MIT client; hosted service | project: `.mcp.json` → `context7` | Installed & Verified (protocol smoke; works without an API key, under anonymous rate limits) |
+| 21st | MCP server (HTTP) | `https://21st.dev/api/mcp` (21st.dev, hosted; UI components, themes, landing-page sections, design-rule `check`) | hosted service | project: `.mcp.json` → `21st`, header `x-api-key: ${API_KEY_21ST:-proxy-injected}` | Installed & Verified 2026-12-17 (`initialize` ok; `tools/list` → `find`, `show`, `create`, `check`, `more`; usage check: free plan, 21st AI off, so `create` is unavailable) |
 
 Dev tools are devDependencies only. The production runtime is Python on Vercel. Vercel deploys `main` only and does not bundle Node packages into the app.
 
@@ -32,8 +33,8 @@ Dev tools are devDependencies only. The production runtime is Python on Vercel. 
 | File | Purpose |
 |---|---|
 | `CLAUDE.md` | Refers to `AGENTS.md`, which Claude Code loads on its own; an `@AGENTS.md` import loaded it twice and was removed. Adds resume steps, the tool routing table, the token economy and safety rules |
-| `.claude/settings.json` | Enables the two project MCP servers. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod`. Registers the P10 policy-guard `PreToolUse` hook (`tools/ai-engineering/policy_guard.py`) |
-| `.mcp.json` | `playwright` runs headless, isolated and sandbox-less, pinned to 0.0.86, with `--executable-path ${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}`, viewport 1440×1000 and output in `.playwright-mcp/`. `context7` runs over HTTP |
+| `.claude/settings.json` | Enables the project MCP servers `playwright`, `context7` and `21st`. Allows the read-only and test commands, and denies reading `.env*`, force pushes and `vercel --prod`. Registers the P10 policy-guard `PreToolUse` hook (`tools/ai-engineering/policy_guard.py`) |
+| `.mcp.json` | `playwright` runs headless, isolated and sandbox-less, pinned to 0.0.86, with `--executable-path ${PLAYWRIGHT_MCP_EXECUTABLE:-/opt/pw-browsers/chromium}`, viewport 1440×1000 and output in `.playwright-mcp/`. `context7` and `21st` run over HTTP; `21st` reads its key from `API_KEY_21ST` and otherwise sends a placeholder that the cloud proxy replaces |
 | `.claude/skills/`, `.claude/agents/`, `.claude/commands/` | Vendored official skills and agents (pinned above) plus the `labbily-qa` and `labbily-quality-engineering` skills |
 | `playwright.qa.config.cjs`, `tests/qa/` | QA suites: Chromium desktop 1440×1000, tablet 820×1180 and Pixel 7. Reports go to `qa-reports/` |
 | `package.json` scripts | `qa:a11y`, `qa:visual`, `qa:visual:baseline`, `qa:lighthouse` |
@@ -41,6 +42,7 @@ Dev tools are devDependencies only. The production runtime is Python on Vercel. 
 
 Environment requirements outside Git:
 - The cloud environment must allow `mcp.context7.com` and `context7.com`. These were added to the owner's Default environment with approval on 2026-12-04.
+- The cloud environment must allow `21st.dev`, and its 21st API key is saved there as a network secret for `21st.dev` (header `x-api-key`), which the proxy injects. Both were added to the owner's Default environment with approval on 2026-12-17. Locally, export `API_KEY_21ST` instead; never commit the key.
 - Package registries must be allowed (npx fetches `@playwright/mcp`).
 - Outside this container, set `PLAYWRIGHT_MCP_EXECUTABLE` and `PW_CHROMIUM_PATH` to a local Chromium, or run `npx playwright install chromium`.
 
@@ -139,7 +141,7 @@ Verified environment behaviour (cloud container): a background Bash command noti
 Measured on the P10.2–3 gate: the six suites ran unattended in 47 min (Python 109 s, Chromium 637 s, Firefox 677 s, WebKit 977 s, axe 426 s) and produced one completion notice. Usage counters of the active session window (`ltees usage --by-workpack`, local transcripts): 240 API responses, 244 tool calls, 146 k output tokens, 0.46 M cache-creation and 54.5 M cache-read tokens. `repeated_file_reads` counts only the Read tool, so re-reads through `sed` are not in it; counters a transcript does not report are omitted, not zero. Known parser gap: the `qa:a11y` line reporter's cursor codes hide its counts ("no counts parsed"); the log showed 168 passed.
 
 1. `npm ci` installs the pinned dev tools. The skills, agents, command and MCP config come with the checkout.
-2. Check that `/mcp` lists `playwright` and `context7`. If not, approve the project servers and confirm the network allowlist above.
+2. Check that `/mcp` lists `playwright`, `context7` and `21st`. If not, approve the project servers and confirm the network allowlist above.
 3. Set `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium` in the cloud container.
 4. Visual baselines are not in Git. Recreate them with `npm run qa:visual:baseline -- <ref>`: for P8 the reference is `423c91d` (pre-P8), and later the previous accepted workpack.
 
@@ -152,7 +154,8 @@ Measured on the P10.2–3 gate: the six suites ran unattended in 47 min (Python 
 - Re-vendor skills and agents by copying from a newer commit and recording that commit here.
 
 ## Security
-- MCP servers get no credentials.
+- MCP servers get no credentials in Git. The one exception is the 21st API key: the cloud proxy injects it as a network secret, or a local `API_KEY_21ST` supplies it.
+- 21st receives UI code passed to `check` and the search prompts. Do not send secrets, customer data or private business logic; component code taken from 21st is adapted to the Signal design system, not pasted in as-is.
 - Playwright MCP runs isolated, with an in-memory profile and no saved session, against local or fixture URLs. Do not sign it into real customer workspaces or production.
 - Context7 receives only library names and documentation queries. Never send code containing secrets or customer data.
 - The vendored agents and skills are plain Markdown and scripts from Anthropic's repositories. Review the diff when re-vendoring.
