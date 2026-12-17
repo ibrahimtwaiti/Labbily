@@ -63,6 +63,6 @@ export function body(c) {
 ${ctaBand(c, {
   title: L('اعرف ما يمكن تفعيله لفريقك', 'Find out what can be turned on for your team'),
   text: L('اطلب الوصول من تطبيق لبيلي وسنوضح لك القنوات المتاحة لمساحتك.', 'Request access in the Labbily app and we will tell you which channels are available for your workspace.'),
-  demoHref: './#demo',
+  demoHref: './#story',
 })}`;
 }

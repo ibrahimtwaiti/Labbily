@@ -52,16 +52,16 @@ for (const base of ['', 'en/']) {
     expect(first).toBe(true);
   });
 
-  test(`back ${base || 'ar'}: browser back returns from an inner page and from #demo`, async ({ page }) => {
+  test(`back ${base || 'ar'}: browser back returns from an inner page and from #story`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(base);
     await page.locator('.site-nav a[href="features.html"]').click();
     await expect(page).toHaveURL(/features\.html$/);
     await page.goBack();
     await expect(page.locator('body')).toHaveAttribute('data-page', 'home');
-    await page.locator('.hero .btn-primary').click();
-    await expect(page).toHaveURL(/#demo$/);
+    await page.locator('.cta-band a[href="#story"]').click();
+    await expect(page).toHaveURL(/#story$/);
     await page.goBack();
-    await expect(page).not.toHaveURL(/#demo$/);
+    await expect(page).not.toHaveURL(/#story$/);
   });
 }

@@ -36,6 +36,6 @@ export function body(c) {
 ${ctaBand(c, {
   title: L('تحدث إلى فريق لبيلي', 'Talk to the Labbily team'),
   text: L('نموذج الطلب في تطبيق لبيلي هو طريق التواصل المعتمد حاليًا.', 'The request form in the Labbily app is the current way to get in touch.'),
-  demoHref: './#demo',
+  demoHref: './#story',
 })}`;
 }

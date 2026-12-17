@@ -6,10 +6,10 @@
   "status": "in_progress",
   "target": "P14_R3_OWNER_VISUAL_REVIEW_READY",
   "tools": {
-    "21st_mcp": "refused: owner sign-in required",
+    "21st_mcp": "refused: owner sign-in required (retried in R3.03, refused again)",
     "21st_calls": 0,
     "ui_ux_pro_max": "used",
-    "playwright": "chromium local"
+    "playwright": "chromium, firefox, webkit (firefox/webkit installed in scratch from cdn.playwright.dev)"
   },
   "packs": [
     {
@@ -33,27 +33,32 @@
     {
       "id": "R3.03",
       "title": "Product visual parity",
-      "status": "pending"
+      "status": "done",
+      "evidence": "R3.03.md"
     },
     {
       "id": "R3.04",
       "title": "Interactive hero",
-      "status": "pending"
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
     },
     {
       "id": "R3.05",
       "title": "Continuous product animation",
-      "status": "pending"
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
     },
     {
       "id": "R3.06",
       "title": "Scroll-driven storytelling",
-      "status": "pending"
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
     },
     {
       "id": "R3.07",
       "title": "Interactive features and channels",
-      "status": "pending"
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
     },
     {
       "id": "R3.08",

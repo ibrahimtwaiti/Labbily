@@ -3,8 +3,9 @@ const { test, expect } = require('@playwright/test');
 const PAGES = ['index.html', 'features.html', 'channels.html', 'pricing.html', 'about.html'];
 const WIDTHS = [320, 360, 390, 720, 768, 1440];
 
-// Elements allowed to clip by design (single-line previews with ellipsis).
-const ALLOWED = '.inbox-row__text, .pw-row__text, .visually-hidden, .skip';
+// Elements allowed to clip by design (single-line previews with ellipsis). R3: names in the conversation list and thread
+// head are single-line with an ellipsis in the workspace itself (labbily/static/workspace-controls.css), so they are too.
+const ALLOWED = '.inbox-row__text, .pw-row__text, .pw-row__name, .pw-thread__who b, .visually-hidden, .skip';
 
 async function layoutProblems(page) {
   return page.evaluate(allowed => {

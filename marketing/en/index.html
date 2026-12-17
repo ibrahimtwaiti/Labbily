@@ -39,218 +39,252 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="hero" data-hero>
-  <div class="wrap">
+<section class="hero" data-hero aria-labelledby="hero-title">
+  <div class="hero__light" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap hero__grid">
     <div class="hero__copy">
-      <h1>From the first message to the last reply, your team knows who owns every customer.</h1>
+      <h1 id="hero-title">Every customer conversation has an owner until it is resolved.</h1>
       <p class="lede">Labbily gathers customer conversations in one inbox, assigns each to an available teammate, and shows where it stands until it is resolved.</p>
-      <div class="ctas">
-        <a class="btn btn-primary" href="#demo"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#play"></use></svg>See how Labbily works</a>
-        <a class="btn btn-secondary" href="https://www.labbily.com/request?lang=en">Request access</a>
+      <div class="ctas"><a class="btn btn-signal btn-hero" href="https://www.labbily.com/request?lang=en" data-magnetic>Request access</a></div>
+      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false" hidden>
+        <span class="motion-toggle__ic" aria-hidden="true"></span><span data-label-pause>Pause motion</span><span data-label-play hidden>Play motion</span></button>
+    </div>
+    <figure class="stage" data-live data-scn="a" data-view="a" data-beat="8" data-mode="static">
+      <p class="visually-hidden">A live view of the Labbily inbox with sample data: Noura’s WhatsApp message arrives, lands in the list and the count rises, it is assigned automatically to Reem, the least busy, who types and sends a reply; the message is read, Noura moves to the Interested stage, a follow-up task is created and the conversation is resolved. Then Khaled’s Instagram conversation starts the same way.</p>
+      <div class="stage__tilt"><div class="pw pw--live" aria-hidden="true"><div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="26" height="19"><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg></i><i class="on"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#customers"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#automation"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#reports"></use></svg></i></div><div class="pw-list"><p class="pw-list__head"><b>Conversations</b> <span class="pw-count" data-count>13</span></p>
+    <p class="pw-search"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg>Search conversations…</p>
+    <p class="pw-filters"><span>All conversations</span><span><i class="pw-live-dot"></i>Active</span></p>
+    <ul class="pw-rows"><li class="pw-row pw-row--live is-sel" data-row="a"><span class="pw-av" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Noura</span><span class="pw-row__text">Hi, can I move my order pickup to Thursday?</span></span>
+    <span class="pw-row__meta"><time>10:42</time><span class="pw-unread" data-at="2" data-till="3">1</span><span class="pw-owner-none" data-till="4"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></span><span class="is-on" data-at="4"><span class="pw-av pw-av--sm" style="--hue:262" aria-hidden="true">R</span></span></span></li><li class="pw-row pw-row--live" data-row="b"><span class="pw-av" style="--hue:28" aria-hidden="true">K<span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Khaled</span><span class="pw-row__text">Is this style available in a larger size?</span></span>
+    <span class="pw-row__meta"><time>11:05</time><span class="pw-unread" data-at="2" data-till="3">1</span><span class="pw-owner-none" data-till="4"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></span><span class="is-on" data-at="4"><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span></span></span></li><li class="pw-row"><span class="pw-av" style="--hue:120" aria-hidden="true">R<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Rayhan Store</span><span class="pw-row__text">Transfer sent, thank you</span></span>
+    <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" style="--hue:205" aria-hidden="true">O</span></span></li><li class="pw-row"><span class="pw-av" style="--hue:300" aria-hidden="true">S<span class="ch-badge" data-ch="messenger" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path class="cm-cut" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Salma</span><span class="pw-row__text">When will my order arrive?</span></span>
+    <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span></span></li><li class="pw-row"><span class="pw-av" style="--hue:45" aria-hidden="true">F<span class="ch-badge" data-ch="webchat" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Fahad</span><span class="pw-row__text">I sent you the invoice photo</span></span>
+    <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" style="--hue:205" aria-hidden="true">O</span></span></li></ul></div><div class="pw-thread" data-part="a">
+    <div class="pw-thread__head"><span class="pw-av pw-av--lg" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span>
+      <span class="pw-thread__who"><b>Noura</b><small><span class="pw-caps">WhatsApp</span> · <span class="is-on" data-till="9">Open</span><span data-at="9">Resolved</span></small></span>
+      <span class="pw-pick pw-pick--none" data-till="4"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg>Unassigned</span><span class="pw-pick is-on" data-at="4"><span class="pw-av pw-av--sm" style="--hue:262" aria-hidden="true">R</span>Reem</span><span class="pw-iconbtn"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg></span></div>
+    <ol class="pw-msgs">
+      <li class="pw-day"><span>Today</span></li>
+      <li class="pw-msg pw-msg--in is-on" style="--hue:160" data-initial="N" data-at="0"><span class="pw-msg__sender">Noura</span>Hi, can I move my order pickup to Thursday?<small><time>10:42</time></small></li>
+      <li class="pw-sys is-on" data-at="4"><span>Assigned to Reem automatically · least busy (3 of 8)</span></li>
+
+      <li class="pw-typing" data-at="5" data-till="6" aria-hidden="true"><span>Reem</span><i></i><i></i><i></i></li>
+      <li class="pw-msg pw-msg--out is-on" data-at="6"><span class="pw-msg__sender">Reem</span>Hi Noura, your pickup is now Thursday, 4 to 6 pm.<small><time>10:44</time><span class="pw-state" data-state="sent" data-at="6" data-till="7"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4 4L19 7"/></svg></span><span class="pw-state is-on" data-state="read" data-at="7"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12.5l4 4L16 7"/><path d="M11.5 15.5l1 1L22.5 7"/></svg></span></small></li>
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><div class="pw-composer__text"><span class="pw-composer__ph" data-till="5">Write a message</span><span class="pw-composer__typed" data-at="5" data-till="6"><span>Hi Noura, your pickup is now…</span></span><span class="pw-composer__ph is-on" data-at="6">Write a message</span></div>
+    <div class="pw-composer__bar"><span class="pw-send" data-pulse-at="5"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#send"></use></svg></span>
+      <span class="pw-seg"><span class="on"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg>Reply</span><span><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg>Note</span></span>
+      <span class="pw-tools"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#link-out"></use></svg></span></div></div>
+  </div><aside class="pw-details" data-part="a"><p class="pw-tabsline"><span class="on">Details</span><span>Tasks</span></p>
+    <div class="pw-panel"><p class="pw-panel__head">Contact fields</p>
+      <div class="pw-person"><span class="pw-av pw-av--lg" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span><b>Noura</b></div>
+      <dl class="pw-kv">
+        <dt>Channel</dt><dd><span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span>WhatsApp</dd>
+        <dt>Stage</dt><dd><span class="pw-pill pw-pill--new" data-till="7">New</span><span class="pw-pill pw-pill--int is-on" data-at="7">Interested</span></dd>
+        <dt>Owner</dt><dd><span data-till="4" class="pw-muted">—</span><span class="is-on" data-at="4">Reem</span></dd>
+        <dt>Reply target</dt><dd>15 minutes</dd>
+      </dl></div>
+    <div class="pw-panel pw-task is-on" data-at="8"><span class="pw-check"></span><span><b>Follow-up call with Noura</b><small>Thursday 3:30 pm · reminder 30 minutes before</small></span></div>
+  </aside><div class="pw-thread" data-part="b">
+    <div class="pw-thread__head"><span class="pw-av pw-av--lg" style="--hue:28" aria-hidden="true">K<span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span></span>
+      <span class="pw-thread__who"><b>Khaled</b><small><span class="pw-caps">Instagram</span> · <span data-till="9">Open</span><span class="is-on" data-at="9">Resolved</span></small></span>
+      <span class="pw-pick pw-pick--none" data-till="4"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg>Unassigned</span><span class="pw-pick is-on" data-at="4"><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span>Sara</span><span class="pw-iconbtn"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg></span></div>
+    <ol class="pw-msgs">
+      <li class="pw-day"><span>Today</span></li>
+      <li class="pw-msg pw-msg--in is-on" style="--hue:28" data-initial="K" data-at="0"><span class="pw-msg__sender">Khaled</span>Is this style available in a larger size?<small><time>11:05</time></small></li>
+      <li class="pw-sys is-on" data-at="4"><span>Assigned to Sara automatically · least busy (2 of 8)</span></li>
+
+      <li class="pw-typing" data-at="5" data-till="6" aria-hidden="true"><span>Sara</span><i></i><i></i><i></i></li>
+      <li class="pw-msg pw-msg--out is-on" data-at="6"><span class="pw-msg__sender">Sara</span>Yes, it comes in XL. Shall I send you the order link?<small><time>11:07</time><span class="pw-state" data-state="sent" data-at="6" data-till="7"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4 4L19 7"/></svg></span><span class="pw-state is-on" data-state="read" data-at="7"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12.5l4 4L16 7"/><path d="M11.5 15.5l1 1L22.5 7"/></svg></span></small></li>
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><div class="pw-composer__text"><span class="pw-composer__ph" data-till="5">Write a message</span><span class="pw-composer__typed" data-at="5" data-till="6"><span>Yes, it comes in XL…</span></span><span class="pw-composer__ph is-on" data-at="6">Write a message</span></div>
+    <div class="pw-composer__bar"><span class="pw-send" data-pulse-at="5"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#send"></use></svg></span>
+      <span class="pw-seg"><span class="on"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg>Reply</span><span><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg>Note</span></span>
+      <span class="pw-tools"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#link-out"></use></svg></span></div></div>
+  </div><aside class="pw-details" data-part="b"><p class="pw-tabsline"><span class="on">Details</span><span>Tasks</span></p>
+    <div class="pw-panel"><p class="pw-panel__head">Contact fields</p>
+      <div class="pw-person"><span class="pw-av pw-av--lg" style="--hue:28" aria-hidden="true">K<span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span></span><b>Khaled</b></div>
+      <dl class="pw-kv">
+        <dt>Channel</dt><dd><span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span>Instagram</dd>
+        <dt>Stage</dt><dd><span class="pw-pill pw-pill--int" data-till="7">Interested</span><span class="pw-pill pw-pill--pay is-on" data-at="7">Payment</span></dd>
+        <dt>Owner</dt><dd><span data-till="4" class="pw-muted">—</span><span class="is-on" data-at="4">Sara</span></dd>
+        <dt>Reply target</dt><dd>15 minutes</dd>
+      </dl></div>
+    <div class="pw-panel pw-task is-on" data-at="8"><span class="pw-check"></span><span><b>Follow-up call with Khaled</b><small>Thursday 3:30 pm · reminder 30 minutes before</small></span></div>
+  </aside></div><div class="stage__events" aria-hidden="true">
+    <div class="ev ev--msg" data-part="a" data-at="1" data-till="3"><span class="pw-av" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span><span><b>New message from Noura</b><small>Hi, can I move my order pickup to Thursday?</small></span></div>
+    <div class="ev ev--assign" data-part="a" data-at="4" data-till="6"><span class="pw-av" style="--hue:262" aria-hidden="true">R</span><span><b>Assigned to Reem</b><small>Automatically · least busy · 3 of 8</small></span></div>
+    <div class="ev ev--stage is-on" data-part="a" data-at="7" data-till="9"><span><b>Customer stage updated</b><small class="ev__pills"><span class="pw-pill pw-pill--new">New</span><span class="ev__to" aria-hidden="true"></span><span class="pw-pill pw-pill--int">Interested</span></small></span></div>
+    <div class="ev ev--task is-on" data-part="a" data-at="8" data-till="10"><span class="pw-check"></span><span><b>Follow-up task created</b><small>Thursday 3:30 pm · linked to Noura</small></span></div>
+    <div class="ev ev--msg" data-part="b" data-at="1" data-till="3"><span class="pw-av" style="--hue:28" aria-hidden="true">K<span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span></span><span><b>New message from Khaled</b><small>Is this style available in a larger size?</small></span></div>
+    <div class="ev ev--assign" data-part="b" data-at="4" data-till="6"><span class="pw-av" style="--hue:330" aria-hidden="true">S</span><span><b>Assigned to Sara</b><small>Automatically · least busy · 2 of 8</small></span></div>
+    <div class="ev ev--stage" data-part="b" data-at="7" data-till="9"><span><b>Customer stage updated</b><small class="ev__pills"><span class="pw-pill pw-pill--int">Interested</span><span class="ev__to" aria-hidden="true"></span><span class="pw-pill pw-pill--pay">Payment</span></small></span></div>
+    <div class="ev ev--board" data-part="b" data-at="8" data-till="10"><b>Customer stages</b><span class="ev__board"><span>Interested<i></i></span><span>Payment<i class="on">Khaled</i></span></span></div></div></div>
+      <figcaption class="frame__caption">Simulation with sample data</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="story" id="story" aria-labelledby="story-title" data-story data-mode="static" tabindex="-1">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="story-title">One conversation, all the way through Labbily</h2>
+      <p class="lede">Scroll to move the story forward; scroll back to return a step.</p>
+    </div>
+    <div class="story__grid">
+      <div class="story__steps"><article class="story__step" id="story-1" data-step="1">
+      <p class="story__n" aria-hidden="true">01</p><h3>Every message lands in one inbox</h3><p>From any connected channel, a new conversation appears in the team’s list and the open count rises.</p></article><article class="story__step" id="story-2" data-step="2">
+      <p class="story__n" aria-hidden="true">02</p><h3>It goes to the least busy teammate</h3><p>On arrival it is assigned to the available teammate with the lightest load, within their limit. Nobody off shift gets it.</p></article><article class="story__step" id="story-3" data-step="3">
+      <p class="story__n" aria-hidden="true">03</p><h3>The team follows up in one place</h3><p>An internal note the customer never sees mentions a teammate, then the reply goes out and shows when it is read.</p></article><article class="story__step" id="story-4" data-step="4">
+      <p class="story__n" aria-hidden="true">04</p><h3>The customer record keeps up</h3><p>The customer moves from New to Interested, and a follow-up task linked to them is scheduled so they are not forgotten.</p></article><article class="story__step" id="story-5" data-step="5">
+      <p class="story__n" aria-hidden="true">05</p><h3>What repeats, a flow handles</h3><p>A visual flow checks the message, adds a tag and routes the conversation to the right team, or leaves a note for review.</p></article><article class="story__step" id="story-6" data-step="6">
+      <p class="story__n" aria-hidden="true">06</p><h3>And the whole picture is in reports</h3><p>Lifecycle, users, messages, conversations, responses and campaigns, with CSV export.</p></article></div>
+      <div class="story__aside">
+        <figure class="story__stage">
+          <p class="visually-hidden">The scene shows the step written beside it, inside a Labbily window.</p>
+          <div class="pw pw--story is-open" data-open-at="2.05" aria-hidden="true"><div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="26" height="19"><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg></i><i class="is-on" data-till="5" data-on><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#customers"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg></i><i><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></i><i data-at="5" data-till="6" data-on><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#automation"></use></svg></i><i data-at="6" data-on><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#reports"></use></svg></i></div><div class="pw-view pw-view--inbox is-on" data-till="5">
+    <div class="pw-list"><p class="pw-list__head"><b>Conversations</b> <span class="pw-count" data-count="1:12,1.15:13">13</span></p>
+    <p class="pw-search"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg>Search conversations…</p>
+    <p class="pw-filters"><span>All conversations</span><span><i class="pw-live-dot"></i>Active</span></p>
+    <ul class="pw-rows"><li class="pw-row pw-row--live is-on is-sel" data-row="a" data-at="1.15" data-sel-at="2.05"><span class="pw-av" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Noura</span><span class="pw-row__text">Hi, can I move my order pickup to Thursday?</span></span>
+    <span class="pw-row__meta"><time>10:42</time><span class="pw-unread" data-at="1.15" data-till="2.05">1</span><span class="pw-owner-none" data-till="2.4"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></span><span class="is-on" data-at="2.4"><span class="pw-av pw-av--sm" style="--hue:262" aria-hidden="true">R</span></span></span></li><li class="pw-row"><span class="pw-av" style="--hue:120" aria-hidden="true">R<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Rayhan Store</span><span class="pw-row__text">Transfer sent, thank you</span></span>
+    <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" style="--hue:205" aria-hidden="true">O</span></span></li><li class="pw-row"><span class="pw-av" style="--hue:300" aria-hidden="true">S<span class="ch-badge" data-ch="messenger" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path class="cm-cut" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Salma</span><span class="pw-row__text">When will my order arrive?</span></span>
+    <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span></span></li><li class="pw-row"><span class="pw-av" style="--hue:45" aria-hidden="true">F<span class="ch-badge" data-ch="webchat" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/></svg></span></span>
+    <span class="pw-row__main"><span class="pw-row__name">Fahad</span><span class="pw-row__text">I sent you the invoice photo</span></span>
+    <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" style="--hue:205" aria-hidden="true">O</span></span></li></ul></div>
+    <div class="pw-thread" data-region="thread">
+    <div class="pw-thread__head"><span class="pw-av pw-av--lg" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span>
+      <span class="pw-thread__who"><b>Noura</b><small><span class="pw-caps">WhatsApp</span> · Open</small></span>
+      <span class="pw-pick pw-pick--none" data-till="2.4"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg>Unassigned</span><span class="pw-pick is-on" data-at="2.4"><span class="pw-av pw-av--sm" style="--hue:262" aria-hidden="true">R</span>Reem</span><span class="pw-iconbtn"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg></span></div>
+    <ol class="pw-msgs">
+      <li class="pw-day"><span>Today</span></li>
+      <li class="pw-msg pw-msg--in is-on" style="--hue:160" data-initial="N" data-at="1.15"><span class="pw-msg__sender">Noura</span>Hi, can I move my order pickup to Thursday?<small><time>10:42</time></small></li>
+      <li class="pw-sys is-on" data-at="2.4"><span>Assigned to Reem automatically · least busy (3 of 8)</span></li>
+      <li class="pw-msg pw-msg--note is-on" data-at="3.1"><span class="pw-msg__sender">Internal note · Reem</span><span class="pw-mention">@Sara</span> is Thursday free at the north branch?<small><time>10:43</time></small></li>
+      <li class="pw-typing" data-at="3.45" data-till="3.65" aria-hidden="true"><span>Reem</span><i></i><i></i><i></i></li>
+      <li class="pw-msg pw-msg--out is-on" data-at="3.65"><span class="pw-msg__sender">Reem</span>Hi Noura, your pickup is now Thursday, 4 to 6 pm.<small><time>10:44</time><span class="pw-state" data-state="sent" data-at="3.65" data-till="3.85"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4 4L19 7"/></svg></span><span class="pw-state is-on" data-state="read" data-at="3.85"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12.5l4 4L16 7"/><path d="M11.5 15.5l1 1L22.5 7"/></svg></span></small></li>
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><div class="pw-composer__text"><span class="pw-composer__ph" data-till="3.45">Write a message</span><span class="pw-composer__typed" data-at="3.45" data-till="3.65"><span>Hi Noura, your pickup is now…</span></span><span class="pw-composer__ph is-on" data-at="3.65">Write a message</span></div>
+    <div class="pw-composer__bar"><span class="pw-send" data-pulse-at="3.45"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#send"></use></svg></span>
+      <span class="pw-seg"><span class="on"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg>Reply</span><span><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg>Note</span></span>
+      <span class="pw-tools"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#link-out"></use></svg></span></div></div>
+  </div>
+    <aside class="pw-details" data-region="details"><p class="pw-tabsline"><span class="on">Details</span><span>Tasks</span></p>
+    <div class="pw-panel"><p class="pw-panel__head">Contact fields</p>
+      <div class="pw-person"><span class="pw-av pw-av--lg" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span><b>Noura</b></div>
+      <dl class="pw-kv">
+        <dt>Channel</dt><dd><span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span>WhatsApp</dd>
+        <dt>Stage</dt><dd><span class="pw-pill pw-pill--new" data-till="4.35">New</span><span class="pw-pill pw-pill--int is-on" data-at="4.35">Interested</span></dd>
+        <dt>Owner</dt><dd><span data-till="2.4" class="pw-muted">—</span><span class="is-on" data-at="2.4">Reem</span></dd>
+        <dt>Reply target</dt><dd>15 minutes</dd>
+      </dl></div>
+    <div class="pw-panel pw-task is-on" data-at="4.65"><span class="pw-check"></span><span><b>Follow-up call with Noura</b><small>Thursday 3:30 pm · reminder 30 minutes before</small></span></div>
+  </aside>
+    <div class="pw-pop" data-region="assign" data-at="2.15" data-till="3"><p><b>Automatic assignment · Orders team</b></p><ul class="pw-agents"><li class="pw-agent is-picked" data-pick-at="2.45"><span class="pw-av pw-av--sm" style="--hue:262" aria-hidden="true">R</span><b>Reem</b>
+      <span class="pw-load"><i><b style="--w:0.375"></b></i>3/8</span></li><li class="pw-agent"><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span><b>Sara</b>
+      <span class="pw-load"><i><b style="--w:0.625"></b></i>5/8</span></li><li class="pw-agent"><span class="pw-av pw-av--sm" style="--hue:205" aria-hidden="true">O</span><b>Omar</b>
+      <span class="pw-load"><i><b style="--w:0.875"></b></i>7/8</span></li><li class="pw-agent is-out"><span class="pw-av pw-av--sm" style="--hue:95" aria-hidden="true">L</span><b>Lina</b>
+      <span class="pw-load"><i><b style="--w:0"></b></i>0/6</span><small>Off shift</small></li></ul></div>
+  </div><div class="pw-main pw-main--flow pw-view pw-view--flow" data-at="5" data-till="6"><div class="pw-main__head"><b class="pw-main__title">Flow: change requests</b><span class="pw-tabs"><span class="on">Draft</span></span></div><div class="pw-main__body"><div class="pw-flow">
+      <div class="pw-node pw-node--trigger" data-at="5.1"><span class="pw-node__ic" aria-hidden="true"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg></span><span><b>New conversation</b><small>Trigger</small></span></div><span class="pw-link" style="--k:0"><i></i></span>
+      <div class="pw-node " data-at="5.26"><span class="pw-node__ic" aria-hidden="true"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg></span><span><b>Condition</b><small>Message contains “pickup”</small></span></div>
+      <div class="pw-branch"><div class="pw-flow"><span class="pw-chip">Yes</span><div class="pw-node " data-at="5.42"><span class="pw-node__ic" aria-hidden="true"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#check"></use></svg></span><span><b>Add tag</b><small>Pickup change</small></span></div><span class="pw-link" style="--k:2"><i></i></span><div class="pw-node " data-at="5.58"><span class="pw-node__ic" aria-hidden="true"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></span><span><b>Assign to a teammate</b><small>Orders team</small></span></div></div>
+      <div class="pw-flow"><span class="pw-chip">No</span><div class="pw-node " data-at="5.42"><span class="pw-node__ic" aria-hidden="true"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg></span><span><b>Internal note</b><small>Review by hand</small></span></div></div></div>
+    </div></div></div><div class="pw-main pw-view pw-view--reports" data-at="6"><div class="pw-main__head"><b class="pw-main__title">Reports</b><span class="pw-btn">Export CSV</span></div><div class="pw-main__body"><div class="pw-tabs pw-tabs--report"><span class="on">Contact lifecycle</span><span>Users</span><span>Messages</span><span>Conversations</span><span>Responses</span><span>Campaigns</span></div><div class="pw-kpis"><div class="pw-kpi"><small>Open conversations</small><b><span data-num="0,18,6.05,6.6">18</span></b></div><div class="pw-kpi"><small>Waiting on team</small><b><span data-num="0,4,6.09,6.64">4</span></b></div><div class="pw-kpi"><small>Resolved today</small><b><span data-num="0,27,6.13,6.68">27</span></b></div><div class="pw-kpi"><small>Avg first reply (min)</small><b><span data-num="0,6,6.17,6.72">6</span></b></div></div><div class="pw-funnel"><div class="pw-stagebar pw-stagebar--new"><i></i><small>New</small><b><span data-num="0,42,6.05,6.6">42</span></b></div><div class="pw-stagebar pw-stagebar--int"><i></i><small>Interested</small><b><span data-num="0,23,6.09,6.64">23</span></b></div><div class="pw-stagebar pw-stagebar--pay"><i></i><small>Payment</small><b><span data-num="0,11,6.13,6.68">11</span></b></div><div class="pw-stagebar pw-stagebar--cust"><i></i><small>Customer</small><b><span data-num="0,9,6.17,6.72">9</span></b></div><div class="pw-stagebar pw-stagebar--lost"><i></i><small>Not interested</small><b><span data-num="0,6,6.21,6.76">6</span></b></div></div><div class="pw-bars" aria-hidden="true"><i style="--h:0.38;--i:0"></i><i style="--h:0.52;--i:1"></i><i style="--h:0.44;--i:2"></i><i style="--h:0.61;--i:3"></i><i style="--h:0.57;--i:4"></i><i style="--h:0.7;--i:5"></i><i style="--h:0.48;--i:6"></i></div></div></div></div>
+          <figcaption class="frame__caption">Simulation with sample data</figcaption>
+        </figure>
+        <nav class="story__nav" aria-label="Story steps"><ol><li><a href="#story-1" data-story-to="1">Inbox</a></li><li><a href="#story-2" data-story-to="2">Assignment</a></li><li><a href="#story-3" data-story-to="3">Conversation</a></li><li><a href="#story-4" data-story-to="4">Customer</a></li><li><a href="#story-5" data-story-to="5">Workflow</a></li><li><a href="#story-6" data-story-to="6">Reports</a></li></ol></nav>
       </div>
     </div>
-    <div class="tour" data-tour>
-  <div class="tour-tabs" role="tablist" aria-label="Product areas"><button type="button" role="tab" id="tour-tab-inbox" data-tour-to="inbox" aria-controls="tour-panel-inbox" aria-selected="true">Inbox</button><button type="button" role="tab" id="tour-tab-assign" data-tour-to="assign" aria-controls="tour-panel-assign" aria-selected="false" tabindex="-1">Assignment and teams</button><button type="button" role="tab" id="tour-tab-customers" data-tour-to="customers" aria-controls="tour-panel-customers" aria-selected="false" tabindex="-1">Customers and follow-ups</button><button type="button" role="tab" id="tour-tab-reports" data-tour-to="reports" aria-controls="tour-panel-reports" aria-selected="false" tabindex="-1">Reports</button><button type="button" role="tab" id="tour-tab-automation" data-tour-to="automation" aria-controls="tour-panel-automation" aria-selected="false" tabindex="-1">Automation</button></div>
-  <div class="tour__stage"><div class="tour__panel" role="tabpanel" id="tour-panel-inbox" aria-labelledby="tour-tab-inbox">
-    <p class="visually-hidden">A shared inbox: Noura’s new message was assigned to Reem automatically, with an internal note mentioning Sara, then a reply to the customer.</p><div class="pw" aria-hidden="true">
-  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-  <div class="pw-list"><p class="pw-list__head">Conversations <span class="pw-count">13</span></p>
-    <p class="pw-search">Search conversations</p><ul class="pw-rows"><li class="pw-row is-live"><span class="pw-av" aria-hidden="true">N<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Noura</span><span class="pw-row__text">Hi, I would like to move my pickup…</span><span class="pw-pill pw-pill--new">New</span></span>
-      <span class="pw-row__meta"><time>10:42</time><span class="pw-unread">1</span><span class="pw-av pw-av--sm" aria-hidden="true">R</span></span></li><li class="pw-row "><span class="pw-av pw-av--g" aria-hidden="true">R<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Rayhan Store</span><span class="pw-row__text">Transfer sent, thank you</span><span class="pw-pill pw-pill--pay">Awaiting payment</span></span>
-      <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li><li class="pw-row "><span class="pw-av pw-av--p" aria-hidden="true">K<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Khaled</span><span class="pw-row__text">Is a larger size available?</span><span class="pw-pill pw-pill--int">Interested</span></span>
-      <span class="pw-row__meta"><time>10:18</time><span class="pw-unread">2</span><span class="pw-av pw-av--sm" aria-hidden="true">S</span></span></li><li class="pw-row "><span class="pw-av pw-av--o" aria-hidden="true">S<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Salma</span><span class="pw-row__text">When will my order arrive?</span><span class="pw-pill pw-pill--cust">Customer</span></span>
-      <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li><li class="pw-row "><span class="pw-av" aria-hidden="true">F<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Fahad</span><span class="pw-row__text">I sent you the invoice photo</span><span class="pw-pill pw-pill--int">Interested</span></span>
-      <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li></ul></div><div class="pw-thread">
-    <div class="pw-thread__head"><span class="pw-av pw-av--lg" aria-hidden="true">N<span class="pw-av__ch"></span></span><span class="pw-thread__who"><b>Noura</b><small>WhatsApp · 2 minutes ago</small></span><span class="pw-pill pw-pill--new">New</span><span class="pw-owner"><span class="pw-av pw-av--sm" aria-hidden="true">R</span>Reem</span></div>
-    <ol class="pw-msgs">
-      <li class="pw-bubble">Hi, I would like to move my order pickup to Thursday.<time>10:42</time></li>
-      <li class="pw-float pw-float--inline hero-float" data-hero-float><span class="pw-av" aria-hidden="true">R</span><span><b>Assigned to Reem</b><small>Automatically · least busy now · 3 of 8 conversations</small></span></li>
-      <li class="pw-note"><span class="pw-note__tag">Internal note · the customer never sees it</span><span class="pw-mention">@Sara</span> is Thursday free at the north branch?</li>
-      <li class="pw-bubble pw-bubble--out">Hi Noura, your pickup is now Thursday, 4 to 6 pm.<time>10:47</time></li>
-
-    </ol>
-    <div class="pw-composer" aria-hidden="true"><span class="pw-seg"><span class="on">Reply</span><span>Note</span></span>Write a reply…</div>
-  </div><aside class="pw-details" aria-label="Customer card">
-    <div class="pw-person"><span class="pw-av pw-av--lg" aria-hidden="true">N</span><span><b>Noura</b><small>Customer since March</small></span></div>
-    <dl class="pw-kv">
-      <dt>Channel</dt><dd>WhatsApp</dd>
-      <dt>Stage</dt><dd><span class="pw-pill pw-pill--new">New</span></dd>
-      <dt>Owner</dt><dd>Reem</dd>
-      <dt>Reply target</dt><dd>15 minutes</dd>
-    </dl>
-    <div class="pw-card"><b>Scheduled follow-up</b><small>Thursday 3:30 pm · confirm pickup</small></div>
-  </aside>
-</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-assign" aria-labelledby="tour-tab-assign" hidden>
-    <p class="visually-hidden">Automatic assignment within a team: Reem is next because she is least busy (3 of 8), and Lina is off shift so she gets none. Business hours and the first-reply target are configurable.</p><div class="pw" aria-hidden="true">
-  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div>
-  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Automatic assignment</b><span class="pw-tabs"><span class="on">Orders team</span><span>Sales team</span></span></div>
-  <div class="pw-main__body"><ul class="pw-agents"><li class="pw-agent is-picked"><span class="pw-av" aria-hidden="true">R</span>
-    <span><b>Reem</b><small><span class="pw-dot">Available · Orders team</span></small></span>
-    <span class="pw-load"><i><b style="width:38%"></b></i>3/8</span>
-    <span class="pw-pill pw-pill--new">Next</span></li><li class="pw-agent "><span class="pw-av" aria-hidden="true">S</span>
-    <span><b>Sara</b><small><span class="pw-dot">Available · Orders team</span></small></span>
-    <span class="pw-load"><i><b style="width:63%"></b></i>5/8</span>
-    <span></span></li><li class="pw-agent "><span class="pw-av" aria-hidden="true">O</span>
-    <span><b>Omar</b><small><span class="pw-dot">Available · Sales team</span></small></span>
-    <span class="pw-load"><i><b style="width:88%"></b></i>7/8</span>
-    <span></span></li><li class="pw-agent is-out"><span class="pw-av" aria-hidden="true">L</span>
-    <span><b>Lina</b><small><span class="pw-dot pw-dot--off">Off shift</span></small></span>
-    <span class="pw-load"><i><b style="width:0%"></b></i>0/6</span>
-    <span></span></li></ul>
-    <div class="pw-card"><b>Business hours and reply target</b><small>Sunday to Thursday, 9 am to 6 pm · first reply target 15 minutes</small></div></div></div>
-</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-customers" aria-labelledby="tour-tab-customers" hidden>
-    <p class="visually-hidden">Customer stages from new to interested, payment and customer, and a task linked to a customer with a reminder.</p><div class="pw" aria-hidden="true">
-  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
-  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Customer stages</b><span class="pw-btn">New customer</span></div>
-  <div class="pw-main__body"><div class="pw-board"><div class="pw-col pw-col--new"><p class="pw-col__head"><b>New</b><span>2</span></p>
-    <div class="pw-deal"><b>Noura</b><small>WhatsApp · today</small></div><div class="pw-deal"><b>Fahad</b><small>Instagram · yesterday</small></div></div><div class="pw-col pw-col--int"><p class="pw-col__head"><b>Interested</b><span>1</span></p>
-    <div class="pw-deal"><b>Khaled</b><small>Asked about sizes</small></div></div><div class="pw-col pw-col--pay"><p class="pw-col__head"><b>Payment</b><span>1</span></p>
-    <div class="pw-deal"><b>Rayhan Store</b><small>Awaiting transfer</small></div></div><div class="pw-col pw-col--cust"><p class="pw-col__head"><b>Customer</b><span>1</span></p>
-    <div class="pw-deal"><b>Salma</b><small>Second order</small></div></div></div>
-    <div class="pw-task"><span><b>Task: call Khaled to confirm the size</b><small>Tomorrow 11:00 am · reminder 30 minutes before · linked to the customer</small></span></div></div></div>
-</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-reports" aria-labelledby="tour-tab-reports" hidden>
-    <p class="visually-hidden">Reports on lifecycle, team, messages, conversations, responses and campaigns, with CSV export. The figures in the simulation are sample data.</p><div class="pw" aria-hidden="true">
-  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
-  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Reports</b><span class="pw-btn">Export CSV</span></div>
-  <div class="pw-main__body"><div class="pw-tabs"><span class="on">Lifecycle</span><span>Team</span><span>Messages</span><span>Conversations</span><span>Responses</span><span>Campaigns</span></div><div class="pw-kpis"><div class="pw-kpi"><small>Open conversations</small><b>18</b></div><div class="pw-kpi"><small>Waiting on team</small><b>4</b></div><div class="pw-kpi"><small>Resolved today</small><b>27</b></div><div class="pw-kpi"><small>Average first reply</small><b>6 min</b></div></div><div class="pw-funnel"><div class="f1"><i></i>New<b>42</b></div><div class="f2"><i></i>Interested<b>23</b></div><div class="f3"><i></i>Payment<b>11</b></div><div class="f4"><i></i>Customer<b>9</b></div><div class="f5"><i></i>Not interested<b>6</b></div></div><div class="pw-bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:61%"></i><i style="height:57%"></i><i class="hi" style="height:70%"></i><i style="height:48%"></i></div></div></div>
-</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-automation" aria-labelledby="tour-tab-automation" hidden>
-    <p class="visually-hidden">A visual automation flow: on a new conversation a condition is checked, then a tag is added and it is assigned to a team, or an internal note is written.</p><div class="pw" aria-hidden="true">
-  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div>
-  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Flow: change requests</b><span class="pw-tabs"><span class="on">Draft</span></span></div>
-  <div class="pw-main__body"><div class="pw-flow">
-    <div class="pw-node pw-node--trigger"><span class="pw-node__ic" aria-hidden="true">◆</span><span><b>New conversation</b><small>Trigger</small></span></div><span class="pw-link"></span>
-    <div class="pw-node "><span class="pw-node__ic" aria-hidden="true">?</span><span><b>Condition</b><small>Message contains “pickup”</small></span></div>
-    <div class="pw-branch"><div class="pw-flow"><span class="pw-chip">Yes</span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">#</span><span><b>Add tag</b><small>Pickup change</small></span></div><span class="pw-link"></span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">→</span><span><b>Assign to a teammate</b><small>Orders team</small></span></div></div>
-    <div class="pw-flow"><span class="pw-chip">No</span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">✎</span><span><b>Internal note</b><small>Review by hand</small></span></div></div></div>
-  </div></div></div>
-</div></div></div>
-  <p class="frame__caption">Simulation with sample data</p>
-</div>
   </div>
 </section>
 
-<section class="section section--mist" id="demo" aria-labelledby="demo-title" tabindex="-1">
+<section class="section bento-section" aria-labelledby="caps-title">
   <div class="wrap">
-    <div class="section-head">
-      <h2 id="demo-title">One message, from arrival to resolution</h2>
-      <p class="lede">Pick a step to see what your team sees in Labbily at each stage.</p>
+    <div class="section-head section-head--split">
+      <h2 id="caps-title">What Labbily does, while it does it</h2>
+      <p class="lede">Each scene is taken from the Labbily interface itself and runs only while it is in view.</p>
     </div>
-    <div class="demo journey" data-demo data-step="4">
-  <div class="journey__head">
-    <ol class="journey__track" role="tablist" aria-label="Steps of following up a message"><li role="presentation"><button type="button" role="tab" id="demo-tab-1" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="1">
-      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">A message arrives</span><span class="journey__text">It lands in the team inbox as a new, unassigned conversation.</span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-2" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="2">
-      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">It is assigned</span><span class="journey__text">On arrival, to the least-busy available teammate, within their limit.</span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
-      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">The team follows up</span><span class="journey__text">An internal note that mentions a teammate, then a reply to the customer.</span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-4" aria-controls="demo-stage" aria-selected="true" tabindex="0" data-step-to="4">
-      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">It closes clearly</span><span class="journey__text">Marked resolved, with a follow-up scheduled.</span></button></li></ol>
-    <button type="button" class="demo-play" data-demo-play hidden aria-pressed="false"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#play"></use></svg><span data-label-play>Play the steps</span><span data-label-pause hidden>Pause</span></button>
-    <p class="visually-hidden" aria-live="polite" data-demo-status></p>
-  </div>
-  <figure class="journey__stage" id="demo-stage" role="tabpanel" aria-labelledby="demo-tab-4" data-demo-stage>
-    <div class="pw" role="group" aria-label="Labbily inbox simulation">
-  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
-  <div class="pw-list"><p class="pw-list__head">Conversations <span class="pw-count">13</span></p>
-    <p class="pw-search">Search conversations</p><ul class="pw-rows"><li class="pw-row is-live"><span class="pw-av" aria-hidden="true">N<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Noura</span><span class="pw-row__text">Hi, I would like to move my pickup…</span><span class="pw-pill pw-pill--new">New</span></span>
-      <span class="pw-row__meta"><time>10:42</time><span class="pw-unread">1</span><span data-until="1" class="pw-owner pw-owner--none">Unassigned</span><span data-from="2"><span class="pw-av pw-av--sm" aria-hidden="true">R</span></span></span></li><li class="pw-row "><span class="pw-av pw-av--g" aria-hidden="true">R<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Rayhan Store</span><span class="pw-row__text">Transfer sent, thank you</span><span class="pw-pill pw-pill--pay">Awaiting payment</span></span>
-      <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li><li class="pw-row "><span class="pw-av pw-av--p" aria-hidden="true">K<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Khaled</span><span class="pw-row__text">Is a larger size available?</span><span class="pw-pill pw-pill--int">Interested</span></span>
-      <span class="pw-row__meta"><time>10:18</time><span class="pw-unread">2</span><span class="pw-av pw-av--sm" aria-hidden="true">S</span></span></li><li class="pw-row "><span class="pw-av pw-av--o" aria-hidden="true">S<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Salma</span><span class="pw-row__text">When will my order arrive?</span><span class="pw-pill pw-pill--cust">Customer</span></span>
-      <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li><li class="pw-row "><span class="pw-av" aria-hidden="true">F<span class="pw-av__ch"></span></span>
-      <span><span class="pw-row__name">Fahad</span><span class="pw-row__text">I sent you the invoice photo</span><span class="pw-pill pw-pill--int">Interested</span></span>
-      <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li></ul></div><div class="pw-thread">
-    <div class="pw-thread__head"><span class="pw-av pw-av--lg" aria-hidden="true">N<span class="pw-av__ch"></span></span><span class="pw-thread__who"><b>Noura</b><small>WhatsApp · 2 minutes ago</small></span><span data-only="1 2"><span class="pw-pill pw-pill--new">New</span></span><span data-only="3"><span class="pw-pill pw-pill--int">In progress</span></span><span data-only="4"><span class="pw-pill pw-pill--done">Resolved</span></span><span data-until="1" class="pw-owner pw-owner--none">Unassigned</span><span data-from="2"><span class="pw-owner"><span class="pw-av pw-av--sm" aria-hidden="true">R</span>Reem</span></span></div>
-    <ol class="pw-msgs">
-      <li class="pw-bubble">Hi, I would like to move my order pickup to Thursday.<time>10:42</time></li>
-      <li class="pw-event" data-from="2"><span class="pw-sig" aria-hidden="true"></span>Assigned to Reem automatically · least busy (3 of 8)</li>
-      <li class="pw-note" data-from="3"><span class="pw-note__tag">Internal note · the customer never sees it</span><span class="pw-mention">@Sara</span> is Thursday free at the north branch?</li>
-      <li class="pw-bubble pw-bubble--out" data-from="3">Hi Noura, your pickup is now Thursday, 4 to 6 pm.<time>10:47</time></li>
-      <li class="pw-event" data-from="4">Reem marked the conversation resolved</li>
-    </ol>
-    <div class="pw-composer" aria-hidden="true"><span class="pw-seg"><span class="on">Reply</span><span>Note</span></span>Write a reply…</div>
-  </div><aside class="pw-details" aria-label="Customer card">
-    <div class="pw-person"><span class="pw-av pw-av--lg" aria-hidden="true">N</span><span><b>Noura</b><small>Customer since March</small></span></div>
-    <dl class="pw-kv">
-      <dt>Channel</dt><dd>WhatsApp</dd>
-      <dt>Stage</dt><dd><span data-until="2"><span class="pw-pill pw-pill--new">New</span></span><span data-from="3"><span class="pw-pill pw-pill--int">Interested</span></span></dd>
-      <dt data-from="2">Owner</dt><dd data-from="2">Reem</dd>
-      <dt>Reply target</dt><dd>15 minutes</dd>
-    </dl>
-    <div class="pw-card" data-from="4"><b>Scheduled follow-up</b><small>Thursday 3:30 pm · confirm pickup</small></div>
-  </aside>
-</div>
-    <figcaption class="frame__caption">Simulation with sample data</figcaption>
-  </figure>
-</div>
-  </div>
-</section>
-
-<section class="section" aria-labelledby="caps-title">
-  <div class="wrap">
-    <div class="section-head">
-      <h2 id="caps-title">What a team working customer conversations every day needs</h2>
-      <p class="lede">Day-to-day management tools in the same place the team replies from.</p>
-    </div>
-    <ul class="caps"><li class="cap cap--wide">
-      <div class="pw-mini" aria-hidden="true"><ul class="pw-mini-list">
-      <li class="pw-mini-row"><span class="pw-av pw-av--sm" aria-hidden="true">O</span><b>Omar</b><span class="pw-role">Admin</span><small>Settings and team</small></li>
-      <li class="pw-mini-row"><span class="pw-av pw-av--sm" aria-hidden="true">S</span><b>Sara</b><span class="pw-role">Supervisor</span><small>Oversees conversations</small></li>
-      <li class="pw-mini-row"><span class="pw-av pw-av--sm" aria-hidden="true">R</span><b>Reem</b><span class="pw-role">Sales</span><small>Her conversations only</small></li>
-    </ul></div>
-      <div class="cap__text"><h3>Access by role</h3><p>Admin, supervisor and sales, each seeing what their role allows. A sales agent sees only their own conversations.</p><a href="features.html#roles">Details<span class="visually-hidden">: Access by role</span></a></div>
-    </li><li class="cap cap--wide">
-      <div class="pw-mini" aria-hidden="true"><div class="pw-days"><span class="on">Sun</span><span class="on">Mon</span><span class="on">Tue</span><span class="on">Wed</span><span class="on">Thu</span><span>Fri</span><span>Sat</span></div>
-    <dl class="pw-kv"><dt>Hours</dt><dd><bdi>9:00 – 18:00</bdi></dd><dt>First-reply target</dt><dd>15 minutes</dd><dt>Holidays</dt><dd>Excluded from the target</dd></dl></div>
-      <div class="cap__text"><h3>Business hours and a reply target</h3><p>Set working days, hours, holidays and a first-reply target, so the team knows what is late.</p><a href="features.html#assignment">Details<span class="visually-hidden">: Business hours and a reply target</span></a></div>
-    </li><li class="cap">
-      <div class="pw-mini" aria-hidden="true"><div class="pw-note"><span class="pw-note__tag">Internal note · the customer never sees it</span><span class="pw-mention">@Sara</span> the customer prefers evening pickup.</div>
-    <p class="pw-ping"><span class="pw-av pw-av--sm" aria-hidden="true">S</span><span>Reem mentioned you in Noura’s conversation</span></p></div>
-      <div class="cap__text"><h3>Internal notes and mentions</h3><p>Write a note the customer never sees and mention a teammate; they are notified if they can access the conversation.</p><a href="features.html#inbox">Details<span class="visually-hidden">: Internal notes and mentions</span></a></div>
-    </li><li class="cap">
-      <div class="pw-mini" aria-hidden="true"><div class="pw-card"><b>Follow-up call with Noura</b><small>Thursday 3:30 pm · reminder 30 minutes before</small><small>Repeats weekly · linked to the customer</small></div></div>
-      <div class="cap__text"><h3>Tasks and reminders</h3><p>Tasks linked to a customer, with reminders and repeats, so no follow-up slips.</p><a href="features.html#lifecycle">Details<span class="visually-hidden">: Tasks and reminders</span></a></div>
-    </li><li class="cap">
-      <div class="pw-mini" aria-hidden="true"><ol class="pw-log">
-      <li><time>10:52</time><span><b>Reem</b> moved Noura to the Customer stage</span></li>
-      <li><time>10:31</time><span><b>Omar</b> updated a team member</span></li>
-      <li><time>09:58</time><span><b>Sara</b> exported the contact list</span></li>
-    </ol></div>
-      <div class="cap__text"><h3>Audit log</h3><p>Labbily records important actions, and admins can see who did what and when.</p><a href="features.html#roles">Details<span class="visually-hidden">: Audit log</span></a></div>
-    </li><li class="cap cap--band">
-      <div class="pw-mini" aria-hidden="true"><div class="pw-bidi">
-    <p dir="rtl" lang="ar"><span class="pw-pill pw-pill--int">مهتم</span><span>أُسندت إلى ريم</span></p>
-    <p dir="ltr" lang="en"><span class="pw-pill pw-pill--int">Interested</span><span>Assigned to Reem</span></p>
-  </div></div>
-      <div class="cap__text"><h3>Arabic first, and English too</h3><p>The interface is designed for right-to-left Arabic and works in English, each in its own direction.</p><a href="features.html">Details<span class="visually-hidden">: Arabic first, and English too</span></a></div>
+    <ul class="bento"><li class="bento__tile bento__tile--a" data-scene>
+      <div class="sc sc--inbox" aria-hidden="true"><div class="sc-inbox"><p class="pw-list__head"><b>Conversations</b> <span class="pw-count sc-odo"><span>12</span><span>13</span></span></p>
+      <ul class="pw-rows sc-inbox__rows">
+        <li class="pw-row"><span class="pw-av" style="--hue:28" aria-hidden="true">K<span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span></span><span class="pw-row__main"><span class="pw-row__name">Khaled</span><span class="pw-row__text">Is a larger size available?</span></span><span class="pw-row__meta"><time>11:05</time></span></li>
+        <li class="pw-row"><span class="pw-av" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span><span class="pw-row__main"><span class="pw-row__name">Noura</span><span class="pw-row__text">Can I move my pickup?</span></span><span class="pw-row__meta"><time>10:42</time></span></li>
+        <li class="pw-row"><span class="pw-av" style="--hue:120" aria-hidden="true">R<span class="ch-badge" data-ch="webchat" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/></svg></span></span><span class="pw-row__main"><span class="pw-row__name">Rayhan Store</span><span class="pw-row__text">Transfer sent, thank you</span></span><span class="pw-row__meta"><time>10:31</time></span></li>
+        <li class="pw-row"><span class="pw-av" style="--hue:300" aria-hidden="true">S<span class="ch-badge" data-ch="messenger" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path class="cm-cut" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/></svg></span></span><span class="pw-row__main"><span class="pw-row__name">Salma</span><span class="pw-row__text">When will my order arrive?</span></span><span class="pw-row__meta"><time>09:56</time></span></li>
+      </ul></div></div>
+      <div class="bento__text"><h3>One inbox for the team</h3><p>Conversations from connected channels in one list, each with a clear state.</p><a href="features.html#inbox">Details<span class="visually-hidden">: One inbox for the team</span></a></div>
+    </li><li class="bento__tile bento__tile--b" data-scene>
+      <div class="sc sc--assign" aria-hidden="true"><div class="sc-assign"><div class="sc-assign__conv"><span class="pw-av" style="--hue:160" aria-hidden="true">N<span class="ch-badge" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span></span><b>Noura</b><span class="sc-assign__tag">Unassigned</span></div>
+      <ul class="sc-assign__lanes"><li class="sc-lane"><span class="pw-av pw-av--sm" style="--hue:205" aria-hidden="true">O</span><b>Omar</b><span class="pw-load"><i><b style="--w:0.875"></b></i>7/8</span></li><li class="sc-lane is-target"><span class="pw-av pw-av--sm" style="--hue:262" aria-hidden="true">R</span><b>Reem</b><span class="pw-load"><i><b style="--w:0.375"></b></i>3/8</span></li><li class="sc-lane"><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span><b>Sara</b><span class="pw-load"><i><b style="--w:0.625"></b></i>5/8</span></li></ul></div></div>
+      <div class="bento__text"><h3>Fair, automatic assignment</h3><p>To the least busy available teammate, within their limit and team.</p><a href="features.html#assignment">Details<span class="visually-hidden">: Fair, automatic assignment</span></a></div>
+    </li><li class="bento__tile bento__tile--c" data-scene>
+      <div class="sc sc--automation" aria-hidden="true"><div class="sc-flow"><span class="sc-flow__node" style="--i:0"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg>New conversation</span><span class="sc-flow__link"><i></i></span><span class="sc-flow__node" style="--i:1"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#list"></use></svg>Condition: “pickup”</span><span class="sc-flow__link"><i></i></span><span class="sc-flow__node" style="--i:2"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#check"></use></svg>Add tag</span><span class="sc-flow__link"><i></i></span><span class="sc-flow__node" style="--i:3"><svg class="pw-ic" aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg>Assign to Orders team</span></div></div>
+      <div class="bento__text"><h3>Automation you can see</h3><p>Conditions, tags and routing in a flow you see in full.</p><a href="features.html#automation">Details<span class="visually-hidden">: Automation you can see</span></a></div>
+    </li><li class="bento__tile bento__tile--d" data-scene>
+      <div class="sc sc--reports" aria-hidden="true"><div class="sc-report"><div class="sc-report__kpi"><small>Resolved today</small><b>27</b></div>
+    <div class="sc-report__bars"><i style="--h:0.38;--i:0"></i><i style="--h:0.52;--i:1"></i><i style="--h:0.44;--i:2"></i><i style="--h:0.61;--i:3"></i><i style="--h:0.57;--i:4"></i><i style="--h:0.7;--i:5"></i><i style="--h:0.48;--i:6"></i></div>
+    <div class="sc-report__path"><i class="pw-stagebar--new" style="--v:1"></i><i class="pw-stagebar--int" style="--v:0.55"></i><i class="pw-stagebar--pay" style="--v:0.26"></i><i class="pw-stagebar--cust" style="--v:0.21"></i><i class="pw-stagebar--lost" style="--v:0.14"></i></div></div></div>
+      <div class="bento__text"><h3>Reports at a glance</h3><p>Lifecycle, team and message reports, with CSV export.</p><a href="features.html#reports">Details<span class="visually-hidden">: Reports at a glance</span></a></div>
+    </li><li class="bento__tile bento__tile--e" data-scene>
+      <div class="sc sc--lifecycle" aria-hidden="true"><div class="sc-life"><div class="sc-life__cols"><span class="sc-life__col pw-col--new"><b>New</b></span><span class="sc-life__col pw-col--int"><b>Interested</b></span><span class="sc-life__col pw-col--pay"><b>Payment</b></span><span class="sc-life__col pw-col--cust"><b>Customer</b></span></div>
+      <div class="sc-life__card"><span class="pw-av pw-av--sm" style="--hue:28" aria-hidden="true">K<span class="ch-badge" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span></span><b>Khaled</b><span class="sc-life__pills"><span class="pw-pill pw-pill--new">New</span><span class="pw-pill pw-pill--int">Interested</span><span class="pw-pill pw-pill--pay">Payment</span><span class="pw-pill pw-pill--cust">Customer</span></span></div></div></div>
+      <div class="bento__text"><h3>Customer stages</h3><p>New, interested, payment and customer, in front of the whole team.</p><a href="features.html#lifecycle">Details<span class="visually-hidden">: Customer stages</span></a></div>
+    </li><li class="bento__tile bento__tile--f" data-scene>
+      <div class="sc sc--notes" aria-hidden="true"><div class="sc-notes"><div class="pw-msg pw-msg--note"><span class="pw-msg__sender">Internal note · Reem</span><span class="pw-mention">@Sara</span> the customer prefers evening pickup.</div>
+      <p class="sc-notes__ping"><span class="pw-av pw-av--sm" style="--hue:330" aria-hidden="true">S</span><span>Reem mentioned you in Noura’s conversation</span></p></div></div>
+      <div class="bento__text"><h3>Internal notes and mentions</h3><p>The customer never sees them; a teammate is notified if they can access the conversation.</p><a href="features.html#inbox">Details<span class="visually-hidden">: Internal notes and mentions</span></a></div>
+    </li><li class="bento__tile bento__tile--g" data-scene>
+      <div class="sc sc--tasks" aria-hidden="true"><div class="sc-tasks"><div class="pw-panel pw-task sc-tasks__card"><span class="pw-check"></span><span><b>Follow-up call with Noura</b><small>Thursday 3:30 pm · repeats weekly</small></span></div>
+    <p class="sc-tasks__done">Task completed</p></div></div>
+      <div class="bento__text"><h3>Tasks and reminders</h3><p>Linked to the customer, with reminders and repeats.</p><a href="features.html#lifecycle">Details<span class="visually-hidden">: Tasks and reminders</span></a></div>
     </li></ul>
+    <p class="frame__caption">Simulation with sample data</p>
   </div>
 </section>
 
-<section class="section section--tight section--mist" aria-labelledby="channels-title">
-  <div class="wrap channels-band">
+<section class="section channels-band" aria-labelledby="channels-title" data-scene>
+  <div class="wrap channels-band__grid">
     <div class="section-head">
-      <h2 id="channels-title">Channels, as they are</h2>
+      <h2 id="channels-title">Channels flow into one place</h2>
       <p class="lede">Messages from connected channels arrive in one inbox. We show each channel as it is and never announce one before it is confirmed.</p>
     </div>
-    <dl class="channels-band__list">
-      <div><dt>Built into the platform</dt><dd><ul><li lang="en">WhatsApp Business</li><li lang="en">Instagram</li><li lang="en">Facebook Messenger</li><li lang="en">Website chat</li></ul></dd></div>
-      <div><dt>Not available for messaging now</dt><dd><ul><li lang="en">TikTok</li><li lang="en">Snapchat</li></ul></dd></div>
-    </dl>
+    <div class="beams">
+      <dl class="channels-band__list">
+        <div class="beams__ready"><dt>Built into the platform</dt><dd><ul><li lang="en"><span class="ch-badge ch-badge--md" data-ch="whatsapp" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-line" d="M20.7 11.7a8.7 8.7 0 0 1-12.9 7.7l-4.6 1.3 1.3-4.5a8.7 8.7 0 1 1 16.2-4.5Z"/><path class="cm-fill" d="M8.4 6.8c-.8 0-1.5 1-1.5 2.1 0 2.4 3.7 6.7 7.4 7.5 1.6.4 3.1-.8 3-2 0-.3-.3-.4-.7-.6l-2-1c-.5-.2-.6.1-1.1.8-.2.3-.5.3-.8.2-1.5-.6-2.8-1.7-3.6-3.1-.2-.3 0-.5.3-.8.5-.6.6-.8.4-1.2l-.7-1.6c-.2-.4-.4-.4-.7-.3Z"/></svg></span>WhatsApp Business</li><li lang="en"><span class="ch-badge ch-badge--md" data-ch="instagram" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect class="cm-line" x="3.5" y="3.5" width="17" height="17" rx="5"/><circle class="cm-line" cx="12" cy="12" r="4"/><circle class="cm-fill" cx="17.2" cy="6.8" r="1.25"/></svg></span>Instagram</li><li lang="en"><span class="ch-badge ch-badge--md" data-ch="messenger" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M12 2.3C6.6 2.3 2.4 6.2 2.4 11.5c0 2.8 1.1 5.1 3.2 6.8l.2 2.5c0 .6.6 1 1.2.7l2.6-1.4c.8.2 1.6.3 2.4.3 5.5 0 9.6-3.9 9.6-9 0-5.2-4.1-9.1-9.6-9.1Z"/><path class="cm-cut" d="m5.9 14.3 4.5-6 3.3 2.4 4.4-2.7-4.5 6-3.3-2.4Z"/></svg></span>Facebook Messenger</li><li lang="en"><span class="ch-badge ch-badge--md" data-ch="webchat" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/></svg></span>Website chat</li></ul></dd></div>
+        <div class="beams__other"><dt>Not available for messaging now</dt><dd><ul><li lang="en"><span class="ch-badge ch-badge--md" data-ch="tiktok" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-fill" d="M14 2h3.2c.2 2.5 1.7 4.3 4.4 4.6v3.3a8.5 8.5 0 0 1-4.4-1.6V16a6 6 0 1 1-7-5.9v3.4a2.8 2.8 0 1 0 3.8 2.6Z"/></svg></span>TikTok</li><li lang="en"><span class="ch-badge ch-badge--md" data-ch="snapchat" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="cm-snap" d="M6.9 10c-.6-3.8 1.3-7 5.1-7s5.7 3.2 5.1 7c1.2.3 2-.9 2.5-.1.5 1-1.4 1.7-2.2 2.1.4 2.2 2.3 3.9 4.1 4.4-.3 1-1.4 1.2-2.6 1.4l-.5 1.4c-1.3-.3-2.2-.4-3.3.4-1.8 1.5-4.4 1.5-6.2 0-1.1-.8-2-.7-3.3-.4l-.5-1.4c-1.2-.2-2.3-.4-2.6-1.4 1.8-.5 3.7-2.2 4.1-4.4-.8-.4-2.7-1.1-2.2-2.1.5-.8 1.3.4 2.5.1Z"/></svg></span>Snapchat</li></ul></dd></div>
+      </dl>
+      <svg class="beams__svg" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="beam-grad" x1="0" x2="1"><stop offset="0" stop-color="#42D9FF" stop-opacity="0"/><stop offset=".5" stop-color="#42D9FF"/><stop offset="1" stop-color="#D4F53C"/></linearGradient></defs>
+        <g class="beams__base"><path d="M0 50 C 170 50, 230 200, 400 200" pathLength="100"/><path d="M0 150 C 170 150, 230 200, 400 200" pathLength="100"/><path d="M0 250 C 170 250, 230 200, 400 200" pathLength="100"/><path d="M0 350 C 170 350, 230 200, 400 200" pathLength="100"/></g><g class="beams__glow"><path d="M0 50 C 170 50, 230 200, 400 200" pathLength="100"/><path d="M0 150 C 170 150, 230 200, 400 200" pathLength="100"/><path d="M0 250 C 170 250, 230 200, 400 200" pathLength="100"/><path d="M0 350 C 170 350, 230 200, 400 200" pathLength="100"/></g>
+      </svg>
+      <div class="beams__core" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="56" height="40"><span>One inbox</span></div>
+    </div>
     <p class="channels-band__note">Commercial availability has not been announced for any channel yet. <a href="channels.html">Each channel’s status and limits</a></p>
   </div>
 </section>
 
-<section class="section cta-band section--navy" aria-labelledby="cta-title">
+<section class="section gov" aria-labelledby="gov-title">
+  <div class="wrap gov__grid">
+    <div class="section-head"><h2 id="gov-title">And what managers need every day</h2>
+      <p class="lede">Management tools in the same place the team replies from.</p></div>
+    <dl class="gov__list"><div class="gov__row"><dt><a href="features.html#roles">Access by role</a></dt><dd>Admin, supervisor and sales, each seeing what their role allows. A sales agent sees only their own conversations.</dd></div><div class="gov__row"><dt><a href="features.html#assignment">Business hours and a reply target</a></dt><dd>Working days, hours and holidays, and a first-reply target so the team knows what is late.</dd></div><div class="gov__row"><dt><a href="features.html#roles">Audit log</a></dt><dd>Labbily records important actions, and admins can see who did what and when.</dd></div><div class="gov__row"><dt><a href="features.html">Arabic first, and English too</a></dt><dd>The interface is designed for right-to-left Arabic and works in English, each in its own direction.</dd></div></dl>
+  </div>
+</section>
+
+<section class="section cta-band cta-band--signal" aria-labelledby="cta-title">
   <div class="wrap cta-band__inner">
     <h2 id="cta-title">See how your team would work in Labbily</h2>
     <p class="lede">Request access in the Labbily app and we will get in touch to set up your team’s workspace.</p>
-    <div class="ctas"><a class="btn btn-signal" href="https://www.labbily.com/request?lang=en">Request access</a><a class="btn btn-on-navy" href="#demo">Watch the demo</a></div>
+    <div class="ctas"><a class="btn btn-ink" href="https://www.labbily.com/request?lang=en">Request access</a><a class="btn btn-on-signal" href="#story">Follow a conversation</a></div>
   </div>
 </section>
 </main>

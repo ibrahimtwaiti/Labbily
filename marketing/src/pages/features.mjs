@@ -112,6 +112,6 @@ ${area(c, {
 ${ctaBand(c, {
   title: L('شاهد هذه المزايا تعمل معًا', 'See these features work together'),
   text: L('يعرض العرض التفاعلي في الصفحة الرئيسية رسالة واحدة من وصولها حتى إغلاقها.', 'The interactive demo on the home page follows one message from arrival to resolution.'),
-  demoHref: './#demo',
+  demoHref: './#story',
 })}`;
 }

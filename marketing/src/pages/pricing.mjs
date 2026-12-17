@@ -17,7 +17,7 @@ export function body(c) {
     ['automation', L('الإعداد والربط', 'Setup and integrations'), L('إعداد الحسابات والتكاملات التي يحتاجها فريقك.', 'The account setup and integrations your team needs.')],
   ];
   const path = [
-    ['./#demo', L('شاهد العرض التفاعلي', 'Watch the interactive demo'), L('رسالة واحدة من وصولها حتى إغلاقها.', 'One message from arrival to resolution.')],
+    ['./#story', L('تابع رحلة محادثة', 'Follow a conversation'), L('رسالة واحدة من وصولها حتى إغلاقها.', 'One message from arrival to resolution.')],
     ['features.html', L('راجع المزايا', 'Review the features'), L('الإسناد ومراحل العميل والتقارير والأدوار.', 'Assignment, customer stages, reports and roles.')],
     ['channels.html', L('تحقق من حالة القنوات', 'Check channel status'), L('ما هو جاهز وما لم تُعلن إتاحته.', 'What is built and what is not yet announced.')],
   ];
