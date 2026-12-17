@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.02",
+  "next": "P14.03",
   "packs": [
     {
       "id": "P14.00",
@@ -23,7 +23,7 @@
       "title": "المحتوى",
       "status": "done",
       "evidence": "evidence/P14.02.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.03",
