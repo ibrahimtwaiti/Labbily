@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.01",
+  "next": "P14.02",
   "packs": [
     {
       "id": "P14.00",
@@ -16,7 +16,7 @@
       "title": "الأدوات",
       "status": "done",
       "evidence": "evidence/P14.01.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.02",
@@ -118,6 +118,6 @@
     "id": 2,
     "reason": "Owner directive 2026-12-17: rerun P14.00-P14.14 with 21st MCP and UI UX Pro Max now available; raise to enterprise SaaS level. R1 evidence kept; R2 appended per pack.",
     "status": "in_progress",
-    "calls_21st": 0
+    "calls_21st": 3
   }
 }
