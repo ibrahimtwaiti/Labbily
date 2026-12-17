@@ -6,8 +6,8 @@
   "status": "P14_R3_CORRECTIONS_REVIEW_READY",
   "target": "P14_R3_CORRECTIONS_REVIEW_READY",
   "tools": {
-    "21st_mcp": "refused: owner sign-in required (retried in R3.03, refused again)",
-    "21st_calls": 0,
+    "21st_mcp": "connected (proxy-injected key, free plan, AI off); mandatory per marketing/CLAUDE.md since OC3",
+    "21st_calls": 5,
     "ui_ux_pro_max": "used",
     "playwright": "chromium, firefox, webkit (firefox/webkit installed in scratch from cdn.playwright.dev)"
   },
@@ -83,6 +83,12 @@
       "title": "Owner corrections 2: visual refinement and capability alignment (C01-C07)",
       "status": "done",
       "evidence": "OWNER-CORRECTIONS-2.md, CAPABILITY-SOURCES.md"
+    },
+    {
+      "id": "OC3",
+      "title": "Owner corrections 3: Snapchat identity, organic flow network, seamless backgrounds, cross-browser and motion quality (C07-C11)",
+      "status": "done",
+      "evidence": "OWNER-CORRECTIONS-3.md"
     }
   ],
   "preview": {

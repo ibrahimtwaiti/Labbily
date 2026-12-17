@@ -80,34 +80,42 @@ export const workflowSummary = c => t(c.lang,
   'محاكاة لمسار أتمتة: رسالة واردة تشغّل الوكيل الذكي، ثم يتفرع المسار: الإجابة المعتمدة تُرسل وينتظر المسار رد العميل؛ إن ردّ تتغير مرحلته إلى «مهتم»، وإن انتهت المهلة تُرسل متابعة. المطابقة الجزئية تصبح ملاحظة داخلية وتُسند إلى فريق الطلبات، وطلب التحدث مع شخص يُحوَّل إلى موظف ويُضاف وسم.',
   'A simulated workflow: an incoming message runs the AI agent, then the flow branches. An approved answer is sent and the flow waits for the customer: a reply changes their stage to Interested, a timeout sends a follow-up. A partial match becomes an internal note assigned to the Orders team, and a request for a person is handed over with a tag.');
 
-/* ---- OC2-C05: channel network from src/channels.json (one source for home, channels page and tests). ---- */
+/* ---- OC3-C08: organic flow network from src/channels.json (one source for home, channels page and tests).
+   Channels stream in from a staggered column (two flanks on phones), curve into the Labbily core and leave it for
+   where each kind of message really lands. Paths are measured from the rendered boxes in site.js (any width, RTL and
+   LTR), so the markup only names them. Each channel is a button: hover, focus, tap or click shows what it does. ---- */
+const DEST_ICON = {
+  inbox: '<path d="M4 13h4l1.5 2.5h5L16 13h4M5.5 6h13L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5Z"/>',
+  public: '<path d="M4 6h16v10H9l-5 4Z"/><path d="M8 10h8M8 13h5"/>',
+  reviews: '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.3l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8Z"/>',
+  referral: '<path d="M10 14 20 4M14 4h6v6M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+};
 export function channelNetwork(c, data) {
   const L = (ar, en) => t(c.lang, ar, en);
   const list = data.channels;
-  const n = list.length;
-  // positions on a circle in a 0..100 box (physical coordinates, so RTL and LTR draw the same picture)
-  const pos = list.map((ch, i) => {
-    const a = (-90 + (360 / n) * i) * Math.PI / 180;
-    return { ch, x: +(50 + 40 * Math.cos(a)).toFixed(2), y: +(50 + 40 * Math.sin(a)).toFixed(2), a };
-  });
-  const path = ({ x, y, a }) => {
-    const bend = 9, mx = (x + 50) / 2 + bend * Math.cos(a + Math.PI / 2), my = (y + 50) / 2 + bend * Math.sin(a + Math.PI / 2);
-    return `M${x} ${y} Q${mx.toFixed(2)} ${my.toFixed(2)} 50 50`;
-  };
+  const half = Math.ceil(list.length / 2);
+  const name = ch => esc(t(c.lang, ...(NAMES[ch.id] || [ch.name.ar, ch.name.en])));
+  const kind = ch => ch.private ? 'private' : ch.public ? 'public' : 'referral';
+  const status = { ready: L('مبنية في المنصة', 'Built into the platform'), local: L('مبنية، بانتظار التحقق من الحساب', 'Built; needs account verification'), blocked: L('بانتظار موافقة المنصة', 'Awaiting platform approval'), not_messaging: L('لا تدعم المراسلة', 'No messaging') };
+  const lands = ch => [...new Set(ch.events.map(e => e.to))].map(to => `<li data-to="${to}">${esc(data.destinations[to][c.lang])}</li>`).join('');
+  const node = (ch, i) => `<li class="cn-node cn-node--${ch.code}" data-ch="${ch.id}" style="--i:${i}"><button type="button" class="cn-node__btn" data-ch="${ch.id}" aria-pressed="false" aria-describedby="cn-d-${ch.id}">${badge(ch.id, 'md')}<span class="cn-node__name">${name(ch)}</span><i class="cn-node__st" aria-hidden="true"></i></button></li>`;
+  const flank = (part, from, side) => `<ul class="cn__flank cn__flank--${side}" aria-label="${L('القنوات', 'Channels')}">${part.map((ch, k) => node(ch, from + k)).join('')}</ul>`;
+  const wire = ch => `<path data-ch="${ch.id}" class="cn-path--${kind(ch)}" pathLength="100" d="M0 0"/>`;
+  const out = id => `<path data-to="${id}" pathLength="100" d="M0 0"/>`;
+  const dests = Object.entries(data.destinations).map(([id, d]) => `<li data-to="${id}"><svg class="cn-dest__ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${DEST_ICON[id] || ''}</svg><span>${esc(d[c.lang])}</span></li>`).join('');
+  const info = list.map(ch => `<div class="cn-info" id="cn-d-${ch.id}" data-ch="${ch.id}"><p class="cn-info__head">${badge(ch.id, 'md')}<b>${name(ch)}</b><span class="status status--${ch.code}">${esc(status[ch.code])}</span></p><p class="cn-info__text">${esc(ch.text[c.lang])}</p><ul class="cn-info__to" aria-label="${L('أين تصل', 'Where it lands')}">${lands(ch)}</ul></div>`).join('');
   const events = list.flatMap(ch => ch.events.map(e => ({ ch: ch.id, ...e })));
-  const nodes = pos.map(p => `<li class="cn-node cn-node--${p.ch.code}" data-ch="${p.ch.id}" style="left:${p.x}%;top:${p.y}%">${badge(p.ch.id, 'md')}<span>${esc(t(c.lang, ...(NAMES[p.ch.id] || [p.ch.name.ar, p.ch.name.en])))}</span></li>`).join('');
-  const paths = pos.map(p => `<path data-ch="${p.ch.id}" class="cn-path--${p.ch.private ? 'private' : p.ch.public ? 'public' : 'referral'}" d="${path(p)}" pathLength="100"/>`).join('');
-  const dests = Object.entries(data.destinations).map(([id, d]) => `<li data-to="${id}">${esc(d[c.lang])}</li>`).join('');
   const evs = events.map((e, i) => `<li data-ev="${i}" data-ch="${e.ch}" data-to="${e.to}"><b>${esc(t(c.lang, ...(NAMES[e.ch] || [e.ch, e.ch])))}</b> ${esc(e[c.lang])}</li>`).join('');
-  const legend = [['ready', L('مبنية في المنصة', 'Built into the platform')], ['local', L('مبنية، بانتظار التحقق من الحساب', 'Built; needs account verification')], ['blocked', L('بانتظار موافقة المنصة', 'Awaiting platform approval')], ['not_messaging', L('لا تدعم المراسلة', 'No messaging')]]
-    .filter(([code]) => list.some(ch => ch.code === code))
-    .map(([code, label]) => `<li class="cn-key cn-key--${code}">${esc(label)}</li>`).join('');
-  return `<div class="cn" data-net data-step="0" style="--events:${events.length}">
-    <div class="cn__ring" aria-hidden="true">
-      <svg class="cn__wires" viewBox="0 0 100 100" focusable="false"><g class="cn__base">${paths}</g><g class="cn__beam">${paths}</g></svg>
-      <ul class="cn__nodes">${nodes}</ul>
-      <div class="cn__core"><img src="${c.asset('brand/symbol.svg')}" alt="" width="48" height="34"><ul class="cn__dest">${dests}</ul></div>
+  const legend = ['ready', 'local', 'blocked', 'not_messaging'].filter(code => list.some(ch => ch.code === code))
+    .map(code => `<li class="cn-key cn-key--${code}">${esc(status[code])}</li>`).join('');
+  return `<div class="cn" data-net data-step="0" data-to="${events[0]?.to || 'inbox'}">
+    <div class="cn__stage">
+      <svg class="cn__wires" aria-hidden="true" focusable="false"><g class="cn__base">${list.map(wire).join('')}${Object.keys(data.destinations).map(out).join('')}</g><g class="cn__beam">${list.map(wire).join('')}</g><g class="cn__out">${Object.keys(data.destinations).map(out).join('')}</g></svg>
+      ${flank(list.slice(0, half), 0, 'a')}${flank(list.slice(half), half, 'b')}
+      <div class="cn__core"><img src="${c.asset('brand/on-light.svg')}" alt="Labbily" width="96" height="30"><span>${L('صندوق وارد واحد', 'One inbox')}</span></div>
+      <ul class="cn__dest" aria-label="${L('أين تصل الرسائل', 'Where messages land')}">${dests}</ul>
     </div>
+    <div class="cn__detail">${info}</div>
     <ol class="cn__events" aria-hidden="true">${evs}</ol>
     <ul class="cn__legend" aria-label="${L('مفتاح الحالات', 'Status key')}">${legend}</ul>
   </div>`;

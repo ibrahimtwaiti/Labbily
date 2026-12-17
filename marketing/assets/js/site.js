@@ -361,40 +361,100 @@
     if ('ResizeObserver' in window) new ResizeObserver(draw).observe(canvas);
   });
 
-  /* OC2-C05 channel network: one event at a time from channels.json, lighting the channel, its path and where it lands;
-     the ring follows the pointer a little and turns slowly with the scroll. Hover highlights, never stops the loop. */
+  /* OC3-C08 organic flow network: paths are measured from the rendered boxes (any width, RTL and LTR) and fan into the
+     core in the order the channels stand, so they never cross. One event at a time from channels.json: the channel's
+     route lights, the pulse reaches the core and leaves for where that message lands (a public reply also goes back to
+     its channel; a referral only marches, it carries no message). Hover, focus or tap previews a channel; a click
+     makes the loop continue from it. Nothing here runs while the scene is out of view (player + is-live). */
   document.querySelectorAll('[data-net]').forEach(el => {
     const evs = [...el.querySelectorAll('.cn__events li')];
-    if (!evs.length) return;
+    const stage = el.querySelector('.cn__stage');
+    const core = el.querySelector('.cn__core');
+    if (!evs.length || !stage || !core) return;
+    const nodes = [...el.querySelectorAll('.cn-node')];
+    const dests = [...el.querySelectorAll('.cn__dest li')];
+    const btns = [...el.querySelectorAll('.cn-node__btn')];
+    const infos = [...el.querySelectorAll('.cn-info')];
+    const paths = sel => [...el.querySelectorAll(sel)];
+    const box = (r, o) => ({ x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2, w: r.width, h: r.height });
+    const link = (p, q, horiz) => {
+      if (horiz) { const k = (q.x - p.x) * 0.55; return `M${p.x.toFixed(1)} ${p.y.toFixed(1)} C${(p.x + k).toFixed(1)} ${p.y.toFixed(1)} ${(q.x - k).toFixed(1)} ${q.y.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }
+      const k = (q.y - p.y) * 0.55; return `M${p.x.toFixed(1)} ${p.y.toFixed(1)} C${p.x.toFixed(1)} ${(p.y + k).toFixed(1)} ${q.x.toFixed(1)} ${(q.y - k).toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+    };
+    // items -> core edge points: horizontal when beside the core, vertical when above or below; ranked along the edge
+    const fan = (items, C) => {
+      const groups = new Map();
+      for (const it of items) {
+        const horiz = Math.abs(it.b.x - C.x) > (it.b.w + C.w) / 2;
+        const side = Math.sign(horiz ? it.b.x - C.x : it.b.y - C.y) || 1;
+        const key = (horiz ? 'h' : 'v') + side;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(Object.assign(it, { horiz, side }));
+      }
+      for (const g of groups.values()) {
+        g.sort((m, n) => m.horiz ? m.b.y - n.b.y : m.b.x - n.b.x);
+        g.forEach((it, i) => {
+          const f = g.length > 1 ? 0.22 + 0.56 * i / (g.length - 1) : 0.5;
+          it.c = it.horiz ? { x: C.x + it.side * C.w / 2, y: C.y - C.h / 2 + C.h * f } : { x: C.x - C.w / 2 + C.w * f, y: C.y + it.side * C.h / 2 };
+          it.e = it.horiz ? { x: it.b.x - it.side * it.b.w / 2, y: it.b.y } : { x: it.b.x, y: it.b.y - it.side * it.b.h / 2 };
+        });
+      }
+      return items;
+    };
+    const draw = () => {
+      const o = stage.getBoundingClientRect();
+      const C = box(core.getBoundingClientRect(), o);
+      fan(nodes.map(n => ({ id: n.dataset.ch, b: box(n.querySelector('.cn-node__btn').getBoundingClientRect(), o) })), C)
+        .forEach(it => { const d = link(it.e, it.c, it.horiz); paths(`.cn__wires path[data-ch="${it.id}"]`).forEach(p => p.setAttribute('d', d)); });
+      fan(dests.map(n => ({ id: n.dataset.to, b: box(n.getBoundingClientRect(), o) })), C)
+        .forEach(it => { const d = link(it.c, it.e, it.horiz); paths(`.cn__wires path[data-to="${it.id}"]`).forEach(p => p.setAttribute('d', d)); });
+    };
+    let shown = '', preview = '';
+    const focusOn = ch => {
+      const id = preview || ch;
+      nodes.forEach(n => n.classList.toggle('is-on', n.dataset.ch === id));
+      infos.forEach(i => i.classList.toggle('is-on', i.dataset.ch === id));
+      paths('.cn__base path[data-ch]').forEach(p => p.classList.toggle('is-hot', p.dataset.ch === id));
+    };
     const show = s => {
       const e = evs[s];
+      const to = e.dataset.to;
+      shown = e.dataset.ch;
+      el.dataset.to = to;
       evs.forEach(x => x.classList.toggle('is-on', x === e));
-      el.querySelectorAll('.cn-node').forEach(n => n.classList.toggle('is-on', n.dataset.ch === e.dataset.ch));
-      el.querySelectorAll('.cn__beam path').forEach(w => w.classList.toggle('is-on', w.dataset.ch === e.dataset.ch));
-      el.querySelectorAll('.cn__dest li').forEach(d => d.classList.toggle('is-on', d.dataset.to === e.dataset.to));
+      // restart the pulse even when the same channel carries two events in a row
+      paths('.cn__beam path, .cn__out path').forEach(p => p.classList.remove('is-on', 'is-reply'));
+      core.classList.remove('is-hit');
+      void core.offsetWidth;
+      const beam = el.querySelector(`.cn__beam path[data-ch="${shown}"]`);
+      beam?.classList.add('is-on');
+      if (to === 'public' || to === 'reviews') beam?.classList.add('is-reply');
+      el.querySelector(`.cn__out path[data-to="${to}"]`)?.classList.add('is-on');
+      if (to !== 'referral') core.classList.add('is-hit');
+      dests.forEach(d => d.classList.toggle('is-on', d.dataset.to === to));
+      focusOn(shown);
     };
-    const p = player(el, { steps: evs.length, still: 0, ms: 2000, onstep: show });
+    const firstEvent = ch => evs.findIndex(x => x.dataset.ch === ch);
+    const p = player(el, { steps: evs.length, still: 0, ms: 2400, onstep: show });
+    btns.forEach(b => {
+      const ch = b.dataset.ch;
+      const enter = () => { preview = ch; focusOn(shown); };
+      const leave = () => { preview = ''; focusOn(shown); };
+      b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') enter(); });
+      b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave(); });
+      b.addEventListener('focus', enter);
+      b.addEventListener('blur', leave);
+      b.addEventListener('click', () => {
+        btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        preview = '';
+        p.jump(firstEvent(ch));
+      });
+    });
+    draw();
     p.update();
     show(Number(el.dataset.step) || 0);
-    const ring = el.querySelector('.cn__ring');
-    ring.addEventListener('pointermove', e => {
-      if (reduce.matches || userPaused || e.pointerType !== 'mouse') return;
-      const r = ring.getBoundingClientRect();
-      el.style.setProperty('--px', `${(((e.clientX - r.left) / r.width) - 0.5) * 12}px`);
-      el.style.setProperty('--py', `${(((e.clientY - r.top) / r.height) - 0.5) * 12}px`);
-    });
-    ring.addEventListener('pointerleave', () => { el.style.setProperty('--px', '0px'); el.style.setProperty('--py', '0px'); });
-    let f = 0;
-    const turn = () => {
-      f = 0;
-      if (reduce.matches || userPaused) { el.style.setProperty('--rot', '0deg'); return; }
-      const r = el.getBoundingClientRect();
-      const prog = clamp((window.innerHeight - r.top) / (window.innerHeight + r.height), 0, 1);
-      el.style.setProperty('--rot', `${((prog - 0.5) * 24).toFixed(2)}deg`);
-    };
-    window.addEventListener('scroll', () => { if (!f) f = requestAnimationFrame(turn); }, { passive: true });
-    onMotion(turn);
-    turn();
+    if ('ResizeObserver' in window) new ResizeObserver(() => draw()).observe(stage);
+    if (document.fonts?.ready) document.fonts.ready.then(draw);
   });
 
   /* ---- R3.07 scenes: run only while visible; the reports tile follows the scroll ---- */
