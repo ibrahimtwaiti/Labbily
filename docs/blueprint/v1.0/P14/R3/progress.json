@@ -5,18 +5,70 @@
   "base": "9013f13",
   "status": "in_progress",
   "target": "P14_R3_OWNER_VISUAL_REVIEW_READY",
-  "tools": {"21st_mcp": "refused: owner sign-in required", "21st_calls": 0, "ui_ux_pro_max": "used", "playwright": "chromium local"},
+  "tools": {
+    "21st_mcp": "refused: owner sign-in required",
+    "21st_calls": 0,
+    "ui_ux_pro_max": "used",
+    "playwright": "chromium local"
+  },
   "packs": [
-    {"id": "R3.00", "title": "Audit and visual baseline", "status": "done", "evidence": "R3.00.md"},
-    {"id": "R3.01", "title": "Design exploration and 21st", "status": "pending"},
-    {"id": "R3.02", "title": "Color and motion system", "status": "pending"},
-    {"id": "R3.03", "title": "Product visual parity", "status": "pending"},
-    {"id": "R3.04", "title": "Interactive hero", "status": "pending"},
-    {"id": "R3.05", "title": "Continuous product animation", "status": "pending"},
-    {"id": "R3.06", "title": "Scroll-driven storytelling", "status": "pending"},
-    {"id": "R3.07", "title": "Interactive features and channels", "status": "pending"},
-    {"id": "R3.08", "title": "Remaining pages and responsive", "status": "pending"},
-    {"id": "R3.09", "title": "Quality and performance", "status": "pending"},
-    {"id": "R3.10", "title": "Preview and handover", "status": "pending"}
+    {
+      "id": "R3.00",
+      "title": "Audit and visual baseline",
+      "status": "done",
+      "evidence": "R3.00.md"
+    },
+    {
+      "id": "R3.01",
+      "title": "Design exploration and 21st",
+      "status": "done",
+      "evidence": "DECISIONS.md"
+    },
+    {
+      "id": "R3.02",
+      "title": "Color and motion system",
+      "status": "done",
+      "evidence": "DECISIONS.md"
+    },
+    {
+      "id": "R3.03",
+      "title": "Product visual parity",
+      "status": "pending"
+    },
+    {
+      "id": "R3.04",
+      "title": "Interactive hero",
+      "status": "pending"
+    },
+    {
+      "id": "R3.05",
+      "title": "Continuous product animation",
+      "status": "pending"
+    },
+    {
+      "id": "R3.06",
+      "title": "Scroll-driven storytelling",
+      "status": "pending"
+    },
+    {
+      "id": "R3.07",
+      "title": "Interactive features and channels",
+      "status": "pending"
+    },
+    {
+      "id": "R3.08",
+      "title": "Remaining pages and responsive",
+      "status": "pending"
+    },
+    {
+      "id": "R3.09",
+      "title": "Quality and performance",
+      "status": "pending"
+    },
+    {
+      "id": "R3.10",
+      "title": "Preview and handover",
+      "status": "pending"
+    }
   ]
 }
