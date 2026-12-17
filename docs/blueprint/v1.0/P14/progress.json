@@ -120,5 +120,15 @@
     "status": "review_ready",
     "calls_21st": 3,
     "tested_candidate_r1": "e9bc9616fbfb56c85f7c38e74e58c0069ef8ea2e"
+  },
+  "preview": {
+    "evidence": "evidence/PREVIEW.md",
+    "project": "labbily-marketing-preview",
+    "deployment": "dpl_9PhD23YLyEup6EnFpkoU6mGZ9Jxv",
+    "url": "https://labbily-marketing-preview-oedusrfph-ibrahim-pro.vercel.app/",
+    "protected": true,
+    "noindex": true,
+    "source": "00c58bd",
+    "visual_approval": "pending"
   }
 }
