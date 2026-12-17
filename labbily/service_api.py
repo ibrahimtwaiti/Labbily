@@ -17,7 +17,7 @@ from .service_settings import RoutingSettings, integer, save_routing
 from .db import transaction, one, rows, audit, now, uid, postgres, message_id
 from .main import user, text, choice, operation, assignee, session_hash, session_identity
 from .security import permit
-from . import service as s
+from . import service as s, simulation
 from .runtime_configuration import value as configured_value
 
 router=APIRouter()
@@ -219,14 +219,14 @@ def ticket(ident:str,u=Depends(user)):
             (ident, u['tenant_id'], TICKET_WINDOW))
         t['stream_state'] = stream_state(t['version'], messages)
         t['messages'] = list(reversed(messages))
-        if u['role']=='admin' and not u.get('api_key_id') and os.getenv('LABBILY_LOCAL_ONLY')=='1' and not os.getenv('VERCEL_ENV'):
+        if u['role']=='admin' and not u.get('api_key_id') and simulation.allowed():
             from .followup_dispatch import public_summary
             runs=public_summary(db,u['tenant_id'],ident)
             if runs:
                 t['followups']=runs
         t['identity']=get(db,'service_identities',t['identity_id'],u)
         a=get(db,'service_accounts',t['identity']['account_id'],u)
-        if u['role']=='admin' and not u.get('api_key_id') and os.getenv('LABBILY_LOCAL_ONLY')=='1' and not os.getenv('VERCEL_ENV'):
+        if u['role']=='admin' and not u.get('api_key_id') and simulation.allowed():
             from .followup_builder import inbox_option
             option=inbox_option(db,u,t,t['identity'],a)
             if option:

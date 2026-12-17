@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .main import operation, user
 from . import followup_policy as policy
+from . import simulation
 from .db import audit, one, rows, transaction, uid
 from .saas import lock_tenant
 from .security import digest
@@ -304,7 +305,7 @@ def cancel(ident:str,data:FollowupRevision,u=Depends(user)):
 
 def signal(db,tid,ticket_id,kind,event_id,anchor,*,goal=None):
     """Internal only. No browser-supplied event IDs, times or goal evidence."""
-    if os.getenv('LABBILY_LOCAL_ONLY')!='1' or os.getenv('VERCEL_ENV'):
+    if not simulation.allowed():
         return
     if not one(db,'SELECT 1 FROM followup_settings WHERE tenant_id=?',(tid,)):
         return

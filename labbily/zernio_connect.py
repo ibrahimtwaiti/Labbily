@@ -7,6 +7,7 @@ import time
 from fastapi import Depends, HTTPException, Request
 
 from . import zernio as gateway
+from . import simulation
 from .db import audit, one, rows, transaction, uid
 from .main import user
 from .saas import lock_tenant
@@ -40,7 +41,7 @@ def profile(db, actor):
 
 
 def directory(db, actor):
-    if actor['role'] != 'admin' or os.getenv('LABBILY_LOCAL_ONLY') != '1' or os.getenv('VERCEL_ENV'):
+    if actor['role'] != 'admin' or not simulation.allowed():
         return None
     tid = actor['tenant_id']
     info = one(db, """SELECT t.name FROM channel_profiles p JOIN tenants t ON t.id=p.tenant_id

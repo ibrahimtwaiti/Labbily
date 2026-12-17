@@ -6,7 +6,7 @@ import time
 import httpx
 from fastapi import HTTPException
 
-from . import followups as domain, followup_policy as policy, zernio
+from . import followups as domain, followup_policy as policy, simulation, zernio
 from .agent_engine import render_variables
 from .db import audit, message_id, one, postgres, rows, transaction, uid
 from .saas import consume_message, lock_tenant
@@ -129,7 +129,7 @@ def queue(db,run,clock):
 
 
 def process_due(clock=None):
-    if os.getenv('LABBILY_LOCAL_ONLY')!='1' or os.getenv('VERCEL_ENV'):
+    if not simulation.allowed():
         return False
     clock=int(time.time()) if clock is None else clock
     with transaction() as db:
