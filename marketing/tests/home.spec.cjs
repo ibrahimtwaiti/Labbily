@@ -14,7 +14,8 @@ for (const lang of ['ar', 'en']) {
     await follow.click();
     await expect(page).toHaveURL(/#story$/);
     await expect(page.locator('#story .story__stage')).toBeInViewport();
-    await expect(page.locator('.cta-band .btn-ink')).toHaveAttribute('href', await primary.getAttribute('href'));
+    // OC3: the closing band is on the night stage; its primary action is the solid signal button, as in the hero
+    await expect(page.locator('.cta-band .btn-signal')).toHaveAttribute('href', await primary.getAttribute('href'));
   });
 
   test(`home ${lang}: language switch opens the matching page`, async ({ page }) => {
@@ -43,7 +44,7 @@ for (const lang of ['ar', 'en']) {
     for (const ch of channels) {
       await expect(page.locator(`.cn-node[data-ch="${ch.id}"]`)).toHaveClass(new RegExp(`cn-node--${ch.code}`));
       const kind = ch.private ? 'private' : ch.public ? 'public' : 'referral';
-      await expect(page.locator(`.cn__base path[data-ch="${ch.id}"]`)).toHaveClass(`cn-path--${kind}`);
+      await expect(page.locator(`.cn__base path[data-ch="${ch.id}"]`)).toHaveClass(new RegExp(`(^| )cn-path--${kind}( |$)`)); // OC3: plus state classes (is-hot)
     }
     const events = channels.flatMap(ch => ch.events.map(e => ({ ch: ch.id, to: e.to })));
     const shown = await page.locator('.cn__events li').evaluateAll(ls => ls.map(l => ({ ch: l.dataset.ch, to: l.dataset.to })));

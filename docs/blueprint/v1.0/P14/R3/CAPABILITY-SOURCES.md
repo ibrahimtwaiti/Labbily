@@ -14,7 +14,7 @@ Checked 2026-12-17 on `docs/blueprint-v1.0` at `ee015d6`. P13 is at P13.19 (`doc
 | X (Twitter) | `X-TWITTER.md`, P13.1–P13.10, `zernio.py` `PLATFORMS` | private DMs and separate public replies a person approves, local only | AI or scheduled follow-ups (X13), standalone posts, complete history |
 | TikTok Business | `CHANNEL-EXPANSION.md`, P13.18, `service_channels.py` readiness `blocked_pending_approved_business_messaging_contract` | replies to a customer's private message within 48 hours (up to 10) and separate public comments, local only, awaiting TikTok approval | proactive messages, available now |
 | Google Business Profile | P13.19, `zernio_reviews.py`, `channel-directory.js` "Location reviews and public replies only" | location reviews and public replies, local only | private messages, follow-ups |
-| Snapchat | `service.py` reason `public_profile_or_referral_only_not_customer_dm`, `service_channels.py` `snap_sync` returns `customer_messaging: False` | public profile and referral source | any customer messaging |
+| Snapchat | `service.py` reason `public_profile_or_referral_only_not_customer_dm`, `service_channels.py` `snap_sync` (read-only public profile and lifetime stats, needs `approval_reference`) returns `customer_messaging: False`; `tests/test_service_completion.py::test_snap_read_only_sync_scopes_profile` | public profile and referral source | any customer messaging |
 
 No channel has an owner-approved commercial announcement, so every channel stays "not announced" (R2 rule in `channels.json`).
 

@@ -139,11 +139,11 @@ ${footer(c)}
 /** Closing call to action, shared by pages. demoHref: where "watch the demo" points. */
 export function ctaBand(c, { title, text, demoHref }) {
   const L = (ar, en) => t(c.lang, ar, en);
-  return `<section class="section cta-band cta-band--signal" aria-labelledby="cta-title">
+  return `<section class="section band--night cta-band cta-band--night" aria-labelledby="cta-title">
   <div class="wrap cta-band__inner">
     <h2 id="cta-title">${title}</h2>
     <p class="lede">${text}</p>
-    <div class="ctas"><a class="btn btn-ink" href="${c.app('/request')}">${L('اطلب الوصول', 'Request access')}</a><a class="btn btn-on-signal" href="${demoHref}">${L('تابع رحلة محادثة', 'Follow a conversation')}</a></div>
+    <div class="ctas"><a class="btn btn-signal" href="${c.app('/request')}">${L('اطلب الوصول', 'Request access')}</a><a class="btn btn-on-night" href="${demoHref}">${L('تابع رحلة محادثة', 'Follow a conversation')}</a></div>
   </div>
 </section>`;
 }

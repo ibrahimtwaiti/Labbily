@@ -53,8 +53,8 @@
       "events": [{ "ar": "تقييم جديد لموقع", "en": "A new location review", "to": "reviews" }] },
     { "id": "snapchat", "name": { "ar": "Snapchat", "en": "Snapchat" }, "code": "not_messaging", "commercial": "not_announced",
       "private": false, "public": null, "followups": false,
-      "text": { "ar": "لا يتيح Snapchat رسائل خدمة العملاء هنا؛ يُستخدم الملف العام مصدرًا للإحالة فقط.", "en": "Snapchat offers no customer-service messages here; the public profile is a referral source only." },
-      "limit": null,
+      "text": { "ar": "يربط ملفك العام على Snapchat ويزامن بياناته وإحصاءاته للقراءة فقط، ليبقى مصدرًا للإحالة إلى قنواتك الأخرى.", "en": "Links your Snapchat public profile and syncs its details and stats, read-only, as a referral source for your other channels." },
+      "limit": { "ar": "لا رسائل عملاء: لا يتيح Snapchat هنا إرسال الرسائل أو استقبالها. المزامنة مبنية ومختبرة محليًا، وتتطلب موافقة Snap على الحساب.", "en": "No customer messages: Snapchat does not allow sending or receiving messages here. The sync is built and tested locally and needs Snap to approve the account." },
       "events": [{ "ar": "زيارة من الملف العام", "en": "A visit from the public profile", "to": "referral" }] }
   ]
 }
