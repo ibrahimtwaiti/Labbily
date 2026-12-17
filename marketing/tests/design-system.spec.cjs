@@ -35,3 +35,12 @@ test('tokens: reduced motion zeroes durations', async ({ browser }) => {
   expect(d).toMatch(/^0s/);
   await ctx.close();
 });
+
+test('tokens R2: product-mirror samples render and pass axe', async ({ page }) => {
+  await page.goto('design-system/');
+  await expect(page.locator('.pw-pill')).toHaveCount(6);
+  const r = await new AxeBuilder({ page }).include('[aria-labelledby="ds-product"]').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(r.violations.map(v => v.id)).toEqual([]);
+  // stage meaning is carried by text, not colour alone
+  for (const pill of await page.locator('.pw-pill').all()) expect((await pill.textContent()).trim().length).toBeGreaterThan(1);
+});

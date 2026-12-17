@@ -43,3 +43,39 @@ Durations 160 / 260 / 480 ms, ease `cubic-bezier(.22,.8,.24,1)`. One orchestrate
 
 ## Content rules
 Every claim maps to `docs/blueprint/v1.0/P14/evidence/P14.02.md`. Product scenes use synthetic data and carry the label «محاكاة ببيانات مصطنعة / Simulation with sample data». No testimonials, customer logos, statistics or prices. Third-party channels are named in text; their logos are not used.
+
+## R2 (2026-12-17) — what changed and why
+Inputs added: UI UX Pro Max 2.15.0 run as an installed plugin (`--design-system`, B2B SaaS support inbox, rtl; `--domain landing` product demo; `--domain ux` motion), three structural 21st references (Crisp, Chatwoot, GitBook/Velt: structure only, no code), and local screenshots of the real workspace from the isolated fixture. Palette and type are unchanged: the brand wins over the tool's #2563EB/#EA580C and Plus Jakarta Sans.
+
+### Idea, sharpened
+The product itself is the hero. Every scene on the site is one **product window** (`src/product.mjs`, `assets/css/product.css`) that mirrors the workspace: icon rail with the official symbol, conversation list with stage pills and owner chips, a thread with the assignment event, an internal note with an @mention and the reply/note composer, and the customer card. One synthetic cast (Noura, Reem, Sara, Omar) tells the same story across pages. The lime **signal** still marks only the one live message.
+
+### Product-mirror tokens (`tokens.css`)
+| Token | Use | Contrast (text/fill) |
+|---|---|---|
+| `--st-new` / `-bg` #1E44D6 / #E8EEFF | stage pill: new | 6.35 |
+| `--st-int` / `-bg` #6B2FC0 / #F2EAFE | interested, in progress | 6.44 |
+| `--st-pay` / `-bg` #B3123F / #FDE8EE | payment | 5.84 |
+| `--st-cust` / `-bg` #8A4A0B / #FDF0E3 | customer | 6.12 |
+| `--st-done` / `-bg` #0E6B3B / #E7F6EE | resolved | 5.91 |
+| `--st-lost` / `-bg` #3F4A5E / #EEF0F4 | not interested | 7.82 |
+| `--note-bg` #FFF8E1, `--note-ink` #3D3209, `--note-tag` #735A05 | internal note, task | 11.92 / 6.19 |
+Ratios computed with the WCAG formula. Also: unread #B3121A on white 6.96, muted on the app canvas 7.45 and on tint 6.84. Pills are text + dot in one hue, so meaning never depends on colour alone. Product type runs one step smaller than the page (`--fs-app` 13px, `-s` 12px, `-xs` 11px) because it is a mirror of a dense tool; anything a visitor must read to understand the page is also said in page text.
+
+### Elevation and glass
+Three levels only: flat (page), `--shadow-frame` (product window), `--shadow-float` (a card raised above a window). **Glass** (`--glass`, `--glass-blur`) is allowed in exactly two places: the sticky header and floating overlays on a product window. Not on sections, cards or buttons.
+
+### Layout patterns
+- **Hero = product stage** (P14.03 R2, direction A): centred two-line promise, two actions, a tab bar of product modules, then a wide product window that starts above the fold on a 1440×900 screen. The tab bar switches the window (inbox, assignment and teams, customers and follow-ups, reports, automation).
+- **Journey** (`#demo`): the four-station ownership line (arrives, assigned, followed up, resolved) drives the inbox window step by step. All states are in the HTML; without JS the final state shows.
+- **Capabilities** as a bento of small product fragments (not icon cards): sizes follow how much there is to show.
+- Sections still separate by space, not boxes. Cards remain only for comparable sets (channels, plans).
+
+### Motion (one orchestrated moment)
+- The single unprompted moment: in the hero, the live message arrives and the "assigned to Reem" card rises over the window (`--dur-4`), once.
+- Everything else answers the visitor: tab switch (cross-fade `--dur-2`), journey steps, menu, header gaining its hairline once the page scrolls.
+- The journey plays one pass the first time it is seen, pauses off-screen and has a visible play/pause.
+- No scroll-triggered fade-ups on sections, no parallax, no scroll-jacking. `prefers-reduced-motion` zeroes all durations, shows the final states and hides the play control.
+
+### Accessibility of mirrors
+A product window used as illustration is `aria-hidden`, and its tab panel carries a short visible-to-AT summary of what the screen shows. The journey window is readable (it is the explanation) and step changes are announced in a polite live region.

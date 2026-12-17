@@ -25,6 +25,16 @@
   --dur-1:160ms; --dur-2:260ms; --dur-3:480ms; --ease:cubic-bezier(.22,.8,.24,1);
   /* focus: double ring readable on paper, mist and navy */
   --focus:0 0 0 3px var(--c-paper),0 0 0 5px var(--c-blue);
+  /* R2: product mirror. Stage pills follow the workspace (labbily/static): tinted fill, dot and text in one hue, text ≥ 4.5:1 */
+  --st-new:#1E44D6; --st-new-bg:#E8EEFF; --st-int:#6B2FC0; --st-int-bg:#F2EAFE; --st-pay:#B3123F; --st-pay-bg:#FDE8EE;
+  --st-cust:#8A4A0B; --st-cust-bg:#FDF0E3; --st-done:#0E6B3B; --st-done-bg:#E7F6EE; --st-lost:#3F4A5E; --st-lost-bg:#EEF0F4;
+  --note-bg:#FFF8E1; --note-line:#F0DC97; --note-ink:#3D3209; --note-tag:#735A05;
+  --unread:#B3121A; --app-canvas:#FAFAFB; --app-line:#ECEEF3;
+  --fs-app:.8125rem; --fs-app-s:.75rem; --fs-app-xs:.6875rem;
+  /* R2: elevation. frame = product window; float = a card raised above a window; glass = sticky header and floating overlays only */
+  --shadow-float:0 1px 0 rgba(11,26,92,.05),0 18px 40px -18px rgba(11,26,92,.38);
+  --glass:rgba(255,255,255,.84); --glass-blur:saturate(1.4) blur(14px);
+  --dur-4:720ms;
 }
 :lang(en){--fs-body:1rem; --lh-tight:1.12; --lh-body:1.6}
-@media (prefers-reduced-motion:reduce){:root{--dur-1:0ms;--dur-2:0ms;--dur-3:0ms}}
+@media (prefers-reduced-motion:reduce){:root{--dur-1:0ms;--dur-2:0ms;--dur-3:0ms;--dur-4:0ms}}
