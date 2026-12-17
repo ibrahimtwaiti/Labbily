@@ -23,6 +23,6 @@ test('site: no forms, inputs, dead buttons or empty links', () => {
     const html = fs.readFileSync(path.join(root, f), 'utf8');
     expect(html, f).not.toMatch(/<form|<input|<textarea|<select/i);
     expect(html, f).not.toMatch(/href="(#|javascript:[^"]*)?"/i);
-    for (const b of html.match(/<button[^>]*>/g) || []) expect(b, `${f}: ${b}`).toMatch(/data-menu-toggle|data-motion-toggle/);
+    for (const b of html.match(/<button[^>]*>/g) || []) expect(b, `${f}: ${b}`).toMatch(/data-menu-toggle|data-motion-toggle|data-case-to/);
   }
 });

@@ -57,36 +57,44 @@ for (const lang of ['ar', 'en']) {
     await page.clock.runFor(1500); // 2 it lands in the list and the count rises
     await expect(page.locator('.pw--live [data-row="a"]')).toBeVisible();
     await expect(count).toHaveText('13');
-    await page.clock.runFor(1700); // 3 it is opened, still unassigned
+    await page.clock.runFor(1700); // 3 it is opened; the AI agent reads it (OC2-C04)
     await expect(s).toHaveAttribute('data-view', 'a');
     await expect(page.locator('.pw--live [data-row="a"]')).toHaveClass(/is-sel/);
-    await expect(part(page, 'a', '.pw-thread__head .pw-pick--none')).toBeVisible();
-    await page.clock.runFor(1800); // 4 assigned: "Unassigned" must not stay visible (R2 regression)
+    await expect(part(page, 'a', '.pw-ai')).toBeVisible();
+    await expect(page.locator('.ev--ai[data-part="a"]')).toBeVisible();
+    // "Unassigned" must not stay visible once the agent owns it (R2 regression)
     await expect(part(page, 'a', '.pw-thread__head .pw-pick--none')).toBeHidden();
-    await expect(part(page, 'a', '.pw-thread__head .pw-pick:not(.pw-pick--none)')).toBeVisible();
-    await expect(page.locator('.ev--assign[data-part="a"]')).toBeVisible();
-    await page.clock.runFor(2000); // 5 typing
-    await expect(part(page, 'a', '.pw-typing')).toBeVisible();
-    await page.clock.runFor(2400); // 6 sent
-    await expect(part(page, 'a', '.pw-msg--out')).toBeVisible();
-    await expect(part(page, 'a', '.pw-typing')).toBeHidden();
-    await page.clock.runFor(1800); // 7 read, and the stage moves
+    await expect(part(page, 'a', '.pw-thread__head .pw-pick--ai')).toBeVisible();
+    await page.clock.runFor(1800); // 4 the agent writes
+    await expect(part(page, 'a', '.pw-typing--ai')).toBeVisible();
+    await expect(part(page, 'a', '.pw-ai')).toBeHidden();
+    await page.clock.runFor(2000 + 2400); // 6 automatic reply from an approved answer
+    await expect(part(page, 'a', '.pw-msg--ai')).toBeVisible();
+    await expect(part(page, 'a', '.pw-typing--ai')).toBeHidden();
+    await page.clock.runFor(1800); // 7 read, the customer answers, and the stage moves
     await expect(part(page, 'a', '.pw-state[data-state="read"]')).toBeVisible();
     await expect(page.locator('.ev--stage[data-part="a"]')).toBeVisible();
-    await page.clock.runFor(2200); // 8 shown elsewhere: the follow-up task
-    await expect(page.locator('.ev--task')).toBeVisible();
+    await page.clock.runFor(2200); // 8 a smart follow-up is scheduled, in the thread, the panel and the event
+    await expect(part(page, 'a', '.pw-sys--follow')).toBeVisible();
+    await expect(page.locator('.ev--follow[data-part="a"]')).toBeVisible();
     await page.clock.runFor(3400); // 9 resolved
     await expect(s).toHaveAttribute('data-beat', '9');
     await expect(count).toHaveText('12');
     await page.clock.runFor(2800); // next conversation, B; A stays open until B is opened
     await expect(s).toHaveAttribute('data-scn', 'b');
     await expect(s).toHaveAttribute('data-view', 'a');
-    await expect(page.locator('.ev--task')).toBeHidden();
-    await page.clock.runFor(3600);
+    await expect(page.locator('.ev--follow')).toBeHidden();
+    await page.clock.runFor(3600); // B 3: opened, the agent reads it
     await expect(s).toHaveAttribute('data-view', 'b');
     await expect(part(page, 'b', '')).toHaveCount(2); // thread and details of B, those of A hidden
     await expect(part(page, 'a', '.pw-msgs')).toBeHidden();
-    await page.clock.runFor(20000);
+    await page.clock.runFor(1800); // B 4: the customer asked for a person, so the agent hands over
+    await expect(part(page, 'b', '.pw-sys--handover')).toBeVisible();
+    await expect(page.locator('.ev--handover[data-part="b"]')).toBeVisible();
+    await expect(part(page, 'b', '.pw-thread__head .pw-pick--ai')).toBeHidden();
+    await page.clock.runFor(2000 + 2400 + 1800 + 2200); // B 8: the teammate replied; a task is shown
+    await expect(page.locator('.ev--task[data-part="b"]')).toBeVisible();
+    await page.clock.runFor(12000);
     await expect(s).toHaveAttribute('data-scn', 'a');
     expect(await page.evaluate(() => window.__noReload)).toBe(true);
   });
@@ -274,8 +282,17 @@ test('scenes: under reduced motion every scene still shows its content (regressi
   await page.goto('/');
   const pills = page.locator('.sc-life__pills .pw-pill');
   await pills.first().scrollIntoViewIfNeeded();
-  const shown = await pills.evaluateAll(els => els.filter(e => getComputedStyle(e).opacity !== '0').length);
+  const shown = await pills.evaluateAll(els => els.filter(e => getComputedStyle(e).display !== 'none' && getComputedStyle(e).opacity !== '0').length);
   expect(shown).toBe(1);
+  // OC2: the larger scenes rest on a complete frame: an AI outcome, a sent follow-up step, a finished run, one channel event
+  await page.locator('#ai-agents').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-ai]')).toHaveAttribute('data-step', '2');
+  await expect(page.locator('.ai-lane[data-c="0"] .ai-out')).toHaveCSS('opacity', '1');
+  await expect(page.locator('[data-fu]')).toHaveAttribute('data-step', '3');
+  await page.locator('#automation').scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-wf] .wf-n.is-done')).not.toHaveCount(0);
+  await page.locator('.channels-band').scrollIntoViewIfNeeded();
+  await expect(page.locator('.cn__events li.is-on')).toHaveCount(1);
   for (const sel of ['.sc-inbox__rows li', '.sc-lane', '.sc-flow__node', '.sc-notes .pw-msg--note', '.sc-tasks__card']) {
     expect(await page.locator(sel).first().evaluate(e => getComputedStyle(e).opacity), sel).not.toBe('0');
   }
@@ -432,13 +449,14 @@ test('loops: every looping animation ends where it starts, or the difference can
   // each allowed difference is invisible when the cycle restarts:
   const HIDDEN = {
     'sc-beam:transform': 'the light is outside its clipped link at both ends',
-    'sc-pill:opacity': 'stepped hand-off: the next pill appears in the same frame',
     'sc-in-5:transform': 'opacity is 0 at both ends',
     'sc-ping:transform': 'opacity is 0 at both ends',
     'sc-check:backgroundColor': 'its task card (sc-in-5, same 5 s) is at opacity 0',
     'sc-check:boxShadow': 'its task card (sc-in-5, same 5 s) is at opacity 0',
     'sc-strike:backgroundSize': 'its task card (sc-in-5, same 5 s) is at opacity 0',
-    'beam-flow:strokeDashoffset': 'the offset moves by exactly one dash period (120)',
+    'wf-beam:strokeDashoffset': 'the offset moves by exactly one dash period (14 + 400)',
+    'ev-spin:transform': 'a full turn of the agent spinner: 0deg and 360deg are the same angle',
+    'cn-beam:strokeDashoffset': 'the offset moves by exactly one dash period (16 + 100)',
     'beam-turn:--beam-a': '0deg and 360deg are the same angle (listed by Firefox and WebKit only)',
     'sc-arrive:backgroundColor': 'opacity is 0 at both ends (listed by Firefox and WebKit only)',
   };

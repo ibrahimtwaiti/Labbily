@@ -3,8 +3,8 @@
   "revision": "R3",
   "branch": "docs/blueprint-v1.0",
   "base": "9013f13",
-  "status": "P14_R3_OWNER_VISUAL_REVIEW_READY",
-  "target": "P14_R3_OWNER_VISUAL_REVIEW_READY",
+  "status": "P14_R3_CORRECTIONS_REVIEW_READY",
+  "target": "P14_R3_CORRECTIONS_REVIEW_READY",
   "tools": {
     "21st_mcp": "refused: owner sign-in required (retried in R3.03, refused again)",
     "21st_calls": 0,
@@ -77,6 +77,12 @@
       "title": "Preview and handover",
       "status": "done",
       "evidence": "R3.10.md"
+    },
+    {
+      "id": "OC2",
+      "title": "Owner corrections 2: visual refinement and capability alignment (C01-C07)",
+      "status": "done",
+      "evidence": "OWNER-CORRECTIONS-2.md, CAPABILITY-SOURCES.md"
     }
   ],
   "preview": {

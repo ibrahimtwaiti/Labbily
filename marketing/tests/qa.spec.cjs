@@ -43,8 +43,8 @@ for (const base of ['', 'en/']) {
     test.skip(browserName === 'webkit', 'WebKit does not tab to links by default');
     await page.goto(base);
     await page.keyboard.press('Tab');
-    await expect(page.locator('.skip')).toBeFocused();
-    await expect(page.locator('.skip')).toBeInViewport();
+    await expect(page.locator('.skip[href="#main"]')).toBeFocused();
+    await expect(page.locator('.skip[href="#main"]')).toBeInViewport();
     await page.keyboard.press('Enter');
     await expect(page.locator('#main')).toBeFocused();
     await page.keyboard.press('Tab');

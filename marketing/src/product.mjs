@@ -31,15 +31,19 @@ const MARKS = {
   webchat: '<path class="cm-fill" d="M5.5 4.5h13A2 2 0 0 1 20.5 6.5v8.5a2 2 0 0 1-2 2H10.2l-4.6 3.4V17H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2z"/><circle class="cm-cut" cx="8.3" cy="10.8" r="1.25"/><circle class="cm-cut" cx="12" cy="10.8" r="1.25"/><circle class="cm-cut" cx="15.7" cy="10.8" r="1.25"/>',
   tiktok: '<path class="cm-fill" d="M14 2h3.2c.2 2.5 1.7 4.3 4.4 4.6v3.3a8.5 8.5 0 0 1-4.4-1.6V16a6 6 0 1 1-7-5.9v3.4a2.8 2.8 0 1 0 3.8 2.6Z"/>',
   snapchat: '<path class="cm-snap" d="M6.9 10c-.6-3.8 1.3-7 5.1-7s5.7 3.2 5.1 7c1.2.3 2-.9 2.5-.1.5 1-1.4 1.7-2.2 2.1.4 2.2 2.3 3.9 4.1 4.4-.3 1-1.4 1.2-2.6 1.4l-.5 1.4c-1.3-.3-2.2-.4-3.3.4-1.8 1.5-4.4 1.5-6.2 0-1.1-.8-2-.7-3.3-.4l-.5-1.4c-1.2-.2-2.3-.4-2.6-1.4 1.8-.5 3.7-2.2 4.1-4.4-.8-.4-2.7-1.1-2.2-2.1.5-.8 1.3.4 2.5.1Z"/>',
+  // C05: channels added in P13 (Telegram bot, X, Google Business Profile reviews)
+  telegram: '<path class="cm-fill" d="M20.6 4.4 3.4 11c-1.1.4-1.1 1.1-.2 1.4l4.3 1.4 1.7 5.1c.2.6.4.7.8.7s.6-.2.8-.4l2.1-2 4.4 3.2c.8.5 1.4.2 1.6-.7l2.9-13.5c.3-1.2-.4-1.7-1.1-1.4Z"/><path class="cm-cut" d="m8.6 13.5 8.7-5.5c.4-.3.8-.1.5.2l-7.2 6.6-.3 3Z"/>',
+  x: '<path class="cm-fill" d="M17.2 3.5h3.1l-6.7 7.6 7.9 9.4h-6.2l-4.8-5.9-5.5 5.9H1.9l7.2-8.1L1.5 3.5h6.3l4.4 5.3Zm-1.1 15.2h1.7L7.1 5.2H5.3Z"/>',
+  googlebusiness: '<path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.6 9.6 0 0 0 12 2 10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1z"/>',
 };
-export const CHANNEL_NAMES = { whatsapp: ['واتساب', 'WhatsApp'], instagram: ['إنستغرام', 'Instagram'], messenger: ['ماسنجر', 'Messenger'], webchat: ['دردشة الموقع', 'Website chat'], tiktok: ['تيك توك', 'TikTok'], snapchat: ['سناب شات', 'Snapchat'] };
+export const CHANNEL_NAMES = { whatsapp: ['واتساب', 'WhatsApp'], instagram: ['إنستغرام', 'Instagram'], messenger: ['ماسنجر', 'Messenger'], webchat: ['دردشة الموقع', 'Website chat'], tiktok: ['تيك توك', 'TikTok'], snapchat: ['سناب شات', 'Snapchat'], telegram: ['تيليجرام', 'Telegram'], x: ['إكس', 'X'], googlebusiness: ['تقييمات Google', 'Google reviews'] };
 export const badge = (ch, size = '') => `<span class="ch-badge${size ? ' ch-badge--' + size : ''}" data-ch="${ch}" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${MARKS[ch]}</svg></span>`;
 
 /** Avatar as in the workspace: initial on a pastel of the contact's hue, an optional channel badge at the corner. */
-const av = (letter, hue = 222, { ch = '', size = '' } = {}) =>
+export const av = (letter, hue = 222, { ch = '', size = '' } = {}) =>
   `<span class="pw-av${size ? ' pw-av--' + size : ''}" style="--hue:${hue}" aria-hidden="true">${esc(letter)}${ch ? badge(ch) : ''}</span>`;
-const pill = (kind, label, extra = '') => `<span class="pw-pill pw-pill--${kind}"${extra}>${esc(label)}</span>`;
-const svg = (c, id) => `<svg class="pw-ic" aria-hidden="true" focusable="false"><use href="${c.asset('brand/icons.svg')}#${id}"></use></svg>`;
+export const pill = (kind, label, extra = '') => `<span class="pw-pill pw-pill--${kind}"${extra}>${esc(label)}</span>`;
+export const svg = (c, id) => `<svg class="pw-ic" aria-hidden="true" focusable="false"><use href="${c.asset('brand/icons.svg')}#${id}"></use></svg>`;
 const TICK = '<path d="M5 12.5l4 4L19 7"/>', TICKS = '<path d="M2 12.5l4 4L16 7"/><path d="M11.5 15.5l1 1L22.5 7"/>';
 const ticks = (state, a, b) => `<span class="pw-state" data-state="${state}"${at(a, b)}><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${state === 'sent' ? TICK : TICKS}</svg></span>`;
 
@@ -185,38 +189,124 @@ export function inbox(c) {
   return settle(list(c, { live }) + thread(c, s, { b: { assign: 0 }, extra: note }) + details(c, s, { b: { task: 0 } }), 99);
 }
 
-/* ---- R3.04/R3.05: the hero's live window. Two conversations alternate; each plays beats 1-9 (site.js). ----
-   1 a message arrives (notification) · 2 it lands in the list and the count rises · 3 it is opened · 4 it is assigned
-   5 the agent types · 6 the reply is sent · 7 it is read and the customer's stage moves · 8 the event shows elsewhere
-   (a follow-up task, the stage board) · 9 it is resolved and the next conversation begins. */
-const HB = { in: 0, assign: 4, typing: 5, out: 6, read: 7, stage: 7, task: 8, resolve: 9 };
-export function liveScene(c) {
-  const all = SCN(c);
+/* ---- Owner corrections 2 · C04: the hero's live window. An AI agent works the inbox first (labbily/agent_engine.py):
+   A it answers from an approved answer, the customer replies and a smart follow-up is scheduled (P13.13-P13.16);
+   B the customer asks for a person, so the agent hands over to a teammate with a note and the team replies.
+   Beats (site.js, unchanged engine): 1 a message arrives · 2 it lands in the list · 3 opened, the agent reads it
+   4 A the agent writes / B hand-over · 5 typing · 6 reply sent · 7 the conversation moves on and a status changes
+   8 shown elsewhere (A smart follow-up, B a task) · 9 done, the other scenario begins. ---- */
+const AGENT = c => [t(c.lang, 'و', 'A'), t(c.lang, 'وكيل الطلبات', 'Orders agent'), 222];
+const HERO = c => {
   const k = cast(c);
+  return {
+    a: { p: k.noura, ch: 'whatsapp', time: '10:42', reply: '10:42', mode: 'auto',
+      in: t(c.lang, 'متى تفتحون يوم الجمعة؟', 'What time do you open on Friday?'),
+      out: t(c.lang, 'نفتح يوم الجمعة من 4 عصرًا حتى 11 مساءً. هل تريدين حجز موعد استلام؟', 'On Friday we open from 4 pm to 11 pm. Would you like to book a pickup time?'),
+      in2: t(c.lang, 'جميل، سأفكر وأعود إليكم.', 'Great, I’ll think about it and get back to you.'),
+      from: ['new', t(c.lang, 'جديد', 'New')], to: ['int', t(c.lang, 'مهتم', 'Interested')] },
+    b: { p: k.khaled, ch: 'messenger', time: '11:05', reply: '11:07', mode: 'handover', human: k.sara,
+      in: t(c.lang, 'وصل طلبي تالفًا، أريد التحدث مع موظف.', 'My order arrived damaged. I want to talk to a person.'),
+      note: t(c.lang, 'سبب التحويل: طلب العميل موظفًا · طلب تالف. الخطوة التالية: مراجعة الفريق.', 'Hand-over reason: the customer asked for a person · damaged order. Next: team review.'),
+      out: t(c.lang, 'آسفون يا خالد. سنرسل لك بديلًا اليوم، هل تشاركني صورة الطلب؟', 'Sorry, Khaled. We’ll send a replacement today. Could you share a photo of the order?'),
+      typed: t(c.lang, 'آسفون يا خالد. سنرسل…', 'Sorry, Khaled. We’ll send…') },
+  };
+};
+/** The agent's chip: an avatar with a small spark, as an owner or a sender. */
+const agentAv = c => { const g = AGENT(c); return `<span class="pw-av pw-av--sm pw-av--ai" style="--hue:${g[2]}" aria-hidden="true">${esc(g[0])}</span>`; };
+const STATE = {
+  open: ['مفتوحة', 'Open'], customer: ['بانتظار العميل', 'Waiting on customer'], team: ['بانتظار الفريق', 'Waiting on team'], progress: ['قيد المعالجة', 'In progress'],
+};
+const st = (c, key, a, b) => `<span class="pw-st pw-st--${key}"${at(a, b)}>${P(c, ...STATE[key])}</span>`;
+
+function heroThread(c, s, id) {
+  const g = AGENT(c);
+  const name = esc(g[1]);
+  const auto = s.mode === 'auto';
+  const states = auto ? st(c, 'open', null, 8) + st(c, 'customer', 8) : st(c, 'open', null, 4) + st(c, 'team', 4, 7) + st(c, 'progress', 7);
+  const owner = `<span class="pw-pick pw-pick--none"${at(null, 3)}>${svg(c, 'team')}${P(c, 'غير مسند', 'Unassigned')}</span>
+    <span class="pw-pick pw-pick--ai"${at(3, auto ? null : 4)}>${agentAv(c)}${name}</span>${auto ? '' : `<span class="pw-pick"${at(4)}>${who(s.human)}${esc(s.human[1])}</span>`}`;
+  const reading = `<li class="pw-ai"${at(3, 4)}>${agentAv(c)}<span>${P(c, `${g[1]} يقرأ الرسالة ويبحث في الإجابات المعتمدة`, `${g[1]} is reading the message and checking approved answers`)}</span><i></i><i></i><i></i></li>`;
+  const msgs = auto
+    ? `${reading}
+      <li class="pw-typing pw-typing--ai"${at(4, 6)} aria-hidden="true"><span>${name}</span><i></i><i></i><i></i></li>
+      <li class="pw-msg pw-msg--out pw-msg--ai"${at(6)}><span class="pw-msg__sender">${name} · ${P(c, 'رد تلقائي من إجابة معتمدة', 'automatic reply from an approved answer')}</span>${esc(s.out)}<small><time>${s.reply}</time>${ticks('sent', 6, 7)}${ticks('read', 7)}</small></li>
+      <li class="pw-msg pw-msg--in" style="--hue:${s.p[2]}" data-initial="${esc(s.p[0])}"${at(7)}><span class="pw-msg__sender">${esc(s.p[1])}</span>${esc(s.in2)}<small><time>10:46</time></small></li>
+      <li class="pw-sys pw-sys--follow"${at(8)}><span>${P(c, 'متابعة ذكية مجدولة غدًا 10:00 ص · تتوقف إذا ردّت العميلة', 'Smart follow-up scheduled for tomorrow 10:00 am · stops if she replies')}</span></li>`
+    : `${reading}
+      <li class="pw-sys pw-sys--handover"${at(4)}><span>${P(c, `حوّل ${g[1]} المحادثة إلى ${s.human[1]} · توقّف الرد الآلي`, `${g[1]} handed over to ${s.human[1]} · automatic replies paused`)}</span></li>
+      <li class="pw-msg pw-msg--note"${at(4)}><span class="pw-msg__sender">${P(c, `ملاحظة داخلية · ${g[1]}`, `Internal note · ${g[1]}`)}</span>${esc(s.note)}<small><time>11:05</time></small></li>
+      <li class="pw-typing"${at(5, 6)} aria-hidden="true"><span>${esc(s.human[1])}</span><i></i><i></i><i></i></li>
+      <li class="pw-msg pw-msg--out"${at(6)}><span class="pw-msg__sender">${esc(s.human[1])}</span>${esc(s.out)}<small><time>${s.reply}</time>${ticks('sent', 6, 7)}${ticks('read', 7)}</small></li>`;
+  const typing = auto
+    ? `<span class="pw-composer__ph">${P(c, 'اكتب رسالة', 'Write a message')}</span>`
+    : `<span class="pw-composer__ph"${at(null, 5)}>${P(c, 'اكتب رسالة', 'Write a message')}</span><span class="pw-composer__typed"${at(5, 6)}><span>${esc(s.typed)}</span></span><span class="pw-composer__ph"${at(6)}>${P(c, 'اكتب رسالة', 'Write a message')}</span>`;
+  return `<div class="pw-thread" data-part="${id}">
+    <div class="pw-thread__head">${av(s.p[0], s.p[2], { ch: s.ch, size: 'lg' })}
+      <span class="pw-thread__who"><b>${esc(s.p[1])}</b><small><span class="pw-caps">${esc(t(c.lang, ...CHANNEL_NAMES[s.ch]))}</span> · ${states}</small></span>
+      ${owner}<span class="pw-iconbtn">${svg(c, 'list')}</span></div>
+    <ol class="pw-msgs">
+      <li class="pw-day"><span>${P(c, 'اليوم', 'Today')}</span></li>
+      <li class="pw-msg pw-msg--in" style="--hue:${s.p[2]}" data-initial="${esc(s.p[0])}"${at(0)}><span class="pw-msg__sender">${esc(s.p[1])}</span>${esc(s.in)}<small><time>${s.time}</time></small></li>
+      ${msgs}
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><div class="pw-composer__text">${typing}</div>
+    <div class="pw-composer__bar"><span class="pw-send"${auto ? '' : ' data-pulse-at="5"'}>${svg(c, 'send')}</span>
+      <span class="pw-seg"><span class="on">${svg(c, 'chat')}${P(c, 'رد', 'Reply')}</span><span>${svg(c, 'note')}${P(c, 'ملاحظة', 'Note')}</span></span>
+      <span class="pw-tools">${svg(c, 'note')}${svg(c, 'calendar')}${svg(c, 'link-out')}</span></div></div>
+  </div>`;
+}
+
+function heroDetails(c, s, id) {
+  const g = AGENT(c);
+  const auto = s.mode === 'auto';
+  const stage = auto ? `${pill(s.from[0], s.from[1], at(null, 7))}${pill(s.to[0], s.to[1], at(7))}` : pill('cust', t(c.lang, 'عميل', 'Customer'));
+  const owner = auto ? `<span class="pw-muted"${at(null, 3)}>—</span><span${at(3)}>${esc(g[1])}</span>`
+    : `<span class="pw-muted"${at(null, 3)}>—</span><span${at(3, 4)}>${esc(g[1])}</span><span${at(4)}>${esc(s.human[1])}</span>`;
+  const panel = auto
+    ? `<div class="pw-panel pw-follow"${at(8)}><span class="pw-follow__ic">${svg(c, 'clock')}</span><span><b>${P(c, 'متابعة ذكية · الخطوة 1 من 2', 'Smart follow-up · step 1 of 2')}</b><small>${P(c, 'غدًا 10:00 ص · ضمن ساعات العمل', 'Tomorrow 10:00 am · within business hours')}</small></span></div>`
+    : `<div class="pw-panel pw-task"${at(8)}><span class="pw-check"></span><span><b>${P(c, 'إرسال بديل لخالد', 'Send Khaled a replacement')}</b><small>${P(c, `اليوم 4:00 م · ${s.human[1]} · تذكير قبل 30 دقيقة`, `Today 4:00 pm · ${s.human[1]} · reminder 30 minutes before`)}</small></span></div>`;
+  return `<aside class="pw-details" data-part="${id}"><p class="pw-tabsline"><span class="on">${P(c, 'التفاصيل', 'Details')}</span><span>${P(c, 'المهام', 'Tasks')}</span></p>
+    <div class="pw-panel"><p class="pw-panel__head">${P(c, 'حقول جهة الاتصال', 'Contact fields')}</p>
+      <div class="pw-person">${av(s.p[0], s.p[2], { ch: s.ch, size: 'lg' })}<b>${esc(s.p[1])}</b></div>
+      <dl class="pw-kv">
+        <dt>${P(c, 'القناة', 'Channel')}</dt><dd>${badge(s.ch)}${esc(t(c.lang, ...CHANNEL_NAMES[s.ch]))}</dd>
+        <dt>${P(c, 'المرحلة', 'Stage')}</dt><dd>${stage}</dd>
+        <dt>${P(c, 'المسؤول', 'Owner')}</dt><dd>${owner}</dd>
+        <dt>${P(c, 'الوكيل الذكي', 'AI agent')}</dt><dd>${auto ? P(c, 'يرد تلقائيًا', 'Replies automatically') : `<span${at(null, 4)}>${P(c, 'يرد تلقائيًا', 'Replies automatically')}</span><span${at(4)}>${P(c, 'متوقف لهذه المحادثة', 'Paused for this chat')}</span>`}</dd>
+      </dl></div>
+    ${panel}
+  </aside>`;
+}
+
+export function liveScene(c) {
+  const all = HERO(c);
+  const g = AGENT(c);
   const liveRow = (id, s) => row(c, [s.p[0], s.p[2], s.p[1], s.in, s.time, s.ch, ''], {
     cls: ' pw-row--live', extra: ` data-row="${id}"`,
     unread: `<span class="pw-unread"${at(2, 3)}>1</span>`,
-    ownerHtml: `<span class="pw-owner-none"${at(null, 4)}>${svg(c, 'team')}</span><span${at(4)}>${who(s.agent)}</span>`,
+    ownerHtml: `<span class="pw-owner-none"${at(null, 3)}>${svg(c, 'team')}</span><span${at(3, s.mode === 'auto' ? null : 4)}>${agentAv(c)}</span>${s.mode === 'auto' ? '' : `<span${at(4)}>${who(s.human)}</span>`}`,
   });
-  // Static state (no JS, reduced motion): conversation A near its end (beat 8); B is the earlier, resolved one.
+  // Static state (no JS, reduced motion): conversation A near its end (beat 8); B is the earlier, finished one.
   const rows = settle(liveRow('a', all.a), 8).replace('pw-row--live', 'pw-row--live is-sel') + settle(liveRow('b', all.b), 9);
-  const parts = id => settle(thread(c, all[id], { b: HB, scope: ` data-part="${id}"` }) + details(c, all[id], { b: HB, scope: ` data-part="${id}"` }), id === 'a' ? 8 : 9);
+  const parts = id => settle(heroThread(c, all[id], id) + heroDetails(c, all[id], id), id === 'a' ? 8 : 9);
   const win = frame(c, list(c, { live: rows, count: '13', countAttr: ' data-count' }) + parts('a') + parts('b'), { hidden: true, cls: 'pw--live' });
-  // Event cards raised above the window, each tied to a beat of the current conversation.
+  const reading = (id, s) => `<div class="ev ev--ai" data-part="${id}"${at(3, s.mode === 'auto' ? 6 : 4)}>${agentAv(c)}<span><b>${P(c, `${g[1]} يعالج الرسالة`, `${g[1]} is on it`)}</b><small>${s.mode === 'auto' ? P(c, 'وجد إجابة معتمدة · يرد تلقائيًا', 'Found an approved answer · replying') : P(c, 'يقرأ الرسالة…', 'Reading the message…')}</small></span><span class="ev__spin" aria-hidden="true"></span></div>`;
   const ev = (id, s) => `
     <div class="ev ev--msg" data-part="${id}"${at(1, 3)}>${av(s.p[0], s.p[2], { ch: s.ch })}<span><b>${P(c, `رسالة جديدة من ${s.p[1]}`, `New message from ${s.p[1]}`)}</b><small>${esc(s.in)}</small></span></div>
-    <div class="ev ev--assign" data-part="${id}"${at(4, 6)}>${av(s.agent[0], s.agent[2])}<span><b>${P(c, `أُسندت إلى ${s.agent[1]}`, `Assigned to ${s.agent[1]}`)}</b><small>${P(c, `تلقائيًا · الأقل انشغالًا · ${s.load[0]} من ${s.load[1]}`, `Automatically · least busy · ${s.load[0]} of ${s.load[1]}`)}</small></span></div>
-    <div class="ev ev--stage" data-part="${id}"${at(7, 9)}><span><b>${P(c, 'تحدّثت مرحلة العميل', 'Customer stage updated')}</b><small class="ev__pills">${pill(s.from[0], s.from[1])}<span class="ev__to" aria-hidden="true"></span>${pill(s.to[0], s.to[1])}</small></span></div>
-    ${id === 'a'
-      ? `<div class="ev ev--task" data-part="a"${at(8, 10)}><span class="pw-check"></span><span><b>${P(c, 'مهمة متابعة أُنشئت', 'Follow-up task created')}</b><small>${P(c, 'الخميس 3:30 م · مرتبطة بنورة', 'Thursday 3:30 pm · linked to Noura')}</small></span></div>`
-      : `<div class="ev ev--board" data-part="b"${at(8, 10)}><b>${P(c, 'مراحل العملاء', 'Customer stages')}</b><span class="ev__board"><span>${P(c, 'مهتم', 'Interested')}<i></i></span><span>${P(c, 'دفع', 'Payment')}<i class="on">${esc(s.p[1])}</i></span></span></div>`}`;
+    ${reading(id, s)}
+    ${s.mode === 'auto'
+      ? `<div class="ev ev--stage" data-part="${id}"${at(7, 9)}><span><b>${P(c, 'تحدّثت مرحلة العميل', 'Customer stage updated')}</b><small class="ev__pills">${pill(s.from[0], s.from[1])}<span class="ev__to" aria-hidden="true"></span>${pill(s.to[0], s.to[1])}</small></span></div>
+    <div class="ev ev--follow" data-part="${id}"${at(8, 10)}><span class="ev__clock" aria-hidden="true">${svg(c, 'clock')}</span><span><b>${P(c, 'متابعة ذكية مجدولة', 'Smart follow-up scheduled')}</b><small>${P(c, 'غدًا 10:00 ص · تتوقف إذا ردّت نورة', 'Tomorrow 10:00 am · stops if Noura replies')}</small></span></div>`
+      : `<div class="ev ev--handover" data-part="${id}"${at(4, 6)}>${who(s.human)}<span><b>${P(c, `تحويل إلى ${s.human[1]}`, `Handed over to ${s.human[1]}`)}</b><small>${P(c, 'طلب العميل موظفًا · مع ملخص للفريق', 'The customer asked for a person · with a summary')}</small></span></div>
+    <div class="ev ev--stage" data-part="${id}"${at(7, 9)}><span><b>${P(c, 'تحدّثت حالة المحادثة', 'Conversation status updated')}</b><small class="ev__pills"><span class="pw-st pw-st--team">${P(c, ...STATE.team)}</span><span class="ev__to" aria-hidden="true"></span><span class="pw-st pw-st--progress">${P(c, ...STATE.progress)}</span></small></span></div>
+    <div class="ev ev--task" data-part="${id}"${at(8, 10)}><span class="pw-check"></span><span><b>${P(c, 'مهمة متابعة أُنشئت', 'Follow-up task created')}</b><small>${P(c, `اليوم 4:00 م · ${s.human[1]}`, `Today 4:00 pm · ${s.human[1]}`)}</small></span></div>`}`;
   return `<div class="stage__tilt">${win}<div class="stage__events" aria-hidden="true">${settle(ev('a', all.a), 8)}${ev('b', all.b)}</div></div>`;
 }
 
 /** What the hero shows, in words, for screen readers and as the static fallback. */
 export const liveSummary = c => t(c.lang,
-  'عرض حي لصندوق وارد لبيلي ببيانات مصطنعة: تصل رسالة من نورة على واتساب، فتظهر في القائمة ويرتفع العدد، ثم تُسند تلقائيًا إلى ريم الأقل انشغالًا، فتكتب ردًا وترسله، ثم تُقرأ الرسالة وتنتقل نورة إلى مرحلة «مهتم» وتُنشأ مهمة متابعة، وتُحل المحادثة. ثم تبدأ محادثة خالد على إنستغرام بالطريقة نفسها.',
-  'A live view of the Labbily inbox with sample data: Noura’s WhatsApp message arrives, lands in the list and the count rises, it is assigned automatically to Reem, the least busy, who types and sends a reply; the message is read, Noura moves to the Interested stage, a follow-up task is created and the conversation is resolved. Then Khaled’s Instagram conversation starts the same way.');
+  'عرض حي لصندوق وارد لبيلي ببيانات مصطنعة، بالتناوب بين حالتين. الأولى: تصل رسالة نورة على واتساب، فيقرؤها الوكيل الذكي ويرد تلقائيًا من إجابة معتمدة، وتكمل نورة المحادثة، فتنتقل إلى مرحلة «مهتم» وتُجدول متابعة ذكية تتوقف إذا ردّت. الثانية: يطلب خالد على ماسنجر التحدث مع موظف، فيحوّل الوكيل المحادثة إلى سارة مع ملاحظة داخلية ويتوقف الرد الآلي، فترد سارة وتصبح المحادثة قيد المعالجة وتُنشأ مهمة متابعة.',
+  'A live view of the Labbily inbox with sample data, alternating two cases. First, Noura’s WhatsApp message arrives; the AI agent reads it and replies automatically from an approved answer, Noura carries on, moves to the Interested stage, and a smart follow-up is scheduled that stops if she replies. Second, Khaled asks on Messenger to talk to a person; the agent hands the conversation to Sara with an internal note and pauses its replies, Sara answers, the conversation becomes In progress and a follow-up task is created.');
 
 /* ---- R3.06: the story stage. One window, six steps; position 1.00-6.99 comes from the scroll. ---- */
 export function storyStage(c) {
@@ -355,12 +445,13 @@ export const SCENES = {
   reports: c => `<div class="sc-report"><div class="sc-report__kpi"><small>${P(c, 'محلولة اليوم', 'Resolved today')}</small><b>27</b></div>
     <div class="sc-report__bars">${[38, 52, 44, 61, 57, 70, 48].map((h, i) => `<i style="--h:${h / 100};--i:${i}"></i>`).join('')}</div>
     <div class="sc-report__path">${['new', 'int', 'pay', 'cust', 'lost'].map((k, i) => `<i class="pw-stagebar--${k}" style="--v:${[1, .55, .26, .21, .14][i]}"></i>`).join('')}</div></div>`,
-  // C6: the customer card moves through the stages.
+  // C6 / OC2-C02: the customer card moves through the real stage columns. site.js measures each slot and moves the
+  // card there; the stage pill on the card shows the column it rests in. Without JS it rests in the first column.
   lifecycle: c => {
     const st = [['new', t(c.lang, 'جديد', 'New')], ['int', t(c.lang, 'مهتم', 'Interested')], ['pay', t(c.lang, 'دفع', 'Payment')], ['cust', t(c.lang, 'عميل', 'Customer')]];
     const k = cast(c);
-    return `<div class="sc-life"><div class="sc-life__cols">${st.map(([kind, label]) => `<span class="sc-life__col pw-col--${kind}"><b>${esc(label)}</b></span>`).join('')}</div>
-      <div class="sc-life__card">${av(k.khaled[0], k.khaled[2], { ch: 'instagram', size: 'sm' })}<b>${esc(k.khaled[1])}</b><span class="sc-life__pills">${st.map(([kind, label]) => pill(kind, label)).join('')}</span></div></div>`;
+    const card = `<div class="sc-life__card" data-stage="0">${av(k.khaled[0], k.khaled[2], { ch: 'instagram', size: 'sm' })}<b>${esc(k.khaled[1])}</b><span class="sc-life__pills">${st.map(([kind, label], i) => pill(kind, label, ` data-s="${i}"`)).join('')}</span></div>`;
+    return `<div class="sc-life" data-life><ol class="sc-life__cols">${st.map(([kind, label], i) => `<li class="sc-life__col pw-col--${kind}"><b>${esc(label)}</b><span class="sc-life__slot">${i ? '' : card}</span></li>`).join('')}</ol></div>`;
   },
   // C4, C18: an internal note mentions a teammate, who is notified.
   notes: c => {
