@@ -6,6 +6,7 @@ and the three browsers of the locked Playwright release. No downloads here.
 """
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +15,25 @@ LTEES=[sys.executable,'tools/ai-engineering/ltees.py']
 PHASE=Path('docs/blueprint/v1.0/P13')
 ENGINES=('chromium-desktop','firefox-tablet','webkit-mobile')
 JOURNEYS='p13-connect p13-delay p13-tiktok p13-eligibility p13-social p13-handoff p13-usage p13-operator'
+
+
+def chromium_covered(selected):
+    """Only reuse LTEES shards when they cover the complete browser directory."""
+    commands=next((s['commands'] for s in selected if s['name']=='browser'),[])
+    if not commands:
+        return False
+    specs={p.name for p in Path('tests/browser').rglob('*.spec.cjs')}
+    for i,command in enumerate(commands,1):
+        args=shlex.split(command)
+        if args[:4]!=['npx','playwright','test','--project=chromium-desktop']:
+            return False
+        filters=args[4:]
+        if len(commands)>1:
+            if not filters or filters.pop()!=f'--shard={i}/{len(commands)}':
+                return False
+        if not specs.issubset(filters) or any(f.startswith('-') for f in filters):
+            return False
+    return True
 
 
 def freeze():
@@ -52,8 +72,9 @@ def freeze():
         if subprocess.run(['node','-e',probe],capture_output=True).returncode:
             raise SystemExit(f'Install {project} before freezing the gate')
         # File-based shards keep every original test and Playwright's original per-test deadlines.
-        for shard in range(1,7):
-            add(engine+str(shard),f'npx playwright test --project={project} --shard={shard}/6')
+        if engine!='chromium' or not chromium_covered(selected):
+            for shard in range(1,7):
+                add(engine+str(shard),f'npx playwright test --project={project} --shard={shard}/6')
         motion=f'P13_MATRIX=1 npx playwright test --project={project} {JOURNEYS} -g "D0[1-9] |D10 "'
         if engine=='webkit':
             # Full-density mobile emulation also exercises the 1440px journeys.
