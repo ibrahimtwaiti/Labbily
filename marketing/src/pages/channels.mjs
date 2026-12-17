@@ -26,28 +26,30 @@ export function channelList(c, channels) {
   if (!channels.length) {
     return `${notice}<p class="empty" data-channels-empty>${L('لا توجد قنوات موثقة لعرضها الآن.', 'There are no documented channels to show right now.')}</p>`;
   }
-  const groups = [
-    ['ready', L('جاهزة في المنصة', 'Built into the platform')],
-    ['blocked', L('غير متاحة للمراسلة الآن', 'Not available for messaging now')],
-    ['not_messaging', null],
-  ];
-  const card = ch => `<li class="channel" data-channel="${esc(ch.id)}">
-      <h3 class="channel__name" lang="${/[\u0600-\u06FF]/.test(ch.name[c.lang]) ? 'ar' : 'en'}">${esc(ch.name[c.lang])}</h3>
-      <p class="channel__text">${esc(ch.text[c.lang])}</p>
-      ${ch.limit ? `<p class="channel__limit">${esc(ch.limit[c.lang])}</p>` : ''}
-      <dl class="channel__status">
-        <div><dt>${L('في المنصة', 'In the platform')}</dt><dd>${esc(L(...STATUS[ch.code]))}</dd></div>
-        <div><dt>${L('الإتاحة التجارية', 'Commercial availability')}</dt><dd>${ch.commercial === 'available' ? L('متاحة', 'Available') : L('لم تُعلن بعد', 'Not announced yet')}</dd></div>
-      </dl></li>`;
+  const lang = name => (/[\u0600-\u06FF]/.test(name) ? 'ar' : 'en');
+  const head = [L('القناة', 'Channel'), L('ما تفعله في لبيلي', 'What it does in Labbily'), L('في المنصة', 'In the platform'), L('الإتاحة التجارية', 'Commercial availability')];
+  // Explicit roles keep table semantics when the narrow layout restyles rows as blocks.
+  const row = ch => `<tr class="channel" role="row" data-channel="${esc(ch.id)}">
+        <th scope="row" role="rowheader" class="channel__name" lang="${lang(ch.name[c.lang])}">${esc(ch.name[c.lang])}</th>
+        <td role="cell" data-label="${esc(head[1])}"><p class="channel__text">${esc(ch.text[c.lang])}</p>${ch.limit ? `<p class="channel__limit">${esc(ch.limit[c.lang])}</p>` : ''}</td>
+        <td role="cell" data-label="${esc(head[2])}"><span class="status status--${esc(ch.code)}">${esc(L(...STATUS[ch.code]))}</span></td>
+        <td role="cell" data-label="${esc(head[3])}">${ch.commercial === 'available' ? L('متاحة', 'Available') : L('لم تُعلن بعد', 'Not announced yet')}</td>
+      </tr>`;
+  const group = (list, title) => (list.length ? `<tbody role="rowgroup"><tr class="channels__group" role="row"><th colspan="4" scope="colgroup" role="columnheader">${title}</th></tr>${list.map(row).join('')}</tbody>` : '');
   const ready = channels.filter(ch => ch.code === 'ready');
   const other = channels.filter(ch => ch.code !== 'ready');
   return `${notice}
-  ${ready.length ? `<h2 class="group-title" id="ready-title">${groups[0][1]}</h2><ul class="channels" aria-labelledby="ready-title">${ready.map(card).join('')}</ul>` : ''}
-  ${other.length ? `<h2 class="group-title" id="other-title">${groups[1][1]}</h2><ul class="channels channels--quiet" aria-labelledby="other-title">${other.map(card).join('')}</ul>` : ''}`;
+  <table class="channels" role="table">
+    <caption class="visually-hidden">${L('حالة كل قناة في لبيلي', 'Status of each channel in Labbily')}</caption>
+    <thead role="rowgroup"><tr role="row">${head.map(h => `<th scope="col" role="columnheader">${h}</th>`).join('')}</tr></thead>
+    ${group(ready, L('جاهزة في المنصة', 'Built into the platform'))}
+    ${group(other, L('غير متاحة للمراسلة الآن', 'Not available for messaging now'))}
+  </table>`;
 }
 
 export function body(c) {
   const L = (ar, en) => t(c.lang, ar, en);
+  const day = `<time datetime="${esc(data.reviewed)}" dir="ltr">${esc(data.reviewed)}</time>`;
   return `${pageHead(c, {
     title: L('القنوات كما هي فعلًا', 'Channels, as they actually are'),
     lede: L('تصل رسائل القنوات المربوطة إلى صندوق وارد واحد. نعرض هنا حالة كل قناة دون مبالغة.', 'Messages from connected channels arrive in one inbox. Here is the status of each channel, without overstatement.'),
@@ -55,7 +57,7 @@ export function body(c) {
 <section class="section section--flush-top" aria-label="${L('حالة القنوات', 'Channel status')}">
   <div class="wrap channels-wrap">
     ${channelList(c, data.channels)}
-    <p class="fine">${L(`آخر مراجعة: ${data.reviewed}. أسماء القنوات علامات تجارية لأصحابها، ولا تعني شراكة.`, `Last reviewed: ${data.reviewed}. Channel names are trademarks of their owners and do not imply partnership.`)}</p>
+    <p class="fine">${L(`آخر مراجعة: ${day}. أسماء القنوات علامات تجارية لأصحابها، ولا تعني شراكة.`, `Last reviewed: ${day}. Channel names are trademarks of their owners and do not imply partnership.`)}</p>
   </div>
 </section>
 ${ctaBand(c, {

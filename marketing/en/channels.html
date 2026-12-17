@@ -43,51 +43,43 @@
 <section class="section section--flush-top" aria-label="Channel status">
   <div class="wrap channels-wrap">
     <div class="notice" role="note"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#clock"></use></svg><p>We have not announced commercial availability for any channel yet. Below is what is built into the platform and its current limits. Request access to find out what can be turned on for your workspace.</p></div>
-  <h2 class="group-title" id="ready-title">Built into the platform</h2><ul class="channels" aria-labelledby="ready-title"><li class="channel" data-channel="whatsapp">
-      <h3 class="channel__name" lang="en">WhatsApp Business</h3>
-      <p class="channel__text">Official WhatsApp Business messages in the shared inbox.</p>
-      <p class="channel__limit">Currently in test mode: one test number with no live customer sending; going live needs Meta approval.</p>
-      <dl class="channel__status">
-        <div><dt>In the platform</dt><dd>Built into the platform</dd></div>
-        <div><dt>Commercial availability</dt><dd>Not announced yet</dd></div>
-      </dl></li><li class="channel" data-channel="instagram">
-      <h3 class="channel__name" lang="en">Instagram</h3>
-      <p class="channel__text">Direct messages to your professional account.</p>
-      <p class="channel__limit">Direct messages only; public engagement is not available.</p>
-      <dl class="channel__status">
-        <div><dt>In the platform</dt><dd>Built into the platform</dd></div>
-        <div><dt>Commercial availability</dt><dd>Not announced yet</dd></div>
-      </dl></li><li class="channel" data-channel="messenger">
-      <h3 class="channel__name" lang="en">Facebook Messenger</h3>
-      <p class="channel__text">Messages to your Facebook Page arrive in the inbox.</p>
-
-      <dl class="channel__status">
-        <div><dt>In the platform</dt><dd>Built into the platform</dd></div>
-        <div><dt>Commercial availability</dt><dd>Not announced yet</dd></div>
-      </dl></li><li class="channel" data-channel="webchat">
-      <h3 class="channel__name" lang="en">Website chat</h3>
-      <p class="channel__text">Conversations from your website visitors arrive in the same inbox.</p>
-
-      <dl class="channel__status">
-        <div><dt>In the platform</dt><dd>Built into the platform</dd></div>
-        <div><dt>Commercial availability</dt><dd>Not announced yet</dd></div>
-      </dl></li></ul>
-  <h2 class="group-title" id="other-title">Not available for messaging now</h2><ul class="channels channels--quiet" aria-labelledby="other-title"><li class="channel" data-channel="tiktok">
-      <h3 class="channel__name" lang="en">TikTok</h3>
-      <p class="channel__text">Needs TikTok Business Messaging approval, which is not available yet.</p>
-
-      <dl class="channel__status">
-        <div><dt>In the platform</dt><dd>Awaiting platform approval</dd></div>
-        <div><dt>Commercial availability</dt><dd>Not announced yet</dd></div>
-      </dl></li><li class="channel" data-channel="snapchat">
-      <h3 class="channel__name" lang="en">Snapchat</h3>
-      <p class="channel__text">Snapchat offers no customer-service messages here; it is a referral source only.</p>
-
-      <dl class="channel__status">
-        <div><dt>In the platform</dt><dd>No messaging</dd></div>
-        <div><dt>Commercial availability</dt><dd>Not announced yet</dd></div>
-      </dl></li></ul>
-    <p class="fine">Last reviewed: 2026-12-16. Channel names are trademarks of their owners and do not imply partnership.</p>
+  <table class="channels" role="table">
+    <caption class="visually-hidden">Status of each channel in Labbily</caption>
+    <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Channel</th><th scope="col" role="columnheader">What it does in Labbily</th><th scope="col" role="columnheader">In the platform</th><th scope="col" role="columnheader">Commercial availability</th></tr></thead>
+    <tbody role="rowgroup"><tr class="channels__group" role="row"><th colspan="4" scope="colgroup" role="columnheader">Built into the platform</th></tr><tr class="channel" role="row" data-channel="whatsapp">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">WhatsApp Business</th>
+        <td role="cell" data-label="What it does in Labbily"><p class="channel__text">Official WhatsApp Business messages in the shared inbox.</p><p class="channel__limit">Currently in test mode: one test number with no live customer sending; going live needs Meta approval.</p></td>
+        <td role="cell" data-label="In the platform"><span class="status status--ready">Built into the platform</span></td>
+        <td role="cell" data-label="Commercial availability">Not announced yet</td>
+      </tr><tr class="channel" role="row" data-channel="instagram">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Instagram</th>
+        <td role="cell" data-label="What it does in Labbily"><p class="channel__text">Direct messages to your professional account.</p><p class="channel__limit">Direct messages only; public engagement is not available.</p></td>
+        <td role="cell" data-label="In the platform"><span class="status status--ready">Built into the platform</span></td>
+        <td role="cell" data-label="Commercial availability">Not announced yet</td>
+      </tr><tr class="channel" role="row" data-channel="messenger">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Facebook Messenger</th>
+        <td role="cell" data-label="What it does in Labbily"><p class="channel__text">Messages to your Facebook Page arrive in the inbox.</p></td>
+        <td role="cell" data-label="In the platform"><span class="status status--ready">Built into the platform</span></td>
+        <td role="cell" data-label="Commercial availability">Not announced yet</td>
+      </tr><tr class="channel" role="row" data-channel="webchat">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Website chat</th>
+        <td role="cell" data-label="What it does in Labbily"><p class="channel__text">Conversations from your website visitors arrive in the same inbox.</p></td>
+        <td role="cell" data-label="In the platform"><span class="status status--ready">Built into the platform</span></td>
+        <td role="cell" data-label="Commercial availability">Not announced yet</td>
+      </tr></tbody>
+    <tbody role="rowgroup"><tr class="channels__group" role="row"><th colspan="4" scope="colgroup" role="columnheader">Not available for messaging now</th></tr><tr class="channel" role="row" data-channel="tiktok">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">TikTok</th>
+        <td role="cell" data-label="What it does in Labbily"><p class="channel__text">Needs TikTok Business Messaging approval, which is not available yet.</p></td>
+        <td role="cell" data-label="In the platform"><span class="status status--blocked">Awaiting platform approval</span></td>
+        <td role="cell" data-label="Commercial availability">Not announced yet</td>
+      </tr><tr class="channel" role="row" data-channel="snapchat">
+        <th scope="row" role="rowheader" class="channel__name" lang="en">Snapchat</th>
+        <td role="cell" data-label="What it does in Labbily"><p class="channel__text">Snapchat offers no customer-service messages here; it is a referral source only.</p></td>
+        <td role="cell" data-label="In the platform"><span class="status status--not_messaging">No messaging</span></td>
+        <td role="cell" data-label="Commercial availability">Not announced yet</td>
+      </tr></tbody>
+  </table>
+    <p class="fine">Last reviewed: <time datetime="2026-12-17" dir="ltr">2026-12-17</time>. Channel names are trademarks of their owners and do not imply partnership.</p>
   </div>
 </section>
 <section class="section cta-band section--navy" aria-labelledby="cta-title">

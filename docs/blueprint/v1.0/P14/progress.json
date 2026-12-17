@@ -2,7 +2,7 @@
   "phase": "P14",
   "branch": "docs/blueprint-v1.0",
   "status": "in_progress",
-  "next": "P14.08",
+  "next": "P14.09",
   "packs": [
     {
       "id": "P14.00",
@@ -65,7 +65,7 @@
       "title": "القنوات",
       "status": "done",
       "evidence": "evidence/P14.08.md",
-      "r2": "pending"
+      "r2": "done"
     },
     {
       "id": "P14.09",
