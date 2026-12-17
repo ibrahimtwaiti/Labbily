@@ -2,8 +2,10 @@
 
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0
 
-Owner authorized P13 on this existing branch only. [P13.20 · Z-Q21](P13/evidence/P13.20.md) locally verified at `4c80177500e74078627ad8c12a97551d32f226d7`.
-Resume **P13.21** via LTEES status and context. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
+Owner authorized P13 on this existing branch only. [P13.21 · Z-Q22](P13/evidence/P13.21.md) locally verified at `08cd34429842bebff38b3cfecd688ccf7c11226b`.
+Ready for final owner review. P13 execution stops here.
+[Review and 118 requirement dispositions](P13/REVIEW.md) · [Arabic operations and rollback](P13/OPERATIONS-AR.md) · [Integrated gate](P13/evidence/P13.20.md).
+22 local gates verified. External verification BLOCKED. COMMERCIAL_BLOCKED. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
 
 ## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-15 UTC
 
