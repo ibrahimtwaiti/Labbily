@@ -1,0 +1,26 @@
+{
+  "reviewed": "2026-12-16",
+  "review_after": "P13 closure (X and Zernio are in development on the same branch and are not listed until verified)",
+  "sources": ["labbily/service.py CHANNELS", "labbily/static/channel-directory.js", "labbily/webchat.py"],
+  "commercial_note": "No channel has a commercial availability announcement. Set commercial to \"available\" only with an owner-approved announcement.",
+  "channels": [
+    { "id": "whatsapp", "name": { "ar": "WhatsApp Business", "en": "WhatsApp Business" }, "code": "ready", "commercial": "not_announced",
+      "text": { "ar": "رسائل واتساب الرسمية في صندوق الوارد المشترك.", "en": "Official WhatsApp Business messages in the shared inbox." },
+      "limit": { "ar": "الوضع الحالي تجريبي: رقم اختبار واحد دون إرسال فعلي للعملاء، ويتطلب التشغيل موافقة Meta.", "en": "Currently in test mode: one test number with no live customer sending; going live needs Meta approval." } },
+    { "id": "instagram", "name": { "ar": "Instagram", "en": "Instagram" }, "code": "ready", "commercial": "not_announced",
+      "text": { "ar": "الرسائل المباشرة لحسابك الاحترافي.", "en": "Direct messages to your professional account." },
+      "limit": { "ar": "الرسائل الخاصة فقط؛ التفاعل العام غير متاح.", "en": "Direct messages only; public engagement is not available." } },
+    { "id": "messenger", "name": { "ar": "Facebook Messenger", "en": "Facebook Messenger" }, "code": "ready", "commercial": "not_announced",
+      "text": { "ar": "رسائل صفحتك على فيسبوك تصل إلى صندوق الوارد.", "en": "Messages to your Facebook Page arrive in the inbox." },
+      "limit": null },
+    { "id": "webchat", "name": { "ar": "دردشة الموقع", "en": "Website chat" }, "code": "ready", "commercial": "not_announced",
+      "text": { "ar": "محادثات زوار موقعك تصل إلى صندوق الوارد نفسه.", "en": "Conversations from your website visitors arrive in the same inbox." },
+      "limit": null },
+    { "id": "tiktok", "name": { "ar": "TikTok", "en": "TikTok" }, "code": "blocked", "commercial": "not_announced",
+      "text": { "ar": "يحتاج موافقة TikTok على رسائل الأعمال، وهي غير متاحة بعد.", "en": "Needs TikTok Business Messaging approval, which is not available yet." },
+      "limit": null },
+    { "id": "snapchat", "name": { "ar": "Snapchat", "en": "Snapchat" }, "code": "not_messaging", "commercial": "not_announced",
+      "text": { "ar": "لا يتيح Snapchat رسائل خدمة العملاء هنا؛ يُستخدم مصدرًا للإحالة فقط.", "en": "Snapchat offers no customer-service messages here; it is a referral source only." },
+      "limit": null }
+  ]
+}

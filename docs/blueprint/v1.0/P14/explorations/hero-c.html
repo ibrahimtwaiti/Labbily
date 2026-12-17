@@ -1,0 +1,32 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C — رحلة رسالة بخطوات</title><link rel="stylesheet" href="proto.css">
+<style>
+.hero{padding:clamp(40px,6vw,88px) clamp(20px,5vw,64px);max-width:1320px;margin:auto;display:grid;gap:40px}
+.copy{display:grid;gap:20px;max-width:820px}
+.journey{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
+.steps{list-style:none;padding:0;display:grid;gap:6px;counter-reset:s}
+.steps button{all:unset;cursor:pointer;display:grid;grid-template-columns:28px 1fr;gap:10px;padding:14px;border-radius:14px;width:100%;box-sizing:border-box}
+.steps button[aria-selected=true]{background:var(--mist);box-shadow:inset 0 0 0 1px var(--line)}
+.steps .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-weight:700;font-size:13px}
+.steps [aria-selected=true] .n{background:var(--lime);border-color:var(--lime)}
+.steps small{display:block;color:var(--muted)}
+.panel{padding:20px;display:grid;gap:10px;min-height:300px;align-content:start}
+@media (max-width:900px){.journey{grid-template-columns:1fr}.steps{grid-auto-flow:column;overflow-x:auto}.steps small{display:none}}
+</style>
+<header class="bar"><img src="../../../../../labbily/static/labbily/logos/on-light.svg" alt="Labbily"><nav><a>المزايا</a><a>القنوات</a><a>الباقات</a><a>عن لبيلي</a></nav></header>
+<section class="hero"><div class="copy"><h1>من أول رسالة حتى آخر رد، فريقك يعرف من يتابع كل عميل.</h1>
+<p class="lede">لبيلي يجمع محادثات عملائك في صندوق وارد واحد، ويسند كل محادثة للموظف المتاح، ويُظهر حالتها حتى تُحل.</p>
+<div class="ctas"><a class="btn primary" href="#">شاهد كيف تعمل لبيلي</a><a class="btn ghost" href="#">اطلب الوصول</a></div></div>
+<div class="journey"><ol class="steps" role="tablist">
+<li><button role="tab" aria-selected="true" data-i="0"><span class="n">1</span><span><b>تصل الرسالة</b><small>إلى صندوق وارد الفريق</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-i="1"><span class="n">2</span><span><b>تُسند تلقائيًا</b><small>للموظف الأقل انشغالًا</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-i="2"><span class="n">3</span><span><b>يتابعها الفريق</b><small>رد وملاحظة داخلية</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-i="3"><span class="n">4</span><span><b>تُغلق بحالة واضحة</b><small>ومتابعة مجدولة</small></span></button></li></ol>
+<div class="mock"><div class="panel" id="p"></div><div class="sim">محاكاة ببيانات مصطنعة</div></div></div></section>
+<script>
+const S=[`<div class="chip"><span class="dot"></span>جديدة</div><div class="msg">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.</div>`,
+`<div class="chip"><span class="dot"></span>قيد المعالجة · ريم</div><div class="msg">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.</div><div class="row"><span class="av">ر</span><b>أُسندت إلى ريم</b><span class="tag">3 محادثات مفتوحة</span></div>`,
+`<div class="chip"><span class="dot"></span>قيد المعالجة · ريم</div><div class="msg">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.</div><div class="msg note">ملاحظة داخلية: الطلب جاهز في الفرع الشمالي.</div><div class="msg out">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.</div>`,
+`<div class="chip">محلولة</div><div class="msg out">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.</div><div class="chip">متابعة مجدولة: الخميس</div>`];
+const p=document.getElementById('p'),b=[...document.querySelectorAll('[role=tab]')];
+function go(i){b.forEach((x,j)=>x.setAttribute('aria-selected',j==i));p.innerHTML=S[i]}b.forEach(x=>x.onclick=()=>go(+x.dataset.i));go(new URLSearchParams(location.search).get('s')||0);
+</script>

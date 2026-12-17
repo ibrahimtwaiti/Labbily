@@ -1,0 +1,123 @@
+{
+  "phase": "P14",
+  "branch": "docs/blueprint-v1.0",
+  "status": "in_progress",
+  "next": "P14.05",
+  "packs": [
+    {
+      "id": "P14.00",
+      "title": "حدود العمل",
+      "status": "done",
+      "evidence": "evidence/P14.00.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.01",
+      "title": "الأدوات",
+      "status": "done",
+      "evidence": "evidence/P14.01.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.02",
+      "title": "المحتوى",
+      "status": "done",
+      "evidence": "evidence/P14.02.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.03",
+      "title": "اتجاه التصميم",
+      "status": "done",
+      "evidence": "evidence/P14.03.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.04",
+      "title": "نظام التصميم",
+      "status": "done",
+      "evidence": "evidence/P14.04.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.05",
+      "title": "المكونات",
+      "status": "done",
+      "evidence": "evidence/P14.05.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.06",
+      "title": "الرئيسية",
+      "status": "done",
+      "evidence": "evidence/P14.06.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.07",
+      "title": "المزايا والحلول",
+      "status": "done",
+      "evidence": "evidence/P14.07.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.08",
+      "title": "القنوات",
+      "status": "done",
+      "evidence": "evidence/P14.08.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.09",
+      "title": "الأسعار والتجربة",
+      "status": "done",
+      "evidence": "evidence/P14.09.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.10",
+      "title": "التعريف والسياسات",
+      "status": "done",
+      "evidence": "evidence/P14.10.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.11",
+      "title": "التجاوب والتعريب",
+      "status": "done",
+      "evidence": "evidence/P14.11.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.12",
+      "title": "الأداء والبحث",
+      "status": "done",
+      "evidence": "evidence/P14.12.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.13",
+      "title": "التحقق",
+      "status": "done",
+      "evidence": "evidence/P14.13.md",
+      "r2": "pending"
+    },
+    {
+      "id": "P14.14",
+      "title": "التسليم",
+      "status": "done",
+      "evidence": "evidence/P14.14.md",
+      "r2": "pending"
+    }
+  ],
+  "integration": "pending",
+  "calls_21st": 0,
+  "tested_candidate": "e9bc9616fbfb56c85f7c38e74e58c0069ef8ea2e",
+  "handover": "HANDOVER.md",
+  "revision": {
+    "id": 2,
+    "reason": "Owner directive 2026-12-17: rerun P14.00-P14.14 with 21st MCP and UI UX Pro Max now available; raise to enterprise SaaS level. R1 evidence kept; R2 appended per pack.",
+    "status": "in_progress",
+    "calls_21st": 3
+  }
+}
