@@ -1,0 +1,65 @@
+"""Freeze Z-Q21 with the repository selectors plus all mandatory local suites.
+
+Generate P12 baselines from f244ae8 with the candidate visual spec before use.
+Run from the project root with LABBILY_LOCAL_ONLY=1, a disposable local PG server
+and the three browsers of the locked Playwright release. No downloads here.
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+LTEES=[sys.executable,'tools/ai-engineering/ltees.py']
+PHASE=Path('docs/blueprint/v1.0/P13')
+ENGINES=('chromium-desktop','firefox-tablet','webkit-mobile')
+JOURNEYS='p13-connect p13-delay p13-tiktok p13-eligibility p13-social p13-handoff p13-usage p13-operator'
+
+
+def freeze():
+    if os.getenv('LABBILY_LOCAL_ONLY')!='1' or os.getenv('VERCEL_ENV') or not __debug__:
+        raise SystemExit('Local verification only')
+    records=json.loads((PHASE/'progress.json').read_text())['completed']
+    for i in range(20):
+        task='P13.'+str(i)
+        evidence=(PHASE/'evidence'/(task+'.md')).read_text()
+        if not records[task]['verified_reports'] or records[task]['sha'] not in evidence:
+            raise SystemExit('Check evidence for '+task)
+    if len(list(Path('tests/visual/__screenshots__').glob('*/*.png')))!=192:
+        raise SystemExit('Expected 192 P12 snapshots')
+    base=records['P13.19']['sha']
+    args=['candidate','--base',base]
+    selected=json.loads(subprocess.check_output([*LTEES,'select','--closure','--base',base]))['suites']
+    def add(label,command):
+        if not any(command in suite['commands'] for suite in selected):
+            args.extend(['--add',label+'::'+command])
+    add('python-full','python -m unittest discover -s tests')
+    add('node-full','node --test tests/test_*.cjs')
+    add('i18n','node scripts/i18n/check.cjs')
+    add('check','npm run check')
+    add('postgres','PYTHONPATH=.:tests python -m scripts.qa.p13_postgres')
+    for case in ('phone','tiktok','review'):
+        add('pg-'+case,'python -m scripts.p13_'+case+'_race')
+    for case in ('channel','followup'):
+        add('load-'+case,'python -m scripts.p13_'+case+'_load')
+    for project in ENGINES:
+        engine=project.split('-')[0]
+        # Missing binaries fail the gate without recording hundreds of fictitious browser failures.
+        probe="const fs=require('node:fs'); const path="+("process.env.PW_CHROMIUM_PATH||" if engine=='chromium' else '')
+        probe+=f"require('playwright').{engine}.executablePath(); if(!fs.existsSync(path))throw Error('Missing '+path)"
+        command='node -e "'+probe+'"'
+        add(engine+'-installed',command)
+        if subprocess.run(['node','-e',probe],capture_output=True).returncode:
+            print(project,'unavailable. Required preflight will fail.',flush=True)
+            continue
+        # File-based shards keep every original test and Playwright's original per-test deadlines.
+        for shard in range(1,7):
+            add(engine+str(shard),f'npx playwright test --project={project} --shard={shard}/6')
+        add(engine+'-motion',f'P13_MATRIX=1 npx playwright test --project={project} {JOURNEYS} -g "D0[1-9] |D10 "')
+    add('a11y','npm run qa:a11y')
+    add('visual','npm run qa:visual -- --update-snapshots=none')
+    subprocess.run([*LTEES,*args],check=True)
+
+
+if __name__=='__main__':
+    freeze()

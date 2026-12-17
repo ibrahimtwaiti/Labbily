@@ -1,9 +1,7 @@
-const {test,expect}=require('./fixture.cjs');
+const {expect}=require('./fixture.cjs');
+const {journey}=require('./p13-matrix.cjs');
 
-for(const lang of ['ar','en'])test('Scoped delay and burst recovery '+lang,async({page,baseURL})=>{
-  const ar=lang==='ar';
-  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
-  if(ar)await page.setViewportSize({width:390,height:844});
+journey('D03 D08','Scoped delay and burst recovery',async({page,baseURL,lang,ar})=>{
   const login=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},
     data:{email:'service@example.test',password:'service-test-password'}});
   expect(login.ok()).toBeTruthy();
@@ -82,7 +80,7 @@ for(const lang of ['ar','en'])test('Scoped delay and burst recovery '+lang,async
   const details=page.locator('#thread-details');
   if(await details.getAttribute('aria-pressed')==='false')await details.press('Enter');
   await expect(page.locator('#customer-context')).toBeVisible();
-  if(ar)await page.keyboard.press('Escape');
+  if(page.viewportSize().width<1200)await page.keyboard.press('Escape');
   else await details.press('Enter');
   if(await page.locator('#back-to-tickets').isVisible()){
     await page.locator('#back-to-tickets').press('Enter');

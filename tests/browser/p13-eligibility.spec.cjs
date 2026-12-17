@@ -1,9 +1,7 @@
-const {test,expect}=require('./fixture.cjs');
+const {expect}=require('./fixture.cjs');
+const {journey}=require('./p13-matrix.cjs');
 
-for(const lang of ['ar','en'])test('Only the latest policy result is announced '+lang,async({page,baseURL})=>{
-  const ar=lang==='ar';
-  if(ar)await page.setViewportSize({width:390,height:844});
-  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
+journey('D05','Only the latest policy result is announced',async({page,baseURL,lang,ar})=>{
   const login=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},
     data:{email:'service@example.test',password:'service-test-password'}});
   expect(login.ok()).toBeTruthy();

@@ -1,6 +1,7 @@
-const {test,expect}=require('./fixture.cjs');
+const {expect}=require('./fixture.cjs');
+const {journey}=require('./p13-matrix.cjs');
 
-for(const lang of ["ar","en"])test("X audiences and public confirmation "+lang,async({page,baseURL})=>{
+journey('D06','X audiences and public confirmation',async({page,baseURL,lang,ar})=>{
   const login=async(email,password)=>{
     const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
     expect(result.ok()).toBeTruthy();
@@ -19,9 +20,6 @@ for(const lang of ["ar","en"])test("X audiences and public confirmation "+lang,a
   };
   const {state}=await post('v2/zernio/start',{channel:'x'});
   const {account}=await post('v2/zernio/complete',{state,decision:'allow'});
-  const ar=lang==='ar';
-  if(ar)await page.setViewportSize({width:390,height:844});
-  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
   const path='v2/zernio/social/'+account+'/';
   await post(path+'sample');
   await post(path+'sample');

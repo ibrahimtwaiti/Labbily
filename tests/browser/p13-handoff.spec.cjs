@@ -1,6 +1,7 @@
-const {test,expect}=require('./fixture.cjs');
+const {expect}=require('./fixture.cjs');
+const {journey}=require('./p13-matrix.cjs');
 
-for(const lang of ["ar","en"])test("Local assistant handoff "+lang,async({page,baseURL})=>{
+journey('D07','Local assistant handoff',async({page,baseURL,lang,ar})=>{
   const login=async(email,password)=>{
     const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
     expect(result.ok()).toBeTruthy();
@@ -26,9 +27,6 @@ for(const lang of ["ar","en"])test("Local assistant handoff "+lang,async({page,b
   await post('v2/identities/'+item.identity_id+'/consents',{purpose:'conversation_automation',source:'fixture'});
   const detail=async()=> (await page.request.get('/api/v2/tickets/'+item.id)).json();
   const snapshot=await detail();
-  const ar=lang==='ar';
-  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
-  if(ar)await page.setViewportSize({width:390,height:844});
   let finish,started;
   const held=new Promise(resolve=>finish=resolve);
   const requested=new Promise(resolve=>started=resolve);

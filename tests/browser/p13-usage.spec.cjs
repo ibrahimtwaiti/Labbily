@@ -1,6 +1,7 @@
-const {test,expect}=require('./fixture.cjs');
+const {expect}=require('./fixture.cjs');
+const {journey}=require('./p13-matrix.cjs');
 
-for(const lang of ["ar","en"])test("Usage selection and export "+lang,async({page,baseURL})=>{
+journey('D09','Usage selection and export',async({page,baseURL,lang,ar})=>{
   const login=async(email,password)=>{
     const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
     expect(result.ok()).toBeTruthy();
@@ -19,9 +20,6 @@ for(const lang of ["ar","en"])test("Usage selection and export "+lang,async({pag
   };
   const {state}=await post('v2/zernio/start',{channel:'x'});
   const {account}=await post('v2/zernio/complete',{state,decision:'allow'});
-  const ar=lang==='ar';
-  if(ar)await page.setViewportSize({width:390,height:844});
-  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
   await page.goto('/app/channels?lang='+lang);
   await page.locator('[data-usage-open]').press('Enter');
   const drawer=page.locator('.v3-drawer[open]'),table=drawer.locator('table');

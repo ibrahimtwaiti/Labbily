@@ -1,8 +1,7 @@
-const {test,expect}=require('./fixture.cjs');
+const {expect}=require('./fixture.cjs');
+const {journey}=require('./p13-matrix.cjs');
 
-for(const lang of ['ar','en'])test('simulated X consent, safe resume and revoke '+lang,async({page,baseURL})=>{
-  if(lang==='ar')await page.setViewportSize({width:390,height:844});
-  await page.emulateMedia({reducedMotion:lang==='ar'?'reduce':'no-preference'});
+journey('D01 D02','simulated X consent, safe resume and revoke',async({page,baseURL,lang,ar})=>{
   const login=async(email,password)=>{
     const result=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
     expect(result.ok()).toBeTruthy();
@@ -20,6 +19,8 @@ for(const lang of ['ar','en'])test('simulated X consent, safe resume and revoke 
   await open.press('Enter');
   const drawer=page.locator('dialog[open].v3-drawer');
   const choose=name=>drawer.locator('[data-choice='+name+']');
+  await drawer.locator('[data-stage] summary').press('Enter');
+  await expect(drawer.locator('[data-stage] details')).toContainText(ar?'الرصيد':'funding');
   await choose('start').click();
   await expect(drawer.locator('[role=alert]')).not.toBeEmpty();
   await expect(drawer.locator('.v3-trigger')).toBeFocused();
@@ -38,9 +39,24 @@ for(const lang of ['ar','en'])test('simulated X consent, safe resume and revoke 
   await choose('deny').click();
   await expect(drawer.locator('[data-progress]')).toContainText(lang==='ar'?'رُفض':'declined');
   await choose('start').click();
+  await page.route('**/api/v2/zernio/complete',route=>route.fulfill({
+    status:402,json:{detail:'insufficient_balance'}}),{times:1});
+  await choose('allow').press('Enter');
+  await expect(drawer.locator('[data-progress]')).toContainText(ar?'الرصيد':'balance');
+  await expect(choose('health')).toHaveCount(0);
+  await choose('start').click();
+  let release,started;
+  const pending=new Promise(resolve=>started=resolve),held=new Promise(resolve=>release=resolve);
+  await page.route('**/api/v2/zernio/complete',async route=>{
+    started();await held;await route.continue();
+  },{times:1});
   let completions=0;
   page.on('request',r=>{if(r.url().endsWith('/zernio/complete'))completions++});
   await choose('allow').evaluate(b=>{b.click();b.click()});
+  await pending;
+  await expect(choose('health')).toHaveCount(0);
+  await expect(choose('allow')).toBeDisabled();
+  release();
   await expect(choose('health')).toBeVisible();
   expect(completions).toBe(1);
   await expect(drawer).toContainText(lang==='ar'?'محاكاة':'simulation');
