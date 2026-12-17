@@ -37,13 +37,18 @@ for (const lang of ['ar', 'en']) {
       const href = await tile.locator('.bento__text a').getAttribute('href');
       expect(href).toMatch(/^features\.html(#(inbox|assignment|lifecycle|reports|roles|automation))?$/);
     }
-    // a beam per built channel, none for the rest
-    await expect(page.locator('.beams__glow path')).toHaveCount(channels.filter(ch => ch.code === 'ready').length);
-    // channels come from channels.json: built channels and the rest, never a commercial claim
-    const ready = channels.filter(ch => ch.code === 'ready').map(ch => ch.name[lang]);
-    const other = channels.filter(ch => ch.code !== 'ready').map(ch => ch.name[lang]);
-    await expect(page.locator('.channels-band__list > div').nth(0).locator('li')).toHaveText(ready);
-    await expect(page.locator('.channels-band__list > div').nth(1).locator('li')).toHaveText(other);
+    // OC2-C05: the network shows every channel in channels.json once, styled by its status; the path type comes from
+    // what the channel carries, so a channel without private messages never draws a private path to the inbox
+    await expect(page.locator('.cn-node')).toHaveCount(channels.length);
+    for (const ch of channels) {
+      await expect(page.locator(`.cn-node[data-ch="${ch.id}"]`)).toHaveClass(new RegExp(`cn-node--${ch.code}`));
+      const kind = ch.private ? 'private' : ch.public ? 'public' : 'referral';
+      await expect(page.locator(`.cn__base path[data-ch="${ch.id}"]`)).toHaveClass(`cn-path--${kind}`);
+    }
+    const events = channels.flatMap(ch => ch.events.map(e => ({ ch: ch.id, to: e.to })));
+    const shown = await page.locator('.cn__events li').evaluateAll(ls => ls.map(l => ({ ch: l.dataset.ch, to: l.dataset.to })));
+    expect(shown).toEqual(events);
+    expect((await page.locator('.channels-band__net .visually-hidden').textContent()).length).toBeGreaterThan(200);
     if (!channels.some(ch => ch.commercial === 'available'))
       await expect(page.locator('.channels-band__note')).toContainText(lang === 'en' ? 'has not been announced' : 'لم تُعلن');
     await page.locator('.channels-band__note a').click();

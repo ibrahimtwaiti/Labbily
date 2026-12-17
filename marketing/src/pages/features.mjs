@@ -1,7 +1,8 @@
 // Every claim here maps to docs/blueprint/v1.0/P14/evidence/P14.02.md (C1–C12, C18–C23).
 // R2: each area is shown with the same product window as the home page (src/product.mjs).
-import { t, ctaBand, pageHead } from '../site.mjs';
+import { t, esc, ctaBand, pageHead } from '../site.mjs';
 import { productFigure, fragment } from '../product.mjs';
+import { aiConsole, followups, workflowCanvas, workflowSummary } from '../showcase.mjs';
 
 export const meta = c => ({
   title: t(c.lang, 'المزايا | لبيلي', 'Features | Labbily'),
@@ -32,7 +33,7 @@ export function body(c) {
   return `${pageHead(c, {
     title: L('كيف يتابع فريقك كل عميل في لبيلي', 'How your team follows every customer in Labbily'),
     lede: L('من وصول الرسالة إلى إغلاقها: من يتولاها، وما حالتها، ومتى نعود إلى العميل.', 'From arrival to resolution: who owns it, where it stands, and when to get back to the customer.'),
-    links: [['#inbox', L('صندوق الوارد', 'Inbox')], ['#assignment', L('الإسناد', 'Assignment')], ['#lifecycle', L('مراحل العميل', 'Customer stages')], ['#reports', L('التقارير', 'Reports')], ['#roles', L('الأدوار', 'Roles')], ['#automation', L('الأتمتة', 'Automation')], ['#widget', L('زر واتساب للموقع', 'Website WhatsApp button')]],
+    links: [['#inbox', L('صندوق الوارد', 'Inbox')], ['#assignment', L('الإسناد', 'Assignment')], ['#lifecycle', L('مراحل العميل', 'Customer stages')], ['#reports', L('التقارير', 'Reports')], ['#roles', L('الأدوار', 'Roles')], ['#ai-agents', L('وكلاء الذكاء الاصطناعي', 'AI agents')], ['#automation', L('الأتمتة', 'Automation')], ['#widget', L('زر واتساب للموقع', 'Website WhatsApp button')]],
   })}
 
 ${area(c, {
@@ -89,6 +90,18 @@ ${area(c, {
 </section>
 
 ${area(c, {
+  id: 'ai-agents',
+  title: L('وكلاء الذكاء الاصطناعي ومتابعات ذكية', 'AI agents and smart follow-ups'),
+  lede: L('وكيل يعمل مع فريقك داخل المحادثة نفسها: يرد من إجاباتك المعتمدة، ويقترح، ويحوّل لموظف حين يلزم.', 'An agent that works with your team inside the same conversation: it replies from your approved answers, suggests, and hands over to a person when needed.'),
+  points: [
+    L('يرد تلقائيًا فقط من إجابة معتمدة تطابق السؤال، والمطابقة الجزئية تصبح اقتراحًا يراجعه موظف.', 'It replies on its own only from an approved answer that matches; a partial match becomes a suggestion a teammate reviews.'),
+    L('حين يطلب العميل شخصًا أو يلزم التدخل: يوقف الأتمتة، ويسند المحادثة لمشرف مع ملاحظة داخلية بالسبب.', 'When the customer asks for a person or a person is needed, it pauses automation and assigns a supervisor with an internal note giving the reason.'),
+    L('متابعات ذكية حتى ثلاث خطوات خلال 72 ساعة، خارج ساعات الهدوء، وتتوقف عند رد العميل.', 'Smart follow-ups of up to three steps within 72 hours, outside quiet hours, stopping when the customer replies.'),
+  ],
+  figure: `<div class="fx-ai band--night" data-scene><figure class="fx__stage"><p class="visually-hidden">${L('محاكاة: رد تلقائي من إجابة معتمدة، ومسودة للمراجعة، وتحويل لموظف.', 'Simulation: an automatic reply from an approved answer, a draft for review, and a hand-over to a person.')}</p>${aiConsole(c)}</figure><figure class="fx__stage"><p class="visually-hidden">${L('محاكاة متابعة ذكية بخطوتين تحترم ساعات الهدوء وتتوقف عند رد العميل.', 'Simulation of a two-step smart follow-up that respects quiet hours and stops when the customer replies.')}</p>${followups(c)}</figure></div><p class="frame__caption">${L('محاكاة ببيانات مصطنعة', 'Simulation with sample data')}</p>`,
+})}
+
+${area(c, {
   id: 'automation', mist: true,
   title: L('أتمتة بمحرر مسارات مرئي', 'Automation with a visual flow builder'),
   lede: L('ابنِ مسارات العمل المتكررة بخطوات وشروط مرئية داخل مساحة العمل.', 'Build repeatable workflows with visual steps and conditions inside your workspace.'),
@@ -96,7 +109,7 @@ ${area(c, {
     L('حملات وتسلسلات تتوقف عند رد العميل وتتحقق من موافقته.', 'Campaigns and sequences that stop when the customer replies and check their consent.'),
     L('يعتمد ما ترسله المسارات والحملات للعملاء على القنوات المفعّلة لمساحتك.', 'What flows and campaigns can send to customers depends on the channels enabled for your workspace.'),
   ],
-  figure: productFigure(c, 'automation'),
+  figure: `<figure class="fx__stage" data-scene><p class="visually-hidden">${esc(workflowSummary(c))}</p>${workflowCanvas(c)}<figcaption class="frame__caption">${L('محاكاة ببيانات مصطنعة', 'Simulation with sample data')}</figcaption></figure>`,
 })}
 
 <section class="section section--tight" id="widget" aria-labelledby="widget-title">

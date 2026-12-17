@@ -32,4 +32,13 @@ The owner approved the R3 design visually, with one correction: remove the motio
 - **Not re-run:** the full suite and Lighthouse. The change removes markup and adds about 10 lines of script, and no layout changed.
 
 ## Preview
-Pending. Updating `labbily-marketing-preview` needs the same temporary policy-guard exception as `ab851c1` (upload and one deployment only, removed afterwards), and reopening it needs the owner's approval in this session. Until then, the R3 preview (`dpl_CMmjgDW7BFtVr3PLcQoZamkzeCvM`) still shows the version with the button. Local screenshots of the corrected hero and of the focused keyboard control are in `qa-reports/p14-r3/correction/` (outside Git).
+Updated on 2026-12-17 on the isolated project `labbily-marketing-preview` (preview, not production):
+
+- Deployment `dpl_GgJCTuc7ffGAFoLSUotBtvDEM4Wh`, state READY, target preview (none), no alias, no domain.
+- Arabic: https://labbily-marketing-preview-m6u3ydqce-ibrahim-pro.vercel.app/
+- English: https://labbily-marketing-preview-m6u3ydqce-ibrahim-pro.vercel.app/en/
+- Files: 28, and the SHA-1 of each matches commit `4c185dc` (six changed: `index.html`, `en/index.html`, `assets/css/site.css`, `assets/css/base.css`, `assets/js/site.js`, `design-system/index.html`).
+- Authenticated fetch: `/` and `/en/` return 200, with no `class="motion-toggle"`, only the keyboard control `skip--motion` (hidden until focused), and `<meta name="robots" content="noindex,nofollow">`; the deployed `site.js` is the new engine (threshold 0, `visibilitychange`, key `labbily-motion`); `/design-system/` has no motion-toggle sample; `/en/features.html` 200; `/robots.txt` `Disallow: /`; every response carries `x-robots-tag: noindex`.
+- Protection: Vercel Authentication is a project setting and was not changed; the R3 host on the same project still answers an anonymous request with 302 to sign-in. The new host itself could not be fetched anonymously from this session (its network does not allow that host).
+- R2 (`dpl_9PhD23YLyEup6EnFpkoU6mGZ9Jxv`) and R3 (`dpl_CMmjgDW7BFtVr3PLcQoZamkzeCvM`) were left as they are; the `labbily` project was not touched; no Git link, domain, environment variable or secret.
+- The temporary policy-guard exception (`1e5f771`) was removed right after this check: `policy_guard.py` and `test_ltees.py` are identical to `c450e0d` again (50 tests OK).

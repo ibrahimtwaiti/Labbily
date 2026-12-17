@@ -9,11 +9,23 @@ test('channels data: no channel is marked commercially available without an anno
   expect(data.channels.length).toBeGreaterThan(0);
   for (const ch of data.channels) {
     expect(['not_announced', 'available']).toContain(ch.commercial);
-    expect(['ready', 'blocked', 'not_messaging']).toContain(ch.code);
+    expect(['ready', 'local', 'blocked', 'not_messaging']).toContain(ch.code);
+    // OC2-C05: what a channel carries is data, never inferred from its name
+    expect(typeof ch.private).toBe('boolean');
+    expect([null, 'replies', 'comments', 'reviews']).toContain(ch.public);
+    expect(ch.events.length).toBeGreaterThan(0);
+    for (const e of ch.events) expect(Object.keys(data.destinations)).toContain(e.to);
+    // a channel without private messages never sends an event to the inbox
+    if (!ch.private) expect(ch.events.filter(e => e.to === 'inbox')).toEqual([]);
     expect(ch.text.ar && ch.text.en).toBeTruthy();
   }
   expect(data.channels.filter(ch => ch.commercial === 'available')).toEqual([]);
-  expect(data.channels.map(c => c.id)).not.toContain('x'); // re-verify after P13
+  // P13 verification (docs/blueprint/v1.0/P14/R3/CAPABILITY-SOURCES.md)
+  const by = Object.fromEntries(data.channels.map(ch => [ch.id, ch]));
+  expect(by.snapchat).toMatchObject({ code: 'not_messaging', private: false });
+  expect(by.googlebusiness).toMatchObject({ private: false, public: 'reviews' });
+  expect(by.tiktok.code).toBe('blocked');
+  for (const id of ['telegram', 'x', 'googlebusiness']) expect(by[id].code).toBe('local');
 });
 
 test('channels render: empty list shows the empty state, never a card', async () => {
@@ -38,8 +50,15 @@ for (const base of ['', 'en/']) {
   test(`channels page ${base || 'ar'}: notice, no logos, statuses`, async ({ page }) => {
     await page.goto(base + 'channels.html');
     await expect(page.locator('.notice')).toBeVisible();
-    await expect(page.locator('.channel')).toHaveCount(6);
-    await expect(page.locator('.channels img')).toHaveCount(0);
+    const { data } = await load();
+    await expect(page.locator('.channel')).toHaveCount(data.channels.length);
+    // capability tags: no "private messages" tag where the data says none
+    for (const ch of data.channels) {
+      const tags = page.locator(`[data-channel="${ch.id}"] .channel__caps li`);
+      if (ch.private) await expect(tags.first()).toHaveText(base ? 'Private messages' : 'رسائل خاصة');
+      else await expect(tags).not.toContainText([base ? 'Private messages' : 'رسائل خاصة']);
+    }
+    await expect(page.locator('.channels img')).toHaveCount(0); // the table stays text; the network above carries the marks
     await expect(page.locator('[data-channel="snapchat"]')).toContainText(base ? 'No messaging' : 'لا تدعم المراسلة');
     await expect(page.locator('h1')).toHaveCount(1);
   });

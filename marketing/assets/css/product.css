@@ -280,3 +280,31 @@
   .story__stage[data-focus=list] .pw-view--inbox>.pw-list{display:flex}
   .story__stage[data-focus=list] .pw-view--inbox>[data-region=thread],.story__stage[data-focus=details] .pw-view--inbox>[data-region=thread]{display:none}
 }
+
+/* ---- Owner corrections 2 · C04: the AI agent in the workspace (labbily/agent_engine.py). The agent's avatar carries a
+   small spark; its automatic replies say so; a hand-over is a system line plus an internal note, as the product writes it. ---- */
+.pw-av--ai{position:relative;background:linear-gradient(135deg,#E4E9FA,#EEE8FA);color:var(--st-new)}
+.pw-av--ai::after{content:"";position:absolute;inset-block-start:-3px;inset-inline-end:-3px;width:9px;height:9px;background:var(--c-signal);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.pw-pick--ai{box-shadow:inset 0 0 0 1px var(--st-new-dot);color:var(--st-new)}
+.pw-ai{align-self:center;display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px #C9D3F5;color:var(--st-new);font-size:12px;font-weight:600}
+.pw-ai i{width:5px;height:5px;border-radius:50%;background:var(--st-new-dot);animation:pw-dot 1.1s var(--ease-io) infinite}
+.pw-ai i:nth-of-type(2){animation-delay:.15s}.pw-ai i:nth-of-type(3){animation-delay:.3s}
+.pw-typing--ai{background:#E4E9FA;color:var(--st-new)}
+.pw-typing--ai i{background:var(--st-new-dot)}
+.pw-msg--ai{background:#E8ECFB;box-shadow:0 1px 1px rgb(13 21 48 / .06),inset 0 0 0 1px #D2DAF6}
+.pw-msg--ai .pw-msg__sender{color:var(--st-new)}
+.pw-sys--follow span{background:#F3F8E0;box-shadow:inset 0 0 0 1px #DDEBA7;color:#3F4D0E}
+.pw-sys--handover span{background:#FFF3D6;box-shadow:inset 0 0 0 1px rgba(122,77,6,.3);color:var(--note-ink)}
+.pw-st{font-weight:600}
+.pw-st--customer{color:#1C653B}.pw-st--team{color:var(--note-ink)}.pw-st--progress{color:var(--st-new)}
+.ev .pw-st{display:inline-flex;padding:1px 9px;border-radius:999px;background:var(--app-alt);font-size:12px;line-height:20px}
+.pw-follow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.pw-follow b{display:block;font-size:13px}.pw-follow small{display:block;color:var(--app-muted);font-size:12px}
+.pw-follow__ic,.ev__clock{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#F3F8E0;color:#3F4D0E}
+.pw-follow__ic .pw-ic,.ev__clock .pw-ic{width:15px;height:15px}
+.pw .is-on:where(.pw-ai,.pw-follow,.pw-st){animation:pw-in var(--m-3) var(--ease-out) both}
+.ev__spin{width:16px;height:16px;border-radius:50%;border:2px solid #D2DAF6;border-block-start-color:var(--st-new-dot);animation:ev-spin .9s linear infinite;flex:none}
+@keyframes ev-spin{to{transform:rotate(360deg)}}
+.ch-badge[data-ch=telegram]{--ch:#2AABEE}
+.ch-badge[data-ch=x]{--ch:#0F1419}
+.ch-badge[data-ch=googlebusiness]{--ch:#fff;box-shadow:0 0 0 2px #fff,inset 0 0 0 1px #E2E4EC}

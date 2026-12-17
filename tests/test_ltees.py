@@ -735,69 +735,6 @@ class PolicyGuardTest(unittest.TestCase):
                 with self.subTest(tool=other):
                     self.assertEqual(self.decide("mcp__Vercel__" + other, request()), "deny")
 
-    def test_marketing_preview_exception_is_exactly_scoped(self):
-        team, sha = "team_CDiJeXrgFNdfSiQg5fmlVOgF", "a" * 40
-        project = {"teamId": team, "requestBody": {"name": "labbily-marketing-preview", "framework": None,
-                                                   "ssoProtection": {"deploymentType": "all"}}}  # R3: refused
-        upload = {"teamId": team, "requestBody": "PGgxPg==", "contentLength": 4, "xVercelDigest": sha}
-        files = [{"file": f, "sha": sha, "size": 1} for f in ("index.html", "en/features.html", "design-system/index.html",
-                 "robots.txt", "assets/css/site.css", "assets/js/site.js", "assets/brand/icons.svg",
-                 "assets/fonts/Tajawal-400.woff2", "assets/fonts/Inter-LICENSE.txt")]
-        deploy = {"teamId": team, "requestBody": {"name": "labbily-marketing-preview", "project": "labbily-marketing-preview",
-                                                  "files": files, "projectSettings": {"framework": None}}}
-        share = {"teamId": team, "url": "https://labbily-marketing-preview-ab12cd-ibrahim-pro.vercel.app"}
-        V = "mcp__Vercel__"
-        self.assertEqual(self.decide(V + "upload_file", upload), "allow")
-        self.assertEqual(self.decide(V + "create_deployment", deploy), "ask")
-        # R3 exception: no new project and no share link
-        self.assertEqual(self.decide(V + "create_project", project), "deny")
-        self.assertEqual(self.decide(V + "get_access_to_vercel_url", share), "deny")
-
-        def edit(data, path, value):
-            data = json.loads(json.dumps(data))
-            *parents, key = path
-            target = data
-            for part in parents:
-                target = target[part]
-            if value is None:
-                target.pop(key)
-            else:
-                target[key] = value
-            return data
-
-        refused = {
-            "create_project": [edit(project, ["teamId"], "team_other"), edit(project, ["requestBody", "name"], "labbily"),
-                               edit(project, ["requestBody", "ssoProtection"], {"deploymentType": "preview"}),
-                               edit(project, ["requestBody", "ssoProtection"], None),
-                               edit(project, ["requestBody", "gitRepository"], {"repo": "ibrahimtwaiti/Labbily", "type": "github"}),
-                               edit(project, ["requestBody", "environmentVariables"], [{"key": "K", "value": "v", "target": "preview"}]),
-                               edit(project, ["requestBody", "framework"], "fastapi"), edit(project, ["slug"], "x")],
-            "upload_file": [edit(upload, ["teamId"], "team_other"), edit(upload, ["xVercelDigest"], "abc"),
-                            edit(upload, ["xVercelDigest"], None), edit(upload, ["slug"], "x")],
-            "create_deployment": [edit(deploy, ["requestBody", "target"], "production"),
-                                  edit(deploy, ["requestBody", "project"], "prj_XBK85ysx9bQ0XWOqSIWbcoADuh6N"),
-                                  edit(deploy, ["requestBody", "name"], "labbily"),
-                                  edit(deploy, ["requestBody", "gitSource"], {"type": "github"}),
-                                  edit(deploy, ["requestBody", "customEnvironmentSlugOrId"], "staging"),
-                                  edit(deploy, ["requestBody", "projectSettings"], {"framework": None, "buildCommand": "x"}),
-                                  edit(deploy, ["requestBody", "files"], []), edit(deploy, ["forceNew"], "1"),
-                                  edit(deploy, ["teamId"], "team_other")] + [
-                                  edit(deploy, ["requestBody", "files"], files + [{"file": f, "sha": sha, "size": 1}])
-                                  for f in ("vercel.json", "package.json", "api/index.js", "src/site.mjs", "tests/x.spec.cjs",
-                                            "../index.html", "assets/../vercel.json", "middleware.js", "build.mjs")] + [
-                                  edit(deploy, ["requestBody", "files"], [{"file": "index.html", "data": "<h1>", "encoding": "utf-8"}])],
-            "get_access_to_vercel_url": [edit(share, ["url"], "https://labbily-ibrahim-pro.vercel.app"),
-                                         edit(share, ["url"], "https://www.labbily.com"), edit(share, ["teamId"], "team_other")],
-        }
-        for tool, cases in refused.items():
-            for data in cases:
-                with self.subTest(tool=tool, data=data):
-                    self.assertEqual(self.decide(V + tool, data), "deny")
-        for other in ("update_project", "add_project_domain", "create_project_env", "request_promote", "assign_alias"):
-            with self.subTest(tool=other):
-                self.assertEqual(self.decide(V + other, {"teamId": team, "idOrName": "labbily-marketing-preview",
-                                                        "requestBody": {}}), "deny")
-
     def test_hook_process_fails_closed_and_is_registered(self):
         bad = subprocess.run([sys.executable, str(TOOLS / "policy_guard.py")], input="{oops",
                              capture_output=True, text=True)
