@@ -916,6 +916,172 @@
           "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
         }
       }
+    },
+    "P13.20": {
+      "sha": "4c80177500e74078627ad8c12a97551d32f226d7",
+      "gates": {
+        "Z-Q21": "report:qa-reports/ltees/20261217T181538.197822Z-P13.20-gate.json docs/blueprint/v1.0/P13/evidence/P13.20.md"
+      },
+      "evidence": "f65328704c3a4987f91d0c1d9e2be6cb7324006e1ef2922eff4213233050aca6",
+      "task_digest": "ea474c86b86a2140dd07fec7f96c323cb32102670866acb092ff307123857a15",
+      "recorded": "2026-12-17T21:47:09+00:00",
+      "verified_reports": {
+        "qa-reports/ltees/20261217T181538.197822Z-P13.20-gate.json": {
+          "sha": "4c80177500e74078627ad8c12a97551d32f226d7",
+          "label": "P13.20-gate",
+          "suites": [
+            "a11y",
+            "browser",
+            "check",
+            "checks",
+            "chromium-installed",
+            "chromium-motion",
+            "firefox-installed",
+            "firefox-motion",
+            "firefox1",
+            "firefox2",
+            "firefox3",
+            "firefox4",
+            "firefox5",
+            "firefox6",
+            "i18n",
+            "load-channel",
+            "load-followup",
+            "node",
+            "pg-phone",
+            "pg-review",
+            "pg-tiktok",
+            "postgres",
+            "python",
+            "visual",
+            "webkit-installed",
+            "webkit-motion1",
+            "webkit-motion2",
+            "webkit1",
+            "webkit2",
+            "webkit3",
+            "webkit4",
+            "webkit5",
+            "webkit6"
+          ],
+          "counts": [
+            {},
+            {
+              "tests": 698,
+              "skipped": 42
+            },
+            {},
+            {
+              "passed": 41
+            },
+            {
+              "passed": 41
+            },
+            {
+              "passed": 46
+            },
+            {
+              "passed": 37
+            },
+            {
+              "skipped": 1,
+              "passed": 42
+            },
+            {
+              "passed": 52
+            },
+            {
+              "passed": 26
+            },
+            {
+              "passed": 43
+            },
+            {
+              "passed": 40
+            },
+            {
+              "passed": 37
+            },
+            {},
+            {},
+            {
+              "tests": 42
+            },
+            {},
+            {},
+            {},
+            {},
+            {},
+            {},
+            {
+              "passed": 96
+            },
+            {},
+            {
+              "skipped": 6,
+              "passed": 65
+            },
+            {
+              "passed": 69
+            },
+            {
+              "skipped": 4,
+              "passed": 64
+            },
+            {
+              "skipped": 2,
+              "passed": 62
+            },
+            {
+              "skipped": 5,
+              "passed": 66
+            },
+            {
+              "passed": 63
+            },
+            {
+              "passed": 96
+            },
+            {},
+            {
+              "skipped": 7,
+              "passed": 64
+            },
+            {
+              "skipped": 6,
+              "passed": 63
+            },
+            {
+              "skipped": 3,
+              "passed": 65
+            },
+            {
+              "skipped": 1,
+              "passed": 63
+            },
+            {
+              "skipped": 5,
+              "passed": 66
+            },
+            {
+              "passed": 63
+            },
+            {
+              "passed": 48
+            },
+            {
+              "passed": 48
+            },
+            {
+              "passed": 192
+            },
+            {
+              "passed": 192
+            }
+          ],
+          "plan": "3cc3a7e29322773ead44876a030aa6c467405cd61195225b30f4eb01d262ff26"
+        }
+      }
     }
   }
 }
