@@ -179,3 +179,54 @@ function assignmentCard(c) {
   const k = cast(c);
   return `<li class="pw-float pw-float--inline hero-float" data-hero-float>${av(k.reem[0])}<span><b>${P(c, `أُسندت إلى ${k.reem[1]}`, `Assigned to ${k.reem[1]}`)}</b><small>${P(c, 'تلقائيًا · الأقل انشغالًا الآن · 3 من 8 محادثات', 'Automatically · least busy now · 3 of 8 conversations')}</small></span></li>`;
 }
+
+/* ---- Capability fragments (R2, P14.06): small, decorative slices of the workspace for the home grid and features. ---- */
+const role = (c, letter, name, label, scope, tone) =>
+  `<li class="pw-mini-row">${av(letter, tone, false, 'sm')}<b>${esc(name)}</b><span class="pw-role">${esc(label)}</span><small>${esc(scope)}</small></li>`;
+
+export const FRAGMENTS = {
+  // C9: roles; sales agents see only their own conversations.
+  roles: c => {
+    const k = cast(c);
+    return `<ul class="pw-mini-list">
+      ${role(c, k.omar[0], k.omar[1], t(c.lang, 'مدير', 'Admin'), t(c.lang, 'الإعدادات والفريق', 'Settings and team'))}
+      ${role(c, k.sara[0], k.sara[1], t(c.lang, 'مشرف', 'Supervisor'), t(c.lang, 'متابعة المحادثات', 'Oversees conversations'))}
+      ${role(c, k.reem[0], k.reem[1], t(c.lang, 'مبيعات', 'Sales'), t(c.lang, 'محادثاتها فقط', 'Her conversations only'))}
+    </ul>`;
+  },
+  // C5: business hours, holidays and a first-reply target (defaults from service.DEFAULT_SETTINGS).
+  hours: c => {
+    const days = t(c.lang, ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+    return `<div class="pw-days">${days.map((d, i) => `<span${i < 5 ? ' class="on"' : ''}>${esc(d)}</span>`).join('')}</div>
+    <dl class="pw-kv"><dt>${P(c, 'ساعات العمل', 'Hours')}</dt><dd><bdi>9:00 – 17:00</bdi></dd><dt>${P(c, 'هدف أول رد', 'First-reply target')}</dt><dd>${P(c, '30 دقيقة', '30 minutes')}</dd><dt>${P(c, 'العطل', 'Holidays')}</dt><dd>${P(c, 'تُستثنى من الهدف', 'Excluded from the target')}</dd></dl>`;
+  },
+  // C18: a mention inside an internal note.
+  notes: c => {
+    const k = cast(c);
+    return `<div class="pw-note"><span class="pw-note__tag">${P(c, 'ملاحظة داخلية · لا يراها العميل', 'Internal note · the customer never sees it')}</span><span class="pw-mention">@${esc(k.sara[1])}</span> ${P(c, 'العميلة تفضّل الاستلام مساءً.', 'the customer prefers evening pickup.')}</div>
+    <p class="pw-ping">${av(k.sara[0], '', false, 'sm')}<span>${P(c, `أشارت إليك ${k.reem[1]} في محادثة نورة`, `${k.reem[1]} mentioned you in Noura’s conversation`)}</span></p>`;
+  },
+  // C19: a task linked to a customer, with a reminder and weekly recurrence.
+  tasks: c => {
+    const k = cast(c);
+    return `<div class="pw-card"><b>${P(c, `اتصال متابعة مع ${k.noura[1]}`, `Follow-up call with ${k.noura[1]}`)}</b><small>${P(c, 'الخميس 3:30 م · تذكير قبل 30 دقيقة', 'Thursday 3:30 pm · reminder 30 minutes before')}</small><small>${P(c, 'يتكرر أسبوعيًا · مرتبطة بالعميلة', 'Repeats weekly · linked to the customer')}</small></div>`;
+  },
+  // C20: audit log entries (actions recorded by audit() in labbily/*.py).
+  audit: c => {
+    const k = cast(c);
+    const line = (who, what, time) => `<li><time>${esc(time)}</time><span><b>${esc(who)}</b> ${esc(what)}</span></li>`;
+    return `<ol class="pw-log">
+      ${line(k.reem[1], t(c.lang, 'نقلت نورة إلى مرحلة «عميل»', 'moved Noura to the Customer stage'), '10:52')}
+      ${line(k.omar[1], t(c.lang, 'حدّث بيانات عضو في الفريق', 'updated a team member'), '10:31')}
+      ${line(k.sara[1], t(c.lang, 'صدّرت قائمة جهات الاتصال', 'exported the contact list'), '09:58')}
+    </ol>`;
+  },
+  // C10: the same pieces read correctly in Arabic and English.
+  bidi: c => `<div class="pw-bidi">
+    <p dir="rtl" lang="ar"><span class="pw-pill pw-pill--int">مهتم</span><span>أُسندت إلى ريم</span></p>
+    <p dir="ltr" lang="en"><span class="pw-pill pw-pill--int">Interested</span><span>Assigned to Reem</span></p>
+  </div>`,
+};
+
+/** A fragment in a small window-like surface; decorative, its meaning is in the card text beside it. */
+export const fragment = (c, id) => `<div class="pw-mini" aria-hidden="true">${FRAGMENTS[id](c)}</div>`;
