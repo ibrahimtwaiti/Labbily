@@ -79,7 +79,12 @@ journey('D04 D08','TikTok final reply and public separation',async({page,baseURL
   await form.locator('[data-mode=out]').click();
   // Simulate server snapshots for a window closing while the operator writes and later reopening.
   await page.route('**'+endpoint,async route=>{
-    const response=await route.fetch(),ticket=await response.json();
+    // WebKit can reuse a closed loopback socket after waiting for expiry.
+    // Only the read-only fixture can retry ECONNRESET. Never retry messages.
+    expect(route.request().method()).toBe('GET');
+    const response=await route.fetch({maxRetries:1});
+    expect(response.ok()).toBeTruthy();
+    const ticket=await response.json();
     ticket.social={...ticket.social,remaining:10,state:'eligible',deadline:Math.floor(Date.now()/1000)+4};
     await route.fulfill({response,json:ticket});
   });
