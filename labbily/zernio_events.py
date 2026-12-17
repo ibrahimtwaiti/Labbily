@@ -42,6 +42,9 @@ def normalize(data):
                 type=kind, at=timestamp(data['timestamp']), surface='dm')
     if kind=='account.disconnected':
         return base
+    if kind in ('review.new','review.updated'):
+        from .zernio_reviews import normalize
+        return dict(base,**normalize(data['review'],base['at'],base['platform']),surface='review')
     if kind=='conversation.control_changed':
         owner=data['control']['owner']
         if owner not in ('app','ai_agent','other'):
@@ -113,6 +116,9 @@ def mapping(db, event):
             or not bound['enabled'] or bound['status']!='active' or bound['state']!='verified'):
         return None
     if event['type']!='account.disconnected' and zernio.decision(bound,event['surface']+'.read')!='eligible':
+        return None
+    if event['surface']=='review' and not one(db,'''SELECT 1 FROM channel_locations WHERE tenant_id=?
+            AND account_id=? AND location_ref=?''',(bound['tenant_id'],bound['account_id'],event['location'])):
         return None
     return bound
 
@@ -229,6 +235,10 @@ def project(db,account,event):
         stop(db,tid,'ACCOUNT_DISCONNECTED',account=aid)
         db.execute("UPDATE channel_bindings SET status='revoked',grant_version=grant_version+1 WHERE account_id=? AND tenant_id=?",(aid,tid))
         db.execute("UPDATE service_accounts SET state='disconnected' WHERE id=? AND tenant_id=?",(aid,tid))
+        return False
+    if event['type'] in ('review.new','review.updated'):
+        from .zernio_reviews import project
+        project(db,account,event)
         return False
     if event['type']=='status':
         apply_status(db,aid,event['id'],event['status'],event['at'])
