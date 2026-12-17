@@ -3,7 +3,7 @@
   "revision": "R3",
   "branch": "docs/blueprint-v1.0",
   "base": "9013f13",
-  "status": "blocked_on_owner",
+  "status": "P14_R3_OWNER_VISUAL_REVIEW_READY",
   "target": "P14_R3_OWNER_VISUAL_REVIEW_READY",
   "tools": {
     "21st_mcp": "refused: owner sign-in required (retried in R3.03, refused again)",
@@ -75,9 +75,20 @@
     {
       "id": "R3.10",
       "title": "Preview and handover",
-      "status": "blocked",
-      "evidence": "R3.10.md",
-      "blocker": "owner decision: policy-guard exception for the marketing preview deployment"
+      "status": "done",
+      "evidence": "R3.10.md"
     }
-  ]
+  ],
+  "preview": {
+    "project": "prj_ZNeTjpiQre9Ma5TRUcBeUfHHY9ns",
+    "deployment": "dpl_CMmjgDW7BFtVr3PLcQoZamkzeCvM",
+    "target": "preview",
+    "url_ar": "https://labbily-marketing-preview-bv6mlz0ad-ibrahim-pro.vercel.app/",
+    "url_en": "https://labbily-marketing-preview-bv6mlz0ad-ibrahim-pro.vercel.app/en/",
+    "files": 28,
+    "guard_exception": {
+      "added": "ab851c1",
+      "removed": "22cc09b"
+    }
+  }
 }
