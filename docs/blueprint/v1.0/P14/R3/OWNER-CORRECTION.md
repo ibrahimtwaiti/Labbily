@@ -30,3 +30,6 @@ The owner approved the R3 design visually, with one correction: remove the motio
 - **Repeats:** the new tests passed 36/36 per engine (3 repeats) on Chromium, Firefox and WebKit.
 - **Affected specs:** `motion`, `pricing`, `design-system`, `components` and `a11y` (axe, all pages): 61/61 on Chromium. `motion` and `pricing` also ran on Firefox and WebKit. Two new tests first failed there, and only in the tests: smooth page scrolling, and two extra keyframe properties those engines list. Both were fixed in the tests, and they pass.
 - **Not re-run:** the full suite and Lighthouse. The change removes markup and adds about 10 lines of script, and no layout changed.
+
+## Preview
+Pending. Updating `labbily-marketing-preview` needs the same temporary policy-guard exception as `ab851c1` (upload and one deployment only, removed afterwards), and reopening it needs the owner's approval in this session. Until then, the R3 preview (`dpl_CMmjgDW7BFtVr3PLcQoZamkzeCvM`) still shows the version with the button. Local screenshots of the corrected hero and of the focused keyboard control are in `qa-reports/p14-r3/correction/` (outside Git).
