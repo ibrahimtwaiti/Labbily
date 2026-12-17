@@ -130,7 +130,7 @@ repeats per scenario, then one full CI run.
 - Protected Vercel preview of `docs/blueprint-v1.0` (Vercel Authentication). URL and demo credentials are given in chat
   only. Database `labbily_p9_preview` on the staging endpoint (not production), DML-only runtime role, schema v38 at the P11 review,
   synthetic data only (two tenants, seven users). The preview has no media storage, worker, AI key or Meta tokens.
-- Before merging PR #51: remove or review the branch-scoped preview variables and the preview pair in `db.pg_url()`.
+- Before merging PR #51: remove or review the branch-scoped preview variables (including `LABBILY_PREVIEW_SIMULATION`), the preview pair in `db.pg_url()` and `simulation.preview()`.
 
 ## 11. Incomplete, partial or deferred
 - Owner decisions: merge of PR #51 and production deployment; production migrations 022–033; Meta app review and live

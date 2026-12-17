@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 import httpx
 from fastapi import HTTPException
 from .ticket_signals import wake
+from . import simulation
 from .provider_resilience import Deferred, ProviderCircuit, retry_after
 from .db import transaction, one, rows, uid, now, postgres, tenant_zone, message_id as new_message_id
 
@@ -57,7 +58,7 @@ def provider_request(account, method, suffix='', payload=None):
         return zernio.request(account, method, suffix, payload)
     if account['channel'] not in {'whatsapp','instagram','messenger'}:
         raise HTTPException(409, 'unsupported_channel')
-    if os.getenv('LABBILY_LOCAL_ONLY') == '1':
+    if os.getenv('LABBILY_LOCAL_ONLY') == '1' or simulation.preview():
         raise HTTPException(503, 'provider_disabled_locally')
     credential = token(account)
     if not credential: raise HTTPException(409, 'channel_credentials_missing')

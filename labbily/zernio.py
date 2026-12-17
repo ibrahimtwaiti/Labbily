@@ -6,6 +6,7 @@ import time
 
 from fastapi import HTTPException
 
+from . import simulation
 from .access_policy import INBOX_ROLES, can_use_account
 from .channel_capabilities import Decision, Scope, capability_view
 from .db import audit, now, one, uid
@@ -23,7 +24,7 @@ RUNTIME_REF = 'LABBILY_ZERNIO_RUNTIME_KEY'
 
 
 def local_only():
-    if os.getenv('LABBILY_LOCAL_ONLY') != '1' or os.getenv('VERCEL_ENV'):
+    if not simulation.allowed():
         raise HTTPException(403, 'simulation_only')
 
 
@@ -96,7 +97,7 @@ def binding(db, user, aid):
 
 
 def decision(entry, op):
-    if os.getenv('LABBILY_LOCAL_ONLY') != '1' or os.getenv('VERCEL_ENV'):
+    if not simulation.allowed():
         return 'forbidden'
     if not entry['enabled'] or entry['state'] != 'verified' or entry['status'] != 'active':
         return 'expired' if entry['status'] == 'expired' else 'forbidden'
@@ -119,7 +120,7 @@ def snapshot(db, user, aid, lang):
 def request(account, method, suffix, payload):
     # Never forward a Meta URL, recipient, payload or credential to another provider.
     # Live transport remains unavailable even when local-only is unset.
-    if os.getenv('LABBILY_LOCAL_ONLY') == '1':
+    if os.getenv('LABBILY_LOCAL_ONLY') == '1' or simulation.preview():
         raise HTTPException(503, 'provider_disabled_locally')
     raise HTTPException(403, 'zernio_external_not_authorized')
 

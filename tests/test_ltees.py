@@ -957,11 +957,27 @@ class P13Tests(unittest.TestCase):
                 engine.read_plan(self.root, self.phase)
             sh(self.root, "git", "restore", str(path))
 
-    def test_no_preview_consent(self):
-        with patch.object(guard, "_run", return_value=json.dumps({"phase":str(self.phase)})) as read:
-            with self.assertRaises(ValueError):
+    def test_preview_consent_only_from_its_own_record(self):
+        record = {"project": guard.PREVIEW_PROJECT["project"], "team": guard.PREVIEW_PROJECT["teamId"],
+                  "branch": guard.APPROVED_BRANCH, "target": "preview", "sha": "b" * 40}
+        def read(records):
+            def run(args):
+                if args[-1].endswith("ltees-phase.json"):
+                    return json.dumps({"phase": str(self.phase)})
+                self.assertTrue(args[-1].startswith("HEAD:" + str(self.phase) + "/"), args[-1])
+                if args[-1] not in records:
+                    raise RuntimeError("no approval")
+                return json.dumps(records[args[-1]])
+            return run
+        own = "HEAD:" + str(self.phase) + "/staging-authorization.json"
+        with patch.object(guard, "_run", read({})), self.assertRaises(RuntimeError):
+            guard._authorized_sha()
+        with patch.object(guard, "_run", read({own: record})):
+            self.assertEqual(guard._authorized_sha(), "b" * 40)
+        for key, value in (("target", "production"), ("branch", "main"), ("sha", "b" * 12), ("project", "prj_other")):
+            with self.subTest(key=key), patch.object(guard, "_run", read({own: {**record, key: value}})), \
+                    self.assertRaises(ValueError):
                 guard._authorized_sha()
-            read.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -8,6 +8,10 @@ Ready for final owner review. P13 execution stops here.
 [Review and 118 requirement dispositions](P13/REVIEW.md) · [Arabic operations and rollback](P13/OPERATIONS-AR.md) · [Integrated gate](P13/evidence/P13.20.md).
 22 local gates verified. External verification BLOCKED. COMMERCIAL_BLOCKED. [Checkpoint history](P13/progress.json). No live, paid or release authorization.
 
+## P13_OWNER_VISUAL_REVIEW · protected Preview in preparation · 2026-12-17
+
+Owner directive of 2026-12-17: one protected interactive Preview of P13 with synthetic data. P13 is not closed until the owner accepts it personally. CI on `51bcb8b` completed with 404/405 chromium-desktop cases passing and one unexplained one-off (RELEASE-READINESS). [Owner preview guide](P13/OWNER-PREVIEW.md): one simulation gate in `labbily/simulation.py` (local, or this branch's Preview on the isolated synthetic database with `LABBILY_PREVIEW_SIMULATION=1`), the v38→v48 preview migration proved on disposable PostgreSQL, and the guard reading only a P13 record. Owner actions pending: the Preview variable, the Neon transaction and the deployment prompt. No production, merge, cost or live provider.
+
 ## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-15 UTC
 
 The owner approved all 14 workpacks, 42 requirements and P12-C01 through C03 on [PR #51](https://github.com/ibrahimtwaiti/Labbily/pull/51). Approved protected Preview `f572561b0e07f7aef72eb0cbd4c72c4116ed6469`. No P12 work remains. [Decision and limits](P12/CLOSURE.md) · [Final matrix](P12/REQUIREMENTS-MATRIX.json) · [Evidence and rollback](P12/evidence/README.md). Release and P13 remain outside this approval.

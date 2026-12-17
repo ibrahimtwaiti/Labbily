@@ -7,6 +7,7 @@ from decimal import Decimal
 from urllib.parse import urlparse
 from fastapi import Depends, HTTPException, Request
 from .db import transaction, one, rows, audit, now
+from . import simulation
 from .main import user, provider, text, team, team_update
 from .service_api import router, get
 from . import service_api as api, service as s
@@ -70,7 +71,7 @@ def overview(u=Depends(user)):
     except HTTPException:vault=False
     with transaction() as db:
         accounts=rows(db,"SELECT a.*,t.name workspace_name,t.status workspace_status FROM service_accounts a JOIN tenants t ON t.id=a.tenant_id WHERE a.provider_id NOT LIKE 'z:%' ORDER BY a.created_at DESC")
-        local=os.getenv('LABBILY_LOCAL_ONLY')=='1' and not os.getenv('VERCEL_ENV')
+        local=simulation.allowed()
         simulations=([r['tenant_id'] for r in rows(db,'SELECT tenant_id FROM channel_profiles WHERE enabled=1')]
                      if local else None)
         events=rows(db,"SELECT action,entity_id,detail,created_at FROM audit WHERE action LIKE 'provider.integration.%' ORDER BY created_at DESC LIMIT 50")

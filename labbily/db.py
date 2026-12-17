@@ -59,6 +59,11 @@ def uid():
 def path():
     return os.environ.get('LABBILY_DB', str(ROOT / ('data/wasla.sqlite3' if (ROOT / 'data/wasla.sqlite3').exists() else 'data/labbily.sqlite3')))
 
+STAGING_HOSTS = frozenset({
+    'ep-holy-breeze-b98rfxye.c-7.eu-central-1.aws.neon.tech',
+    'ep-holy-breeze-b98rfxye-pooler.c-7.eu-central-1.aws.neon.tech',
+})
+
 def pg_url():
     url = os.environ.get('DATABASE_URL') or os.environ.get('LABBILY_DATABASE_URL')
     if not url and (os.getenv('VERCEL_ENV') == 'production' or os.getenv('LABBILY_ENV') == 'staging'):
@@ -71,10 +76,6 @@ def pg_url():
             target = conninfo_to_dict(url) if url else {}
         except (ValueError, psycopg.ProgrammingError):
             target = {}
-        staging_hosts = {
-            'ep-holy-breeze-b98rfxye.c-7.eu-central-1.aws.neon.tech',
-            'ep-holy-breeze-b98rfxye-pooler.c-7.eu-central-1.aws.neon.tech',
-        }
         pair = (target.get('dbname'), target.get('user'))
         qa_branch = os.getenv('VERCEL_GIT_COMMIT_REF') in {
             'release/modernization-qa', 'release/modernization-infra-integration',
@@ -84,7 +85,7 @@ def pg_url():
         approved_pair = (pair == ('wasla_staging', 'labbily_preview_runtime') or
                          (qa_branch and pair == ('labbily_release_qa', 'labbily_release_qa_runtime')) or
                          (acceptance_branch and pair == ('labbily_p9_preview', 'labbily_p9_runtime')))
-        if (target.get('host') not in staging_hosts or not approved_pair
+        if (target.get('host') not in STAGING_HOSTS or not approved_pair
                 or target.keys() & {'hostaddr', 'service'} or os.getenv('PGHOSTADDR') or os.getenv('PGSERVICE')):
             raise DatabaseSchemaError('Vercel Preview requires the approved isolated staging database and runtime role')
     if os.getenv("LABBILY_LOCAL_ONLY") == "1" or os.getenv("LABBILY_ENV") == "development":
