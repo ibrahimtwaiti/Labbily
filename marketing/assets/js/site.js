@@ -1,4 +1,4 @@
-// Labbily marketing: mobile menu and product demo. No dependencies.
+// Labbily marketing: menu, header state, module tour, hero moment and journey demo. No dependencies.
 (() => {
   'use strict';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,6 +20,47 @@
     menu.addEventListener('click', e => { if (e.target.closest('a') && isOpen()) set(false, false); });
     // Leaving the mobile layout closes the menu so desktop never inherits its state.
     window.matchMedia('(min-width: 900px)').addEventListener('change', e => { if (e.matches && isOpen()) set(false, false); });
+  }
+
+  /* ---- header: hairline and glass only once the page has scrolled ---- */
+  const header = document.querySelector('[data-header]');
+  if (header) {
+    const mark = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+    mark(); window.addEventListener('scroll', mark, { passive: true });
+  }
+
+  /* ---- module tour: tabs switch the product window (automatic activation) ---- */
+  document.querySelectorAll('[data-tour]').forEach(root => {
+    const tabs = [...root.querySelectorAll('[data-tour-to]')];
+    const rtl = document.documentElement.dir === 'rtl';
+    const select = (i, focus) => {
+      tabs.forEach((tab, j) => {
+        const on = i === j;
+        tab.setAttribute('aria-selected', String(on));
+        tab.tabIndex = on ? 0 : -1;
+        document.getElementById('tour-panel-' + tab.dataset.tourTo).hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(i, false));
+      tab.addEventListener('keydown', e => {
+        const next = rtl ? 'ArrowLeft' : 'ArrowRight', prev = rtl ? 'ArrowRight' : 'ArrowLeft';
+        let n = null;
+        if (e.key === next) n = (i + 1) % tabs.length;
+        else if (e.key === prev) n = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') n = 0;
+        else if (e.key === 'End') n = tabs.length - 1;
+        if (n !== null) { e.preventDefault(); select(n, true); }
+      });
+    });
+  });
+
+  /* ---- hero: the one orchestrated moment (assignment card rises once) ---- */
+  const hero = document.querySelector('[data-hero]');
+  if (hero && !reduce.matches) {
+    hero.classList.add('is-arming');
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => hero.classList.replace('is-arming', 'is-played'), 650)));
   }
 
   /* ---- product demo ---- */

@@ -22,7 +22,7 @@ for (const lang of ['ar', 'en']) {
     await page.locator('#demo').scrollIntoViewIfNeeded();
     await page.waitForTimeout(3500);
     await expect(page.locator('[data-demo]')).toHaveAttribute('data-step', '4');
-    const anim = await page.locator('.messages .msg--out').evaluate(e => getComputedStyle(e).animationName);
+    const anim = await page.locator('#demo-stage .pw-bubble--out').evaluate(e => getComputedStyle(e).animationName);
     expect(anim).toBe('none');
     await ctx.close();
   });

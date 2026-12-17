@@ -4,7 +4,7 @@ const PAGES = ['index.html', 'features.html', 'channels.html', 'pricing.html', '
 const WIDTHS = [320, 360, 390, 720, 768, 1440];
 
 // Elements allowed to clip by design (single-line previews with ellipsis).
-const ALLOWED = '.inbox-row__text, .visually-hidden, .skip';
+const ALLOWED = '.inbox-row__text, .pw-row__text, .visually-hidden, .skip';
 
 async function layoutProblems(page) {
   return page.evaluate(allowed => {
@@ -57,7 +57,7 @@ for (const lang of ['ar', 'en']) {
           const long = lang === 'ar'
             ? 'مؤسسةالخدماتاللوجستيةالمتكاملةللتجارةالإلكترونية رقم الطلب 2026-000123456 الساعة 10:42 م (+966 55 000 0000)'
             : 'InternationalLogisticsAndEcommerceServicesCompany order 2026-000123456 at 10:42 pm (+966 55 000 0000)';
-          for (const sel of ['h1', '.scene__name', '.thread-head__name', '.inbox-row__name', '.channel__name', '.agent__name', '.msg--in', '.chip'])
+          for (const sel of ['h1', '.scene__name', '.thread-head__name', '.inbox-row__name', '.pw-row__name', '.pw-thread__who b', '.channel__name', '.agent__name', '.msg--in', '.chip'])
             document.querySelectorAll(sel).forEach(el => { if (!el.children.length) el.textContent = long; });
         }, lang);
         expect(await layoutProblems(page), `${lang} ${file} @${width}`).toEqual([]);

@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="assets/css/tokens.css">
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/product.css">
 <script>document.documentElement.classList.add('js')</script>
 <script src="assets/js/site.js" defer></script>
 </head>
@@ -38,8 +39,8 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="hero">
-  <div class="wrap hero__grid">
+<section class="hero" data-hero>
+  <div class="wrap">
     <div class="hero__copy">
       <h1>من أول رسالة حتى آخر رد، فريقك يعرف من يتابع كل عميل.</h1>
       <p class="lede">لبيلي يجمع محادثات عملائك في صندوق وارد واحد، ويسند كل محادثة للموظف المتاح، ويُظهر حالتها حتى تُحل.</p>
@@ -48,15 +49,88 @@
         <a class="btn btn-secondary" href="https://www.labbily.com/request">اطلب الوصول</a>
       </div>
     </div>
-    <figure class="scene" aria-label="مثال: رسالة عميل تُسند إلى موظفة ويُرد عليها">
-  <div class="scene__card">
-    <div class="scene__top"><span class="avatar" aria-hidden="true">ن</span><span class="scene__name">نورة</span><time class="scene__time">10:42</time></div>
-    <p class="msg msg--in">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.</p>
-    <div class="scene__assign"><span class="avatar" aria-hidden="true">ر</span><span><span class="scene__assign-title">أُسندت إلى ريم</span><span class="scene__assign-why">الأقل انشغالًا الآن: 3 من 8 محادثات</span></span></div>
-    <p class="msg msg--out">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.</p>
-  </div>
-  <figcaption class="frame__caption">محاكاة ببيانات مصطنعة</figcaption>
-</figure>
+    <div class="tour" data-tour>
+  <div class="tour-tabs" role="tablist" aria-label="وحدات المنتج"><button type="button" role="tab" id="tour-tab-inbox" data-tour-to="inbox" aria-controls="tour-panel-inbox" aria-selected="true">صندوق الوارد</button><button type="button" role="tab" id="tour-tab-assign" data-tour-to="assign" aria-controls="tour-panel-assign" aria-selected="false" tabindex="-1">الإسناد والفرق</button><button type="button" role="tab" id="tour-tab-customers" data-tour-to="customers" aria-controls="tour-panel-customers" aria-selected="false" tabindex="-1">العملاء والمتابعات</button><button type="button" role="tab" id="tour-tab-reports" data-tour-to="reports" aria-controls="tour-panel-reports" aria-selected="false" tabindex="-1">التقارير</button><button type="button" role="tab" id="tour-tab-automation" data-tour-to="automation" aria-controls="tour-panel-automation" aria-selected="false" tabindex="-1">الأتمتة</button></div>
+  <div class="tour__stage"><div class="tour__panel" role="tabpanel" id="tour-panel-inbox" aria-labelledby="tour-tab-inbox">
+    <p class="visually-hidden">صندوق وارد مشترك: رسالة نورة الجديدة أُسندت تلقائيًا إلى ريم، مع ملاحظة داخلية تذكر سارة، ثم رد للعميلة.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="pw-list"><p class="pw-list__head">المحادثات <span class="pw-count">13</span></p>
+    <p class="pw-search">البحث في المحادثات</p><ul class="pw-rows"><li class="pw-row is-live"><span class="pw-av" aria-hidden="true">ن<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">نورة</span><span class="pw-row__text">مرحبًا، أريد تعديل موعد استلام الطلب…</span><span class="pw-pill pw-pill--new">جديدة</span></span>
+      <span class="pw-row__meta"><time>10:42</time><span class="pw-unread">1</span><span class="pw-av pw-av--sm" aria-hidden="true">ر</span></span></li><li class="pw-row "><span class="pw-av pw-av--g" aria-hidden="true">م<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">متجر الريحان</span><span class="pw-row__text">تم التحويل، شكرًا لكم</span><span class="pw-pill pw-pill--pay">بانتظار الدفع</span></span>
+      <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" aria-hidden="true">ع</span></span></li><li class="pw-row "><span class="pw-av pw-av--p" aria-hidden="true">خ<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">خالد</span><span class="pw-row__text">هل يتوفر مقاس أكبر؟</span><span class="pw-pill pw-pill--int">مهتم</span></span>
+      <span class="pw-row__meta"><time>10:18</time><span class="pw-unread">2</span><span class="pw-av pw-av--sm" aria-hidden="true">س</span></span></li><li class="pw-row "><span class="pw-av pw-av--o" aria-hidden="true">س<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">سلمى</span><span class="pw-row__text">متى يصل الطلب؟</span><span class="pw-pill pw-pill--cust">عميل</span></span>
+      <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" aria-hidden="true">ع</span></span></li><li class="pw-row "><span class="pw-av" aria-hidden="true">ف<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">فهد</span><span class="pw-row__text">أرسلت لكم صورة الفاتورة</span><span class="pw-pill pw-pill--int">مهتم</span></span>
+      <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" aria-hidden="true">ع</span></span></li></ul></div><div class="pw-thread">
+    <div class="pw-thread__head"><span class="pw-av pw-av--lg" aria-hidden="true">ن<span class="pw-av__ch"></span></span><span class="pw-thread__who"><b>نورة</b><small>واتساب · منذ دقيقتين</small></span><span class="pw-pill pw-pill--new">جديدة</span><span class="pw-owner"><span class="pw-av pw-av--sm" aria-hidden="true">ر</span>ريم</span></div>
+    <ol class="pw-msgs">
+      <li class="pw-bubble">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.<time>10:42</time></li>
+      <li class="pw-float pw-float--inline hero-float" data-hero-float><span class="pw-av" aria-hidden="true">ر</span><span><b>أُسندت إلى ريم</b><small>تلقائيًا · الأقل انشغالًا الآن · 3 من 8 محادثات</small></span></li>
+      <li class="pw-note"><span class="pw-note__tag">ملاحظة داخلية · لا يراها العميل</span><span class="pw-mention">@سارة</span> هل موعد الخميس متاح في الفرع الشمالي؟</li>
+      <li class="pw-bubble pw-bubble--out">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.<time>10:47</time></li>
+
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><span class="pw-seg"><span class="on">رد</span><span>ملاحظة</span></span>اكتب ردًا…</div>
+  </div><aside class="pw-details" aria-label="بطاقة العميل">
+    <div class="pw-person"><span class="pw-av pw-av--lg" aria-hidden="true">ن</span><span><b>نورة</b><small>عميلة منذ مارس</small></span></div>
+    <dl class="pw-kv">
+      <dt>القناة</dt><dd>واتساب</dd>
+      <dt>المرحلة</dt><dd><span class="pw-pill pw-pill--new">جديد</span></dd>
+      <dt>المسؤول</dt><dd>ريم</dd>
+      <dt>هدف الرد</dt><dd>15 دقيقة</dd>
+    </dl>
+    <div class="pw-card"><b>متابعة مجدولة</b><small>الخميس 3:30 م · تأكيد الاستلام</small></div>
+  </aside>
+</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-assign" aria-labelledby="tour-tab-assign" hidden>
+    <p class="visually-hidden">الإسناد التلقائي داخل فريق: ريم هي التالية لأنها الأقل انشغالًا (3 من 8)، ولينا خارج الدوام فلا تُسند إليها محادثات. أوقات العمل وهدف أول رد قابلان للضبط.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">الإسناد التلقائي</b><span class="pw-tabs"><span class="on">فريق الطلبات</span><span>فريق المبيعات</span></span></div>
+  <div class="pw-main__body"><ul class="pw-agents"><li class="pw-agent is-picked"><span class="pw-av" aria-hidden="true">ر</span>
+    <span><b>ريم</b><small><span class="pw-dot">متاحة · فريق الطلبات</span></small></span>
+    <span class="pw-load"><i><b style="width:38%"></b></i>3/8</span>
+    <span class="pw-pill pw-pill--new">التالية</span></li><li class="pw-agent "><span class="pw-av" aria-hidden="true">س</span>
+    <span><b>سارة</b><small><span class="pw-dot">متاحة · فريق الطلبات</span></small></span>
+    <span class="pw-load"><i><b style="width:63%"></b></i>5/8</span>
+    <span></span></li><li class="pw-agent "><span class="pw-av" aria-hidden="true">ع</span>
+    <span><b>عمر</b><small><span class="pw-dot">متاح · فريق المبيعات</span></small></span>
+    <span class="pw-load"><i><b style="width:88%"></b></i>7/8</span>
+    <span></span></li><li class="pw-agent is-out"><span class="pw-av" aria-hidden="true">ل</span>
+    <span><b>لينا</b><small><span class="pw-dot pw-dot--off">خارج الدوام</span></small></span>
+    <span class="pw-load"><i><b style="width:0%"></b></i>0/6</span>
+    <span></span></li></ul>
+    <div class="pw-card"><b>أوقات العمل وهدف الرد</b><small>الأحد إلى الخميس، 9 ص إلى 6 م · هدف أول رد 15 دقيقة</small></div></div></div>
+</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-customers" aria-labelledby="tour-tab-customers" hidden>
+    <p class="visually-hidden">مراحل العملاء من جديد إلى مهتم ثم دفع ثم عميل، ومهمة مرتبطة بالعميل مع تذكير.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">مراحل العملاء</b><span class="pw-btn">عميل جديد</span></div>
+  <div class="pw-main__body"><div class="pw-board"><div class="pw-col pw-col--new"><p class="pw-col__head"><b>جديد</b><span>2</span></p>
+    <div class="pw-deal"><b>نورة</b><small>واتساب · اليوم</small></div><div class="pw-deal"><b>فهد</b><small>إنستغرام · أمس</small></div></div><div class="pw-col pw-col--int"><p class="pw-col__head"><b>مهتم</b><span>1</span></p>
+    <div class="pw-deal"><b>خالد</b><small>سأل عن المقاسات</small></div></div><div class="pw-col pw-col--pay"><p class="pw-col__head"><b>دفع</b><span>1</span></p>
+    <div class="pw-deal"><b>متجر الريحان</b><small>بانتظار التحويل</small></div></div><div class="pw-col pw-col--cust"><p class="pw-col__head"><b>عميل</b><span>1</span></p>
+    <div class="pw-deal"><b>سلمى</b><small>طلب ثانٍ</small></div></div></div>
+    <div class="pw-task"><span><b>مهمة: الاتصال بخالد لتأكيد المقاس</b><small>غدًا 11:00 ص · تذكير قبل 30 دقيقة · مرتبطة بالعميل</small></span></div></div></div>
+</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-reports" aria-labelledby="tour-tab-reports" hidden>
+    <p class="visually-hidden">تقارير دورة العميل والفريق والرسائل والمحادثات والردود والحملات، مع تصدير CSV. الأرقام في المحاكاة مصطنعة.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">التقارير</b><span class="pw-btn">تصدير CSV</span></div>
+  <div class="pw-main__body"><div class="pw-tabs"><span class="on">دورة العميل</span><span>الفريق</span><span>الرسائل</span><span>المحادثات</span><span>الردود</span><span>الحملات</span></div><div class="pw-kpis"><div class="pw-kpi"><small>محادثات مفتوحة</small><b>18</b></div><div class="pw-kpi"><small>بانتظار الفريق</small><b>4</b></div><div class="pw-kpi"><small>محلولة اليوم</small><b>27</b></div><div class="pw-kpi"><small>متوسط أول رد</small><b>6 د</b></div></div><div class="pw-funnel"><div class="f1"><i></i>جديد<b>42</b></div><div class="f2"><i></i>مهتم<b>23</b></div><div class="f3"><i></i>دفع<b>11</b></div><div class="f4"><i></i>عميل<b>9</b></div><div class="f5"><i></i>غير مهتم<b>6</b></div></div><div class="pw-bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:61%"></i><i style="height:57%"></i><i class="hi" style="height:70%"></i><i style="height:48%"></i></div></div></div>
+</div></div><div class="tour__panel" role="tabpanel" id="tour-panel-automation" aria-labelledby="tour-tab-automation" hidden>
+    <p class="visually-hidden">مسار أتمتة مرئي: عند محادثة جديدة يُفحص شرط، ثم يُضاف وسم وتُسند إلى فريق، أو تُكتب ملاحظة داخلية.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">مسار: طلبات التعديل</b><span class="pw-tabs"><span class="on">مسودة</span></span></div>
+  <div class="pw-main__body"><div class="pw-flow">
+    <div class="pw-node pw-node--trigger"><span class="pw-node__ic" aria-hidden="true">◆</span><span><b>محادثة جديدة</b><small>البداية</small></span></div><span class="pw-link"></span>
+    <div class="pw-node "><span class="pw-node__ic" aria-hidden="true">?</span><span><b>شرط</b><small>الرسالة تحتوي «موعد»</small></span></div>
+    <div class="pw-branch"><div class="pw-flow"><span class="pw-chip">نعم</span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">#</span><span><b>إضافة وسم</b><small>تعديل موعد</small></span></div><span class="pw-link"></span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">→</span><span><b>إسناد إلى موظف</b><small>فريق الطلبات</small></span></div></div>
+    <div class="pw-flow"><span class="pw-chip">لا</span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">✎</span><span><b>ملاحظة داخلية</b><small>راجع الطلب يدويًا</small></span></div></div></div>
+  </div></div></div>
+</div></div></div>
+  <p class="frame__caption">محاكاة ببيانات مصطنعة</p>
+</div>
   </div>
 </section>
 
@@ -66,64 +140,52 @@
       <h2 id="demo-title">رسالة واحدة، من وصولها حتى إغلاقها</h2>
       <p class="lede">اختر خطوة لترى ما يراه فريقك في لبيلي عند كل مرحلة.</p>
     </div>
-    <div class="demo" data-demo data-step="4">
-  <div class="demo-side">
-    <ol class="demo-steps" role="tablist" aria-label="خطوات متابعة رسالة"><li role="presentation"><button type="button" role="tab" id="demo-tab-1" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="1">
-      <span class="demo-steps__n" aria-hidden="true">1</span><span><span class="demo-steps__title">تصل الرسالة</span><span class="demo-steps__text">تظهر في صندوق وارد الفريق كمحادثة جديدة.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-2" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="2">
-      <span class="demo-steps__n" aria-hidden="true">2</span><span><span class="demo-steps__title">تُسند تلقائيًا</span><span class="demo-steps__text">لحظة وصولها، إلى الموظف المتاح الأقل انشغالًا ضمن حد محادثاته.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
-      <span class="demo-steps__n" aria-hidden="true">3</span><span><span class="demo-steps__title">يتابعها الفريق</span><span class="demo-steps__text">رد للعميل وملاحظة داخلية لا يراها.</span></span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-4" aria-controls="demo-stage" aria-selected="true" tabindex="0" data-step-to="4">
-      <span class="demo-steps__n" aria-hidden="true">4</span><span><span class="demo-steps__title">تُغلق بحالة واضحة</span><span class="demo-steps__text">تصبح محلولة، مع متابعة مجدولة للعميل.</span></span></button></li></ol>
-    <div class="demo-controls">
-      <button type="button" class="demo-play" data-demo-play hidden aria-pressed="false"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#play"></use></svg><span data-label-play>تشغيل الخطوات</span><span data-label-pause hidden>إيقاف التشغيل</span></button>
-    </div>
+    <div class="demo journey" data-demo data-step="4">
+  <div class="journey__head">
+    <ol class="journey__track" role="tablist" aria-label="خطوات متابعة رسالة"><li role="presentation"><button type="button" role="tab" id="demo-tab-1" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="1">
+      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">تصل الرسالة</span><span class="journey__text">تظهر في صندوق وارد الفريق كمحادثة جديدة غير مسندة.</span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-2" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="2">
+      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">تُسند تلقائيًا</span><span class="journey__text">لحظة وصولها، إلى الموظف المتاح الأقل انشغالًا ضمن حد محادثاته.</span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-3" aria-controls="demo-stage" aria-selected="false" tabindex="-1" data-step-to="3">
+      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">يتابعها الفريق</span><span class="journey__text">ملاحظة داخلية تذكر زميلًا، ثم رد للعميل.</span></button></li><li role="presentation"><button type="button" role="tab" id="demo-tab-4" aria-controls="demo-stage" aria-selected="true" tabindex="0" data-step-to="4">
+      <span class="journey__node" aria-hidden="true"></span><span class="journey__title">تُغلق بحالة واضحة</span><span class="journey__text">تصبح محلولة، مع متابعة مجدولة للعميل.</span></button></li></ol>
+    <button type="button" class="demo-play" data-demo-play hidden aria-pressed="false"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#play"></use></svg><span data-label-play>تشغيل الخطوات</span><span data-label-pause hidden>إيقاف التشغيل</span></button>
     <p class="visually-hidden" aria-live="polite" data-demo-status></p>
   </div>
-  <figure class="frame" id="demo-stage" role="tabpanel" aria-labelledby="demo-tab-4" data-demo-stage>
+  <figure class="journey__stage" id="demo-stage" role="tabpanel" aria-labelledby="demo-tab-4" data-demo-stage>
+    <div class="pw" role="group" aria-label="محاكاة صندوق وارد لبيلي">
+  <div class="pw-rail" aria-hidden="true"><img src="assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="pw-list"><p class="pw-list__head">المحادثات <span class="pw-count">13</span></p>
+    <p class="pw-search">البحث في المحادثات</p><ul class="pw-rows"><li class="pw-row is-live"><span class="pw-av" aria-hidden="true">ن<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">نورة</span><span class="pw-row__text">مرحبًا، أريد تعديل موعد استلام الطلب…</span><span class="pw-pill pw-pill--new">جديدة</span></span>
+      <span class="pw-row__meta"><time>10:42</time><span class="pw-unread">1</span><span data-until="1" class="pw-owner pw-owner--none">غير مسند</span><span data-from="2"><span class="pw-av pw-av--sm" aria-hidden="true">ر</span></span></span></li><li class="pw-row "><span class="pw-av pw-av--g" aria-hidden="true">م<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">متجر الريحان</span><span class="pw-row__text">تم التحويل، شكرًا لكم</span><span class="pw-pill pw-pill--pay">بانتظار الدفع</span></span>
+      <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" aria-hidden="true">ع</span></span></li><li class="pw-row "><span class="pw-av pw-av--p" aria-hidden="true">خ<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">خالد</span><span class="pw-row__text">هل يتوفر مقاس أكبر؟</span><span class="pw-pill pw-pill--int">مهتم</span></span>
+      <span class="pw-row__meta"><time>10:18</time><span class="pw-unread">2</span><span class="pw-av pw-av--sm" aria-hidden="true">س</span></span></li><li class="pw-row "><span class="pw-av pw-av--o" aria-hidden="true">س<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">سلمى</span><span class="pw-row__text">متى يصل الطلب؟</span><span class="pw-pill pw-pill--cust">عميل</span></span>
+      <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" aria-hidden="true">ع</span></span></li><li class="pw-row "><span class="pw-av" aria-hidden="true">ف<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">فهد</span><span class="pw-row__text">أرسلت لكم صورة الفاتورة</span><span class="pw-pill pw-pill--int">مهتم</span></span>
+      <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" aria-hidden="true">ع</span></span></li></ul></div><div class="pw-thread">
+    <div class="pw-thread__head"><span class="pw-av pw-av--lg" aria-hidden="true">ن<span class="pw-av__ch"></span></span><span class="pw-thread__who"><b>نورة</b><small>واتساب · منذ دقيقتين</small></span><span data-only="1 2"><span class="pw-pill pw-pill--new">جديدة</span></span><span data-only="3"><span class="pw-pill pw-pill--int">قيد المعالجة</span></span><span data-only="4"><span class="pw-pill pw-pill--done">محلولة</span></span><span data-until="1" class="pw-owner pw-owner--none">غير مسند</span><span data-from="2"><span class="pw-owner"><span class="pw-av pw-av--sm" aria-hidden="true">ر</span>ريم</span></span></div>
+    <ol class="pw-msgs">
+      <li class="pw-bubble">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.<time>10:42</time></li>
+      <li class="pw-event" data-from="2"><span class="pw-sig" aria-hidden="true"></span>أُسندت تلقائيًا إلى ريم · الأقل انشغالًا (3 من 8)</li>
+      <li class="pw-note" data-from="3"><span class="pw-note__tag">ملاحظة داخلية · لا يراها العميل</span><span class="pw-mention">@سارة</span> هل موعد الخميس متاح في الفرع الشمالي؟</li>
+      <li class="pw-bubble pw-bubble--out" data-from="3">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.<time>10:47</time></li>
+      <li class="pw-event" data-from="4">أغلقت ريم المحادثة كمحلولة</li>
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><span class="pw-seg"><span class="on">رد</span><span>ملاحظة</span></span>اكتب ردًا…</div>
+  </div><aside class="pw-details" aria-label="بطاقة العميل">
+    <div class="pw-person"><span class="pw-av pw-av--lg" aria-hidden="true">ن</span><span><b>نورة</b><small>عميلة منذ مارس</small></span></div>
+    <dl class="pw-kv">
+      <dt>القناة</dt><dd>واتساب</dd>
+      <dt>المرحلة</dt><dd><span data-until="2"><span class="pw-pill pw-pill--new">جديد</span></span><span data-from="3"><span class="pw-pill pw-pill--int">مهتم</span></span></dd>
+      <dt data-from="2">المسؤول</dt><dd data-from="2">ريم</dd>
+      <dt>هدف الرد</dt><dd>15 دقيقة</dd>
+    </dl>
+    <div class="pw-card" data-from="4"><b>متابعة مجدولة</b><small>الخميس 3:30 م · تأكيد الاستلام</small></div>
+  </aside>
+</div>
     <figcaption class="frame__caption">محاكاة ببيانات مصطنعة</figcaption>
-    <div class="inbox">
-      <div class="inbox__list">
-        <p class="inbox__head">صندوق الوارد</p>
-        <ul><li class="inbox-row inbox-row--live" data-from="1">
-      <span class="avatar" aria-hidden="true">ن</span>
-      <span class="inbox-row__body"><span class="inbox-row__name">نورة</span><span class="inbox-row__text">أريد تعديل موعد استلام الطلب</span></span>
-      <span class="inbox-row__meta"><time>10:42</time><span class="signal" data-until="3"></span></span></li><li class="inbox-row">
-      <span class="avatar" aria-hidden="true">م</span>
-      <span class="inbox-row__body"><span class="inbox-row__name">متجر الريحان</span><span class="inbox-row__text">تم التحويل، شكرًا لكم</span></span>
-      <span class="inbox-row__meta"><time>10:31</time></span></li><li class="inbox-row">
-      <span class="avatar" aria-hidden="true">خ</span>
-      <span class="inbox-row__body"><span class="inbox-row__name">خالد</span><span class="inbox-row__text">هل يتوفر مقاس أكبر؟</span></span>
-      <span class="inbox-row__meta"><time>10:18</time></span></li><li class="inbox-row">
-      <span class="avatar" aria-hidden="true">س</span>
-      <span class="inbox-row__body"><span class="inbox-row__name">سلمى</span><span class="inbox-row__text">متى يصل الطلب؟</span></span>
-      <span class="inbox-row__meta"><time>09:56</time></span></li></ul>
-      </div>
-      <div class="inbox__thread">
-        <div class="thread-head">
-          <span class="avatar avatar--lg" aria-hidden="true">ن</span>
-          <span class="thread-head__who"><span class="thread-head__name">نورة</span>
-            <span class="thread-head__state">
-              <span class="chip" data-only="1 2"><span class="signal"></span>جديدة</span>
-              <span class="chip" data-only="3"><span class="signal"></span>قيد المعالجة</span>
-              <span class="chip chip--done" data-only="4"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#check"></use></svg>محلولة</span>
-            </span></span>
-        </div>
-        <ol class="messages">
-          <li class="msg msg--in">مرحبًا، أريد تعديل موعد استلام الطلب إلى الخميس.<time>10:42</time></li>
-          <li class="event" data-from="2"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#team"></use></svg>أُسندت تلقائيًا إلى ريم عند وصولها</li>
-          <li class="msg msg--note" data-from="3"><span class="msg__label"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#note"></use></svg>ملاحظة داخلية</span>الطلب جاهز في الفرع الشمالي.</li>
-          <li class="msg msg--out" data-from="3">أهلًا نورة، عدّلنا الموعد إلى الخميس من 4 إلى 6 مساءً.<time>10:47</time></li>
-          <li class="event" data-from="4"><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#check"></use></svg>أغلقت ريم المحادثة كمحلولة</li>
-        </ol>
-      </div>
-      <aside class="inbox__panel" aria-label="بطاقة العميل">
-        <dl class="facts">
-          <div data-from="2"><dt>المسؤول</dt><dd><span class="owner"><span class="avatar avatar--sm" aria-hidden="true">ر</span>ريم</span></dd></div>
-          <div data-from="2"><dt>سبب الإسناد</dt><dd>الأقل انشغالًا الآن: 3 من 8 محادثات</dd></div>
-          <div><dt>مرحلة العميل</dt><dd><span data-until="2">جديد</span><span data-from="3">مهتم</span></dd></div>
-          <div data-from="4"><dt>متابعة</dt><dd><svg class="icon " aria-hidden="true" focusable="false"><use href="assets/brand/icons.svg#calendar"></use></svg>الخميس 10:00 صباحًا</dd></div>
-        </dl>
-      </aside>
-    </div>
   </figure>
 </div>
   </div>

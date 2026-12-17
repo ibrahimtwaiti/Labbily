@@ -1,5 +1,6 @@
 import { t, icon, ctaBand } from '../site.mjs';
-import { demo, heroScene } from '../demo.mjs';
+import { demo } from '../demo.mjs';
+import { tour } from '../product.mjs';
 
 export const meta = c => ({
   title: t(c.lang, 'لبيلي | متابعة محادثات العملاء من أول رسالة حتى الرد', 'Labbily | Follow every customer conversation from first message to reply'),
@@ -17,8 +18,8 @@ export function body(c) {
     ['reports', L('تقارير الفريق والمحادثات', 'Team and conversation reports'), L('تقارير لدورة العميل والفريق والرسائل والمحادثات والردود والحملات، مع تصدير الجداول.', 'Reports on lifecycle, team, messages, conversations, responses and campaigns, with table export.'), 'features.html#reports'],
   ].map(([ic, h, p, href]) => `<li class="area"><span class="area__icon">${icon(c, ic)}</span><h3>${h}</h3><p>${p}</p><a href="${href}">${L('التفاصيل', 'Details')}<span class="visually-hidden">: ${h}</span></a></li>`).join('');
 
-  return `<section class="hero">
-  <div class="wrap hero__grid">
+  return `<section class="hero" data-hero>
+  <div class="wrap">
     <div class="hero__copy">
       <h1>${L('من أول رسالة حتى آخر رد، فريقك يعرف من يتابع كل عميل.', 'From the first message to the last reply, your team knows who owns every customer.')}</h1>
       <p class="lede">${L('لبيلي يجمع محادثات عملائك في صندوق وارد واحد، ويسند كل محادثة للموظف المتاح، ويُظهر حالتها حتى تُحل.', 'Labbily gathers customer conversations in one inbox, assigns each to an available teammate, and shows where it stands until it is resolved.')}</p>
@@ -27,7 +28,7 @@ export function body(c) {
         <a class="btn btn-secondary" href="${c.app('/request')}">${L('اطلب الوصول', 'Request access')}</a>
       </div>
     </div>
-    ${heroScene(c)}
+    ${tour(c, { assignCard: true })}
   </div>
 </section>
 
