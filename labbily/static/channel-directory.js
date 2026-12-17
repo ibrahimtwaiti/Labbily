@@ -100,6 +100,7 @@ channelsView=async function(target){
        whatsapp:sv('رقم اختباري واحد. لا إرسال فعلي.','One test number. No live sending.'),
        instagram:sv('رسائل خاصة لحساب احترافي. التفاعل العام غير متاح.','Professional DMs. Public engagement unavailable.'),
        messenger:sv('رسائل الصفحة خلال 24 ساعة.','Page messages within 24 hours.'),
+       googlebusiness:sv('تقييمات المواقع والردود العلنية فقط.','Location reviews and public replies only.'),
        tiktok:sv('ردود خاصة خلال 48 ساعة وتعليقات علنية منفصلة.','Private replies within 48 hours and separate public comments.'),
        telegram:sv('رسائل البوت فقط. دون سجل شخصي.','Bot messages only. No personal history.')};
      return card({app:'simulation-'+key,mark:appMark('integrations'),title:titles[key],
@@ -185,7 +186,10 @@ function simulatedConnector(trigger, directory, channel, draft) {
  const t=sv, accounts=directory.linked.filter(a=>a.channel===channel);
  const linked=accounts.find(a=>a.id===draft[channel+'-id'])||accounts.find(a=>a.status==='active')||accounts[0];
  const title=channel==='x'?'X (Twitter)':trigger.dataset.title;
- const guide=channel==='tiktok'?t('يتطلب حساب أعمال متقدمًا أو موثّقًا مع الرسائل الخاصة في منطقة مدعومة. تختبر المحاكاة التسجيل السعودي فقط. لا تقبل تطبيقات المطور القديمة.','Requires advanced or verified Business access, enabled DMs and a supported signup region. This demo verifies Saudi registration only. Legacy developer apps are ineligible.'):channel==='x'?t(
+ const google=channel==='googlebusiness';
+ const place=key=>key==='south'?t('الفرع الجنوبي','South location'):t('الفرع الشمالي','North location');
+ const unused=()=>['north','south'].filter(key=>!accounts.some(a=>a.label==='Google · '+key));
+ const guide=google?t('فوّض موقعًا تديره. التقييمات علنية، ولا تنشئ محادثات أو متابعات.','Authorize a location you manage. Public reviews create no chats or follow-ups.'):channel==='tiktok'?t('يتطلب حساب أعمال متقدمًا أو موثّقًا مع الرسائل الخاصة في منطقة مدعومة. تختبر المحاكاة التسجيل السعودي فقط. لا تقبل تطبيقات المطور القديمة.','Requires advanced or verified Business access, enabled DMs and a supported signup region. This demo verifies Saudi registration only. Legacy developer apps are ineligible.'):channel==='x'?t(
    'اختر القسم ثم فوّض الحساب. افتح الرسائل الخاصة من الوارد، وراجع نص الرد العلني قبل تأكيده. قد تغيب الرسائل المشفّرة. عند رفض الصلاحية أعد تفويض الحساب نفسه، وعند نقص الرصيد راجع المسؤول.',
    'Choose a team and authorize the account. Open private messages in Inbox. Review public replies before confirming. Encrypted messages may be missing. Reauthorize the same account for denied permissions. Ask an administrator about funding.'):
    t('تُلغى الجلسة عند الرجوع. نحتفظ باختيار القسم هنا فقط.','Going back cancels authorization. Only your department choice stays here.');
@@ -235,11 +239,12 @@ function simulatedConnector(trigger, directory, channel, draft) {
         '<label class="field">'+t('القسم','Department')+'<select name="team" required><option value="">'+t('اختر الوجهة','Choose destination')+'</option>'+
         [['all',t('صندوق الوارد المشترك','Shared inbox')],...directory.teams.map(item=>[item.id,item.name])].map(([id,name])=>
           '<option value="'+esc(id)+'"'+(draft[channel]===id?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>')+
+       (google&&!current?'<label class="field">'+t('الموقع','Location')+'<select name="location">'+unused().map(key=>'<option value="'+key+'">'+place(key)+'</option>').join('')+'</select></label>':'')+
        '<details><summary>'+t('كيف يعمل الربط؟','How does this work?')+'</summary><p>'+guide+'</p></details>';
      nav.innerHTML=action('start',t('متابعة','Continue'),true);
    } else if(step===1) {
      stage.innerHTML='<h3>'+t('السماح بالربط التجريبي؟','Allow simulated connection?')+'</h3><p>'+
-       (channel==='tiktok'?guide:channel==='x'?t('الرسائل الخاصة والتعليقات العلنية منفصلة. قد تغيب الرسائل المشفّرة. قد تُحتسب تكلفة للقراءة والرد عند التشغيل الفعلي.','Private messages and public comments are separate. Encrypted messages may be missing. Live reads and replies may cost money.'):
+       (google||channel==='tiktok'?guide:channel==='x'?t('الرسائل الخاصة والتعليقات العلنية منفصلة. قد تغيب الرسائل المشفّرة. قد تُحتسب تكلفة للقراءة والرد عند التشغيل الفعلي.','Private messages and public comments are separate. Encrypted messages may be missing. Live reads and replies may cost money.'):
          t('هذه معاينة للحساب وصلاحياته دون اتصال خارجي.','Preview the account and its permissions offline.'))+'</p>';
      nav.innerHTML=action('back',t('رجوع','Back'))+action('deny',t('رفض','Decline'))+action('allow',t('سماح','Allow'),true);
    } else {
@@ -259,9 +264,26 @@ function simulatedConnector(trigger, directory, channel, draft) {
      stage.insertAdjacentHTML('beforeend','<p class="micro">'+t('آخر فحص','Last checked')+' · <bdi>'+esc(date(current.verified_at*1000||null))+'</bdi></p>'+
        (!active&&!moving?alertBox({tone:'warning',body:repair}):'')+
        '<details data-usage><summary>'+t('الاستخدام المحلي والمساعدة','Local usage and help')+'</summary><p class="micro">'+
-       t('عناصر خاصة','Private items')+' '+(current.private_count||0)+' · '+t('عناصر علنية','Public items')+' '+(current.public_count||0)+
-       ' · '+t('منها مستوردة','Imported')+' '+(current.imports||0)+'</p><p>'+guide+'</p></details>');
-     if(accounts.length>1){
+       (google?t('تقييمات علنية فقط','Public reviews only'):t('عناصر خاصة','Private items')+' '+(current.private_count||0)+' · '+t('عناصر علنية','Public items')+' '+(current.public_count||0)+
+       ' · '+t('منها مستوردة','Imported')+' '+(current.imports||0))+'</p><p>'+guide+'</p></details>');
+     if(google){
+       const locations=document.createElement('div');
+       locations.className='v3-actions';
+       for(const account of accounts){
+         const button=document.createElement('button');
+         button.type='button';button.className='outline';
+         button.dataset.place=account.label.split(' · ').at(-1);
+         button.textContent=place(button.dataset.place);
+         button.setAttribute('aria-pressed',String(account.id===current.id));
+         button.onclick=()=>{
+           current=account;draft[channel+'-id']=account.id;render(2);
+           stage.querySelector('[data-place][aria-pressed=true]').focus();
+         };
+         locations.append(button);
+       }
+       stage.prepend(locations);
+       if(active)businessReviews(stage,current.id,live,place);
+     }else if(accounts.length>1){
        const picker=document.createElement('div');
        picker.innerHTML='<label class="field">'+t('الحساب','Account')+'<select name="connection">'+accounts.map(a=>
          '<option value="'+esc(a.id)+'" '+(a.id===current.id?'selected':'')+'>'+esc(a.label+' · '+a.id.slice(-6))+'</option>').join('')+'</select></label>';
@@ -296,7 +318,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
        const sample=draft['sample-'+current.id];
        if(sample){form.elements.sample_name.value=sample.name;form.elements.sample_language.value=sample.language}
      }
-     if(active||moving)transferPanel(stage,current,live,info=>{
+     if(!google&&(active||moving))transferPanel(stage,current,live,info=>{
        if(!info){
          chip.className='status warning';
          chip.textContent=t('تحقق من الحالة','Check state');
@@ -312,6 +334,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
        render(2,info);
      },confirmed);
      nav.innerHTML=moving?'':active?action('health',t('فحص','Check'))+action('disconnect',t('فصل','Disconnect')):action('restart',t('إعادة الربط','Reconnect'),true);
+     if(google&&unused().length)nav.innerHTML+=action('add-location',t('إضافة موقع','Add location'));
      if(channel==='tiktok'&&!count&&current.status==='revoked'){
        nav.innerHTML+=action('replace',t('ربط حساب مختلف','Link a different account'));
      }
@@ -330,6 +353,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
    const choice=e.target.closest('button')?.dataset.choice;
    if(!choice||busy||!live())return;
    error.textContent='';
+   if(choice==='add-location'&&google){current=null;render(0);return}
    if(choice==='back'||choice==='restart'){cancel();render(0);return}
    const team=form.elements.team;
    if(choice==='start' && team && !team.value){
@@ -346,7 +370,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
          body:current.label+' · '+current.id.slice(-6)+' · '+t('يبقى السجل منفصلًا وتنتقل قيود الوصول للحساب الجديد.','History stays separate. Access restrictions carry over to the new account.'),
          confirm:t('متابعة الاستبدال','Continue replacement'),danger:true})){next=2;return}
        if(!live())return;
-       const result=await call('start',{channel,team:team&&team.value!=='all'?team.value:'',account:current?.id||'',...(replace?{replace:'confirmed'}:{})});
+       const result=await call('start',{channel,team:team&&team.value!=='all'?team.value:'',account:current?.id||'',...(google&&!current?{location:form.elements.location.value}:{}),...(replace?{replace:'confirmed'}:{})});
        state=result.state;
        if(!live()){cancel();return}
        next=1;
@@ -356,7 +380,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
        if(!live())return;
        if(result.connected){
          if(current?.id!==result.account){
-           current={id:result.account,label:title,channel};directory.linked.push(current);accounts.push(current);
+           current={id:result.account,label:google?'Google · '+result.location:title,channel};directory.linked.push(current);accounts.push(current);
            draft[channel+'-id']=current.id;
          }
          current.status='active';current.state='verified';current.verified_at=result.verified_at;next=2;
@@ -370,6 +394,9 @@ function simulatedConnector(trigger, directory, channel, draft) {
    } catch(err) {
      if(current&&['health','disconnect'].includes(choice))next=2;
      message=({invalid_session:t('انتهت الجلسة. ابدأ تفويضًا جديدًا.','Session expired. Start a new authorization.'),
+       location_taken:t('الموقع مرتبط بالفعل. حدّث القائمة.','Location already linked. Refresh the list.'),
+       review_permission_required:t('تحقق من صلاحية قراءة التقييمات.','Check review read permissions.'),
+       location_mismatch:t('تعذّر إثبات ملكية الموقع.','Could not verify location ownership.'),
        tiktok_region_unknown:t('تعذّر التحقق من منطقة التسجيل.','Signup region could not be verified.'),
        tiktok_business_required:guide,tiktok_dm_disabled:t('فعّل الرسائل الخاصة أولًا.','Enable private messaging first.'),
        tiktok_already_linked:t('افصل الحساب النشط أولًا.','Disconnect the active account first.'),
@@ -863,4 +890,158 @@ function businessPhone(aid,live,reflect){
  }
  stage.onclick=e=>{const el=e.target.closest('[data-phone-action]');if(el)action(el.dataset.phoneAction,el)};
  action('reload');
+}
+
+function businessReviews(stage,aid,live,place){
+ const t=sv, root=document.createElement('section'), path='/v2/zernio/reviews/'+encodeURIComponent(aid);
+ const title=t('تقييمات علنية','Public reviews'), drafts=new Map();
+ root.dataset.reviews='';
+ root.innerHTML='<h3 tabindex="-1">'+title+'</h3><p class="micro">'+
+   t('بيانات اختبار محلية. لا نشر فعلي ولا رسائل خاصة.','Local test data. No live publishing or private messaging.')+
+   '</p><div class="v3-actions" data-tools></div><p role="status"></p><div data-results></div>';
+ stage.append(root);
+ const tools=root.querySelector('[data-tools]'), output=root.querySelector('[data-results]');
+ const status=root.querySelector('[role=status]'),heading=root.querySelector('h3');
+ const button=(name,fn,key)=>{
+   const b=document.createElement('button');
+   b.type='button';b.textContent=name;b.className='outline';b.dataset.reviewAction=key;b.onclick=fn;return b;
+ };
+ const text=(node,tag,value)=>{
+   const el=document.createElement(tag);el.dir='auto';el.textContent=value;node.append(el);return el;
+ };
+ const valid=()=>live()&&root.isConnected;
+ let sequence=0, page=0;
+ const refresh=button(t('تحديث القائمة','Refresh list'),()=>load(page,true),'refresh');
+ tools.append(refresh);
+ const sync=button(t('مزامنة تجريبية','Simulate sync'),null,'sync');
+ tools.append(sync);
+ function metrics(data,active){
+   const m=data.metrics, stars=t('النجوم','Stars'),count=t('التقييمات','Reviews');
+   const rows=m.stars.map((n,i)=>'<tr><th scope="row">'+(i+1)+'/5</th><td><button class="link-button" type="button" data-stars="'+(i+1)+
+     '" aria-label="'+(i+1)+'/5 · '+n+' '+count+'"><meter aria-hidden="true" min="0" max="'+Math.max(1,m.total)+'" value="'+n+'"></meter> '+n+'</button></td></tr>');
+   const region=document.createElement('section');
+   region.innerHTML=table([stars,count],rows);
+   const total=t('ردود مؤكدة من كل التقييمات','Confirmed replies of all reviews')+' '+m.replied+'/'+m.total;
+   text(region,'p',total+' · '+t('غير مؤكد','Uncertain')+' '+m.unknown+' · '+t('مواقع مقيّمة','Reviewed locations')+' '+m.locations);
+   text(region,'p',t('متوسط الثواني حتى الرد الحالي للتقييمات المؤرّخة','Mean seconds to current reply, timed reviews only')+
+      ' ('+m.timed+') · '+(m.seconds??t('غير معروف','Unknown')));
+   const tip=text(region,'p','');tip.setAttribute('role','tooltip');tip.hidden=true;
+   for(const b of region.querySelectorAll('[data-stars]')){
+     b.onfocus=b.onclick=b.onmouseenter=()=>{tip.textContent=place(data.location)+' · '+b.getAttribute('aria-label');tip.hidden=false};
+     b.onblur=b.onmouseleave=()=>{tip.hidden=true};
+     b.onkeydown=e=>{if(e.key==='Escape'&&!tip.hidden){e.preventDefault();e.stopPropagation();tip.hidden=true}};
+   }
+   region.append(button(t('تصدير إحصاءات الموقع','Export location metrics'),async()=>{
+     try{
+       const current=await api(path);
+       if(!active())return;
+       if(current.account!==aid||current.grant!==data.grant||JSON.stringify(current.metrics)!==JSON.stringify(m)){
+         status.textContent=t('تغيّرت الإحصاءات. حدّث القائمة.','Metrics changed. Refresh the list.');return;
+       }
+       const csv=[['location','stars','count','total','replied','unknown','timed','mean_seconds'],
+          ...m.stars.map((n,i)=>[data.location,i+1,n,m.total,m.replied,m.unknown,m.timed,m.seconds??''])]
+          .map(r=>r.join(',')).join('\r\n');
+       const link=document.createElement('a');
+       link.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+       link.download='reviews-'+data.location+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+     }catch{if(active())status.textContent=t('تعذّر التصدير. راجع الصلاحية.','Export unavailable. Check permissions.')}
+   },'export'));
+   output.append(region);
+ }
+ function review(data,item,active){
+   const card=document.createElement('article'), id=item.review_ref;
+   card.dataset.review=id;card.tabIndex=-1;card.style.overflowWrap='anywhere';
+   const label=place(data.location)+' · '+title+' · '+item.rating+'/5 · '+id;
+   card.setAttribute('aria-label',label);
+   const days=Math.max(0,Math.floor((Date.now()/1000-item.created_at)/86400));
+   text(card,'h4',label);
+   const age=days+' '+t('يوم منذ التقييم','days since review')+' · '+date(item.created_at*1000);
+   const source=item.source==='local'?t('محاكاة','Simulation'):item.source==='sync'?t('مزامنة','Sync'):t('حدث موثّق','Signed event');
+   text(card,'p',age+' · '+source+' · '+t('آخر تحديث','Last change')+' '+date(item.changed_at*1000));
+   text(card,'p',item.content||t('تقييم بلا نص','Rating only'));
+   if(item.owner_reply)text(card,'p',t('الرد العلني الحالي','Current public reply')+' · '+item.owner_reply);
+   output.append(card);
+   if(item.uncertain){text(card,'p',t('نتيجة غير مؤكدة. طابق الرد قبل إعادة المحاولة.','Uncertain result. Reconcile before retrying.'));return}
+   const pathAction=path+'/'+encodeURIComponent(id)+'/action';
+   const target={location:data.location,grant:data.grant,version:item.version};
+   const field=document.createElement('textarea'),actions=document.createElement('div');
+   actions.className='v3-actions';
+   field.dir='auto';field.maxLength=4096;field.setAttribute('aria-label',t('مسودة الرد العلني','Public reply draft')+' · '+label);
+   field.value=drafts.get(id)??item.owner_reply??'';
+   field.oninput=()=>drafts.set(id,field.value);
+   let busy=false;
+   async function act(operation){
+     if(!active()||busy)return;
+     const draft=operation==='draft',remove=operation==='delete',message=field.value;
+     if(!draft&&!remove&&!message.trim()){field.focus();return}
+     busy=true;actions.inert=true;field.readOnly=true;
+     const params={...target,operation,...(draft?{language:LANG}:remove?{}:{message})};
+     const trigger=actions.querySelector('[data-review-action="'+operation+'"]');
+     try{
+       const result=await send(pathAction,'POST',params);
+       if(!active())return;
+       if(draft){
+         field.value=result.message;drafts.set(id,field.value);
+         status.textContent=t('اقتراح محلي. حرّره وراجعه قبل التأكيد.','Local suggestion. Edit and review before confirming.');
+         field.focus();return;
+       }
+       if(!result.confirmation||result.location!==data.location||result.review!==id||result.operation!==operation)throw Error();
+       const ok=await confirmDialog({title:remove?t('حذف ردّ النشاط العلني؟','Delete the public business reply?'):
+         t('مراجعة الرد العلني','Review public reply'),body:[label,age,item.content,remove?item.owner_reply:result.message].join(' · '),
+         confirm:remove?t('تأكيد الحذف التجريبي','Confirm simulated deletion'):t('تأكيد الرد التجريبي','Confirm simulated reply'),danger:remove});
+       if(!active())return;
+       if(!ok||field.value!==message){actions.inert=false;trigger.focus();return}
+       const outcome=await send(pathAction,'POST',{...params,confirmation:result.confirmation,confirm_public:true});
+       if(!active())return;
+       if(outcome.state==='accepted')drafts.delete(id);
+       await load(page,true,id);
+     }catch(e){
+       if(!active())return;
+       status.textContent=e.status===409?t('تغيّرت الحالة. حدّث القائمة وقارن المسودة قبل التأكيد.','State changed. Refresh the list and compare your draft before confirming.'):
+         t('تعذّر التأكيد. راجع الصلاحيات والحالة قبل الإعادة.','Unable to confirm. Check permissions and status before retrying.');
+       refresh.focus();
+     }finally{
+       busy=false;actions.inert=false;field.readOnly=false;
+       if(active()&&document.activeElement===document.body)trigger?.focus();
+     }
+   }
+   if(data.permissions.includes('review.reply')){
+     card.append(field);
+     const mode=item.owner_reply?'edit':'reply';
+     actions.append(button(t('مسودة ذكاء اصطناعي محلية','Local AI draft'),()=>act('draft'),'draft'),
+         button(item.owner_reply?t('معاينة التعديل العلني','Preview public edit'):t('معاينة الرد العلني','Preview public reply'),()=>act(mode),mode));
+   }else text(card,'p',t('صلاحية الرد غير متاحة.','Reply permission unavailable.'));
+   if(item.owner_reply&&data.permissions.includes('review.delete'))actions.append(button(t('حذف ردي','Delete my reply'),()=>act('delete'),'delete'));
+   card.append(actions);
+ }
+ async function load(index,focus=false,reviewId=''){
+   const turn=++sequence,active=()=>valid()&&sequence===turn;
+   sync.disabled=true;output.inert=true;
+   status.textContent=t('تحديث التقييمات…','Updating reviews…');
+   try{
+     const data=await api(path+'?page='+index);
+     if(!active()||data.account!==aid)return;
+     heading.textContent=place(data.location)+' · '+title;
+     output.replaceChildren();page=index;
+     metrics(data,active);
+     for(const item of data.items)review(data,item,active);
+     if(!data.items.length)text(output,'p',t('لا تقييمات محفوظة. جرّب المزامنة المحلية.','No stored reviews. Try local sync.'));
+     if(page)output.append(button(t('السابق','Previous'),()=>load(page-1,true),'previous'));
+     if(data.more)output.append(button(t('التالي','Next'),()=>load(page+1,true),'next'));
+     status.textContent=data.partial?t('سجل جزئي. أكمل المزامنة.','Partial history. Continue sync.'):'';
+     sync.textContent=data.partial?t('متابعة المزامنة','Continue sync'):t('مزامنة تجريبية','Simulate sync');
+     sync.disabled=false;output.inert=false;
+     sync.onclick=async()=>{
+       sync.disabled=true;
+       try{
+         await send(path+'/sync','POST',{grant:data.grant,page_token:data.page_token});
+         if(active())await load(0,true);
+       }catch{if(active()){status.textContent=t('تعذّرت المزامنة. حدّث القائمة.','Sync failed. Refresh the list.');refresh.focus()}}
+     };
+     if(focus)(output.querySelector('[data-review="'+reviewId+'"]')||heading).focus();
+   }catch{
+     if(active()){output.replaceChildren();status.textContent=t('راجع صلاحية الموقع وأعد التفويض.','Check location permissions and reauthorize.');refresh.focus()}
+   }
+ }
+ load(0);
 }

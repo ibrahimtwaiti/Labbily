@@ -83,9 +83,12 @@ def start(data: dict, request: Request, u=Depends(user)):
     replace=data.get('replace')=='confirmed'
     if 'replace' in data and (not replace or data.get('channel')!='tiktok' or not data.get('account')):
         raise HTTPException(422,'replacement_confirmation_required')
-    if set(data) - {'channel','team','account','replace'} or any(not isinstance(v,str) for v in data.values()):
+    if set(data) - {'channel','team','account','replace','location'} or any(not isinstance(v,str) for v in data.values()):
         raise HTTPException(422, 'invalid_request')
     channel, aid, team = data.get('channel'), data.get('account',''), data.get('team','')
+    slot=data.get('location','')
+    if 'location' in data and (channel!='googlebusiness' or aid or slot not in ('north','south')):
+        raise HTTPException(422,'invalid_location')
     if channel not in gateway.REGISTRY:
         raise HTTPException(422, 'unsupported_channel')
     tid, session, clock = u['tenant_id'], session_key(request), int(time.time())
@@ -101,7 +104,10 @@ def start(data: dict, request: Request, u=Depends(user)):
                 raise HTTPException(409,'account_mismatch')
             grant = existing['grant_version']
         state = secrets.token_urlsafe(32)
-        safe = json.dumps([channel,aid,grant,team,RETURN,replace])
+        if channel=='googlebusiness':
+            from .zernio_reviews import location
+            slot=location(db,tid,aid)['slot'] if aid else slot or 'north'
+        safe = json.dumps([channel,aid,grant,team,RETURN,replace,slot])
         db.execute("""DELETE FROM meta_data_sessions WHERE kind=? AND tenant_id=?
             AND (expires_at<=? OR (user_id=? AND session_hash=?))""",(KIND,tid,clock,u['id'],session))
         db.execute("""INSERT INTO meta_data_sessions
@@ -152,6 +158,14 @@ def complete(data:dict, request:Request, u=Depends(user)):
                 or (p['workspace_id'],p['profile_id']) != (observed.workspace,observed.profile)
                 or not observed.permissions or not observed.permissions <= gateway.REGISTRY[channel]):
             raise HTTPException(409,'profile_mismatch')
+        if channel=='googlebusiness':
+            from . import zernio_reviews
+            slot=optional[1] if len(optional)>1 else 'north'
+            observed,ref=zernio_reviews.verify(observed,slot)
+            if aid and zernio_reviews.location(db,u['tenant_id'],aid)['location_ref']!=ref:
+                raise HTTPException(409,'location_mismatch')
+            if not aid and one(db,'SELECT 1 FROM channel_locations WHERE location_ref=?',(ref,)):
+                raise HTTPException(409,'location_taken')
         if channel=='tiktok':
             from . import zernio_tiktok
             if aid:
@@ -180,6 +194,10 @@ def complete(data:dict, request:Request, u=Depends(user)):
         else:
             team_access(db,u['tenant_id'],team)
             aid = gateway.bind(db,u,observed)
+            if channel=='googlebusiness':
+                db.execute('INSERT INTO channel_locations VALUES(?,?,?,?)',(u['tenant_id'],aid,ref,slot))
+                db.execute('UPDATE service_accounts SET label=? WHERE id=? AND tenant_id=?',
+                           ('Google · '+slot,aid,u['tenant_id']))
             if replace:
                 tid=u['tenant_id']
                 db.execute('''UPDATE service_accounts SET grants_restricted=(SELECT grants_restricted
@@ -192,6 +210,7 @@ def complete(data:dict, request:Request, u=Depends(user)):
                 db.execute("INSERT INTO workspace_channel_grants VALUES(?,?,?,'team',?,?)",
                            (uid(),u['tenant_id'],aid,team,int(time.time())))
         return {'connected':True,'account':aid,'channel':channel,'mode':'simulation',
+                **({'location':slot} if channel=='googlebusiness' else {}),
                 'verified_at':one(db,'SELECT verified_at FROM channel_bindings WHERE account_id=?',(aid,))['verified_at']}
 
 
@@ -206,6 +225,15 @@ def lifecycle(aid:str, operation:str, u=Depends(user)):
             if current['status'] != 'active':
                 return {'status':current['status'],'verified_at':current['verified_at']}
             result = observe(p,current['channel'])
+            if current['channel']=='googlebusiness':
+                from . import zernio_reviews
+                loc=zernio_reviews.location(db,u['tenant_id'],aid)
+                try:
+                    result,ref=zernio_reviews.verify(result,loc['slot'])
+                    if ref!=loc['location_ref']:
+                        raise HTTPException(409,'location_mismatch')
+                except HTTPException:
+                    result=gateway.Observation('','','','googlebusiness',frozenset())
             if current['channel']=='tiktok':
                 from . import zernio_tiktok
                 result=zernio_tiktok.resolve(db,u['tenant_id'],result,current['external_account'])
