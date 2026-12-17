@@ -3,7 +3,7 @@
   "revision": "R3",
   "branch": "docs/blueprint-v1.0",
   "base": "9013f13",
-  "status": "in_progress",
+  "status": "blocked_on_owner",
   "target": "P14_R3_OWNER_VISUAL_REVIEW_READY",
   "tools": {
     "21st_mcp": "refused: owner sign-in required (retried in R3.03, refused again)",
@@ -75,7 +75,9 @@
     {
       "id": "R3.10",
       "title": "Preview and handover",
-      "status": "pending"
+      "status": "blocked",
+      "evidence": "R3.10.md",
+      "blocker": "owner decision: policy-guard exception for the marketing preview deployment"
     }
   ]
 }
