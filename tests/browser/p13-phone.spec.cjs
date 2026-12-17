@@ -65,11 +65,18 @@ for(const lang of ['ar','en'])test('Hosted phone simulation, expiry and single t
   expect(await rows.evaluateAll(nodes=>nodes.flatMap(n=>n.getAnimations()).length)).toBe(0);
   const axe=await new AxeBuilder({page}).include('[data-phone]').analyze();
   expect(axe.violations.map(x=>x.id)).toEqual([]);
+  // Closed dialogs can remain in the DOM during their exit transition.
+  const confirm=async name=>{
+    const dialog=page.getByRole('alertdialog');
+    await expect(dialog).toHaveAccessibleName(name);
+    await dialog.locator('[value=ok]').click();
+    await expect(dialog).toHaveCount(0);
+  };
   await button('resume').press('Enter');
-  await page.locator('.v3-confirm [value=ok]').click();
+  await confirm(ar?'استعادة التحكم':'Resume control');
   await expect(button('resume')).toHaveCount(0);
   await button('disconnect').click();
-  await page.locator('.v3-confirm [value=ok]').click();
+  await confirm(ar?'محاكاة فصل الهاتف':'Simulate phone disconnect');
   await expect(root.locator('[data-phone-health]')).toContainText(ar?'فُصل':'Disconnected');
   await button('coexistence').click();await button('allow').click();await button('activate').click();
   await expect(root.locator('[data-phone-health]')).toContainText(ar?'متصلان':'connected');
