@@ -11,7 +11,6 @@ END$$;
 CREATE TEMP TABLE p13_before ON COMMIT DROP AS SELECT tablename FROM pg_tables WHERE schemaname = 'public';
 ALTER TABLE service_accounts DROP CONSTRAINT service_accounts_channel_check;
 ALTER TABLE service_accounts ADD CONSTRAINT service_accounts_channel_check CHECK(channel IN ('whatsapp','instagram','tiktok','snapchat','messenger','webchat','telegram','x','googlebusiness'));
--- 040_channel_gateway.sql (records version 39)
 -- Keep provider identifiers out of service_accounts and tenant-facing API responses.
 CREATE TABLE channel_profiles (
  tenant_id TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
@@ -37,7 +36,6 @@ CREATE TABLE channel_threads (
  FOREIGN KEY(account_id,tenant_id) REFERENCES channel_bindings(account_id,tenant_id) ON DELETE CASCADE
 );
 INSERT INTO schema_migrations(version,applied_at) VALUES(39,CURRENT_TIMESTAMP);
--- 041_channel_events.sql (records version 40)
 CREATE TABLE channel_receipts (
  workspace_id TEXT NOT NULL, event_id TEXT NOT NULL, fingerprint TEXT NOT NULL,
  outcome TEXT NOT NULL, received_at BIGINT NOT NULL, job_id TEXT,
@@ -67,7 +65,6 @@ CREATE TABLE channel_control (
 CREATE TABLE channel_queue_turns (tenant_id TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE, last_turn BIGINT NOT NULL);
 CREATE INDEX service_event_fairness ON service_events(account_id,state,processed_at);
 INSERT INTO schema_migrations(version,applied_at) VALUES(40,CURRENT_TIMESTAMP);
--- 042_sandbox_sessions.sql (records version 41)
 CREATE TABLE channel_sandbox (
  workspace_id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, account_id TEXT NOT NULL,
  session_id TEXT UNIQUE NOT NULL, recipient TEXT NOT NULL, expires_at BIGINT NOT NULL,
@@ -75,7 +72,6 @@ CREATE TABLE channel_sandbox (
  FOREIGN KEY(account_id,tenant_id) REFERENCES channel_bindings(account_id,tenant_id) ON DELETE CASCADE
 );
 INSERT INTO schema_migrations(version,applied_at) VALUES(41,CURRENT_TIMESTAMP);
--- 043_channel_audience.sql (records version 42)
 ALTER TABLE channel_items ADD COLUMN author_ref TEXT;
 CREATE INDEX channel_timeline ON channel_items(tenant_id,account_id,surface,occurred_at,thread_id);
 CREATE TABLE channel_public_grants (
@@ -90,7 +86,6 @@ CREATE TABLE channel_confirmations (
  FOREIGN KEY(account_id,tenant_id) REFERENCES channel_bindings(account_id,tenant_id) ON DELETE CASCADE
 );
 INSERT INTO schema_migrations(version,applied_at) VALUES(42,CURRENT_TIMESTAMP);
--- 044_provider_usage.sql (records version 43)
 CREATE TABLE channel_cost_limits (
  tenant_id TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
  period TEXT NOT NULL, cap_micros BIGINT NOT NULL CHECK(cap_micros>=0),
@@ -109,11 +104,9 @@ CREATE TABLE channel_usage (
 );
 CREATE INDEX channel_usage_period ON channel_usage(tenant_id,period,account_id,resource);
 INSERT INTO schema_migrations(version,applied_at) VALUES(43,CURRENT_TIMESTAMP);
--- 045_channel_transfer.sql (records version 44)
 ALTER TABLE channel_bindings ADD COLUMN transfer_stage TEXT NOT NULL DEFAULT 'source'
     CHECK(transfer_stage IN ('source','paused','mock_meta','restoring'));
 INSERT INTO schema_migrations(version,applied_at) VALUES(44,CURRENT_TIMESTAMP);
--- 046_smart_followups.sql (records version 45)
 -- A missing tenant setting is disabled. Existing ticket reminders are never converted to sends.
 CREATE TABLE followup_settings (
  tenant_id TEXT PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
@@ -157,7 +150,6 @@ CREATE TABLE followup_occurrences (
 );
 CREATE INDEX followup_quota ON followup_occurrences(tenant_id,claimed_at);
 INSERT INTO schema_migrations(version,applied_at) VALUES(45,CURRENT_TIMESTAMP);
--- 047_followup_facts.sql (records version 46)
 -- No bodies, contact identifiers or raw provider events. Erasure follows the owning run.
 CREATE TABLE followup_facts (
  tenant_id TEXT NOT NULL, run_id TEXT NOT NULL, step INTEGER NOT NULL,
@@ -171,7 +163,6 @@ CREATE INDEX followup_cohort ON followup_runs(tenant_id,created_at,account_id);
 CREATE INDEX followup_recent ON followup_runs(tenant_id,identity_id,expires_at);
 CREATE INDEX followup_budget ON followup_occurrences(state,accepted_at);
 INSERT INTO schema_migrations(version,applied_at) VALUES(46,CURRENT_TIMESTAMP);
--- 048_phone_link.sql (records version 47)
 CREATE TABLE channel_phone_links (
  tenant_id TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL PRIMARY KEY, grant_version INTEGER NOT NULL,
  mode TEXT NOT NULL CHECK(mode IN ('cloud','coexistence')), phone_hash TEXT NOT NULL UNIQUE,
@@ -181,7 +172,6 @@ CREATE TABLE channel_phone_links (
 ALTER TABLE channel_items ADD COLUMN send_origin TEXT;
 CREATE INDEX phone_source ON channel_items(tenant_id,account_id,send_origin,occurred_at);
 INSERT INTO schema_migrations(version,applied_at) VALUES(47,CURRENT_TIMESTAMP);
--- 049_business_reviews.sql (records version 48)
 CREATE TABLE channel_locations (
  tenant_id TEXT NOT NULL, account_id TEXT PRIMARY KEY, location_ref TEXT NOT NULL UNIQUE,
  slot TEXT NOT NULL, UNIQUE(tenant_id,slot), UNIQUE(tenant_id,account_id,location_ref),

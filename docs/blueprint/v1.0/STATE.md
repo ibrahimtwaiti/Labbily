@@ -10,7 +10,7 @@ Ready for final owner review. P13 execution stops here.
 
 ## P13_OWNER_VISUAL_REVIEW · protected Preview in preparation · 2026-12-17
 
-Owner directive of 2026-12-17: one protected interactive Preview of P13 with synthetic data. P13 is not closed until the owner accepts it personally. CI on `51bcb8b` completed with 404/405 chromium-desktop cases passing and one unexplained one-off (RELEASE-READINESS). [Owner preview guide](P13/OWNER-PREVIEW.md): one simulation gate in `labbily/simulation.py` (local, or this branch's Preview on the isolated synthetic database with `LABBILY_PREVIEW_SIMULATION=1`), the v38→v48 preview migration proved on disposable PostgreSQL, and the guard reading only a P13 record. Owner actions pending: the Preview variable, the Neon transaction and the deployment prompt. No production, merge, cost or live provider.
+Owner directive of 2026-12-17: one protected interactive Preview of P13 with synthetic data. P13 is not closed until the owner accepts it personally. CI on `51bcb8b` completed with 404/405 chromium-desktop cases passing and one unexplained one-off (recorded in the owner preview guide). [Owner preview guide](P13/OWNER-PREVIEW.md): one simulation gate in `labbily/simulation.py` (local, or this branch's Preview on the isolated synthetic database with `LABBILY_PREVIEW_SIMULATION=1`), the v38→v48 preview migration proved on disposable PostgreSQL, The policy guard is unchanged (closed P12 pins it), so the owner creates the Preview from the Vercel dashboard. Owner actions pending: the Preview variable, the Neon transaction and the Preview deployment. No production, merge, cost or live provider.
 
 ## P12_OWNER_APPROVED_AND_CLOSED · 2026-12-15 UTC
 
