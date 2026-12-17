@@ -6,5 +6,91 @@
     "license",
     "used_by"
   ],
-  "items": []
+  "items": [
+    {
+      "name": "layout",
+      "path": "marketing/src/site.mjs#layout",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "header + mobile menu",
+      "path": "marketing/src/site.mjs#header, assets/js/site.js",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "language switch",
+      "path": "marketing/src/site.mjs#header/#footer (context.other)",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "footer",
+      "path": "marketing/src/site.mjs#footer",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "buttons, chips, signal",
+      "path": "marketing/assets/css/site.css",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "product demo (4-step tabs)",
+      "path": "marketing/src/demo.mjs#demo, assets/js/site.js",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "hero scene",
+      "path": "marketing/src/demo.mjs#heroScene",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "design tokens",
+      "path": "marketing/assets/css/tokens.css",
+      "source": "brand values from labbily/static/labbily/brand-colors.css",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "logos and favicon",
+      "path": "marketing/assets/brand/*.svg",
+      "source": "copied unchanged from labbily/static/labbily/logos and labbily/static/favicon.svg",
+      "license": "project brand assets",
+      "used_by": "all pages"
+    },
+    {
+      "name": "icons",
+      "path": "marketing/assets/brand/icons.svg",
+      "source": "20 symbols copied from labbily/static/labbily/icons/sprite.svg",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "Tajawal 400/500/700",
+      "path": "marketing/assets/fonts/Tajawal-*.woff2",
+      "source": "labbily/static/labbily/fonts",
+      "license": "SIL OFL 1.1 (Tajawal-LICENSE.txt)",
+      "used_by": "Arabic pages"
+    },
+    {
+      "name": "Inter latin subset",
+      "path": "marketing/assets/fonts/Inter-latin.woff2",
+      "source": "subset of labbily/static/labbily/fonts/Inter.woff2 (Inter 4.000)",
+      "license": "SIL OFL 1.1 (Inter-LICENSE.txt)",
+      "used_by": "English text and Latin runs"
+    }
+  ],
+  "third_party_ui_components": 0
 }
