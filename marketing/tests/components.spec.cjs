@@ -160,3 +160,21 @@ test('journey: each step shows only its own owner state (regression: "Unassigned
     await expect(unassigned, `step ${step}`).toHaveCount(expected); // thread head and list row
   }
 });
+
+test('hero: the assignment card never paints before its rise (regression: it flashed until the deferred script ran)', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    let release;
+    const held = new Promise(r => { release = r; });
+    await page.route('**/js/site.js', async route => { await held; await route.continue(); });
+    await page.goto('/', { waitUntil: 'commit' });
+    const float = page.locator('[data-hero-float]');
+    await float.waitFor({ state: 'attached' });
+    // site.js is still held: the card must already be hidden, or fully shown when motion is reduced
+    expect(await float.evaluate(e => getComputedStyle(e).opacity)).toBe(reducedMotion === 'reduce' ? '1' : '0');
+    release();
+    await expect.poll(() => float.evaluate(e => getComputedStyle(e).opacity), { timeout: 4000 }).toBe('1');
+    await ctx.close();
+  }
+});

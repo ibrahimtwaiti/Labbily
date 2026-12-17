@@ -237,8 +237,10 @@ html:not(.js) .tour-tabs{display:none}
 .hero .tour__stage .pw{border-end-start-radius:0;border-end-end-radius:0;min-height:520px}
 .hero .tour__stage::after{content:"";position:absolute;inset:auto 0 0;height:clamp(48px,8vw,120px);background:linear-gradient(transparent,var(--c-paper));pointer-events:none;z-index:4}
 .hero .frame__caption{justify-self:center;padding:0 0 var(--s-6)}
-.js [data-hero].is-arming .hero-float{opacity:0;transform:translateY(14px) scale(.98)}
+/* hidden from first paint until site.js plays it; with reduced motion it is simply there */
+.js [data-hero]:not(.is-played) .hero-float{opacity:0;transform:translateY(14px) scale(.98)}
 .js [data-hero].is-played .hero-float{opacity:1;transform:none;transition:opacity var(--dur-4) var(--ease),transform var(--dur-4) var(--ease)}
+@media (prefers-reduced-motion:reduce){.js [data-hero]:not(.is-played) .hero-float{opacity:1;transform:none}}
 @media (max-width:759.98px){.hero .tour__stage .pw{min-height:0}}
 
 /* --- R2: journey (#demo) --- */

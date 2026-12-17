@@ -58,9 +58,10 @@
 
   /* ---- hero: the one orchestrated moment (assignment card rises once) ---- */
   const hero = document.querySelector('[data-hero]');
-  if (hero && !reduce.matches) {
-    hero.classList.add('is-arming');
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => hero.classList.replace('is-arming', 'is-played'), 650)));
+  if (hero) {
+    // CSS hides the card from first paint (.js without .is-played); a short beat, then it rises.
+    if (reduce.matches) hero.classList.add('is-played');
+    else requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => hero.classList.add('is-played'), 650)));
   }
 
   /* ---- product demo ---- */
