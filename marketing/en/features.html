@@ -39,98 +39,158 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="page-head"><div class="wrap page-head__inner"><h1>How your team follows every customer in Labbily</h1><p class="lede">From arrival to resolution: who owns it, where it stands, and when to get back to the customer.</p><nav class="page-head__nav" aria-label="On this page"><ul><li><a href="#inbox">Inbox</a></li><li><a href="#assignment">Assignment</a></li><li><a href="#lifecycle">Customer stages</a></li><li><a href="#reports">Reports</a></li><li><a href="#roles">Roles</a></li><li><a href="#automation">Automation</a></li></ul></nav></div></section>
+<section class="page-head"><div class="wrap page-head__inner"><h1>How your team follows every customer in Labbily</h1><p class="lede">From arrival to resolution: who owns it, where it stands, and when to get back to the customer.</p><nav class="page-head__nav" aria-label="On this page"><ul><li><a href="#inbox">Inbox</a></li><li><a href="#assignment">Assignment</a></li><li><a href="#lifecycle">Customer stages</a></li><li><a href="#reports">Reports</a></li><li><a href="#roles">Roles</a></li><li><a href="#automation">Automation</a></li><li><a href="#widget">Website WhatsApp button</a></li></ul></nav></div></section>
 
-<section class="section feature" id="inbox" aria-labelledby="inbox-title">
-  <div class="wrap feature__grid">
-    <div class="feature__copy">
-      <h2 id="inbox-title">One inbox, with states nobody has to guess</h2>
-      <p class="lede">Your team sees every customer conversation in one place. Each has one clear state, so everyone knows what still needs a reply and what is done.</p>
-      <p>Internal notes stay within the team and never reach the customer.</p>
-    </div>
-    <figure class="frame">
-      <ol class="state-rail" aria-label="Conversation states"><li class="state-rail__item">New</li><li class="state-rail__item is-live"><span class="signal" aria-hidden="true"></span>In progress</li><li class="state-rail__item">Waiting on customer</li><li class="state-rail__item">Waiting on team</li><li class="state-rail__item">Resolved</li><li class="state-rail__item">Closed</li></ol>
-      <div class="panel-card">
-        <p class="msg msg--in">Is this model available in a larger size?</p>
-        <p class="msg msg--note"><span class="msg__label"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#note"></use></svg>Internal note</span>The larger size arrives Sunday, confirm with the warehouse.</p>
-      </div>
-      <figcaption class="frame__caption">Simulation with sample data</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="section section--mist feature feature--flip" id="assignment" aria-labelledby="assignment-title">
-  <div class="wrap feature__grid">
-    <div class="feature__copy">
-      <h2 id="assignment-title">Every conversation goes to someone who can answer now</h2>
-      <p class="lede">Labbily assigns a new conversation to the least-busy available teammate, without going over the limit you set for each person.</p>
-      <p>Set working days, hours and your response-time target. Each teammate can pause new conversations.</p>
-    </div>
-    <figure class="frame">
-      <div class="panel-card">
-        <p class="panel-card__title">Who gets Noura’s conversation?</p>
-        <ul class="agents"><li class="agent is-picked">
-          <span class="avatar" aria-hidden="true">R</span><span class="agent__who"><span class="agent__name">Reem</span><span class="agent__state">Available</span></span>
-          <span class="agent__load"><span class="load" role="img" aria-label="3 of 8 conversations"><span style="inline-size:38%"></span></span><span class="agent__count" aria-hidden="true">3/8</span></span>
-          <span class="chip chip--done"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#check"></use></svg>Assigned</span></li><li class="agent">
-          <span class="avatar" aria-hidden="true">A</span><span class="agent__who"><span class="agent__name">Omar</span><span class="agent__state">Available</span></span>
-          <span class="agent__load"><span class="load" role="img" aria-label="6 of 8 conversations"><span style="inline-size:75%"></span></span><span class="agent__count" aria-hidden="true">6/8</span></span>
-          </li><li class="agent is-out">
-          <span class="avatar" aria-hidden="true">H</span><span class="agent__who"><span class="agent__name">Hind</span><span class="agent__state">At her limit</span></span>
-          <span class="agent__load"><span class="load" role="img" aria-label="8 of 8 conversations"><span style="inline-size:100%"></span></span><span class="agent__count" aria-hidden="true">8/8</span></span>
-          </li><li class="agent is-out">
-          <span class="avatar" aria-hidden="true">F</span><span class="agent__who"><span class="agent__name">Fahad</span><span class="agent__state">Not accepting now</span></span>
-          <span class="agent__load"><span class="load" role="img" aria-label="0 of 8 conversations"><span style="inline-size:0%"></span></span><span class="agent__count" aria-hidden="true">0/8</span></span>
-          </li></ul>
-      </div>
-      <figcaption class="frame__caption">Simulation with sample data</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="section feature" id="lifecycle" aria-labelledby="lifecycle-title">
-  <div class="wrap feature__grid">
-    <div class="feature__copy">
-      <h2 id="lifecycle-title">Know where each customer stands, and when to get back to them</h2>
-      <p class="lede">Move customers through stages: new, interested, payment, customer, or not interested. Schedule a follow-up so nobody waiting on you is forgotten.</p>
-    </div>
-    <figure class="frame">
-      <div class="panel-card">
-        <ol class="stages" aria-label="Customer stages"><li class="stages__item is-done">New</li><li class="stages__item is-done is-current" aria-current="step">Interested</li><li class="stages__item">Payment</li><li class="stages__item">Customer</li></ol>
-        <p class="muted stages__aside">Or: not interested</p>
-        <div class="followup"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#calendar"></use></svg><span><span class="followup__title">Follow up with Noura</span><span class="followup__when">Thursday, 10:00 am · Reem</span></span></div>
-      </div>
-      <figcaption class="frame__caption">Simulation with sample data</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="section section--mist" id="reports" aria-labelledby="reports-title">
+<section class="section fx" id="inbox" aria-labelledby="inbox-title">
   <div class="wrap">
-    <div class="section-head">
-      <h2 id="reports-title">Reports that answer a manager’s questions</h2>
-      <p class="lede">Six ready reports, with exportable tables.</p>
+    <div class="fx__head">
+      <h2 id="inbox-title">One inbox, with states nobody has to guess</h2>
+      <div class="fx__copy"><p class="lede">Your team sees every customer conversation in one place. Each has one clear state, so everyone knows what still needs a reply and what is done.</p><ul class="fx__points"><li>States: new, in progress, waiting on the customer, waiting on the team, resolved, closed.</li><li>Internal notes never reach the customer; a mentioned teammate is notified if they can access the conversation.</li></ul></div>
     </div>
-    <ul class="reports"><li><span class="area__icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#lifecycle"></use></svg></span><span><span class="reports__name">Customer lifecycle</span><span class="reports__text">How customers move between stages.</span></span></li><li><span class="area__icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#team"></use></svg></span><span><span class="reports__name">Team</span><span class="reports__text">Each teammate’s work and conversations.</span></span></li><li><span class="area__icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#chat"></use></svg></span><span><span class="reports__name">Messages</span><span class="reports__text">Incoming and outgoing messages.</span></span></li><li><span class="area__icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#queue"></use></svg></span><span><span class="reports__name">Conversations</span><span class="reports__text">Conversations and their states.</span></span></li><li><span class="area__icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#clock"></use></svg></span><span><span class="reports__name">Responses</span><span class="reports__text">Replies to customers.</span></span></li><li><span class="area__icon"><svg class="icon " aria-hidden="true" focusable="false"><use href="../assets/brand/icons.svg#send"></use></svg></span><span><span class="reports__name">Campaigns</span><span class="reports__text">Results of sent campaigns.</span></span></li></ul>
+    <figure class="fx__stage"><p class="visually-hidden">A shared inbox: Noura’s new message was assigned to Reem automatically, with an internal note mentioning Sara, then a reply to the customer.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+  <div class="pw-list"><p class="pw-list__head">Conversations <span class="pw-count">13</span></p>
+    <p class="pw-search">Search conversations</p><ul class="pw-rows"><li class="pw-row is-live"><span class="pw-av" aria-hidden="true">N<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">Noura</span><span class="pw-row__text">Hi, I would like to move my pickup…</span><span class="pw-pill pw-pill--new">New</span></span>
+      <span class="pw-row__meta"><time>10:42</time><span class="pw-unread">1</span><span class="pw-av pw-av--sm" aria-hidden="true">R</span></span></li><li class="pw-row "><span class="pw-av pw-av--g" aria-hidden="true">R<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">Rayhan Store</span><span class="pw-row__text">Transfer sent, thank you</span><span class="pw-pill pw-pill--pay">Awaiting payment</span></span>
+      <span class="pw-row__meta"><time>10:31</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li><li class="pw-row "><span class="pw-av pw-av--p" aria-hidden="true">K<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">Khaled</span><span class="pw-row__text">Is a larger size available?</span><span class="pw-pill pw-pill--int">Interested</span></span>
+      <span class="pw-row__meta"><time>10:18</time><span class="pw-unread">2</span><span class="pw-av pw-av--sm" aria-hidden="true">S</span></span></li><li class="pw-row "><span class="pw-av pw-av--o" aria-hidden="true">S<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">Salma</span><span class="pw-row__text">When will my order arrive?</span><span class="pw-pill pw-pill--cust">Customer</span></span>
+      <span class="pw-row__meta"><time>09:56</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li><li class="pw-row "><span class="pw-av" aria-hidden="true">F<span class="pw-av__ch"></span></span>
+      <span><span class="pw-row__name">Fahad</span><span class="pw-row__text">I sent you the invoice photo</span><span class="pw-pill pw-pill--int">Interested</span></span>
+      <span class="pw-row__meta"><time>09:40</time><span class="pw-av pw-av--sm" aria-hidden="true">O</span></span></li></ul></div><div class="pw-thread">
+    <div class="pw-thread__head"><span class="pw-av pw-av--lg" aria-hidden="true">N<span class="pw-av__ch"></span></span><span class="pw-thread__who"><b>Noura</b><small>WhatsApp · 2 minutes ago</small></span><span class="pw-pill pw-pill--new">New</span><span class="pw-owner"><span class="pw-av pw-av--sm" aria-hidden="true">R</span>Reem</span></div>
+    <ol class="pw-msgs">
+      <li class="pw-bubble">Hi, I would like to move my order pickup to Thursday.<time>10:42</time></li>
+      <li class="pw-event"><span class="pw-sig" aria-hidden="true"></span>Assigned to Reem automatically · least busy (3 of 8)</li>
+      <li class="pw-note"><span class="pw-note__tag">Internal note · the customer never sees it</span><span class="pw-mention">@Sara</span> is Thursday free at the north branch?</li>
+      <li class="pw-bubble pw-bubble--out">Hi Noura, your pickup is now Thursday, 4 to 6 pm.<time>10:47</time></li>
+
+    </ol>
+    <div class="pw-composer" aria-hidden="true"><span class="pw-seg"><span class="on">Reply</span><span>Note</span></span>Write a reply…</div>
+  </div><aside class="pw-details" aria-label="Customer card">
+    <div class="pw-person"><span class="pw-av pw-av--lg" aria-hidden="true">N</span><span><b>Noura</b><small>Customer since March</small></span></div>
+    <dl class="pw-kv">
+      <dt>Channel</dt><dd>WhatsApp</dd>
+      <dt>Stage</dt><dd><span class="pw-pill pw-pill--new">New</span></dd>
+      <dt>Owner</dt><dd>Reem</dd>
+      <dt>Reply target</dt><dd>15 minutes</dd>
+    </dl>
+    <div class="pw-card"><b>Scheduled follow-up</b><small>Thursday 3:30 pm · confirm pickup</small></div>
+  </aside>
+</div><figcaption class="frame__caption">Simulation with sample data</figcaption></figure>
+  </div>
+</section>
+
+<section class="section fx section--mist" id="assignment" aria-labelledby="assignment-title">
+  <div class="wrap">
+    <div class="fx__head">
+      <h2 id="assignment-title">Every conversation goes to someone who can answer now</h2>
+      <div class="fx__copy"><p class="lede">Labbily assigns a new conversation to the least-busy available teammate, without going over the limit you set for each person.</p><ul class="fx__points"><li>Teams with availability, and routing conversations to the right team.</li><li>Working days, hours and a response-time target; each teammate can pause new conversations.</li></ul></div>
+    </div>
+    <figure class="fx__stage"><p class="visually-hidden">Automatic assignment within a team: Reem is next because she is least busy (3 of 8), and Lina is off shift so she gets none. Business hours and the first-reply target are configurable.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i class="on"></i><i></i><i></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Automatic assignment</b><span class="pw-tabs"><span class="on">Orders team</span><span>Sales team</span></span></div>
+  <div class="pw-main__body"><ul class="pw-agents"><li class="pw-agent is-picked"><span class="pw-av" aria-hidden="true">R</span>
+    <span><b>Reem</b><small><span class="pw-dot">Available · Orders team</span></small></span>
+    <span class="pw-load"><i><b style="width:38%"></b></i>3/8</span>
+    <span class="pw-pill pw-pill--new">Next</span></li><li class="pw-agent "><span class="pw-av" aria-hidden="true">S</span>
+    <span><b>Sara</b><small><span class="pw-dot">Available · Orders team</span></small></span>
+    <span class="pw-load"><i><b style="width:63%"></b></i>5/8</span>
+    <span></span></li><li class="pw-agent "><span class="pw-av" aria-hidden="true">O</span>
+    <span><b>Omar</b><small><span class="pw-dot">Available · Sales team</span></small></span>
+    <span class="pw-load"><i><b style="width:88%"></b></i>7/8</span>
+    <span></span></li><li class="pw-agent is-out"><span class="pw-av" aria-hidden="true">L</span>
+    <span><b>Lina</b><small><span class="pw-dot pw-dot--off">Off shift</span></small></span>
+    <span class="pw-load"><i><b style="width:0%"></b></i>0/6</span>
+    <span></span></li></ul>
+    <div class="pw-card"><b>Business hours and reply target</b><small>Sunday to Thursday, 9 am to 6 pm · first reply target 15 minutes</small></div></div></div>
+</div><figcaption class="frame__caption">Simulation with sample data</figcaption></figure>
+  </div>
+</section>
+
+<section class="section fx" id="lifecycle" aria-labelledby="lifecycle-title">
+  <div class="wrap">
+    <div class="fx__head">
+      <h2 id="lifecycle-title">Know where each customer stands, and when to get back to them</h2>
+      <div class="fx__copy"><p class="lede">Move customers through stages: new, interested, payment, customer, or not interested.</p><ul class="fx__points"><li>Tasks linked to a customer, with reminders and repeats, so nobody waiting on you is forgotten.</li></ul></div>
+    </div>
+    <figure class="fx__stage"><p class="visually-hidden">Customer stages from new to interested, payment and customer, and a task linked to a customer with a reminder.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Customer stages</b><span class="pw-btn">New customer</span></div>
+  <div class="pw-main__body"><div class="pw-board"><div class="pw-col pw-col--new"><p class="pw-col__head"><b>New</b><span>2</span></p>
+    <div class="pw-deal"><b>Noura</b><small>WhatsApp · today</small></div><div class="pw-deal"><b>Fahad</b><small>Instagram · yesterday</small></div></div><div class="pw-col pw-col--int"><p class="pw-col__head"><b>Interested</b><span>1</span></p>
+    <div class="pw-deal"><b>Khaled</b><small>Asked about sizes</small></div></div><div class="pw-col pw-col--pay"><p class="pw-col__head"><b>Payment</b><span>1</span></p>
+    <div class="pw-deal"><b>Rayhan Store</b><small>Awaiting transfer</small></div></div><div class="pw-col pw-col--cust"><p class="pw-col__head"><b>Customer</b><span>1</span></p>
+    <div class="pw-deal"><b>Salma</b><small>Second order</small></div></div></div>
+    <div class="pw-task"><span><b>Task: call Khaled to confirm the size</b><small>Tomorrow 11:00 am · reminder 30 minutes before · linked to the customer</small></span></div></div></div>
+</div><figcaption class="frame__caption">Simulation with sample data</figcaption></figure>
+  </div>
+</section>
+
+<section class="section fx section--mist" id="reports" aria-labelledby="reports-title">
+  <div class="wrap">
+    <div class="fx__head">
+      <h2 id="reports-title">Reports that answer a manager’s questions</h2>
+      <div class="fx__copy"><p class="lede">Reports on customer lifecycle, team, messages, conversations, responses and campaigns, with exportable tables.</p></div>
+    </div>
+    <figure class="fx__stage"><p class="visually-hidden">Reports on lifecycle, team, messages, conversations, responses and campaigns, with CSV export. The figures in the simulation are sample data.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Reports</b><span class="pw-btn">Export CSV</span></div>
+  <div class="pw-main__body"><div class="pw-tabs"><span class="on">Lifecycle</span><span>Team</span><span>Messages</span><span>Conversations</span><span>Responses</span><span>Campaigns</span></div><div class="pw-kpis"><div class="pw-kpi"><small>Open conversations</small><b>18</b></div><div class="pw-kpi"><small>Waiting on team</small><b>4</b></div><div class="pw-kpi"><small>Resolved today</small><b>27</b></div><div class="pw-kpi"><small>Average first reply</small><b>6 min</b></div></div><div class="pw-funnel"><div class="f1"><i></i>New<b>42</b></div><div class="f2"><i></i>Interested<b>23</b></div><div class="f3"><i></i>Payment<b>11</b></div><div class="f4"><i></i>Customer<b>9</b></div><div class="f5"><i></i>Not interested<b>6</b></div></div><div class="pw-bars" aria-hidden="true"><i style="height:38%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:61%"></i><i style="height:57%"></i><i class="hi" style="height:70%"></i><i style="height:48%"></i></div></div></div>
+</div><figcaption class="frame__caption">Simulation with sample data</figcaption></figure>
   </div>
 </section>
 
 <section class="section" id="roles" aria-labelledby="roles-title">
-  <div class="wrap feature__grid feature__grid--text">
-    <div class="feature__copy">
+  <div class="wrap">
+    <div class="fx__head">
       <h2 id="roles-title">Everyone on the team sees what is theirs</h2>
-      <p class="lede">Clear roles decide who sets things up, who oversees and who replies.</p>
+      <div class="fx__copy"><p class="lede">Clear roles decide who sets things up, who oversees and who replies, with an audit log for admins.</p></div>
     </div>
-    <dl class="roles"><div><dt>Admin</dt><dd>Sets up the workspace, team and settings, and sees every conversation.</dd></div><div><dt>Supervisor</dt><dd>Oversees their team’s conversations and reassigns them when needed.</dd></div><div><dt>Sales</dt><dd>Sees and answers the conversations assigned to them.</dd></div></dl>
+    <div class="fx__pair">
+      <dl class="roles"><div><dt>Admin</dt><dd>Sets up the workspace, team and settings, and sees every conversation.</dd></div><div><dt>Supervisor</dt><dd>Oversees their team’s conversations and reassigns them when needed.</dd></div><div><dt>Sales</dt><dd>Sees and answers the conversations assigned to them.</dd></div></dl>
+      <div class="fx__minis"><div class="pw-mini" aria-hidden="true"><ul class="pw-mini-list">
+      <li class="pw-mini-row"><span class="pw-av pw-av--sm" aria-hidden="true">O</span><b>Omar</b><span class="pw-role">Admin</span><small>Settings and team</small></li>
+      <li class="pw-mini-row"><span class="pw-av pw-av--sm" aria-hidden="true">S</span><b>Sara</b><span class="pw-role">Supervisor</span><small>Oversees conversations</small></li>
+      <li class="pw-mini-row"><span class="pw-av pw-av--sm" aria-hidden="true">R</span><b>Reem</b><span class="pw-role">Sales</span><small>Her conversations only</small></li>
+    </ul></div><div class="pw-mini" aria-hidden="true"><ol class="pw-log">
+      <li><time>10:52</time><span><b>Reem</b> moved Noura to the Customer stage</span></li>
+      <li><time>10:31</time><span><b>Omar</b> updated a team member</span></li>
+      <li><time>09:58</time><span><b>Sara</b> exported the contact list</span></li>
+    </ol></div></div>
+    </div>
   </div>
 </section>
 
-<section class="section section--tight section--mist" id="automation" aria-labelledby="automation-title">
-  <div class="wrap feature__grid feature__grid--text">
-    <div class="feature__copy">
+<section class="section fx section--mist" id="automation" aria-labelledby="automation-title">
+  <div class="wrap">
+    <div class="fx__head">
       <h2 id="automation-title">Automation with a visual flow builder</h2>
+      <div class="fx__copy"><p class="lede">Build repeatable workflows with visual steps and conditions inside your workspace.</p><ul class="fx__points"><li>Campaigns and sequences that stop when the customer replies and check their consent.</li><li>What flows and campaigns can send to customers depends on the channels enabled for your workspace.</li></ul></div>
     </div>
-    <p class="lede">Build repeatable workflows with visual steps and conditions inside your workspace. What a flow can send to customers depends on the channels enabled for your workspace.</p>
+    <figure class="fx__stage"><p class="visually-hidden">A visual automation flow: on a new conversation a condition is checked, then a tag is added and it is assigned to a team, or an internal note is written.</p><div class="pw" aria-hidden="true">
+  <div class="pw-rail" aria-hidden="true"><img src="../assets/brand/symbol.svg" alt="" width="24" height="24"><i></i><i></i><i></i><i></i><i></i><i class="on"></i></div>
+  <div class="pw-main"><div class="pw-main__head"><b class="pw-main__title">Flow: change requests</b><span class="pw-tabs"><span class="on">Draft</span></span></div>
+  <div class="pw-main__body"><div class="pw-flow">
+    <div class="pw-node pw-node--trigger"><span class="pw-node__ic" aria-hidden="true">◆</span><span><b>New conversation</b><small>Trigger</small></span></div><span class="pw-link"></span>
+    <div class="pw-node "><span class="pw-node__ic" aria-hidden="true">?</span><span><b>Condition</b><small>Message contains “pickup”</small></span></div>
+    <div class="pw-branch"><div class="pw-flow"><span class="pw-chip">Yes</span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">#</span><span><b>Add tag</b><small>Pickup change</small></span></div><span class="pw-link"></span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">→</span><span><b>Assign to a teammate</b><small>Orders team</small></span></div></div>
+    <div class="pw-flow"><span class="pw-chip">No</span><div class="pw-node "><span class="pw-node__ic" aria-hidden="true">✎</span><span><b>Internal note</b><small>Review by hand</small></span></div></div></div>
+  </div></div></div>
+</div><figcaption class="frame__caption">Simulation with sample data</figcaption></figure>
+  </div>
+</section>
+
+<section class="section section--tight" id="widget" aria-labelledby="widget-title">
+  <div class="wrap">
+    <div class="fx__head">
+      <h2 id="widget-title">A WhatsApp button for your website</h2>
+      <div class="fx__copy"><p class="lede">The button hands a website visitor over to a WhatsApp chat and links their number to the customer in Labbily.</p>
+      <p class="fx__note">What the button counts are hand-offs to the chat, not sent messages or sales. WhatsApp itself follows the channel’s status. <a href="channels.html">Channel status</a></p></div>
+    </div>
   </div>
 </section>
 

@@ -161,6 +161,9 @@ const SUMMARY = {
   automation: ['مسار أتمتة مرئي: عند محادثة جديدة يُفحص شرط، ثم يُضاف وسم وتُسند إلى فريق، أو تُكتب ملاحظة داخلية.', 'A visual automation flow: on a new conversation a condition is checked, then a tag is added and it is assigned to a team, or an internal note is written.'],
 };
 
+/** A screen as a figure: the window is decorative, its summary is the figure's text alternative. */
+export const productFigure = (c, id) => `<figure class="fx__stage"><p class="visually-hidden">${esc(t(c.lang, ...SUMMARY[id]))}</p>${screen(c, id)}<figcaption class="frame__caption">${esc(t(c.lang, 'محاكاة ببيانات مصطنعة', 'Simulation with sample data'))}</figcaption></figure>`;
+
 /** Module tour: tabs that switch the product window. Without JS only the inbox shows and the tabs are hidden. */
 export function tour(c, { assignCard = false } = {}) {
   const ids = Object.keys(SCREENS);
@@ -194,11 +197,11 @@ export const FRAGMENTS = {
       ${role(c, k.reem[0], k.reem[1], t(c.lang, 'مبيعات', 'Sales'), t(c.lang, 'محادثاتها فقط', 'Her conversations only'))}
     </ul>`;
   },
-  // C5: business hours, holidays and a first-reply target (defaults from service.DEFAULT_SETTINGS).
+  // C5: business hours, holidays and a first-reply target (configurable in service settings; sample values match the assign screen).
   hours: c => {
     const days = t(c.lang, ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
     return `<div class="pw-days">${days.map((d, i) => `<span${i < 5 ? ' class="on"' : ''}>${esc(d)}</span>`).join('')}</div>
-    <dl class="pw-kv"><dt>${P(c, 'ساعات العمل', 'Hours')}</dt><dd><bdi>9:00 – 17:00</bdi></dd><dt>${P(c, 'هدف أول رد', 'First-reply target')}</dt><dd>${P(c, '30 دقيقة', '30 minutes')}</dd><dt>${P(c, 'العطل', 'Holidays')}</dt><dd>${P(c, 'تُستثنى من الهدف', 'Excluded from the target')}</dd></dl>`;
+    <dl class="pw-kv"><dt>${P(c, 'ساعات العمل', 'Hours')}</dt><dd><bdi>9:00 – 18:00</bdi></dd><dt>${P(c, 'هدف أول رد', 'First-reply target')}</dt><dd>${P(c, '15 دقيقة', '15 minutes')}</dd><dt>${P(c, 'العطل', 'Holidays')}</dt><dd>${P(c, 'تُستثنى من الهدف', 'Excluded from the target')}</dd></dl>`;
   },
   // C18: a mention inside an internal note.
   notes: c => {
