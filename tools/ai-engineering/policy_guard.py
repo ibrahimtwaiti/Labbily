@@ -196,7 +196,47 @@ def check_preview_deploy(data):
                     "confirm to deploy. Production, aliases and settings stay blocked")
 
 
+# P14 R3 marketing preview (owner-approved 2026-12-17, temporary: removed once the preview is verified). Only
+# content-addressed uploads and one deployment of static marketing files to the existing labbily-marketing-preview
+# project, with no Git source, target, domain or settings. Creating projects, share links and every other Vercel write
+# stay refused, and the Labbily project stays as above.
+MARKETING = {"name": "labbily-marketing-preview", "teamId": PREVIEW_PROJECT["teamId"]}
+MARKETING_FILE = re.compile(r"(?:(?:en/)?[a-z]+\.html|design-system/index\.html|robots\.txt"
+                            r"|assets/(?:css|js|brand|fonts)/[A-Za-z0-9-]+\.(?:css|js|svg|woff2|txt))")
+
+
+def check_marketing_preview(tool, data):
+    """Return a decision for the P14 marketing preview tools, or None when the call is not one of them."""
+    name = tool.removeprefix("mcp__Vercel__")
+    if name not in ("upload_file", "create_deployment"):
+        return None
+    team = data.get("teamId")
+    body = data.get("requestBody")
+    if team != MARKETING["teamId"]:
+        return None
+    if name == "upload_file":
+        if set(data) == {"requestBody", "teamId", "contentLength", "xVercelDigest"} and isinstance(body, str) \
+                and re.fullmatch(r"[0-9a-f]{40}", str(data["xVercelDigest"])):
+            return decision("allow", "content-addressed upload for the marketing preview; nothing is served by it")
+        return None
+    if set(data) != {"requestBody", "teamId"} or not isinstance(body, dict) \
+            or set(body) != {"name", "project", "files", "projectSettings"} \
+            or body["name"] != MARKETING["name"] or body["project"] != MARKETING["name"] \
+            or body["projectSettings"] != {"framework": None} or not isinstance(body["files"], list) or not body["files"]:
+        return None
+    for entry in body["files"]:
+        if not isinstance(entry, dict) or set(entry) != {"file", "sha", "size"} \
+                or not MARKETING_FILE.fullmatch(str(entry["file"])) or not re.fullmatch(r"[0-9a-f]{40}", str(entry["sha"])) \
+                or not isinstance(entry["size"], int):
+            return None
+    return decision("ask", f"one protected deployment of {len(body['files'])} static marketing files to "
+                    f"{MARKETING['name']}; no Git source, target, domain or settings beyond framework null")
+
+
 def check_mcp(tool, data=None):
+    marketing = check_marketing_preview(tool, data if isinstance(data, dict) else {})
+    if marketing:
+        return marketing
     if tool == PREVIEW_DEPLOY:
         return check_preview_deploy(data if isinstance(data, dict) else {})
     if tool in MCP_ASK:
