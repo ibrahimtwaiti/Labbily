@@ -21,5 +21,6 @@ a:hover{color:var(--c-blue-hover)}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;inset-inline-start:var(--s-4);top:-80px;z-index:50;background:var(--c-navy);color:#fff;padding:var(--s-3) var(--s-4);border-radius:var(--r-control)}
 .skip:focus{top:var(--s-3);color:#fff}
+.skip--motion{border:0;font:inherit;cursor:pointer}
 .icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 [dir=rtl] .flip{transform:scaleX(-1)}

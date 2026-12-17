@@ -92,7 +92,22 @@ for (const lang of ['ar', 'en']) {
   });
 }
 
-test('hero: pause and resume hold the scene, and also pause ambient motion', async ({ page }) => {
+for (const lang of ['ar', 'en']) {
+  const base = lang === 'en' ? 'en/' : '';
+  for (const vp of [DESKTOP, { width: 390, height: 844 }]) {
+    test(`hero ${lang} ${vp.width}: no motion control in the design, the loop runs on its own`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await page.goto(base);
+      await expect(stage(page)).toHaveAttribute('data-mode', 'autoplay');
+      await expect(page.locator('.hero button, .motion-toggle')).toHaveCount(0);
+      // the only motion control is the keyboard one beside the skip link: off screen until focused
+      await expect(page.locator('[data-motion-toggle]')).toHaveCount(1);
+      await expect(page.locator('[data-motion-toggle]')).not.toBeInViewport();
+    });
+  }
+}
+
+test('hero: WCAG 2.2.2 keyboard control beside the skip link pauses everything, and the choice is remembered', async ({ page }) => {
   await page.clock.install();
   await page.setViewportSize(DESKTOP);
   await page.goto('en/');
@@ -101,12 +116,12 @@ test('hero: pause and resume hold the scene, and also pause ambient motion', asy
   await page.clock.runFor(5500);
   await expect(s).toHaveAttribute('data-beat', '4');
   const btn = page.locator('[data-motion-toggle]');
-  await expect(btn).toBeVisible();
-  await expect(btn).toHaveAttribute('aria-pressed', 'false');
-  // keyboard: the control follows the call to action in the tab order
-  await page.locator('.hero .btn-hero').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip').first()).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(btn).toBeFocused();
+  await expect(btn).toBeInViewport(); // shown while it has focus, like the skip link
+  await expect(btn).toHaveAttribute('aria-pressed', 'false');
   await page.keyboard.press('Space');
   await expect(btn).toHaveAttribute('aria-pressed', 'true');
   await expect(btn).toContainText('Play motion');
@@ -115,10 +130,57 @@ test('hero: pause and resume hold the scene, and also pause ambient motion', asy
   expect(await page.locator('.hero__light i').first().evaluate(e => getComputedStyle(e).animationPlayState)).toBe('paused');
   await page.clock.runFor(30000);
   await expect(s).toHaveAttribute('data-beat', '4');
-  await btn.click();
+  await page.keyboard.press('Space');
   await expect(s).toHaveAttribute('data-mode', 'autoplay');
   await page.clock.runFor(1950); // the remaining time of beat 4 (5400 -> 7400), not a restart
   await expect(s).toHaveAttribute('data-beat', '5');
+  // a pause is remembered on the next visit, and released the same way
+  await btn.focus();
+  await page.keyboard.press('Space');
+  await page.reload();
+  await expect(stage(page)).toHaveAttribute('data-mode', 'paused');
+  await expect(btn).toHaveAttribute('aria-pressed', 'true');
+  await btn.focus();
+  await page.keyboard.press('Space');
+  await expect(stage(page)).toHaveAttribute('data-mode', 'autoplay');
+  expect(await page.evaluate(() => localStorage.getItem('labbily-motion'))).toBeNull();
+});
+
+test('hero: hovering, moving the mouse, clicking and the end of a cycle never stop the loop', async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize(DESKTOP);
+  await page.goto('en/');
+  const s = stage(page);
+  await toLoopStart(page);
+  const box = await s.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.move(box.x + box.width / 3, box.y + box.height / 3);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.locator('.hero h1').click();
+  await page.clock.runFor(5500);
+  await expect(s).toHaveAttribute('data-mode', 'autoplay');
+  await expect(s).toHaveAttribute('data-beat', '4');
+  // through two cycle ends (A -> B -> A) with the pointer resting on the stage
+  await page.clock.runFor(14500);
+  await expect(s).toHaveAttribute('data-scn', 'b');
+  await page.clock.runFor(20000);
+  await expect(s).toHaveAttribute('data-scn', 'a');
+  await expect(s).toHaveAttribute('data-mode', 'autoplay');
+});
+
+test('hero: starts with the first visible pixel and stops only when fully out of view', async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize(DESKTOP);
+  await page.goto('');
+  const s = stage(page);
+  await expect(s).toHaveAttribute('data-mode', 'autoplay');
+  // instant: the page scrolls smoothly, and a second smooth scroll would start from mid-animation
+  await s.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().bottom - 12, behavior: 'instant' })); // 12 px still on screen
+  await expect(s).toHaveAttribute('data-mode', 'autoplay');
+  await page.evaluate(() => window.scrollBy({ top: 40, behavior: 'instant' })); // fully out
+  await expect(s).toHaveAttribute('data-mode', 'offscreen');
+  await page.evaluate(() => window.scrollBy({ top: -40, behavior: 'instant' })); // back by a few pixels
+  await expect(s).toHaveAttribute('data-mode', 'autoplay');
 });
 
 test('hero: stops off screen and in a hidden tab, and resumes where it was', async ({ page }) => {
@@ -147,7 +209,7 @@ test('hero: stops off screen and in a hidden tab, and resumes where it was', asy
 
 for (const lang of ['ar', 'en']) {
   const base = lang === 'en' ? 'en/' : '';
-  test(`hero ${lang}: reduced motion shows one complete, still state and no control`, async ({ browser }) => {
+  test(`hero ${lang}: reduced motion shows one complete, still state and no motion control`, async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: DESKTOP });
     const page = await ctx.newPage();
     await page.clock.install();
@@ -339,4 +401,46 @@ test('scenes: a feature scene runs only while it is on screen', async ({ page })
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(tile).not.toHaveClass(/is-live/);
   expect(await tile.locator('.sc-odo span').first().evaluate(e => getComputedStyle(e).animationPlayState)).toBe('paused');
+});
+
+test('scenes: run from the first visible pixel, stop only fully out of view or in a hidden tab, then resume', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.goto('');
+  const tile = page.locator('.bento__tile--a');
+  await tile.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight + 12, behavior: 'instant' })); // 12 px on screen
+  await expect(tile).toHaveClass(/is-live/);
+  const hide = h => page.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  await hide(true);
+  await expect(tile).not.toHaveClass(/is-live/);
+  await hide(false);
+  await expect(tile).toHaveClass(/is-live/);
+  await page.locator('.channels-band').hover(); // pointer over a scene does not stop it
+  await expect(page.locator('.channels-band')).toHaveClass(/is-live/);
+});
+
+test('loops: every looping animation ends where it starts, or the difference cannot be seen at the loop point', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.goto('');
+  const jumps = await page.evaluate(() => document.getAnimations()
+    .filter(a => a.effect.getComputedTiming().iterations === Infinity && a.effect.getComputedTiming().direction === 'normal')
+    .flatMap(a => {
+      const k = a.effect.getKeyframes();
+      const f = k.find(x => x.computedOffset === 0), l = [...k].reverse().find(x => x.computedOffset === 1);
+      if (!f || !l) return [];
+      return Object.keys(f).filter(p => !['offset', 'computedOffset', 'easing', 'composite'].includes(p) && p in l && f[p] !== l[p]).map(p => `${a.animationName}:${p}`);
+    }));
+  // each allowed difference is invisible when the cycle restarts:
+  const HIDDEN = {
+    'sc-beam:transform': 'the light is outside its clipped link at both ends',
+    'sc-pill:opacity': 'stepped hand-off: the next pill appears in the same frame',
+    'sc-in-5:transform': 'opacity is 0 at both ends',
+    'sc-ping:transform': 'opacity is 0 at both ends',
+    'sc-check:backgroundColor': 'its task card (sc-in-5, same 5 s) is at opacity 0',
+    'sc-check:boxShadow': 'its task card (sc-in-5, same 5 s) is at opacity 0',
+    'sc-strike:backgroundSize': 'its task card (sc-in-5, same 5 s) is at opacity 0',
+    'beam-flow:strokeDashoffset': 'the offset moves by exactly one dash period (120)',
+    'beam-turn:--beam-a': '0deg and 360deg are the same angle (listed by Firefox and WebKit only)',
+    'sc-arrive:backgroundColor': 'opacity is 0 at both ends (listed by Firefox and WebKit only)',
+  };
+  expect([...new Set(jumps)].filter(j => !HIDDEN[j])).toEqual([]);
 });

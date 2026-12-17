@@ -54,7 +54,11 @@ export function header(c) {
     `<li><a href="${c.href(p.file)}"${p.id === c.page.id ? ' aria-current="page"' : ''}>${esc(p[c.lang])}</a></li>`).join('');
   const otherLabel = c.lang === 'en' ? 'العربية' : 'English';
   const otherLang = c.lang === 'en' ? 'ar' : 'en';
-  return `<a class="skip" href="#main">${L('انتقل إلى المحتوى', 'Skip to content')}</a>
+  // WCAG 2.2.2: like the skip link, shown only when focused; no visible control in the design
+  const motion = c.page.id === 'home'
+    ? `\n<button type="button" class="skip skip--motion" data-motion-toggle aria-pressed="false" hidden><span data-label-pause>${L('إيقاف الحركة', 'Pause motion')}</span><span data-label-play hidden>${L('تشغيل الحركة', 'Play motion')}</span></button>`
+    : '';
+  return `<a class="skip" href="#main">${L('انتقل إلى المحتوى', 'Skip to content')}</a>${motion}
 <header class="site-header" data-header>
   <div class="wrap site-header__bar">
     <a class="brand" href="${c.href('index.html')}" aria-label="${L('لبيلي، الصفحة الرئيسية', 'Labbily home')}"><img src="${c.asset('brand/on-light.svg')}" alt="" width="104" height="32"></a>

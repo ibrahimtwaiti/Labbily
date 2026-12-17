@@ -51,9 +51,12 @@
     if (d.count) write(el, piece(d.count, pos));
   }
 
-  /* ---- ambient motion: one control for the page (WCAG 2.2.2), off under reduced motion ---- */
+  /* ---- ambient motion loops on its own. WCAG 2.2.2: prefers-reduced-motion stops it, and a keyboard-only
+     control next to the skip link (shown on focus, never in the layout) pauses it; that choice is remembered ---- */
   const motionBtn = document.querySelector('[data-motion-toggle]');
-  let userPaused = false;
+  const KEY = 'labbily-motion';
+  const stored = () => { try { return localStorage.getItem(KEY) === 'paused'; } catch { return false; } };
+  let userPaused = !!motionBtn && stored();
   const listeners = new Set();
   const onMotion = fn => { listeners.add(fn); };
   const motionChanged = () => listeners.forEach(fn => fn());
@@ -65,7 +68,11 @@
       motionBtn.querySelector('[data-label-play]').hidden = !userPaused;
       doc.classList.toggle('motion-paused', userPaused);
     };
-    motionBtn.addEventListener('click', () => { userPaused = !userPaused; sync(); motionChanged(); });
+    motionBtn.addEventListener('click', () => {
+      userPaused = !userPaused;
+      try { if (userPaused) localStorage.setItem(KEY, 'paused'); else localStorage.removeItem(KEY); } catch { /* storage off: the choice lasts for this page */ }
+      sync(); motionChanged();
+    });
     reduce.addEventListener('change', () => { sync(); motionChanged(); });
     sync();
   }
@@ -119,7 +126,7 @@
         if (m === 'reduced-motion' && started) { started = false; scn = 'a'; beat = 8; render(); }
       }
     };
-    new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }, { threshold: 0.15 }).observe(stage);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; update(); }, { threshold: 0 }).observe(stage);
     document.addEventListener('visibilitychange', update);
     onMotion(update);
     update();
@@ -231,14 +238,15 @@
         sc.style.setProperty('--sp', reduce.matches ? '1' : clamp((window.innerHeight - r.top) / (window.innerHeight * 0.9), 0, 1).toFixed(3));
       }
     };
+    // a scene runs from its first visible pixel until it is fully out of view, and not in a hidden tab
+    const sync = () => { for (const el of scenes) el.classList.toggle('is-live', live.has(el) && !document.hidden); };
     const io = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        e.target.classList.toggle('is-live', e.isIntersecting);
-        if (e.isIntersecting) live.add(e.target); else live.delete(e.target);
-      }
+      for (const e of entries) { if (e.isIntersecting) live.add(e.target); else live.delete(e.target); }
+      sync();
       scrub();
-    }, { threshold: 0.2 });
+    }, { threshold: 0 });
     scenes.forEach(el => io.observe(el));
+    document.addEventListener('visibilitychange', sync);
     window.addEventListener('scroll', () => { if (live.size && !frame) frame = requestAnimationFrame(scrub); }, { passive: true });
   }
 })();

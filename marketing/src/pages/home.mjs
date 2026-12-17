@@ -77,8 +77,6 @@ export function body(c) {
       <h1 id="hero-title">${L('كل محادثة عميل، لها من يتابعها حتى تُحل.', 'Every customer conversation has an owner until it is resolved.')}</h1>
       <p class="lede">${L('لبيلي يجمع محادثات عملائك في صندوق وارد واحد، ويسند كل محادثة للموظف المتاح، ويُظهر حالتها حتى تُحل.', 'Labbily gathers customer conversations in one inbox, assigns each to an available teammate, and shows where it stands until it is resolved.')}</p>
       <div class="ctas"><a class="btn btn-signal btn-hero" href="${c.app('/request')}" data-magnetic>${L('اطلب الوصول', 'Request access')}</a></div>
-      <button type="button" class="motion-toggle" data-motion-toggle aria-pressed="false" hidden>
-        <span class="motion-toggle__ic" aria-hidden="true"></span><span data-label-pause>${L('إيقاف الحركة', 'Pause motion')}</span><span data-label-play hidden>${L('تشغيل الحركة', 'Play motion')}</span></button>
     </div>
     <figure class="stage" data-live data-scn="a" data-view="a" data-beat="8" data-mode="static">
       <p class="visually-hidden">${esc(liveSummary(c))}</p>
