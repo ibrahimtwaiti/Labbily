@@ -88,7 +88,13 @@
       "id": "OC3",
       "title": "Owner corrections 3: Snapchat identity, organic flow network, seamless backgrounds, cross-browser and motion quality (C07-C11)",
       "status": "done",
-      "evidence": "OWNER-CORRECTIONS-3.md"
+      "evidence": "OWNER-CORRECTIONS-3.md",
+      "owner_acceptance": {
+        "date": "2026-12-18",
+        "decision": "accepted",
+        "scope": "C07-C11, the two mid-work colour requests and the desktop-site mode fix",
+        "note": "No preview of the desktop-site fix exists yet; the last preview (dpl_5s4YTXrhdZ7iBwBfPNYknvjR8Eo3) predates it."
+      }
     }
   ],
   "preview": {
