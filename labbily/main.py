@@ -947,7 +947,7 @@ def sitemap(request:Request):
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls+'</urlset>',media_type='application/xml')
 
 from .service_api import router as service_router
-from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, provider_dashboard, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
+from . import service_oauth, service_media, service_lifecycle, service_channels, provider_console, provider_dashboard, provider_companies, meta_onboarding, meta_lifecycle, saas, meta_pages, email_verification, privacy, meta_data, messenger_metrics, page_posts, api_docs
 from . import agent_api, agent_knowledge, inbox_workspace, agent_jobs, agent_retrieval, customer_workspace, flows, workspace_operations, workspace_controls, workspace_members, workspace_foundation, password_reset, support, developer, campaign_delivery, webchat, wa_widget, lead_forms, google_calendar, member_profiles
 from . import report_api, dashboard
 app.include_router(service_router)
