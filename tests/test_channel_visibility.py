@@ -7,7 +7,7 @@ from labbily.db import transaction, now, one
 URL = '/api/admin/channel-visibility'
 
 
-class Visibility(unittest.TestCase):
+class Base(unittest.TestCase):
     login = base.Acceptance.login
     tearDown = base.Acceptance.tearDown
 
@@ -19,6 +19,12 @@ class Visibility(unittest.TestCase):
         self.login('provider')
         return self.client.put(URL, json=data)
 
+    def simulation(self, ident):
+        self.login(ident)
+        return 'simulation' in self.client.get('/api/v2/accounts').json()
+
+
+class Visibility(Base):
     def meta_calls(self):
         return {path: self.client.post(path, json={}) for path in
                 ('/api/v2/meta/whatsapp/start', '/api/v2/meta/pages/start', '/api/v2/meta/instagram/start')}
@@ -68,6 +74,44 @@ class Visibility(unittest.TestCase):
         self.put({'meta': {'mode': 'none'}})
         with transaction() as db:
             self.assertTrue(one(db, "SELECT 1 FROM audit WHERE action='provider.channel_visibility'"))
+
+
+
+class ZernioVisibility(Base):
+    def setUp(self):
+        super().setUp()
+        os.environ['LABBILY_LOCAL_ONLY'] = '1'
+
+    def test_all_reaches_every_company_including_new_ones(self):
+        self.assertEqual(self.put({'zernio': {'mode': 'all'}}).status_code, 200)
+        self.assertEqual(self.client.get(URL).json()['zernio'], {'mode': 'all', 'tenants': ['a', 'b'], 'available': True})
+        with transaction() as db:
+            db.execute("INSERT INTO tenants(id,name,created_at) VALUES('c','Company c',?)", (now(),))
+            db.execute("UPDATE users SET tenant_id='c' WHERE id='admin-b'")
+        self.assertTrue(self.simulation('admin-a'))
+        self.assertTrue(self.simulation('admin-b'))
+
+    def test_selected_limits_and_pauses_the_others(self):
+        self.put({'zernio': {'mode': 'all'}})
+        self.assertEqual(self.put({'zernio': {'mode': 'selected', 'tenants': ['a']}}).status_code, 200)
+        self.assertEqual(self.client.get(URL).json()['zernio']['tenants'], ['a'])
+        self.assertTrue(self.simulation('admin-a'))
+        self.assertFalse(self.simulation('admin-b'))
+        with transaction() as db:
+            self.assertTrue(one(db, "SELECT 1 FROM audit WHERE action='zernio.pause' AND tenant_id='b'"))
+            self.assertFalse(one(db, "SELECT 1 FROM audit WHERE action='zernio.pause' AND tenant_id='a'"))
+
+    def test_legacy_toggle_while_all_switches_to_selected(self):
+        self.put({'zernio': {'mode': 'all'}})
+        self.assertEqual(self.client.put('/api/admin/workspaces/b/zernio', json={'enabled': False}).status_code, 200)
+        self.assertEqual(self.client.get(URL).json()['zernio']['mode'], 'selected')
+        self.assertEqual(self.client.get(URL).json()['zernio']['tenants'], ['a'])
+        self.assertFalse(self.simulation('admin-b'))
+
+    def test_zernio_needs_the_simulation(self):
+        del os.environ['LABBILY_LOCAL_ONLY']
+        self.assertEqual(self.put({'zernio': {'mode': 'all'}}).status_code, 403)
+        self.assertFalse(self.client.get(URL).json()['zernio']['available'])
 
 
 if __name__ == '__main__':

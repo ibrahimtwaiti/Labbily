@@ -33,6 +33,7 @@ def require_source(entry):
 def profile(db, actor):
     tid = actor['tenant_id']
     lock_tenant(db, tid)
+    gateway.ensure_enabled(db, tid)
     row = one(db, """SELECT p.*,t.name FROM channel_profiles p JOIN tenants t ON t.id=p.tenant_id
                   WHERE p.tenant_id=? AND p.enabled=1 AND t.status!='suspended'""", (tid,))
     if not row:
@@ -44,6 +45,7 @@ def directory(db, actor):
     if actor['role'] != 'admin' or not simulation.allowed():
         return None
     tid = actor['tenant_id']
+    gateway.ensure_enabled(db, tid)
     info = one(db, """SELECT t.name FROM channel_profiles p JOIN tenants t ON t.id=p.tenant_id
                 WHERE t.id=? AND t.status!='suspended' AND p.enabled=1""", (tid,))
     if not info:

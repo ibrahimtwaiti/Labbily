@@ -35,16 +35,33 @@ def configure(db, actor, enabled):
     if type(enabled) is not bool:
         raise HTTPException(422, 'invalid_flag')
     tid = actor['tenant_id']
+    apply(db, actor, tid, enabled)
+    from .channel_visibility import mode, store
+    if not enabled and mode('zernio') == 'all':
+        store(db, 'LABBILY_ZERNIO_VISIBILITY', 'selected')
+    return {'enabled': enabled, 'mode': 'simulation'}
+
+
+def apply(db, actor, tid, enabled):
+    """Set one company's Zernio switch; pausing also pauses its phone links. Audited only when it changes."""
     from .saas import lock_tenant
     lock_tenant(db,tid)
-    db.execute("""INSERT INTO channel_profiles(tenant_id,workspace_id,profile_id,enabled)
+    changed = db.execute("""INSERT INTO channel_profiles(tenant_id,workspace_id,profile_id,enabled)
         VALUES(?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET enabled=excluded.enabled,
         revision=channel_profiles.revision+1 WHERE channel_profiles.enabled<>excluded.enabled""",
-        (tid, 'simulation', uid(), int(enabled)))
+        (tid, 'simulation', uid(), int(enabled))).rowcount
     if not enabled:
         db.execute("UPDATE channel_phone_links SET health='paused' WHERE tenant_id=?",(tid,))
-    audit(db, actor, 'zernio.enable' if enabled else 'zernio.pause', tid)
-    return {'enabled': enabled, 'mode': 'simulation'}
+    if changed:
+        audit(db, {**actor, 'tenant_id': tid}, 'zernio.enable' if enabled else 'zernio.pause', tid)
+
+
+def ensure_enabled(db, tid):
+    """Mode 'all' reaches companies created after it was saved. Never re-enables a company switched off."""
+    from .channel_visibility import mode
+    if mode('zernio') == 'all' and simulation.allowed():
+        db.execute("""INSERT INTO channel_profiles(tenant_id,workspace_id,profile_id,enabled) VALUES(?,?,?,1)
+            ON CONFLICT(tenant_id) DO NOTHING""", (tid, 'simulation', uid()))
 
 
 @dataclass(frozen=True)
