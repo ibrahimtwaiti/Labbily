@@ -7,8 +7,23 @@
   "p13_status_changed": false,
   "status": "owner_review",
   "workpacks": [
-    {"id": "P15.1", "work": "channel visibility, simulated connect flow, channel logos", "commits": "f6df6e8..b7c07b3", "status": "owner_review"},
-    {"id": "P15.2", "work": "provider home dashboard and grouped provider menu", "commits": "dff4d08..aad812d", "status": "owner_review"},
-    {"id": "P15.3", "work": "provider inner pages: companies, operations, plans", "commits": null, "status": "not_started"}
+    {
+      "id": "P15.1",
+      "work": "channel visibility, simulated connect flow, channel logos",
+      "commits": "f6df6e8..b7c07b3",
+      "status": "owner_review"
+    },
+    {
+      "id": "P15.2",
+      "work": "provider home dashboard and grouped provider menu",
+      "commits": "dff4d08..aad812d",
+      "status": "owner_review"
+    },
+    {
+      "id": "P15.3",
+      "work": "provider inner pages: companies (A, done); operations and plans not started",
+      "commits": "7d6ec71..987ae30",
+      "status": "owner_review"
+    }
   ]
 }

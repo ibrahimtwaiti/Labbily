@@ -12,7 +12,7 @@ This P15 is new. The earlier P15 (inbox rebuild) was reverted in `10ee973` at th
 |---|---|---|---|
 | P15.1 | Channel visibility: the provider shows or hides the direct Meta connection and Zernio channels for all, selected or no companies; simulated connect flow; coloured channel logos and channel rows ([design](../../../superpowers/specs/2026-12-18-channel-visibility-design.md)) | `f6df6e8..b7c07b3` | owner review |
 | P15.2 | Provider home: `GET /api/admin/dashboard`, attention strip, KPI sparklines, trend, subscription ring, companies, queue health; provider menu in four groups ([design](../../../superpowers/specs/2026-12-18-provider-dashboard-design.md)) | `dff4d08..aad812d` | owner review |
-| P15.3 | Provider inner pages, one at a time: companies, operations, plans | — | not started; waits for the owner |
+| P15.3 | Provider inner pages, one at a time: companies (A), operations, plans | `7d6ec71..987ae30` (A) | A: companies list and company page, owner review; operations and plans not started |
 
 ## Note on P13 code
 P15.1 changed P13 backend files: `zernio.py`, `zernio_connect.py`, `meta_onboarding.py`, `meta_pages.py`, `service_oauth.py`, `service_api.py` and `provider_console.py`. It added the provider-only `/api/admin/channel-visibility` and a `meta_hidden` refusal on new direct Meta connections. Existing accounts are untouched. The P13 test suites stay green. P13 reviewers should read these changes as P15 changes made on top of P13.

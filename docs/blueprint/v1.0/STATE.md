@@ -6,7 +6,8 @@ Shared state for every agent working on this blueprint. Update this file in plac
 Opened by owner instruction on 2026-12-18. P13's status below is unchanged, and none of this work counts toward P13 requirements. [Start, workpacks and the note on P13 code](P15/START.md) · [Progress](P15/progress.json).
 - P15.1 Channel visibility (`f6df6e8..b7c07b3`).
 - P15.2 Provider home (`dff4d08..aad812d`).
-- Verified locally on chromium-desktop only. CI browser jobs, `qa:visual`, `qa:a11y` and Preview are still open.
+- P15.3 A Companies page (`7d6ec71..987ae30`): provider-only `/api/admin/companies` and `/api/admin/companies/{id}`, the list and the company page with tabs. [Design](../../superpowers/specs/2026-12-18-provider-companies-design.md).
+- Verified locally: unit tests, chromium-desktop browser specs, `qa:a11y` 192/192 (2026-12-18). CI browser jobs, `qa:visual`, the security review of the provider endpoints and Preview are still open.
 
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0
 
