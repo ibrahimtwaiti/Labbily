@@ -15,7 +15,8 @@ module.exports = defineConfig({
   timeout: 30000,
   // At 353 cases a single WebKit worker exhausted this budget on two runners; at 382 (P15) a single Firefox worker did too.
   // Keep tests within each file serial and preserve the original time limits.
-  globalTimeout: 32 * 60 * 1000,
+  // P15: 411 chromium cases met 32 minutes on a slow runner; 36 stays inside the job's 38-minute limit. Per-test limits unchanged.
+  globalTimeout: 36 * 60 * 1000,
   retries: 0,
   reporter: [['list'], ['html', {open:'never'}]],
   use: {trace:'retain-on-failure', screenshot:'only-on-failure'},

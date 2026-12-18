@@ -1,6 +1,8 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
 const fs=require('node:fs/promises');
+// axe scans at rest (QUALITY-AUDIT): a slow WebKit runner scanned a control mid-transition (CI 2026-12-18).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 for(const lang of ['en','ar'])test('D09 follow-up cohort, latest filters and export '+lang,async({page,baseURL})=>{
   const ar=lang==='ar';
@@ -60,6 +62,7 @@ for(const lang of ['en','ar'])test('D09 follow-up cohort, latest filters and exp
   await page.keyboard.press('Escape');await expect(tip).toBeHidden();
   await expect(channel).toHaveValue('messenger');
   expect(await root.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await atRest(page);
   const axe=await new AxeBuilder({page}).include('[data-insights]').analyze();
   expect(axe.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
   const file=page.waitForEvent('download');
