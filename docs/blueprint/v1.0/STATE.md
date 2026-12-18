@@ -1,6 +1,12 @@
 # Workspace development state — Blueprint V1.0
 Shared state for every agent working on this blueprint. Update this file in place after each workpack. Check it against `git log` before relying on it.
 
+## P13 owner requests · 2026-12-18 · channel visibility and provider home
+
+Owner-requested work on this branch, local verification only:
+- Channel visibility (`10ee973..b7c07b3`): the provider hides the direct Meta connection and shows Zernio channels for all, selected or no companies. [Design](../../superpowers/specs/2026-12-18-channel-visibility-design.md).
+- Provider home (`dff4d08..aad812d`): provider-only `GET /api/admin/dashboard` aggregates; new overview with an attention strip, KPI sparklines, a 7/30/90-day period switch, message trend, subscription ring, companies and queue health; the provider rail is grouped into four sections. [Design](../../superpowers/specs/2026-12-18-provider-dashboard-design.md). Tests: `tests/test_provider_dashboard.py` (4), `tests/browser/provider-dashboard.spec.cjs` (4) plus updated provider specs, chromium-desktop only. CI, `qa:visual`, `qa:a11y` and Preview are not yet run for this work.
+
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0
 
 Owner authorized P13 on this existing branch only. [P13.21 · Z-Q22](P13/evidence/P13.21.md) locally verified at `08cd34429842bebff38b3cfecd688ccf7c11226b`.
