@@ -375,22 +375,163 @@ async function providerOverview(main,days=Number(sessionStorage.getItem('labbily
  });
 }
 
+// Provider companies page (2026-12-18 design): list with summary, tabs, search, plan filter and sort,
+// and a company page with tabs, from /admin/companies and /admin/companies/{id}.
+const pcStatus=()=>({active:[sv('نشطة','Active'),'pc-ok'],setup:[sv('قيد الإعداد','Setting up'),'pc-warn'],suspended:[sv('معلّقة','Suspended'),'pc-bad']});
+const pcReasons=()=>({channels:sv('قناة تحتاج إعادة ربط','A channel needs reconnecting'),paused:sv('اشتراك موقوف','Subscription paused'),support:sv('تذاكر دعم مفتوحة','Open support tickets')});
+const pcHref=(params={})=>'/provider/tenants?'+new URLSearchParams({lang:LANG,...params});
+function pcPill(status){const [label,tone]=pcStatus()[status]||[status,'pc-flat'];return '<span class="pc-pill '+tone+'">'+esc(label)+'</span>'}
+function pcAvatar(name,id,large){let hash=0;for(const ch of id)hash=(hash*31+ch.charCodeAt(0))%4;return '<span class="pc-avatar pc-tone-'+(hash+1)+(large?' pc-avatar-lg':'')+'" aria-hidden="true">'+esc((name||'?').trim()[0]||'?')+'</span>'}
+function pcPlan(c){
+ if(c.subscription==='none')return '<span class="pd-muted">'+sv('بلا اشتراك','No subscription')+'</span>';
+ return esc(c.plan)+'<small>'+(c.subscription==='trial'?sv('تجريبية','Trial'):sv('موقوفة','Paused'))+'</small>';
+}
+function pcLogos(channels){
+ if(!channels.length)return '<span class="pd-muted">'+sv('لا قنوات','No channels')+'</span>';
+ return '<span class="pd-chans">'+channels.map(key=>'<span class="pd-chan" title="'+esc(channelLogoTitles[key]||key)+'">'+channelLogo(key)+'</span>').join('')+
+  '<span class="visually-hidden">'+esc(channels.map(key=>channelLogoTitles[key]||key).join(', '))+'</span></span>';
+}
+function pcSpark(series){
+ const max=Math.max(1,...series),w=72,h=22,step=series.length>1?w/(series.length-1):w;
+ const points=series.map((v,i)=>(i*step).toFixed(1)+','+(h-2-(v/max)*(h-4)).toFixed(1)).join(' ');
+ return '<svg class="pc-spark" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" aria-hidden="true" focusable="false"><polyline points="'+points+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+function pcMeter(label,used,limit,display){
+ const text=display||(pdNumber(used)+' / '+pdNumber(limit));
+ return '<div class="pc-meter"><div><span>'+label+'</span><b>'+text+'</b></div>'+(limit>0?'<progress max="'+limit+'" value="'+Math.min(used,limit)+'" aria-label="'+esc(label)+'"></progress>':'')+'</div>';
+}
+
 async function providerTenantsView(main){
- await tenantsView(main);
- const sheet=main.querySelector('.data-sheet');
- if(!sheet)return;
- const actions=tableRow=>{
-  const control=tableRow.querySelector('[data-tenant]');
-  const id=control.dataset.tenant;
-  const cell=control.parentElement;
-  cell.insertAdjacentHTML('beforeend',' <button type="button" class="light small" data-provider-members>'+sv('المستخدمون','Users')+'</button>'+
-   ' '+providerLink('commerce',sv('الفوترة','Billing'),{workspace:id})+
-   ' '+providerLink('agentpolicy',sv('حدود الذكاء','AI limits'),{workspace:id}));
-  cell.querySelector('[data-provider-members]').onclick=()=>providerMembers(main,id,tableRow.cells[0].textContent);
+ const id=new URLSearchParams(location.search).get('company');
+ if(id)return providerCompanyView(main,id);
+ const data=await api('/admin/companies'),all=data.companies,s=data.summary;
+ const state={tab:'all',query:'',plan:'',sort:'activity'};
+ const tabs=[['all',sv('الكل','All'),s.total],['active',sv('نشطة','Active'),s.active],['setup',sv('قيد الإعداد','Setting up'),s.setup],['attention',sv('تحتاج إجراء','Needs action'),s.attention],['suspended',sv('معلّقة','Suspended'),s.suspended]];
+ const plans=[...new Set(all.map(c=>c.plan).filter(Boolean))].sort();
+ const card=(label,value,pill,tone)=>'<div class="pc-sum"><div><span>'+label+'</span><strong>'+pdNumber(value)+'</strong></div>'+(pill?'<span class="pc-pill '+tone+'">'+pill+'</span>':'')+'</div>';
+ const activeShare=s.total?Math.round(s.active/s.total*100):0;
+ main.innerHTML=heading(sv('الشركات','Companies'),sv('كل الشركات على المنصة: حالتها وقنواتها واستهلاكها في آخر 30 يومًا.','Every company on the platform: status, channels and the last 30 days of usage.'),button('add-tenant',sv('+ إضافة شركة','+ Add company')))+
+  '<div class="pc-page"><div class="pc-summary">'+
+   card(sv('كل الشركات','All companies'),s.total,s.new_month?'+'+pdNumber(s.new_month)+' '+sv('هذا الشهر','this month'):'','pc-ok')+
+   card(sv('نشطة','Active'),s.active,s.total?pdNumber(activeShare)+'%':'','pc-ok')+
+   card(sv('قيد الإعداد','Setting up'),s.setup,'','')+
+   card(sv('تحتاج إجراء','Needs action'),s.attention,s.attention?sv('راجعها','Review'):'',s.attention?'pc-bad':'')+
+  '</div><section class="pc-card" aria-label="'+sv('قائمة الشركات','Company list')+'"><div class="pc-bar">'+
+   '<div class="pc-tabs" role="group" aria-label="'+sv('تصفية حسب الحالة','Filter by status')+'">'+tabs.map(([key,label,count])=>'<button type="button" data-pc-tab="'+key+'" aria-pressed="'+(key==='all')+'"'+(key==='attention'&&count?' class="pc-tab-alert"':'')+'>'+label+' <span class="pc-count">'+pdNumber(count)+'</span></button>').join('')+'</div>'+
+   '<label class="pc-search">'+icon('search')+'<input type="search" id="pc-search" placeholder="'+sv('ابحث باسم الشركة أو المعرّف','Search by company name or ID')+'" aria-label="'+sv('ابحث باسم الشركة أو المعرّف','Search by company name or ID')+'"></label>'+
+   '<select id="pc-plan" aria-label="'+sv('الخطة','Plan')+'"><option value="">'+sv('كل الخطط','All plans')+'</option>'+plans.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'<option value="-">'+sv('بلا اشتراك','No subscription')+'</option></select>'+
+   '<select id="pc-sort" aria-label="'+sv('الترتيب','Sort')+'"><option value="activity">'+sv('آخر نشاط','Last activity')+'</option><option value="messages">'+sv('الأكثر رسائل','Most messages')+'</option><option value="cost">'+sv('الأعلى تكلفة ذكاء','Highest AI cost')+'</option><option value="newest">'+sv('الأحدث','Newest')+'</option><option value="name">'+sv('الاسم','Name')+'</option></select>'+
+  '</div><div class="pc-table"><table><thead><tr><th scope="col">'+sv('الشركة','Company')+'</th><th scope="col">'+sv('الحالة','Status')+'</th><th scope="col">'+sv('الاشتراك','Subscription')+'</th><th scope="col">'+sv('القنوات','Channels')+'</th><th scope="col">'+sv('المستخدمون','Users')+'</th><th scope="col">'+sv('الرسائل · 30 يومًا','Messages · 30 days')+'</th><th scope="col">'+sv('تكلفة الذكاء','AI cost')+'</th><th scope="col">'+sv('آخر نشاط','Last activity')+'</th></tr></thead><tbody id="pc-rows"></tbody></table></div>'+
+  '<p class="pc-foot" id="pc-foot" role="status"></p></section></div>';
+ main.querySelector('#add-tenant').onclick=addTenantDialog;
+ const reasons=pcReasons();
+ const row=c=>'<tr'+(c.attention.length?' class="pc-flag"':'')+'><th scope="row"><span class="pd-company">'+pcAvatar(c.name,c.id)+'<span><a href="'+esc(pcHref({company:c.id}))+'" data-company="'+esc(c.id)+'">'+esc(c.name)+'</a>'+
+  (c.attention.length?'<small class="pc-reason">'+'<span class="pc-dot" aria-hidden="true"></span>'+esc(c.attention.map(code=>reasons[code]).join(' · '))+'</small>':'<small dir="ltr">'+esc(c.id)+'</small>')+'</span></span></th>'+
+  '<td>'+pcPill(c.status)+'</td><td class="pc-plan">'+pcPlan(c)+'</td><td>'+pcLogos(c.channels)+'</td><td class="pc-num">'+pdNumber(c.users)+'</td>'+
+  '<td><span class="pc-trend">'+pcSpark(c.series)+'<b class="pc-num">'+pdNumber(c.messages)+'</b></span></td><td class="pc-num">'+pdMoney(c.ai_cost)+'</td><td class="pd-muted">'+esc(pdAgo(c.last_activity))+'</td></tr>';
+ const sorters={activity:(a,b)=>(b.last_activity||0)-(a.last_activity||0),messages:(a,b)=>b.messages-a.messages,cost:(a,b)=>Number(b.ai_cost)-Number(a.ai_cost),
+  newest:(a,b)=>b.created_at.localeCompare(a.created_at),name:(a,b)=>a.name.localeCompare(b.name,pdLocale())};
+ const render=()=>{
+  const q=state.query.trim().toLowerCase();
+  const shown=all.filter(c=>(state.tab==='all'||(state.tab==='attention'?c.attention.length>0:c.status===state.tab))&&
+   (!state.plan||(state.plan==='-'?c.subscription==='none':c.plan===state.plan))&&(!q||c.name.toLowerCase().includes(q)||c.id.toLowerCase().includes(q))).sort(sorters[state.sort]);
+  main.querySelector('#pc-rows').innerHTML=shown.length?shown.map(row).join(''):'<tr><td colspan="8" class="pc-none">'+(all.length?sv('لا توجد شركات مطابقة','No matching companies'):sv('لا توجد شركات بعد. أضف أول شركة.','No companies yet. Add the first one.'))+'</td></tr>';
+  main.querySelector('#pc-foot').textContent=sv('عرض '+pdNumber(shown.length)+' من '+pdNumber(all.length)+' شركة','Showing '+pdNumber(shown.length)+' of '+pdNumber(all.length)+' companies');
  };
- sheet.querySelectorAll('tbody tr').forEach(actions);
- sheet.insertAdjacentHTML('beforebegin',filterBar(sv('فلاتر الشركات','Workspace filters'),searchField('provider-workspace-search',sv('بحث في الشركات','Search workspaces'))));
- wireTableFilters(main,'provider-workspace-search',sv('لا توجد شركات مطابقة','No matching workspaces'));
+ main.querySelectorAll('[data-pc-tab]').forEach(control=>control.onclick=()=>{state.tab=control.dataset.pcTab;main.querySelectorAll('[data-pc-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b===control)));render()});
+ main.querySelector('#pc-search').oninput=event=>{state.query=event.target.value;render()};
+ main.querySelector('#pc-plan').onchange=event=>{state.plan=event.target.value;render()};
+ main.querySelector('#pc-sort').onchange=event=>{state.sort=event.target.value;render()};
+ // The whole row opens the company; the name stays the real link for keyboard and screen readers.
+ main.querySelector('#pc-rows').onclick=event=>{if(event.target.closest('a'))return;event.target.closest('tr')?.querySelector('a[data-company]')?.click()};
+ render();
+}
+
+const pcSources=()=>({zernio:sv('عبر Zernio','Through Zernio'),meta:sv('ربط Meta المباشر','Direct Meta connection'),direct:sv('ربط مباشر','Direct connection')});
+const pcStates=()=>({verified:[sv('يعمل','Working'),'pc-ok'],active:[sv('يعمل','Working'),'pc-ok'],unverified:[sv('بانتظار التحقق','Awaiting verification'),'pc-warn'],reauthorize:[sv('إعادة تفويض','Reauthorize'),'pc-bad']});
+const pcActions=()=>({'tenant.status':sv('تغيير حالة الشركة','Company status changed'),'tenant.created':sv('إنشاء الشركة','Company created'),'agent.policy.updated':sv('تحديث حدود الذكاء','AI limits updated'),'provider.integration.created':sv('إضافة قناة','Channel added')});
+function pcChannels(d,full){
+ const states=pcStates(),sources=pcSources(),broken=d.channels.filter(c=>c.state==='reauthorize');
+ const rows=d.channels.map(c=>{const [label,tone]=states[c.state]||[c.state,'pc-flat'];return '<li><span class="pd-chan pc-chan-lg">'+channelLogo(c.channel)+'</span><span><b>'+esc(channelLogoTitles[c.channel]||c.channel)+' · <bdi>'+esc(c.label)+'</bdi></b><small>'+sources[c.source]+'</small></span><span class="pc-pill '+tone+'">'+esc(label)+'</span></li>'}).join('');
+ return '<article class="pc-card pc-section"><div class="pc-section-head"><h2>'+sv('القنوات','Channels')+'</h2>'+providerLink('integrations',sv('إدارة الظهور','Manage visibility'))+'</div>'+
+  (broken.length?'<p class="pc-alert" role="note">'+'<span class="pc-dot" aria-hidden="true"></span>'+sv(broken.length+' قناة تحتاج إعادة تفويض. الرسائل الجديدة متوقفة عليها حتى يعيد مدير الشركة الربط.',broken.length+' channel(s) need reauthorizing. New messages stop on them until the company admin reconnects.')+'</p>':'')+
+  (rows?'<ul class="pc-list">'+rows+'</ul>':'<p class="pc-none">'+sv('لم تربط الشركة أي قناة بعد.','The company has not connected a channel yet.')+'</p>')+
+  '<div class="pc-visibility"><span>'+sv('الظهور لهذه الشركة','Visible to this company')+'</span><span class="pc-chip">'+(d.visibility.meta?sv('ربط Meta المباشر: ظاهر','Direct Meta: shown'):sv('ربط Meta المباشر: مخفي للربط الجديد','Direct Meta: hidden for new connections'))+'</span><span class="pc-chip">'+(d.visibility.zernio?sv('قنوات Zernio: ظاهرة','Zernio channels: shown'):sv('قنوات Zernio: مخفية','Zernio channels: hidden'))+'</span></div>'+
+  (full?'':'')+'</article>';
+}
+function pcLimits(d,id){
+ const k=d.kpis,sub=d.subscription;
+ const plan=sub.status==='none'?sv('بلا اشتراك','No subscription'):esc(sub.plan)+' · '+(sub.status==='trial'?sv('تجريبية','Trial'):sv('موقوفة','Paused'));
+ return '<article class="pc-card pc-section"><div class="pc-section-head"><h2>'+sv('الاشتراك والحدود','Subscription and limits')+'</h2>'+providerLink('commerce',sv('الفوترة','Billing'),{workspace:id})+'</div>'+
+  '<dl class="pc-facts"><div><dt>'+sv('الخطة','Plan')+'</dt><dd>'+plan+'</dd></div></dl>'+
+  pcMeter(sv('المقاعد','Seats'),k.seats.used,k.seats.limit)+
+  pcMeter(sv('تشغيلات الذكاء هذا الشهر','AI runs this month'),k.ai_runs.used,k.ai_runs.limit)+
+  (sub.message_limit>0?pcMeter(sv('الرسائل هذا الشهر','Messages this month'),k.month_messages,sub.message_limit):pcMeter(sv('الرسائل هذا الشهر','Messages this month'),k.month_messages,0,pdNumber(k.month_messages)))+
+  '</article>';
+}
+function pcEvents(d,limit){
+ const actions=pcActions(),items=d.events.slice(0,limit);
+ return '<article class="pc-card pc-section"><div class="pc-section-head"><h2>'+sv('آخر إجراءات المزود','Recent provider actions')+'</h2>'+providerLink('audit',sv('كل السجل','Full log'))+'</div>'+
+  (items.length?'<ol class="pc-timeline">'+items.map(e=>'<li><span>'+esc(actions[e.action]||e.action)+(e.actor_name?'<small>'+esc(e.actor_name)+'</small>':'')+'</span><time datetime="'+esc(e.created_at)+'">'+esc(pdAgo(Date.parse(e.created_at)/1000))+'</time></li>').join('')+'</ol>':
+   '<p class="pc-none">'+sv('لا إجراءات مسجلة على هذه الشركة بعد.','No actions recorded on this company yet.')+'</p>')+'</article>';
+}
+async function pcUsers(panel,id,name,main,current){
+ const users=await api('/admin/workspaces/'+encodeURIComponent(id)+'/members');
+ // A slower response must not replace a section the provider has already switched to.
+ if(!panel.isConnected||!current())return;
+ panel.innerHTML='<article class="pc-card pc-section"><div class="pc-section-head"><h2>'+sv('المستخدمون والأدوار','Users and roles')+'</h2>'+button('pc-manage-users',sv('إدارة المستخدمين','Manage users'),'light small')+'</div>'+
+  (users.length?'<ul class="pc-list">'+users.map(m=>'<li><span class="pc-avatar pc-tone-2" aria-hidden="true">'+esc((m.name||'?').trim()[0]||'?')+'</span><span><b><bdi>'+esc(m.name)+'</bdi></b><small><bdi dir="ltr">'+esc(m.email)+'</bdi></small></span><span class="pc-chip">'+esc(labels[m.role]||m.role)+'</span><span class="pc-pill '+(m.active?'pc-ok':'pc-flat')+'">'+(m.active?sv('نشط','Active'):sv('موقوف','Disabled'))+'</span></li>').join('')+'</ul>':
+   '<p class="pc-none">'+sv('لا مستخدمين بعد.','No users yet.')+'</p>')+'</article>';
+ panel.querySelector('#pc-manage-users').onclick=()=>providerMembers(main,id,name);
+}
+async function providerCompanyView(main,id){
+ const d=await api('/admin/companies/'+encodeURIComponent(id)),c=d.company,k=d.kpis;
+ const broken=d.channels.filter(x=>x.state==='reauthorize').length;
+ const tabs=[['overview',sv('نظرة عامة','Overview')],['users',sv('المستخدمون والأدوار','Users and roles')],['channels',sv('القنوات','Channels'),broken],['subscription',sv('الاشتراك والاستهلاك','Subscription and usage')],['ai',sv('الذكاء الاصطناعي','AI')],['audit',sv('سجل التدقيق','Audit log')]];
+ // The open section lives in the URL, so a save (which re-renders the view) and a reload keep it.
+ const requested=new URLSearchParams(location.search).get('tab'),initial=tabs.some(t=>t[0]===requested)?requested:'overview';
+ const created=new Intl.DateTimeFormat(pdLocale(),{dateStyle:'medium'}).format(new Date(c.created_at));
+ const figure=(label,value,extra='')=>'<div><span>'+label+'</span><strong class="pc-num">'+value+'</strong>'+extra+'</div>';
+ main.innerHTML='<div class="pc-page"><a class="pc-back" href="'+esc(pcHref())+'">'+icon('arrow')+'<span>'+sv('كل الشركات','All companies')+'</span></a>'+
+  '<section class="pc-card pc-head"><div class="pc-identity">'+pcAvatar(c.name,c.id,true)+'<div><h1>'+esc(c.name)+' '+pcPill(c.status)+'</h1><p class="pc-meta"><span dir="ltr">'+esc(c.id)+'</span><span>'+sv('أنشئت ','Created ')+esc(created)+'</span>'+
+   (c.owner?'<span>'+sv('المدير: ','Admin: ')+'<bdi>'+esc(c.owner)+'</bdi></span>':'')+'</p></div><div class="pc-actions">'+providerLink('audit',sv('سجل التدقيق','Audit log'))+button('pc-status',sv('تغيير الحالة','Change status'),c.status==='suspended'?'light':'light pc-danger')+'</div></div>'+
+  '<div class="pc-figures">'+figure(sv('الرسائل · 30 يومًا','Messages · 30 days'),pdNumber(k.messages.value),pdDelta(k.messages.value,k.messages.previous))+
+   figure(sv('المحادثات المفتوحة','Open conversations'),pdNumber(k.open_conversations))+
+   figure(sv('تكلفة الذكاء · 30 يومًا','AI cost · 30 days'),pdMoney(k.ai_cost))+
+   figure(sv('المستخدمون','Users'),pdNumber(k.seats.used),'<small>'+sv('من '+pdNumber(k.seats.limit)+' مقعدًا','of '+pdNumber(k.seats.limit)+' seats')+'</small>')+'</div>'+
+  '<div class="pc-tablist" role="tablist" aria-label="'+sv('أقسام الشركة','Company sections')+'">'+tabs.map(([key,label,count])=>'<button type="button" role="tab" id="pc-tab-'+key+'" aria-controls="pc-panel" aria-selected="'+(key===initial)+'" tabindex="'+(key===initial?0:-1)+'" data-pc-section="'+key+'">'+label+(count?' <span class="pc-count pc-count-alert">'+pdNumber(count)+'</span>':'')+'</button>').join('')+'</div></section>'+
+  '<div id="pc-panel" role="tabpanel" aria-labelledby="pc-tab-'+initial+'" tabindex="0"></div></div>';
+ main.querySelector('#pc-status').onclick=()=>tenantStatusDialog(c);
+ const panel=main.querySelector('#pc-panel');
+ let shown=0;
+ const show=key=>{
+  const turn=++shown;
+  panel.setAttribute('aria-labelledby','pc-tab-'+key);
+  if(key==='overview')panel.innerHTML='<div class="pc-grid">'+pcChannels(d)+'<div class="pc-stack">'+pcLimits(d,id)+pcEvents(d,5)+'</div></div>';
+  else if(key==='channels')panel.innerHTML=pcChannels(d,true);
+  else if(key==='subscription')panel.innerHTML=pcLimits(d,id);
+  else if(key==='ai')panel.innerHTML='<article class="pc-card pc-section"><div class="pc-section-head"><h2>'+sv('الذكاء الاصطناعي','AI')+'</h2>'+providerLink('agentpolicy',sv('حدود الذكاء','AI limits'),{workspace:id})+'</div><dl class="pc-facts"><div><dt>'+sv('التكلفة التقديرية · 30 يومًا','Estimated cost · 30 days')+'</dt><dd class="pc-num">'+pdMoney(k.ai_cost)+'</dd></div></dl>'+pcMeter(sv('تشغيلات الذكاء هذا الشهر','AI runs this month'),k.ai_runs.used,k.ai_runs.limit)+'</article>';
+  else if(key==='audit')panel.innerHTML=pcEvents(d,20);
+  else if(key==='users'){panel.innerHTML='<p class="pc-none">'+sv('جارٍ التحميل…','Loading…')+'</p>';pcUsers(panel,id,c.name,main,()=>turn===shown).catch(error=>{if(error.name!=='AbortError')toast(serviceError(error))})}
+ };
+ const tabButtons=[...main.querySelectorAll('[data-pc-section]')];
+ const select=(control,focus)=>{
+  tabButtons.forEach(b=>{const on=b===control;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
+  if(focus)control.focus();
+  const key=control.dataset.pcSection,url=new URL(location.href);
+  if(key==='overview')url.searchParams.delete('tab');else url.searchParams.set('tab',key);
+  history.replaceState(history.state,'',url);
+  show(key);
+ };
+ tabButtons.forEach((control,i)=>{
+  control.onclick=()=>select(control);
+  control.onkeydown=event=>{
+   const forward=document.dir==='rtl'?'ArrowLeft':'ArrowRight',back=document.dir==='rtl'?'ArrowRight':'ArrowLeft';
+   const next={[forward]:i+1,[back]:i-1,Home:0,End:tabButtons.length-1}[event.key];
+   if(next===undefined)return;event.preventDefault();select(tabButtons[(next+tabButtons.length)%tabButtons.length],true);
+  };
+ });
+ show(initial);
 }
 async function providerMembers(main,id,name){
  const path='/admin/workspaces/'+encodeURIComponent(id)+'/members';

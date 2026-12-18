@@ -26,8 +26,12 @@ test('Provider overview connects company access, billing, model settings and ope
  await expect(page.getByRole('heading',{name:'Provider console',exact:true})).toBeVisible();
  await expect(page.locator('.public-header')).toHaveCount(0);
  await page.locator('.pd-companies').getByRole('link',{name:'All companies'}).click();
- const row=page.locator('tr').filter({hasText:'Service QA'});
- await row.getByRole('button',{name:'Users',exact:true}).click();
+ // Users, billing and AI limits moved from the list rows into the company page (P15.3 companies page).
+ await page.locator('#pc-rows').getByRole('link',{name:'Service QA'}).click();
+ const sections=page.getByRole('tablist',{name:'Company sections'});
+ await sections.getByRole('tab',{name:'Users and roles'}).click();
+ const manage=page.getByRole('button',{name:'Manage users'});
+ await manage.click();
  const dialog=page.getByRole('dialog');
  await expect(dialog).toContainText('service@example.test');
  await dialog.getByRole('button',{name:'Invite user'}).click();
@@ -38,13 +42,14 @@ test('Provider overview connects company access, billing, model settings and ope
  await expect(dialog.locator('input[readonly]')).toHaveValue(/\/accept-invite#/);
  await dialog.getByRole('button',{name:'Close'}).click();
  await expect(dialog).not.toBeVisible();
- await row.getByRole('button',{name:'Users',exact:true}).click();
+ await manage.click();
  await expect(dialog).toContainText('meta@example.test');
  await dialog.locator('tr').filter({hasText:'meta@example.test'}).getByRole('button',{name:'Edit'}).click();
  await dialog.locator('[name=active]').selectOption('false');
  await dialog.locator('[type=submit]').click();
  await expect(dialog).not.toBeVisible();
- await row.getByRole('link',{name:'Billing'}).click();
+ await sections.getByRole('tab',{name:'Subscription and usage'}).click();
+ await page.locator('#pc-panel').getByRole('link',{name:'Billing'}).click();
  await expect(page.locator('#provider-billing-snapshot')).toContainText('No invoice drafts');
  await page.locator('#provider-billing-snapshot').getByRole('link',{name:'AI usage'}).click();
  await expect(page.locator('#agent-limits')).toContainText('No metered usage this month');
