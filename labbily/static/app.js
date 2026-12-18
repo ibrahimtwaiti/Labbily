@@ -809,7 +809,46 @@ async function overview(main){
   const actions=menu.filter(([key])=>['inbox','setup',canReport?'reports':'tasks'].includes(key));
   main.innerHTML=`<header class="workspace-summary page-heading"><h1>${sv('نظرة عامة','Workspace overview')}</h1>
     <div class="actions">${actions.map(([key,label])=>`<a href="/app/${key}">${esc(label)}</a>`).join('')}</div></header>`;
+  if(menu.some(([key])=>key==='inbox'))yourDay(main);
   if(canReport)return mountOperationalDashboard(main);
+}
+
+// P15.4 B: "Your day". The member's own waiting conversations, tasks and alerts, team availability and, for admins,
+// channel health. Counts only (/api/v2/home/today, /api/v2/channel-health); the P11 dashboard below is unchanged.
+function yourDay(main){
+  const section=document.createElement('section');
+  section.className='yd';section.setAttribute('aria-labelledby','yd-name');section.setAttribute('aria-busy','true');
+  main.querySelector('.workspace-summary').after(section);
+  const locale=LANG==='ar'?'ar-SA-u-ca-gregory-nu-latn':'en-GB',num=n=>Number(n).toLocaleString(locale);
+  const ago=seconds=>{const diff=Math.round(seconds-Date.now()/1000),rtf=new Intl.RelativeTimeFormat(locale,{numeric:'auto'});
+    for(const [unit,size] of [['day',86400],['hour',3600],['minute',60]])if(Math.abs(diff)>=size)return rtf.format(Math.round(diff/size),unit);return sv('الآن','just now')};
+  const settings=me.role==='admin';
+  Promise.all([requestJson('/v2/home/today',{}),settings?requestJson('/v2/channel-health',{}).catch(()=>null):null]).then(([d,health])=>{
+    if(!section.isConnected)return;
+    const zone=d.zone,day=new Date(d.date+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+    const time=text=>new Date(text).toLocaleTimeString(locale,{hour:'numeric',minute:'2-digit',timeZone:zone});
+    const tile=(tag,attrs,ic,label,value,sub)=>`<${tag} class="yd-tile" ${attrs}><span class="yd-label"><span class="yd-icon">${icon(ic)}</span>${label}</span>${value}<span class="yd-sub">${sub}</span></${tag}>`;
+    const big=n=>`<b class="yd-value">${num(n)}</b>`;
+    const tiles=[
+      tile('a',`href="${workspaceHref('inbox')}?lang=${LANG}" data-yd="conversations"`,'messages',sv('محادثات بانتظار ردي','Conversations waiting for my reply'),big(d.conversations.waiting),
+        d.conversations.waiting?sv('أقدمها','Oldest')+' '+ago(d.conversations.oldest_at):sv('لا شيء ينتظرك','Nothing waiting')),
+      tile('a',`href="${workspaceHref('tasks')}?lang=${LANG}" data-yd="tasks"`,'calendar',sv('مهامي اليوم','My tasks today'),big(d.tasks.today),
+        [d.tasks.overdue?`<span class="pc-pill pc-bad">${num(d.tasks.overdue)} ${sv('متأخرة','overdue')}</span>`:'',d.tasks.next_at?sv('التالية','Next')+' '+time(d.tasks.next_at):(d.tasks.today?'':sv('لا مهام مستحقة اليوم','Nothing due today'))].filter(Boolean).join(' · ')),
+      tile('button','type="button" data-yd="notifications"','notifications',sv('تنبيهات غير مقروءة','Unread notifications'),big(d.notifications.unread),
+        d.notifications.unread?sv('افتح لوحة التنبيهات','Open the notifications panel'):sv('قرأت كل شيء','All caught up'))];
+    if(health){
+      const n=health.summary,list=health.accounts.slice(0,5);
+      const dots=list.length?`<span class="yd-logos">${list.map(a=>`<span class="yd-logo" data-status="${esc(a.status)}">${typeof channelLogo==='function'?channelLogo(a.channel):channelBadge(a.channel,{decorative:true})}</span>`).join('')}</span>`:big(0);
+      const sub=list.length?[n.ok?`<span class="pc-pill pc-ok">${num(n.ok)} ${sv('تعمل','working')}</span>`:'',n.broken?`<span class="pc-pill pc-bad">${num(n.broken)} ${sv('تحتاج إعادة ربط','need reconnection')}</span>`:'',
+        n.quiet?`<span class="pc-pill pc-warn">${num(n.quiet)} ${sv('هادئة','quiet')}</span>`:''].join(' '):sv('لا قنوات متصلة بعد','No channels connected yet');
+      tiles.push(tile('a',`href="${workspaceHref('channels')}?lang=${LANG}" data-yd="channels"`,'cable',sv('قنواتي','My channels'),dots,sub));
+    }
+    section.innerHTML=`<div class="yd-head"><div><h2 id="yd-name"><bdi>${esc(me.name)}</bdi></h2><p>${day}</p></div>
+      <p class="yd-team">${icon('team')}${num(d.team.available)} ${sv('من','of')} ${num(d.team.total)} ${sv('أعضاء متاحون الآن','members available now')}</p></div>
+      <div class="yd-tiles" data-count="${tiles.length}">${tiles.join('')}</div>`;
+    section.removeAttribute('aria-busy');
+    section.querySelector('[data-yd=notifications]').onclick=event=>{event.stopPropagation();app.querySelector('#notification-bell')?.click()};
+  }).catch(()=>section.remove());
 }
 
 async function channelsView(main){const data=await api('/channels');main.innerHTML=heading(tr("قنوات واتساب"),tr("تسجيل القناة خطوة تجهيز، ولا يعني أنها متصلة."),button('add-channel',tr("+ تسجيل قناة")))+`${alertBox({tone:'warning',body:tr("يلزم إعداد أسرار المزود وWebhook والعامل الخلفي على الخادم. استقبال النصوص قابل للاختبار؛ الإرسال الخارجي معطل في V1. لن تظهر حالة «متصل» تلقائيًا.")})}`+(data.length?table([tr("معرف رقم واتساب"),tr("الحالة")],data.map(c=>`<tr><td>${esc(c.phone_id)}</td><td>${status(c.status)}</td></tr>`)):empty(tr("لا توجد قناة مسجلة"),tr("سجّل Phone Number ID من حساب Meta المخول.")));document.querySelector('#add-channel').onclick=()=>modal(tr("تسجيل قناة"),field('phone_id','Phone Number ID')+tMarkup("<p class=\"full micro\">لا تضع رموز الوصول أو App Secret في هذا النموذج. تحفظ الأسرار في بيئة الخادم فقط.</p>"),d=>send('/channels','POST',d))}

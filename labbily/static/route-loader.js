@@ -147,7 +147,7 @@ function loadRouteAssets(view) {
     document.head.append(link);
   }
   if(view==='overview'&&me.role==='provider')return loadScripts(['components','channel-catalog','provider-console']);
-  if(view==='overview'&&menus[me.role].some(([key])=>key==='reports'))return loadScripts(['components','analytics','dashboard']);
+  if(view==='overview'&&menus[me.role].some(([key])=>key==='reports'))return loadScripts(['components','analytics','dashboard',...(me.role==='admin'?['channel-catalog']:[])]);
   return loadScripts(['components',...(Object.hasOwn(routeScripts,view) ? routeScripts[view] : [])]);
 }
 
