@@ -349,8 +349,11 @@ html[data-theme] .fc.fc.fc .fc-link{display:inline;min-block-size:0;padding:0;bo
 .fc-result{margin:0;color:var(--success-text);font-size:var(--fs-sm,13px)}
 .fc-result:empty{display:none}
 .yd-cta{display:inline-flex;align-items:center;min-block-size:34px;padding:0 12px;border-radius:9px;background:var(--action);color:var(--panel);font-size:var(--fs-sm,13px);font-weight:650}
-/* P15 gates: scrollable tables take focus; nothing in the companies page may widen the page (WebKit sizes form controls by content). */
+/* P15 gates: scrollable tables take focus; nothing in the companies page may widen the page. */
 :is(.pd-table,.pc-table):focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
 .pc-page{grid-template-columns:minmax(0,1fr)}
 .pc-page>*,.pc-bar>*,.pc-search,.pc-search input{min-inline-size:0}
 .pc-bar select{max-inline-size:100%}
+/* A .visually-hidden label inside a sideways-scrolling table is absolutely positioned: without a positioned scroll box it
+   escapes the clip and widens the page by a few pixels in LTR (CI webkit-mobile, en). */
+.pc-table,.pd-table{position:relative}

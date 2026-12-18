@@ -126,3 +126,17 @@ test('reconnect on a Meta account never falls back to the provider simulation',a
   await expect(page.locator('#account-search')).toBeVisible();
   expect(await page.evaluate(()=>window.__simulated===true)).toBe(false);
 });
+
+// CI webkit-mobile: a read cut short by navigation can resolve without a body; Home and Channels must not throw.
+test('an empty channel-health answer renders nothing and throws nothing',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await signIn(page);
+  await page.route('**/api/v2/channel-health',route=>route.fulfill({status:200,json:{}}));
+  await page.goto('/app/overview?lang=en');
+  await expect(page.locator('[data-yd=tasks]')).toBeVisible();
+  await expect(page.locator('[data-yd=channels]')).toHaveCount(0);
+  await page.goto('/app/channels?lang=en');
+  await expect(page.locator('.catalog-hero')).toBeVisible();
+  await expect(page.locator('.fc, .ch-alert')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

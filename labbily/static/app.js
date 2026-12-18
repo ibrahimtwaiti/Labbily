@@ -615,6 +615,7 @@ function channelHealthShared() {
 async function channelAlert(main) {
   let data;
   try { data = await channelHealthShared(); } catch { return; }
+  if (!data?.accounts || !main.isConnected) return;   // a read cut short by navigation resolves empty
   const broken = data.accounts.filter(a => a.status === 'broken');
   let seen = [];
   try { seen = JSON.parse(localStorage.getItem(channelAlertKey()) || '[]'); } catch {}
@@ -830,8 +831,10 @@ function yourDay(main){
   const ago=seconds=>{const diff=Math.round(seconds-Date.now()/1000),rtf=new Intl.RelativeTimeFormat(locale,{numeric:'auto'});
     for(const [unit,size] of [['day',86400],['hour',3600],['minute',60]])if(Math.abs(diff)>=size)return rtf.format(Math.round(diff/size),unit);return sv('الآن','just now')};
   const settings=me.role==='admin';
-  Promise.all([requestJson('/v2/home/today',{}),settings?channelHealthShared().catch(()=>null):null]).then(([d,health])=>{
-    if(!section.isConnected)return;
+  Promise.all([requestJson('/v2/home/today',{}),settings?channelHealthShared().catch(()=>null):null]).then(([d,raw])=>{
+    // A read cut short by navigation resolves empty: render nothing rather than fail.
+    const health=raw?.accounts?raw:null;
+    if(!section.isConnected||!d?.tasks)return;
     const zone=d.zone,day=new Date(d.date+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
     const time=text=>new Date(text).toLocaleTimeString(locale,{hour:'numeric',minute:'2-digit',timeZone:zone});
     const tile=(tag,attrs,ic,label,value,sub)=>`<${tag} class="yd-tile" ${attrs}><span class="yd-label"><span class="yd-icon">${icon(ic)}</span>${label}</span>${value}<span class="yd-sub">${sub}</span></${tag}>`;

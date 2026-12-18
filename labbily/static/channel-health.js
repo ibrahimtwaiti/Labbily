@@ -110,7 +110,7 @@ function firstConnectionGuide({offered,preferred,accounts,simulation,connect,fin
 }
 // The guide shows while the company has no channel, or after it was started until a channel has been tried.
 function firstConnectionWanted(health){
- if(!health)return false;
+ if(!health?.accounts)return false;
  let saved={};try{saved=JSON.parse(localStorage.getItem('labbily.first-connection.'+me.id)||'{}')}catch{}
  return !health.accounts.length||(!!saved.started&&!health.accounts.some(a=>a.tested));
 }
