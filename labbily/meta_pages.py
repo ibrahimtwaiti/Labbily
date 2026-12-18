@@ -24,6 +24,8 @@ class SelectPage(BaseModel):
     state:str=Field(min_length=32,max_length=128)
     page_id:str=Field(pattern=r'^[0-9]{1,40}$')
 
+from .channel_visibility import require_meta
+
 def config(u):
     permit(u,'settings')
     from .launch import meta_gate
@@ -43,14 +45,14 @@ def session(db,state,request,u,stage):
 @router.get('/api/v2/meta/pages')
 def listing(u=Depends(user)):
     permit(u,'settings')
-    try:config(u);available=True
+    try:config(u);require_meta(u['tenant_id']);available=True
     except HTTPException:available=False
     with transaction() as db:accounts=rows(db,"SELECT a.id,a.label,a.provider_id,a.state,a.expires_at,p.subscription_state FROM service_accounts a JOIN meta_page_connections p ON p.account_id=a.id WHERE a.tenant_id=?",(u['tenant_id'],))
     return {'signup_available':available,'mode':value('META_SIGNUP_MODE'),'meta_approval_verified':False,'accounts':accounts,'supported':['page_profile','messenger_text','message_delivery_events','message_read_events'],'optional_permission_features':{'page_publishing':'pages_manage_posts'}}
 
 @router.post('/api/v2/meta/pages/start')
 def start(request:Request,u=Depends(user)):
-    c=config(u);throttle(u['tenant_id']);state=secrets.token_urlsafe(32)
+    permit(u,'settings');require_meta(u['tenant_id']);c=config(u);throttle(u['tenant_id']);state=secrets.token_urlsafe(32)
     with transaction() as db:
         db.execute('DELETE FROM meta_page_sessions WHERE expires_at<?',(int(time.time()),))
         db.execute('INSERT INTO meta_page_sessions(state_hash,tenant_id,user_id,session_hash,app_id,config_id,api_version,expires_at) VALUES(?,?,?,?,?,?,?,?)',(digest(state),u['tenant_id'],u['id'],digest(request.cookies.get('labbily_session',request.cookies.get('wasla_session',''))),c['META_APP_ID'],c['META_FACEBOOK_CONFIG_ID'],c['META_GRAPH_VERSION'],int(time.time())+600))
@@ -58,7 +60,7 @@ def start(request:Request,u=Depends(user)):
 
 @router.post('/api/v2/meta/pages/exchange')
 def exchange(data:Exchange,request:Request,u=Depends(user)):
-    c=config(u);throttle(u['tenant_id'])
+    permit(u,'settings');require_meta(u['tenant_id']);c=config(u);throttle(u['tenant_id'])
     if not 1<=len(data.code.get_secret_value())<=4096:raise HTTPException(422,'invalid_code')
     with transaction() as db:
         session(db,data.state,request,u,'started')
@@ -92,7 +94,7 @@ def exchange(data:Exchange,request:Request,u=Depends(user)):
 
 @router.post('/api/v2/meta/pages/connect')
 def connect(data:SelectPage,request:Request,u=Depends(user)):
-    c=config(u);throttle(u['tenant_id']);tid=u['tenant_id']
+    permit(u,'settings');require_meta(u['tenant_id']);c=config(u);throttle(u['tenant_id']);tid=u['tenant_id']
     with transaction() as db:
         r=session(db,data.state,request,u,'select');pages=json.loads(unseal(r['ciphertext']))
         selected=next((p for p in pages if p['id']==data.page_id),None)

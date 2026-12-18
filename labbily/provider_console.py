@@ -369,6 +369,24 @@ def apply_media_cors(data:dict,u=Depends(user)):
     return {'ok':True,'upload_origins':origins}
 
 
+@router.get('/api/admin/channel-visibility')
+def channel_visibility(u=Depends(user)):
+    from .channel_visibility import settings
+    provider(u)
+    with transaction() as db:
+        return settings(db)
+
+
+@router.put('/api/admin/channel-visibility')
+def update_channel_visibility(data: dict, u=Depends(user)):
+    from .channel_visibility import save, settings
+    provider(u)
+    with transaction() as db:
+        save(db, u, data)
+    with transaction() as db:
+        return settings(db)
+
+
 @router.put('/api/admin/workspaces/{tenant_id}/zernio')
 def zernio_settings(tenant_id: str, data: dict, u=Depends(user)):
     from .zernio import configure

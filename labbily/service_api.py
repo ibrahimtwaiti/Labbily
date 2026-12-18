@@ -50,7 +50,8 @@ def accounts(u=Depends(user)):
     for a in data:
         a['capabilities']=s.capabilities(a['channel']); a['credentials_configured']=bool(s.token(a))
         a['token_ref']='LABBILY_CHANNEL_'+a['id'].upper()+'_TOKEN'
-    return {'accounts':data,'capabilities':[s.capabilities(c) for c in sorted(s.CHANNELS)],
+    from .channel_visibility import meta_visible
+    return {'accounts':data,'capabilities':[s.capabilities(c) for c in sorted(s.CHANNELS)],'meta':{'visible':meta_visible(u['tenant_id'])},
             **({'simulation':simulation} if simulation else {})}
 
 @router.post('/api/v2/accounts',status_code=201)
