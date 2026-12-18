@@ -498,9 +498,11 @@ function setWideWorkspace(on) {
 // P8d-R shell. The rail groups modules by job; admin pages sit in "More" and in the command palette.
 function navigationGroups(menu, view) {
   const sections = me.role === 'provider' ? [
-    [sv('مكتب الخدمة','Service desk'), ['overview','requests','support','projects','tenants']],
-    [sv('الخدمات والتكاملات','Services & integrations'), ['integrations','metadata','agentpolicy','commerce']],
-    ['more', ['operations','privacyops','audit','content']]
+    ['', ['overview']],
+    [sv('الشركات','Companies'), ['tenants','requests','support','projects']],
+    [sv('القنوات والتكاملات','Channels & integrations'), ['integrations','metadata','agentpolicy']],
+    [sv('الفوترة','Billing'), ['commerce']],
+    [sv('التشغيل والتدقيق','Operations & audit'), ['operations','privacyops','audit','content']]
   ] : [
     ['', ['overview','inbox','contacts','tasks']],
     [sv('النمو والأتمتة','Growth & automation'), ['campaigns','workflows','agents']],

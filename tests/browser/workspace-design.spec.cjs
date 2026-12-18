@@ -74,8 +74,8 @@ for (const lang of ['ar','en']) {
     expect(await links.evaluateAll(nodes => nodes.every(n => n.pathname.startsWith('/provider/')))).toBeTruthy();
     await links.filter({has: page.locator('svg[data-icon=dashboard]')}).click();
     await expect(page.locator('#main h1')).toHaveText(lang==='ar'?'مركز إدارة المنصة':'Provider console');
-    await expect(page.locator('.provider-section-card')).toHaveCount(8);
-    await expect(page.locator('#main .service-kpis > div')).toHaveCount(3);
+    await expect(page.locator('#main [data-kpi]')).toHaveCount(4);
+    await expect(page.locator('#main .pd-attn')).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1)).toBeTruthy();
   });
 }

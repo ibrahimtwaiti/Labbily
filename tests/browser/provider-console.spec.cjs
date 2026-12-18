@@ -25,7 +25,7 @@ test('Provider overview connects company access, billing, model settings and ope
  await page.locator('#login-form button').click();
  await expect(page.getByRole('heading',{name:'Provider console',exact:true})).toBeVisible();
  await expect(page.locator('.public-header')).toHaveCount(0);
- await page.locator('.provider-section-card').filter({hasText:'Companies and users'}).getByRole('link').click();
+ await page.locator('.pd-companies').getByRole('link',{name:'All companies'}).click();
  const row=page.locator('tr').filter({hasText:'Service QA'});
  await row.getByRole('button',{name:'Users',exact:true}).click();
  const dialog=page.getByRole('dialog');

@@ -254,29 +254,124 @@ function providerLink(view,label,params={}){
  return '<a class="button light" href="/provider/'+esc(view)+'?'+esc(query.toString())+'">'+esc(label)+'</a>';
 }
 
-async function providerOverview(main){
- const [companies,ops]=await Promise.all([api('/admin/tenants'),api('/admin/operations')]);
- const companiesActive=companies.filter(t=>t.status==='active').length;
- const queuesNeedingReview=Object.values(ops.queues).reduce((sum,queue)=>sum+
-  ['dead','unknown','failed','blocked','blocked_hold','rejected'].reduce((total,key)=>total+(queue[key]||0),0),0);
- const actions=[
-  ['tenants',sv('الشركات والمستخدمون','Companies and users'),sv('حالة الشركة والأعضاء والأدوار','Workspace status, members and roles')],
-  ['commerce',sv('الباقات والفوترة','Plans and billing'),sv('الباقات والاشتراكات ومسودات الفواتير','Plans, subscriptions and invoice drafts')],
-  ['integrations',sv('القنوات والمزودون','Channels and providers'),sv('الربط، مفاتيح الاعتماد وإعدادات الإطلاق','Connections, credentials and launch controls')],
-  ['agentpolicy',sv('سياسات الذكاء الاصطناعي','AI policies'),sv('التشغيل والحصص وتقديرات الاستخدام','Availability, quotas and usage estimates')],
-  ['operations',sv('صحة التشغيل','System operations'),sv('الطوابير والأحداث والإخفاقات','Queues, webhooks and failures')],
-  ['audit',sv('سجل التدقيق','Audit log'),sv('التغييرات التي أجراها مدير المنصة','Platform administrator activity')],
-  ['requests',sv('طلبات الخدمات','Service requests'),sv('الطلبات الواردة للخدمات المعتمدة','Intake for approved services')],
-  ['content',sv('محتوى الموقع','Site content'),sv('تحرير المحتوى المنشور من بوابة الإدارة','Edit published content from the provider portal')]
+// Provider home (2026-12-18 design): attention strip, KPI sparklines, message trend, subscription ring,
+// recent companies and queues needing review, from one provider-only aggregate (/admin/dashboard).
+const pdLocale=()=>LANG==='en'?'en-GB':'ar-SA-u-ca-gregory-nu-latn';
+const pdNumber=value=>Number(value||0).toLocaleString(pdLocale());
+const pdMoney=value=>'$'+Number(value||0).toLocaleString(pdLocale(),{minimumFractionDigits:2,maximumFractionDigits:2});
+const pdDay=iso=>new Intl.DateTimeFormat(pdLocale(),{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(iso+'T00:00:00Z'));
+function pdAgo(seconds){
+ if(!seconds)return sv('لا نشاط بعد','No activity yet');
+ const diff=Math.round(seconds-Date.now()/1000),rtf=new Intl.RelativeTimeFormat(pdLocale(),{numeric:'auto'});
+ for(const [unit,size] of [['day',86400],['hour',3600],['minute',60]])if(Math.abs(diff)>=size)return rtf.format(Math.round(diff/size),unit);
+ return sv('الآن','Just now');
+}
+// Change against the previous period: a percentage when there is a base, otherwise the plain difference.
+function pdDelta(value,previous,{higherIsBad=false}={}){
+ const now=Number(value||0),before=Number(previous||0),diff=now-before;
+ if(!diff)return '<span class="pd-pill pd-flat">'+sv('بلا تغيير','No change')+'</span>';
+ const text=before?Math.round(Math.abs(diff)/before*100)+'%':pdNumber(Math.abs(diff));
+ const good=(diff>0)!==higherIsBad;
+ return '<span class="pd-pill '+(good?'pd-good':'pd-bad')+'">'+(diff>0?'↑':'↓')+' '+text+'</span>';
+}
+function pdSpark(series,kind){
+ const width=200,height=44,max=Math.max(1,...series),step=series.length>1?width/(series.length-1):width;
+ if(kind==='bars'){
+  const bar=width/series.length;
+  return '<svg class="pd-spark" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none" aria-hidden="true"><line class="pd-base" x1="0" x2="'+width+'" y1="'+(height-.5)+'" y2="'+(height-.5)+'"/>'+series.map((v,i)=>!v?'':
+   '<rect x="'+(i*bar+bar*.15).toFixed(1)+'" y="'+(height-Math.max(2,v/max*(height-4))).toFixed(1)+'" width="'+(bar*.7).toFixed(1)+'" height="'+Math.max(2,v/max*(height-4)).toFixed(1)+'" rx="1.5"/>').join('')+'</svg>';
+ }
+ const points=series.map((v,i)=>(i*step).toFixed(1)+' '+(height-3-v/max*(height-8)).toFixed(1));
+ const line='M'+points.join(' L');
+ return '<svg class="pd-spark" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none" aria-hidden="true"><path class="pd-area" d="'+line+' L'+width+' '+height+' L0 '+height+'Z"/><path class="pd-line" d="'+line+'"/></svg>';
+}
+function pdKpi(key,tone,glyph,label,value,delta,note,series,kind){
+ return '<article class="pd-card pd-kpi pd-'+tone+'" data-kpi="'+key+'"><div class="pd-kpi-top"><h2>'+label+'</h2><span class="pd-glyph">'+icon(glyph)+'</span></div>'+
+  '<p class="pd-value">'+esc(value)+'</p><p class="pd-note">'+delta+'<span>'+note+'</span></p>'+pdSpark(series,kind)+'</article>';
+}
+function pdTrend(data){
+ const {inbound,outbound}=data.trend,total=inbound.map((v,i)=>v+outbound[i]),width=640,height=210,n=total.length;
+ // An even ceiling keeps the three gridline labels distinct (0, half, max) for small counts.
+ const max=Math.max(2,Math.ceil(Math.max(...inbound,...outbound)/2)*2);
+ const x=i=>n>1?40+i*(width-50)/(n-1):40,y=v=>height-24-v/max*(height-44);
+ const path=list=>'M'+list.map((v,i)=>x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' L');
+ const grid=[0,.5,1].map(f=>'<line x1="40" x2="'+width+'" y1="'+y(max*f).toFixed(1)+'" y2="'+y(max*f).toFixed(1)+'"/><text x="34" y="'+(y(max*f)+4).toFixed(1)+'" text-anchor="end">'+pdNumber(max*f)+'</text>').join('');
+ const start=new Date(data.period.start+'T00:00:00Z'),label=i=>pdDay(new Date(start.getTime()+i*864e5).toISOString().slice(0,10));
+ const ticks=[0,Math.floor((n-1)/2),n-1].map(i=>'<text x="'+x(i).toFixed(1)+'" y="'+(height-4)+'" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'">'+esc(label(i))+'</text>').join('');
+ const peak=total.reduce((best,v,i)=>v>total[best]?i:best,0),sum=total.reduce((a,b)=>a+b,0);
+ return '<article class="pd-card pd-trend"><div class="pd-card-head"><div><h2>'+sv('نشاط الرسائل عبر كل الشركات','Messages across all companies')+'</h2><p>'+sv('الواردة والصادرة يوميًا','Inbound and outbound per day')+'</p></div>'+
+  '<ul class="pd-legend"><li class="pd-in">'+sv('واردة','Inbound')+'</li><li class="pd-out">'+sv('صادرة','Outbound')+'</li></ul></div>'+
+  '<svg class="pd-chart" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(sv('الرسائل في الفترة: ','Messages in period: ')+pdNumber(sum))+'"><g class="pd-grid">'+grid+'</g><g class="pd-ticks">'+ticks+'</g>'+
+  '<path class="pd-area" d="'+path(inbound)+' L'+x(n-1).toFixed(1)+' '+(height-24)+' L40 '+(height-24)+'Z"/><path class="pd-line pd-in" d="'+path(inbound)+'"/><path class="pd-line pd-out" d="'+path(outbound)+'"/></svg>'+
+  '<dl class="pd-foot"><div><dt>'+sv('إجمالي الفترة','Period total')+'</dt><dd>'+pdNumber(sum)+'</dd></div><div><dt>'+sv('الفترة السابقة','Previous period')+'</dt><dd>'+pdNumber(data.trend.previous)+'</dd></div>'+
+  '<div><dt>'+sv('الذروة','Peak')+'</dt><dd>'+(sum?esc(label(peak))+' ('+pdNumber(total[peak])+')':'—')+'</dd></div></dl></article>';
+}
+function pdRing(subs){
+ const parts=[['trial',sv('تجريبية','Trial')],['paused',sv('موقوفة','Paused')],['none',sv('بلا اشتراك','No subscription')],['suspended',sv('معلّقة','Suspended')]];
+ const total=parts.reduce((sum,[key])=>sum+subs[key],0),length=2*Math.PI*44;
+ let offset=0;
+ const arcs=parts.map(([key])=>{const size=total?subs[key]/total*length:0,arc='<circle class="pd-arc pd-'+key+'" cx="60" cy="60" r="44" stroke-dasharray="'+size.toFixed(2)+' '+length.toFixed(2)+'" stroke-dashoffset="'+(-offset).toFixed(2)+'"/>';offset+=size;return arc}).join('');
+ return '<article class="pd-card pd-ring"><div class="pd-card-head"><div><h2>'+sv('الشركات حسب الاشتراك','Companies by subscription')+'</h2><p>'+sv('الحالة الآن','Current state')+'</p></div></div>'+
+  '<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="pd-track" cx="60" cy="60" r="44"/><g transform="rotate(-90 60 60)">'+arcs+'</g><text x="60" y="56" class="pd-ring-label">'+sv('الإجمالي','Total')+'</text><text x="60" y="74" class="pd-ring-value">'+pdNumber(total)+'</text></svg>'+
+  '<ul>'+parts.map(([key,label])=>'<li class="pd-'+key+'"><span>'+label+'</span><b>'+pdNumber(subs[key])+'</b></li>').join('')+'</ul></article>';
+}
+function pdAttention(att){
+ const href=view=>'/provider/'+view+'?lang='+LANG;
+ const items=[
+  ['integrations','pd-danger','cable',att.channels.count,sv('قنوات تحتاج إعادة ربط','Channels to reconnect'),att.channels.tenants.join(' · ')||sv('كل القنوات متصلة','All channels connected')],
+  ['operations','pd-warn','queue',att.failures.count,sv('عناصر طابور تحتاج مراجعة','Queue items to review'),att.failures.count?sv('من صحة التشغيل','From system operations'):sv('الطوابير سليمة','Queues are healthy')],
+  ['commerce','pd-info','setup-checklist',att.registrations.count,sv('طلبات تسجيل بانتظارك','Registrations waiting'),sv('مراجعة واعتماد','Review and approve')],
+  ['support','pd-info','help-center',att.support.count,sv('تذاكر دعم مفتوحة','Open support tickets'),sv('مفتوحة أو قيد المعالجة','Open or in progress')],
+  ['commerce','pd-warn','plans',att.paused.count,sv('اشتراكات موقوفة','Paused subscriptions'),att.paused.tenants.join(' · ')||sv('لا اشتراكات موقوفة','None paused')]
  ];
- main.innerHTML=heading(sv('مركز إدارة المنصة','Provider console'),sv('شركات Labbily وخدماتها وتشغيلها','Labbily workspaces, services and operations'))+
-  '<div class="service-kpis">'+[[companiesActive,sv('شركات نشطة','Active workspaces')],[queuesNeedingReview,sv('عناصر تحتاج مراجعة','Items needing review')],
-  [ops.system.database==='reachable'?sv('متاحة','Reachable'):sv('غير متاحة','Unavailable'),sv('قاعدة البيانات','Database')]].map(([value,label])=>
-   '<div><strong>'+esc(value)+'</strong><span>'+label+'</span></div>').join('')+'</div>'+
-  '<div class="catalog-grid">'+actions.map(([view,label,desc])=>uiCard('<span class="tile-icon">'+icon(workspaceIcons[view])+'</span><h2>'+label+'</h2><p>'+desc+'</p>'+providerLink(view,sv('فتح','Open')+' '+label),'provider-section-card')).join('')+'</div>'+
-  uiCard(disclosure(sv('دليل الخدمات المعتمد','Approved service catalog'),
-   table([sv('الخدمة','Service'),sv('الإتاحة','Availability')],catalog.services.map(service=>
-    `<tr><td>${esc(service.name)}</td><td>${solutionStatus(service)}</td></tr>`))));
+ const open=items.reduce((sum,item)=>sum+item[3],0);
+ return '<section class="pd-card pd-attention" aria-labelledby="pd-attention-title"><div class="pd-attention-lead"><strong>'+pdNumber(open)+'</strong><h2 id="pd-attention-title">'+(open?sv('عناصر تحتاج إجراءك','Items need your action'):sv('لا شيء ينتظرك الآن','Nothing needs you now'))+'</h2></div>'+
+  items.map(([view,tone,glyph,count,label,detail])=>'<a class="pd-attn '+(count?tone:'pd-calm')+'" href="'+href(view)+'" data-attention="'+view+'"><span class="pd-glyph">'+icon(glyph)+'</span><b>'+pdNumber(count)+' '+label+'</b><small>'+esc(detail)+'</small></a>').join('')+'</section>';
+}
+function pdCompanies(list){
+ const status={active:[sv('نشطة','Active'),'pd-good'],setup:[sv('قيد الإعداد','Setting up'),'pd-flat'],suspended:[sv('معلّقة','Suspended'),'pd-bad']};
+ const plan=c=>c.subscription==='none'?sv('بلا اشتراك','No subscription'):esc(c.plan)+' · '+(c.subscription==='trial'?sv('تجريبية','Trial'):sv('موقوفة','Paused'));
+ const logos=c=>c.channels.length?'<span class="pd-chans">'+c.channels.map(key=>'<span class="pd-chan" title="'+esc(channelLogoTitles[key]||key)+'">'+channelLogo(key)+'</span>').join('')+'<span class="visually-hidden">'+esc(c.channels.map(key=>channelLogoTitles[key]||key).join(', '))+'</span></span>':'<span class="pd-muted">—</span>';
+ const rows=list.map(c=>{const [label,tone]=status[c.status]||[esc(c.status),'pd-flat'];return '<tr><th scope="row"><span class="pd-company"><span class="pd-avatar" aria-hidden="true">'+esc((c.name||'?').trim()[0]||'?')+'</span><span>'+esc(c.name)+'<small dir="ltr">'+esc(c.id)+'</small></span></span></th>'+
+  '<td><span class="pd-pill '+tone+'">'+label+'</span></td><td>'+logos(c)+'</td><td>'+plan(c)+'</td><td>'+esc(pdAgo(c.last_activity))+'</td></tr>'}).join('');
+ return '<article class="pd-card pd-companies"><div class="pd-card-head"><div><h2>'+sv('الشركات','Companies')+'</h2><p>'+sv('حسب آخر نشاط','By latest activity')+'</p></div>'+providerLink('tenants',sv('كل الشركات','All companies'))+'</div>'+
+  (rows?'<div class="pd-table"><table><thead><tr><th scope="col">'+sv('الشركة','Company')+'</th><th scope="col">'+sv('الحالة','Status')+'</th><th scope="col">'+sv('القنوات','Channels')+'</th><th scope="col">'+sv('الاشتراك','Subscription')+'</th><th scope="col">'+sv('آخر نشاط','Last activity')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>':
+   '<p class="pd-empty">'+sv('لا توجد شركات بعد. أضف أول شركة من صفحة الشركات.','No companies yet. Add the first one from Companies.')+'</p>')+'</article>';
+}
+function pdOperations(items){
+ const queues={inbound:sv('الرسائل الواردة','Inbound messages'),outbound:sv('الإرسال','Outbound sending'),media:sv('الوسائط','Media'),email:sv('البريد','Email'),deletions:sv('طلبات الحذف','Deletions'),leads:sv('العملاء المحتملون','Leads'),page_posts:sv('منشورات الصفحات','Page posts'),agents:sv('الوكلاء','Agents'),knowledge:sv('المعرفة','Knowledge'),workflows:sv('الأتمتة','Automation'),legacy_inbound:sv('الويبهوك القديم','Legacy webhooks')};
+ const body=items.length?'<ol>'+items.map(o=>'<li class="'+(o.state==='dead'||o.state==='failed'?'pd-bad':'pd-warn')+'"><span><b>'+esc(queues[o.queue]||o.queue)+'</b><small dir="ltr">'+esc(o.state)+'</small></span><strong>'+pdNumber(o.count)+'</strong></li>').join('')+'</ol>':
+  '<p class="pd-empty pd-healthy">'+icon('check')+sv('كل الطوابير سليمة. لا عناصر تحتاج مراجعة.','All queues are healthy. Nothing to review.')+'</p>';
+ return '<article class="pd-card pd-ops"><div class="pd-card-head"><div><h2>'+sv('صحة التشغيل','System health')+'</h2><p>'+sv('عناصر الطوابير التي تحتاج مراجعة','Queue items that need review')+'</p></div>'+providerLink('operations',sv('فتح','Open'))+'</div>'+body+'</article>';
+}
+function pdNavCounts(att){
+ for(const [key,count] of [['support',att.support.count],['operations',att.failures.count],['commerce',att.registrations.count+att.paused.count],['integrations',att.channels.count]]){
+  const link=document.querySelector('#workspace-nav [data-nav="'+key+'"]');
+  if(!link)continue;
+  link.querySelector('.ws-nav-count')?.remove();
+  const title=link.querySelector('.ws-nav-text')?.textContent||'';
+  link.setAttribute('aria-label',count?title+' ('+pdNumber(count)+')':title);
+  if(count)link.insertAdjacentHTML('beforeend','<span class="ws-nav-count">'+pdNumber(count)+'</span>');
+ }
+}
+async function providerOverview(main,days=Number(sessionStorage.getItem('labbily.provider.days'))||30){
+ const data=await api('/admin/dashboard?days='+days),k=data.kpis;
+ const periods=[[7,sv('7 أيام','7 days')],[30,sv('30 يومًا','30 days')],[90,sv('90 يومًا','90 days')]];
+ const controls='<div class="pd-tools"><div class="pd-period" role="group" aria-label="'+sv('الفترة','Period')+'">'+periods.map(([value,label])=>'<button type="button" class="outline small" data-days="'+value+'" aria-pressed="'+(value===data.period.days)+'">'+label+'</button>').join('')+'</div>'+providerLink('tenants',sv('الشركات','Companies'))+'</div>';
+ const period=sv('مقابل الفترة السابقة','vs previous period');
+ main.innerHTML=heading(sv('مركز إدارة المنصة','Provider console'),sv('ما يحتاج إجراءك، واتجاه المنصة، والشركات في مكان واحد.','What needs you, how the platform is trending, and your companies in one place.'),controls)+
+  '<div class="pd-home">'+pdAttention(data.attention)+
+  '<section class="pd-kpis" aria-label="'+sv('المؤشرات','Key figures')+'">'+
+   pdKpi('companies','c1','organization',sv('الشركات النشطة','Active companies'),pdNumber(k.companies.value),pdDelta(k.companies.series.at(-1),k.companies.previous),sv('من أصل ','of ')+pdNumber(k.companies.total)+sv('',' total'),k.companies.series)+
+   pdKpi('new_companies','c2','plus',sv('شركات جديدة','New companies'),pdNumber(k.new_companies.value),pdDelta(k.new_companies.value,k.new_companies.previous),period,k.new_companies.series,'bars')+
+   pdKpi('messages','c3','messages',sv('الرسائل','Messages'),pdNumber(k.messages.value),pdDelta(k.messages.value,k.messages.previous),period,k.messages.series)+
+   pdKpi('ai_cost','c4','ai-assistant',sv('تكلفة الذكاء الاصطناعي','AI cost'),pdMoney(k.ai_cost.value),pdDelta(k.ai_cost.value,k.ai_cost.previous,{higherIsBad:true}),k.ai_cost.top?sv('الأعلى: ','Top: ')+esc(k.ai_cost.top.name):sv('تقدير الاستخدام','Usage estimate'),k.ai_cost.series)+
+  '</section><div class="pd-row">'+pdTrend(data)+pdRing(data.subscriptions)+'</div><div class="pd-row pd-row-wide">'+pdCompanies(data.companies)+pdOperations(data.operations)+'</div></div>';
+ pdNavCounts(data.attention);
+ main.querySelectorAll('[data-days]').forEach(button=>button.onclick=()=>{
+  sessionStorage.setItem('labbily.provider.days',button.dataset.days);
+  providerOverview(main,Number(button.dataset.days)).then(()=>main.querySelector('[data-days="'+button.dataset.days+'"]')?.focus());
+ });
 }
 
 async function providerTenantsView(main){
