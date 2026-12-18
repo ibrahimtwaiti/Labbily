@@ -55,6 +55,25 @@ class Visibility(Base):
         for path, response in self.meta_calls().items():
             self.assertNotEqual(response.json().get('detail'), 'meta_hidden', path)
 
+    def test_hidden_company_cannot_finish_a_meta_connection(self):
+        # Security review (P15 gates): the second step of each flow is refused too, not only start.
+        self.assertEqual(self.put({'meta': {'mode': 'none'}}).status_code, 200)
+        self.login()
+        state, code = 's' * 40, 'c' * 20
+        calls = {'/api/v2/meta/whatsapp/complete': {'state': state, 'code': code, 'business_account_id': '1', 'phone_number_id': '2'},
+                 '/api/v2/meta/pages/exchange': {'state': state, 'code': code},
+                 '/api/v2/meta/pages/connect': {'state': state, 'page_id': '3'}}
+        for path, body in calls.items():
+            response = self.client.post(path, json=body)
+            self.assertEqual((response.status_code, response.json()['detail']), (403, 'meta_hidden'), path)
+
+    def test_company_users_cannot_change_visibility(self):
+        for ident in ('admin-a', 'sales-a'):
+            self.login(ident)
+            for body in ({'meta': {'mode': 'none'}}, {'zernio': {'mode': 'all'}}):
+                self.assertEqual(self.client.put(URL, json=body).status_code, 403, (ident, body))
+            self.assertEqual(self.client.get(URL).status_code, 403, ident)
+
     def test_none_and_empty_selection_hide_everyone(self):
         for data in ({'mode': 'none'}, {'mode': 'selected', 'tenants': []}):
             self.assertEqual(self.put({'meta': data}).status_code, 200)
@@ -98,8 +117,14 @@ class ZernioVisibility(Base):
         self.assertTrue(self.simulation('admin-a'))
         self.assertFalse(self.simulation('admin-b'))
         with transaction() as db:
-            self.assertTrue(one(db, "SELECT 1 FROM audit WHERE action='zernio.pause' AND tenant_id='b'"))
+            self.assertTrue(one(db, "SELECT 1 FROM audit WHERE action='zernio.pause' AND tenant_id='b' AND detail LIKE 'provider_delegated%'"))
             self.assertFalse(one(db, "SELECT 1 FROM audit WHERE action='zernio.pause' AND tenant_id='a'"))
+
+    def test_unselected_company_cannot_start_a_provider_connection(self):
+        self.assertEqual(self.put({'zernio': {'mode': 'selected', 'tenants': ['a']}}).status_code, 200)
+        self.login('admin-b')
+        response = self.client.post('/api/v2/zernio/start', json={'channel': 'instagram'})
+        self.assertEqual((response.status_code, response.json()['detail']), (409, 'provider_paused'))
 
     def test_legacy_toggle_while_all_switches_to_selected(self):
         self.put({'zernio': {'mode': 'all'}})

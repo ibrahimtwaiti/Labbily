@@ -94,6 +94,12 @@ class ChannelHealth(unittest.TestCase):
             self.messages(db, 'sparse', 'a', [clock - 5 * DAY, clock - 9 * DAY])
         self.assertEqual(self.get()['accounts'][0]['status'], 'ok')
 
+    def test_provider_cannot_read_company_pages(self):
+        # Security review (P15 gates): provider staff have no company workspace data here.
+        self.login('provider')
+        for path in ('/api/v2/channel-health', '/api/v2/home/today'):
+            self.assertEqual(self.client.get(path).status_code, 403, path)
+
     def test_tenant_isolation(self):
         self.seed()
         data = self.get('admin-b')

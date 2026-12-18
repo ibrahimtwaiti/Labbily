@@ -91,6 +91,19 @@ class ProviderCompanies(unittest.TestCase):
         self.assertEqual(set(d['events'][0]), {'action', 'created_at', 'actor_name'})
         self.assertEqual(self.get(LIST + '/b')['events'], [])
 
+    def test_events_include_visibility_and_delegated_actions(self):
+        # Security review (P15 gates): visibility changes listing several companies and delegated actions logged
+        # in the company's own audit were missing from the company page.
+        self.login('provider')
+        with transaction() as db:
+            db.execute("INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at) VALUES('vis','',NULL,'provider.channel_visibility','zernio','selected:b,a',?)".replace("''","NULL",1), (now(),))
+            db.execute("INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at) VALUES('del','a',NULL,'zernio.pause','a','provider_delegated',?)", (now(),))
+            db.execute("INSERT INTO audit(id,tenant_id,actor_id,action,entity_id,detail,created_at) VALUES('vis-c','',NULL,'provider.channel_visibility','zernio','selected:ab',?)".replace("''","NULL",1), (now(),))
+        actions = [e['action'] for e in self.get(LIST + '/a')['events']]
+        self.assertEqual(actions.count('provider.channel_visibility'), 1)
+        self.assertIn('zernio.pause', actions)
+        self.assertNotIn('zernio.pause', [e['action'] for e in self.get(LIST + '/b')['events']])
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -105,7 +105,10 @@ def company(tid: str, u=Depends(user)):
         from .agent_engine import limits, monthly_usage
         runs = {'used': monthly_usage(db, tid)['runs'], 'limit': limits(db, tid).get('monthly_runs', 0)}
         events = rows(db, """SELECT a.action,a.created_at,u.name actor_name FROM audit a LEFT JOIN users u ON u.id=a.actor_id
-            WHERE a.tenant_id IS NULL AND (a.entity_id=? OR a.detail=?) ORDER BY a.created_at DESC LIMIT 20""", (tid, tid))
+            WHERE (a.tenant_id IS NULL AND (a.entity_id=? OR a.detail=?
+                   OR (a.action='provider.channel_visibility' AND ','||REPLACE(a.detail,':',',')||',' LIKE ?)))
+               OR (a.tenant_id=? AND a.detail LIKE 'provider_delegated%')
+            ORDER BY a.created_at DESC LIMIT 20""", (tid, tid, '%,' + tid + ',%', tid))
         cost = _cost(db, since, tid).get(tid)
     plan_limits = json.loads(sub['snapshot']).get('limits', {}) if sub else {}
     seats = {**DEFAULT, **plan_limits}['seats']

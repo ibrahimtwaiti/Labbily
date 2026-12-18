@@ -53,7 +53,8 @@ def apply(db, actor, tid, enabled):
     if not enabled:
         db.execute("UPDATE channel_phone_links SET health='paused' WHERE tenant_id=?",(tid,))
     if changed:
-        audit(db, {**actor, 'tenant_id': tid}, 'zernio.enable' if enabled else 'zernio.pause', tid)
+        # Only the provider switches Zernio (configure and the visibility save), so the company's log names it (WS-13).
+        audit(db, {**actor, 'tenant_id': tid, 'provider_delegated': True}, 'zernio.enable' if enabled else 'zernio.pause', tid)
 
 
 def ensure_enabled(db, tid):
