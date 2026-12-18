@@ -7,6 +7,7 @@ Opened by owner instruction on 2026-12-18. P13's status below is unchanged, and 
 - P15.1 Channel visibility (`f6df6e8..b7c07b3`).
 - P15.2 Provider home (`dff4d08..aad812d`).
 - P15.3 A Companies page (`7d6ec71..987ae30`): provider-only `/api/admin/companies` and `/api/admin/companies/{id}`, the list and the company page with tabs. [Design](../../superpowers/specs/2026-12-18-provider-companies-design.md).
+- P15.4 A Channel health (`7a67726..4fe1b4f`): tenant-scoped `GET /api/v2/channel-health` (working, quiet, broken, pending; Zernio included; counts and times only) and simulation-only `POST /api/v2/channel-health/{id}/test`; "My channels" replaces the fan when accounts exist; a dismissable reconnect alert on Home and Inbox for admins; the existing channel notification opens the broken card. [Design](../../superpowers/specs/2026-12-18-company-channel-health-design.md). Checked: tests/test_channel_health.py 6, Playwright 78 (channel-health, channel-cards, navigation, dashboard, inbox-layout, route-*, service, workspace-foundation, r123-overlays); qa:a11y 192/192. Open: CI, qa:visual, security review of the new endpoints.
 - Verified locally: unit tests, chromium-desktop browser specs, `qa:a11y` 192/192 (2026-12-18). CI browser jobs, `qa:visual`, the security review of the provider endpoints and Preview are still open.
 
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0
