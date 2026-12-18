@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+// axe scans at rest: wait for the page's entrance animations (finite, rendered) to finish (QUALITY-AUDIT: animated state is never scanned).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 // P15.4 A: "My channels", the reconnect alert and the channel notification (docs/superpowers/specs/2026-12-18-company-channel-health-design.md).
 // States come from tests/test_channel_health.py; here the real response is extended with a broken and a quiet account.
@@ -98,6 +100,7 @@ for (const lang of ['en','ar']) {
     for (const path of ['/app/channels','/app/overview']) {
       await page.goto(path+'?lang='+lang);
       await expect(page.locator(path.endsWith('channels')?'.ch-mine':'.ch-alert')).toBeVisible();
+      await atRest(page);
       const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
       expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))).toEqual([]);
     }

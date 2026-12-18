@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+// axe scans at rest: wait for the page's entrance animations (finite, rendered) to finish (QUALITY-AUDIT: animated state is never scanned).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 // P15.4 C: the guided first connection (docs/superpowers/specs/2026-12-18-company-first-connection-design.md).
 async function signIn(page,lang='en'){
@@ -90,6 +92,7 @@ for (const lang of ['en','ar']) {
     await health(page,d=>{d.accounts=[]});
     await page.goto('/app/channels?lang='+lang);
     await expect(page.locator('.fc')).toBeVisible();
+    await atRest(page);
     const result=await new AxeBuilder({page}).include('.fc').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
     expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))).toEqual([]);
   });

@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+// axe scans at rest: wait for the page's entrance animations (finite, rendered) to finish (QUALITY-AUDIT: animated state is never scanned).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 // P15.4 B: "Your day" on the company Home (docs/superpowers/specs/2026-12-18-company-home-today-design.md).
 // Counts and scope: tests/test_home_today.py.
@@ -57,6 +59,7 @@ test('Your day has no axe violations at 390px in ar',async({page})=>{
   await signIn(page,'ar');
   await page.goto('/app/overview?lang=ar');
   await expect(page.locator('.yd-tile').first()).toBeVisible();
+  await atRest(page);
   const result=await new AxeBuilder({page}).include('.yd').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
   expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);

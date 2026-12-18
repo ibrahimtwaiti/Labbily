@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+// axe scans at rest: wait for the page's entrance animations (finite, rendered) to finish (QUALITY-AUDIT: animated state is never scanned).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 // P13 owner review: one row per channel in framed groups (Messaging, Reviews, Site tools, Integrations), each with a
 // colour logo, provider chips (Meta direct, Zernio), a state chip and its actions; a fan of channel cards above them.
@@ -161,6 +163,7 @@ for (const lang of ['ar','en']) for (const width of [390,820,1440]) test(`channe
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
   expect(await clipped(page)).toEqual([]);
   if (width===1440) {
+    await atRest(page);
     const result=await new AxeBuilder({page}).include('.channel-apps').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
     expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(', '))).toEqual([]);
   }

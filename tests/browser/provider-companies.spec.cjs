@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+// axe scans at rest: wait for the page's entrance animations (finite, rendered) to finish (QUALITY-AUDIT: animated state is never scanned).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 // Provider companies page (docs/superpowers/specs/2026-12-18-provider-companies-design.md). Aggregates: tests/test_provider_companies.py.
 const signIn=async(page,baseURL)=>{
@@ -90,6 +92,7 @@ for (const lang of ['en','ar']) {
     for (const path of ['/provider/tenants?lang='+lang,'/provider/tenants?lang='+lang+'&company=ui-service']) {
       await page.goto(path);
       await expect(page.locator('.pc-page')).toBeVisible();
+      await atRest(page);
       const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
       expect(result.violations.map(v=>v.id+': '+v.nodes.length)).toEqual([]);
     }

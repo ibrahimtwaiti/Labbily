@@ -1,5 +1,7 @@
 const {test,expect}=require('./fixture.cjs');
 const AxeBuilder=require('@axe-core/playwright').default;
+// axe scans at rest: wait for the page's entrance animations (finite, rendered) to finish (QUALITY-AUDIT: animated state is never scanned).
+const atRest=page=>page.locator('#main').evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getTiming().iterations!==Infinity&&a.effect?.target?.checkVisibility?.()!==false).map(a=>a.finished)));
 
 // Provider home (docs/superpowers/specs/2026-12-18-provider-dashboard-design.md). Aggregates: tests/test_provider_dashboard.py.
 const signIn=async(page,baseURL)=>{
@@ -50,6 +52,22 @@ test('provider menu is grouped and the home passes axe',async({page,baseURL})=>{
     [...group.querySelectorAll('a')].map(link=>link.dataset.nav)));
   expect(groups).toEqual([['overview'],['tenants','requests','support','projects'],['integrations','metadata','agentpolicy'],['commerce'],['operations','privacyops','audit','content']]);
   await expect(page.locator('.ws-nav-more')).toHaveCount(0);
+  await atRest(page);
   const result=await new AxeBuilder({page}).include('#main').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
   expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' | '))).toEqual([]);
+});
+
+// CI webkit-mobile (2026-12-18): on a phone the company tables scroll sideways, so they must be focusable regions.
+for (const path of ['/provider/overview','/provider/tenants'])
+test('provider tables at 390px pass axe and do not widen the page: '+path,async({page,baseURL})=>{
+  await page.setViewportSize({width:390,height:844});
+  await signIn(page,baseURL);
+  await page.goto(path+'?lang=en');
+  const table=page.locator(':is(.pd-table,.pc-table)');
+  await expect(table.locator('tbody tr').first()).toBeVisible();
+  await expect(table).toHaveAttribute('tabindex','0');
+  await atRest(page);
+  const result=await new AxeBuilder({page}).include('#main').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze();
+  expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' | '))).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });
