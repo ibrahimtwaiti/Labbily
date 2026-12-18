@@ -18,3 +18,18 @@
 @media (prefers-reduced-motion:reduce){.message-highlight{transition:none}}
 
 /* RP-01/RP-04 outcome tables */
+/* P13 owner review: channel visibility card in the provider integrations center (provider-console.js providerVisibility). */
+.visibility-card{display:grid;gap:4px;margin-block-end:20px}
+.visibility-card header p{margin:2px 0 8px;color:var(--secondary);font-size:var(--fs-sm)}
+.visibility-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;padding:14px 0;border-block-start:1px solid var(--stroke)}
+.visibility-provider{display:flex;align-items:center;gap:12px;min-width:0}
+.visibility-provider>div{display:grid;min-width:0}.visibility-provider small{color:var(--secondary);font-size:var(--fs-xs)}
+.visibility-logos{display:flex;flex:none}
+.visibility-logos .channel-logo{inline-size:30px;block-size:30px;padding:5px;border:1px solid var(--stroke);border-radius:10px;background:var(--panel)}
+.visibility-logos .channel-logo+.channel-logo{margin-inline-start:-8px}
+.visibility-tenants{grid-column:1/-1;border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+.visibility-tenants>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 16px;max-block-size:220px;overflow:auto}
+.visibility-tenants .check{margin:0;align-items:center}
+.visibility-tenants .check input{margin-top:0}
+.visibility-actions{display:flex;justify-content:flex-end;padding-block-start:10px;border-block-start:1px solid var(--stroke)}
+@media (max-width:760px){.visibility-row{grid-template-columns:minmax(0,1fr)}}

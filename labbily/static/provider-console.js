@@ -24,17 +24,56 @@ const providerModeOptions=[['disabled',sv('معطل','Disabled')],['test',sv('ا
 let providerWorkspace='';
 
 async function providerIntegrationsView(main){
- const [r,tenants]=await Promise.all([api('/admin/integrations'),api('/admin/tenants')]);
+ const [r,tenants,visibility]=await Promise.all([api('/admin/integrations'),api('/admin/tenants'),api('/admin/channel-visibility')]);
+ r.visibility=visibility;
  const query=new URLSearchParams(location.search);
  const workspace=query.get('workspace');
  providerWorkspace=tenants.some(t=>t.id===workspace)?workspace:'';
  renderProviderIntegrations(main,r,tenants);
  if(providerWorkspace&&query.get('section')==='diagnostics')await providerDiagnostics();
 }
+// Which companies see Meta direct and Zernio. Changes stay in a draft until Save; Save sends only changed providers.
+function providerVisibility(card,r,tenants){
+ const saved=r.visibility, draft=r.visibilityDraft||=structuredClone({meta:saved.meta,zernio:{mode:saved.zernio.mode,tenants:saved.zernio.tenants}});
+ const modes=[['all',sv('كل الشركات','All companies')],['selected',sv('شركات محددة','Selected companies')],['none',sv('لا أحد','No companies')]];
+ const providers=[
+  ['meta',sv('Meta مباشر','Meta direct'),['whatsapp','instagram','messenger'],sv('إخفاء Meta يمنع الربط الجديد فقط؛ تبقى الحسابات الحالية تعمل.','Hiding Meta blocks new connections only; existing accounts keep working.')],
+  ['zernio','Zernio',['x','telegram','tiktok'],saved.zernio.available?sv('محاكاة محلية · لا ربط خارجي ولا خصم.','Local simulation · no external connection or charges.'):sv('متاح في المحاكاة المحلية فقط.','Available in the local simulation only.')]];
+ card.innerHTML='<header><h2 id="visibility-title">'+sv('ظهور القنوات','Channel visibility')+'</h2><p>'+sv('اختر الشركات التي ترى كل مزوّد في صفحة القنوات.','Choose which companies see each provider on their channels page.')+'</p></header>'+
+  providers.map(([id,name,logos,note])=>'<div class="visibility-row" data-visibility="'+id+'"><div class="visibility-provider"><span class="visibility-logos">'+logos.map(channelLogo).join('')+'</span><div><b>'+name+'</b><small>'+note+'</small></div></div></div>').join('')+
+  '<div class="visibility-actions">'+button('visibility-save',sv('حفظ الظهور','Save visibility'))+'</div>';
+ for(const [id] of providers){
+  const row=card.querySelector('[data-visibility='+id+']'),locked=id==='zernio'&&!saved.zernio.available;
+  const choices=viewSwitch(sv('الشركات','Companies'),modes.map(([mode,text])=>({id:'vis-'+id+'-'+mode,text,selected:draft[id].mode===mode,
+   choose:()=>{draft[id].mode=mode;providerVisibility(card,r,tenants);card.querySelector('#vis-'+id+'-'+mode).focus()}})));
+  if(locked)for(const b of choices.querySelectorAll('button'))b.disabled=true;
+  row.append(choices);
+  if(draft[id].mode!=='selected'||locked)continue;
+  const list=document.createElement('fieldset');list.className='visibility-tenants';
+  list.innerHTML='<legend class="visually-hidden">'+sv('الشركات المحددة','Selected companies')+'</legend>'+
+   (tenants.length>8?'<input type="search" class="search" aria-label="'+sv('بحث في الشركات','Search companies')+'" placeholder="'+sv('ابحث عن شركة…','Search companies…')+'">':'')+
+   '<div>'+tenants.map(x=>'<label class="check"><input type="checkbox" value="'+esc(x.id)+'"'+(draft[id].tenants.includes(x.id)?' checked':'')+'><span>'+esc(x.name)+'</span></label>').join('')+'</div>'+
+   (draft[id].tenants.length?'':'<p class="micro">'+sv('لن ترى أي شركة هذا المزوّد حتى تختار واحدة.','No company sees this provider until you choose one.')+'</p>');
+  list.onchange=e=>{if(e.target.type!=='checkbox')return;const v=e.target.value;draft[id].tenants=e.target.checked?[...new Set([...draft[id].tenants,v])]:draft[id].tenants.filter(x=>x!==v)};
+  const search=list.querySelector('[type=search]');
+  if(search)search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const l of list.querySelectorAll('label'))l.hidden=!!q&&!l.textContent.toLowerCase().includes(q)};
+  row.append(list);
+ }
+ const save=card.querySelector('#visibility-save');
+ save.onclick=async()=>{
+  const same=id=>draft[id].mode===saved[id].mode&&(draft[id].mode!=='selected'||[...draft[id].tenants].sort().join()===[...saved[id].tenants].sort().join());
+  const body={};for(const id of ['meta','zernio'])if(!same(id)&&!(id==='zernio'&&!saved.zernio.available))body[id]={mode:draft[id].mode,tenants:draft[id].mode==='selected'?draft[id].tenants:[]};
+  if(!Object.keys(body).length){toast(sv('لا تغييرات للحفظ.','No changes to save.'));return}
+  save.disabled=true;
+  try{r.visibility=await send('/admin/channel-visibility','PUT',body);delete r.visibilityDraft;toast(sv('حُفظ الظهور.','Visibility saved.'));if(card.isConnected){providerVisibility(card,r,tenants);card.querySelector('#visibility-save').focus()}}
+  catch(e){save.disabled=false;toast(serviceError(e),'error')}
+ };
+}
 function renderProviderIntegrations(main,r,tenants){
  const list=r.accounts.filter(a=>!providerWorkspace||a.tenant_id===providerWorkspace);
  const verified=r.accounts.filter(a=>a.state==='verified').length;
  main.innerHTML=heading(sv('مركز الربط والمنصات','Integrations center'),sv('أضف الحسابات، اربطها بالشركات، واختبر اتصالها من مكان واحد.','Add accounts, assign workspaces and check connections in one place.'),button('integration-add',sv('إضافة حساب منصة','Add platform account')))+
+ '<section class="card visibility-card" aria-labelledby="visibility-title"></section>'+
  `<div class="service-kpis"><div><strong>${r.accounts.length}</strong><span>${sv('الحسابات المسجلة','Registered accounts')}</span></div><div><strong>${verified}</strong><span>${sv('اجتازت فحص الوصول','Access verified')}</span></div><div><strong>${r.accounts.length-verified}</strong><span>${sv('تحتاج إعدادًا أو مراجعة','Need setup or review')}</span></div></div>
  ${!r.vault_ready?alertBox({tone:'warning',body:sv('خزنة الأسرار لم تُهيأ بعد. لن تُحفظ أي مفاتيح دون تشفير.','Secret vault is not initialized. Credentials will not be stored without encryption.')}):''}
  <div class="service-toolbar">${select('workspace_filter',sv('مساحة الشركة','Customer workspace'),[['',sv('كل الشركات','All workspaces')],...tenants.map(t=>[t.id,t.name])],providerWorkspace)}${button('integration-apps',sv('إعداد تطبيقات المنصات','Platform applications'),'light')}${button('integration-storage',providerConfigGroups.storage[0],'light')}${button('integration-media-verify',sv('التحقق من تخزين الملفات','Verify file storage'),'light')}${button('integration-ai',providerConfigGroups.ai[0],'light')}${button('integration-email',providerConfigGroups.email[0],'light')}${button('integration-launch',providerConfigGroups.launch[0],'light')}${button('integration-workspace',sv('إعدادات الشركة والتشغيل','Workspace operations'),'light')}${button('integration-diagnostics',sv('التشخيص والجاهزية','Diagnostics and readiness'),'light')}${button('integration-refresh',sv('تحديث الحالة','Refresh'),'light')}</div>
@@ -73,6 +112,7 @@ function renderProviderIntegrations(main,r,tenants){
    };
    main.querySelector('#integration-workspace').after(toggle);
  }
+ if(r.visibility)providerVisibility(main.querySelector('.visibility-card'),r,tenants);
  main.querySelector('#integration-refresh').onclick=()=>withLoading(()=>providerIntegrationsView(main));
  main.querySelector('#integration-workspace').onclick=()=>providerWorkspaceSettings();
  main.querySelector('#integration-diagnostics').onclick=()=>providerDiagnostics();

@@ -35,7 +35,7 @@ const routeScripts = Object.freeze({
   audit: ['studio-tools','workspace-settings','workspace-activity'],
   channels: ['studio-tools','workspace-settings','service-channels','meta-sdk','meta-integrations','channel-catalog','channel-directory'],
   metadata: ['studio-tools','workspace-settings','meta-sdk','meta-data'],
-  integrations: ['provider-console'],
+  integrations: ['channel-catalog','provider-console'],
   requests: ['provider-records'],
   tenants: ['provider-records','provider-console'],
   projects: ['projects'],
