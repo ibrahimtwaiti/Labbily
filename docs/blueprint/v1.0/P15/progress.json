@@ -19,7 +19,13 @@
     {
       "id": "P15.2",
       "screen": "channels",
-      "status": "planned"
+      "status": "owner_review",
+      "references": [
+        "https://21st.dev/@shadcnui-blocks/components/integrations-02",
+        "https://21st.dev/@kokonutd/components/kokonut-account-card",
+        "https://21st.dev/@mohammadshehadeh/components/usage-dashboard"
+      ],
+      "chosen_by": "Claude on owner instruction 2026-12-18"
     },
     {
       "id": "P15.3",
