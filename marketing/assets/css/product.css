@@ -193,7 +193,7 @@
 .pw-chip{font-size:12px;font-weight:700;color:var(--app-muted);margin-block-end:6px}
 
 /* responsive: details go first, then the list; the thread or main area always stays */
-@media (max-width:1099.98px){.pw{grid-template-columns:56px minmax(200px,248px) minmax(0,1fr)}.pw-details{display:none}}
+@supports not (container-type:inline-size){@media (max-width:1099.98px){.pw{grid-template-columns:56px minmax(200px,248px) minmax(0,1fr)}.pw-details{display:none}}}
 @media (max-width:759.98px){.pw{grid-template-columns:minmax(0,1fr);min-height:0}.pw-rail,.pw-list{display:none}.pw-main{grid-column:1/-1}
   .pw-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.pw-board{grid-template-columns:repeat(2,minmax(0,1fr))}.pw-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}
   .pw-agent--row{grid-template-columns:auto minmax(0,1fr) auto}.pw-agent--row .pw-load{grid-column:2/-1}.pw-msg{max-width:86%}}

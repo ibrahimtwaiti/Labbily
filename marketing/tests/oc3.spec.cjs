@@ -123,3 +123,20 @@ for (const pg of ['', 'features.html', 'channels.html', 'pricing.html', 'about.h
     }
   });
 }
+
+// Owner review: a phone in "desktop site" mode lays out at about 980px, between the 900px nav break and
+// the old 1100px viewport rule. That rule hid the hero window's details panel while the container query
+// still kept its column, so a quarter of the window stayed empty.
+for (const width of [980, 1024, 1099]) {
+  test(`hero window at ${width}px shows the details panel in its fourth column`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('');
+    const r = await page.locator('.stage .pw').evaluate(pw => {
+      const cols = getComputedStyle(pw).gridTemplateColumns.split(' ');
+      const shown = [...pw.querySelectorAll('.pw-details')].filter(d => getComputedStyle(d).display !== 'none' && d.getBoundingClientRect().width > 100);
+      return { cols: cols.length, last: parseFloat(cols[cols.length - 1]), shown: shown.length };
+    });
+    expect(r.cols).toBe(4);
+    expect(r.shown).toBe(1);
+  });
+}
