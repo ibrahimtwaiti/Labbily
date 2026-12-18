@@ -72,6 +72,42 @@ html[data-theme=dark] .wa-preview{background:#293530}html[data-theme=dark] .wa-b
 /* Dedicated connection workspace */
 .channel-details .card{max-width:940px;margin:0 auto 14px}.connector-header{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--stroke);margin-bottom:16px}.connector-header small{color:var(--secondary)}.connector-header h2{margin:0;font-size:var(--fs-2xl)}.connector-header button{margin-inline-start:auto}
 .connection-steps,.channel-details .wa-setup ol{display:grid;grid-template-columns:1fr;list-style:none;padding:0;gap:8px}.connection-steps li,.channel-details .wa-setup li{display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--stroke);border-radius:11px;background:var(--panel-alt)}.connection-steps b{color:var(--accent-text)}.connection-steps p{font-size:var(--fs-sm);margin:3px 0}.channel-details [aria-current=step]{outline:1px solid var(--accent-text)}
+/* P13 owner review: simulated connect flow. Progress bar, destination cards, consent bridge, permissions, success. */
+.connect-progress{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;list-style:none;margin:0 0 18px;padding:0}
+.connect-progress li{block-size:4px;border-radius:4px;background:var(--stroke)}
+.connect-progress li:is([aria-current=step],[data-done]){background:var(--text)}
+.connect-head{display:grid;justify-items:center;gap:6px;text-align:center;margin-block-end:16px}
+.connect-head h3{margin:6px 0 0;font-size:var(--fs-lg);line-height:1.4}
+.connect-head p{margin:0;color:var(--secondary);font-size:var(--fs-sm)}
+.connect-tile{display:grid;place-items:center;inline-size:52px;block-size:52px;border:1px solid var(--stroke);border-radius:15px;background:var(--panel)}
+.connect-tile .channel-logo{inline-size:30px;block-size:30px}
+.connect-tile img{inline-size:100%;block-size:100%;border-radius:14px;display:block}
+.connect-bridge{display:flex;align-items:center;gap:10px}
+.connect-bridge i{position:relative;inline-size:64px;block-size:2px;background:repeating-linear-gradient(90deg,var(--stroke) 0 5px,transparent 5px 9px)}
+.connect-bridge i::after{content:'';position:absolute;inset-block-start:-4px;inset-inline-start:calc(50% - 5px);inline-size:10px;block-size:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgb(34 197 94 / 18%)}
+.connect-choices{display:grid;gap:8px;border:0;margin:0 0 14px;padding:0;min-width:0}
+.connect-choices legend{padding:0;margin-block-end:8px;font-weight:600;font-size:var(--fs-sm)}
+.connect-choice{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel);cursor:pointer}
+.connect-choice:hover{background:var(--panel-alt)}
+.connect-choice:has(input:checked){border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
+.connect-choice:has(input:focus-visible){outline:2px solid var(--accent-text);outline-offset:2px}
+.connect-choice input{inline-size:18px;block-size:18px;margin:0;flex:none;accent-color:var(--text)}
+.connect-choice span{display:grid;min-width:0}.connect-choice b{font-weight:600}
+.connect-choice small{color:var(--secondary);font-size:var(--fs-xs)}
+.connect-permissions{inline-size:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--stroke);border-radius:var(--radius-card);overflow:hidden;font-size:var(--fs-sm);margin-block-end:12px;white-space:normal}
+/* Repeated class: outranks the theme rule "html[data-theme] body:not(...) table th" (0,2,4). */
+.connect-permissions.connect-permissions.connect-permissions :is(th,td){padding:11px 14px;text-align:start;background:var(--panel);color:var(--text);font-size:inherit;font-weight:400;border:0}
+.connect-permissions.connect-permissions.connect-permissions tr+tr :is(th,td){border-block-start:1px solid var(--stroke)}
+.connect-permissions td{text-align:end;white-space:nowrap}
+.connect-ok{display:inline-flex;align-items:center;gap:4px;color:var(--success-text)}.connect-ok .ui-icon{inline-size:14px;block-size:14px}
+.connect-no{color:var(--secondary)}
+.connect-note{padding:10px 12px;border-radius:10px;background:var(--panel-alt);color:var(--secondary);font-size:var(--fs-xs)}
+.connect-success{display:grid;justify-items:center;gap:6px;text-align:center;padding:6px 0 16px;margin-block-end:12px;border-block-end:1px solid var(--stroke)}
+.connect-success h3{margin:4px 0 0;font-size:var(--fs-lg)}
+.connect-success p{margin:0;color:var(--secondary);font-size:var(--fs-sm)}
+.connect-success .button{margin-block-start:8px}
+.connect-check{display:grid;place-items:center;inline-size:56px;block-size:56px;border-radius:50%;background:color-mix(in srgb,#22c55e 16%,var(--panel));color:var(--success-text)}
+.connect-check .ui-icon{inline-size:26px;block-size:26px}
 /* List, thread and optional customer information scroll independently. */
 
 
@@ -382,7 +418,7 @@ html[data-theme] body:not(:has(.public-site)) dialog::backdrop { background: #0d
 /* Keep dimming behind channel setup and follow-up panels. Blurring the layers
    again for each nested dialog stalls input on high-density screens. */
 html[data-theme] body:not(:has(.public-site)):has(dialog[open] :is(
-  .connection-steps[data-steps], [data-builder], [data-phone], [data-insights]
+  [data-steps], [data-builder], [data-phone], [data-insights]
 )) dialog::backdrop { backdrop-filter: none; }
 
 /* WCAG 2.2 target size: the standalone reset link on the sign-in card gets a 24px hit area. */

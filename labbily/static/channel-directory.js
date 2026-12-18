@@ -227,11 +227,21 @@ function simulatedConnector(trigger, directory, channel, draft) {
    t('تُلغى الجلسة عند الرجوع. نحتفظ باختيار القسم هنا فقط.','Going back cancels authorization. Only your department choice stays here.');
  const labels=[t('الوجهة','Destination'),t('التفويض','Authorization'),t('الحساب المرتبط','Linked account')];
  const dialog=openDrawer({title,subtitle:directory.workspace+' · '+t('محاكاة محلية','Local simulation'),
-   body:'<ol class="connection-steps" data-steps></ol><div data-stage></div><p role="status" data-progress></p>',
+   body:'<ol class="connect-progress" data-steps></ol><div data-stage></div><p role="status" data-progress></p>',
    footer:'<div class="v3-actions" data-nav></div>'});
  const find=s=>dialog.querySelector(s), form=find('form'), stage=find('[data-stage]'), nav=find('[data-nav]');
  const progress=find('[data-progress]'), error=find('.v3-drawer-body > .error');
- let state='', busy=false, index=0, current=linked;
+ let state='', busy=false, index=0, current=linked, linkedNow=false;
+ const teamName=id=>id&&id!=='all'?(directory.teams.find(x=>x.id===id)?.name||id):t('صندوق الوارد المشترك','Shared inbox');
+ // Permissions shown on the consent step: what the simulated provider would read, reply to, or never do.
+ const allowed='<span class="connect-ok">'+icon('check')+t('مسموح','Allowed')+'</span>',notAsked='<span class="connect-no">'+t('غير مطلوب','Not requested')+'</span>';
+ const permissions=()=>[
+  ...(google?[[t('قراءة تقييمات الموقع والرد عليها علنًا بعد تأكيدك','Read location reviews and reply publicly after you confirm'),allowed]]
+   :[[t('قراءة الرسائل الخاصة والرد عليها','Read and reply to private messages'),allowed]]),
+  ...(['x','tiktok','instagram'].includes(channel)?[[t('قراءة الردود العلنية والرد بعد تأكيدك','Read public replies and reply after you confirm'),allowed]]:[]),
+  [t('النشر على حسابك','Post on your account'),notAsked],
+  [t('الوجهة','Destination'),'<bdi>'+esc(teamName(draft[channel]))+'</bdi>']
+ ];
  const identity=workspaceScope(me), live=()=>dialog.open && trigger.isConnected && me && workspaceScope(me)===identity;
  const call=(name,data)=>send('/v2/zernio/'+name,'POST',data);
  const cancel=()=>{
@@ -264,21 +274,26 @@ function simulatedConnector(trigger, directory, channel, draft) {
  const action=(id,text,primary=false)=>'<button type="button" data-choice="'+id+'" class="'+(primary?'':'outline')+'">'+text+'</button>';
  function render(step,confirmed) {
    index=step;
-   find('[data-steps]').innerHTML=labels.map((x,i)=>'<li'+(i===index?' aria-current="step"':'')+'><b>'+(i<index?icon('check'):i+1)+'</b><div><strong>'+x+'</strong>'+(i===index?'<p>'+t('الخطوة الحالية','Current step')+'</p>':'')+'</div></li>').join('');
+   // A three-segment progress bar; each segment names its step for assistive technology.
+   find('[data-steps]').innerHTML=labels.map((x,i)=>'<li'+(i===index?' aria-current="step"':'')+(i<index?' data-done':'')+'><span class="visually-hidden">'+(i+1)+'. '+x+(i<index?' · '+t('مكتملة','done'):'')+'</span></li>').join('');
+   const head=(heading,sub)=>'<div class="connect-head">'+(step===1?'<div class="connect-bridge" aria-hidden="true"><span class="connect-tile"><img src="/static/favicon.svg" alt=""></span><i></i><span class="connect-tile">'+channelLogo(channel)+'</span></div>'
+     :'<span class="connect-tile" aria-hidden="true">'+channelLogo(channel)+'</span>')+'<h3>'+heading+'</h3><p>'+sub+'</p></div>';
    if(step===0){
-     stage.innerHTML='<p>'+t('لن نرسل رسائل أو نخصم أي رصيد.','No messages or charges will be made.')+'</p>'+
-       (current?'<p><bdi>'+esc(current.label)+'</bdi> · '+t('إعادة تفويض نفس الحساب فقط','Reauthorize this account only')+'</p>':
-        '<label class="field">'+t('القسم','Department')+'<select name="team" required><option value="">'+t('اختر الوجهة','Choose destination')+'</option>'+
-        [['all',t('صندوق الوارد المشترك','Shared inbox')],...directory.teams.map(item=>[item.id,item.name])].map(([id,name])=>
-          '<option value="'+esc(id)+'"'+(draft[channel]===id?' selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>')+
+     stage.innerHTML=head(t('أين تصل رسائل ','Where should ')+esc(title)+t('؟',' messages arrive?'),t('محاكاة محلية · لا رسائل ولا خصم','Local simulation · no messages or charges'))+
+       (current?'<p class="connect-note"><bdi>'+esc(current.label)+'</bdi> · '+t('إعادة تفويض نفس الحساب فقط','Reauthorize this account only')+'</p>':
+        '<fieldset class="connect-choices"><legend>'+t('الوجهة','Destination')+'</legend>'+
+        [['all',t('صندوق الوارد المشترك','Shared inbox'),t('يراه كل الفريق','Visible to the whole team')],...directory.teams.map(item=>[item.id,item.name,t('قسم','Department')])].map(([id,name,hint])=>
+          '<label class="connect-choice"><input type="radio" name="team" value="'+esc(id)+'"'+(draft[channel]===id?' checked':'')+'><span><b>'+esc(name)+'</b><small>'+hint+'</small></span></label>').join('')+'</fieldset>')+
        (google&&!current?'<label class="field">'+t('الموقع','Location')+'<select name="location">'+unused().map(key=>'<option value="'+key+'">'+place(key)+'</option>').join('')+'</select></label>':'')+
        '<details><summary>'+t('كيف يعمل الربط؟','How does this work?')+'</summary><p>'+guide+'</p></details>';
      nav.innerHTML=action('start',t('متابعة','Continue'),true);
    } else if(step===1) {
-     stage.innerHTML='<h3>'+t('السماح بالربط التجريبي؟','Allow simulated connection?')+'</h3><p>'+
+     stage.innerHTML=head(t('السماح لـ Labbily بالوصول إلى ','Allow Labbily to access ')+esc(title),t('السماح بالربط التجريبي؟','Allow simulated connection?'))+
+       '<table class="connect-permissions"><caption class="visually-hidden">'+t('الصلاحيات المطلوبة','Requested permissions')+'</caption><tbody>'+
+       permissions().map(([what,value])=>'<tr><th scope="row">'+what+'</th><td>'+value+'</td></tr>').join('')+'</tbody></table><p class="connect-note">'+
        (google||channel==='tiktok'?guide:channel==='x'?t('الرسائل الخاصة والتعليقات العلنية منفصلة. قد تغيب الرسائل المشفّرة. قد تُحتسب تكلفة للقراءة والرد عند التشغيل الفعلي.','Private messages and public comments are separate. Encrypted messages may be missing. Live reads and replies may cost money.'):
          t('هذه معاينة للحساب وصلاحياته دون اتصال خارجي.','Preview the account and its permissions offline.'))+'</p>';
-     nav.innerHTML=action('back',t('رجوع','Back'))+action('deny',t('رفض','Decline'))+action('allow',t('سماح','Allow'),true);
+     nav.innerHTML=action('allow',t('سماح','Allow'),true)+action('deny',t('رفض','Decline'))+action('back',t('رجوع','Back'));
    } else {
      const moving=current.status==='paused';
      const active=current.status==='active'&&current.state==='verified';
@@ -295,6 +310,10 @@ function simulatedConnector(trigger, directory, channel, draft) {
        (moving?t('الإرسال متوقف. راجع خطوات الاستعادة.','Sending paused. Review recovery steps.'):active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
      const repair=current.status==='revoked'?t('فُصل الحساب. أعد تفويض الحساب نفسه لاستئناف العمل.','Disconnected. Reauthorize this account to resume.'):
        t('تعذّر التحقق من الصلاحيات. راجع المسؤول ثم أعد التفويض.','Permissions unverified. Contact an administrator and reauthorize.');
+     // Only the render that follows Allow opens with the success panel.
+     if(linkedNow){linkedNow=false;stage.insertAdjacentHTML('afterbegin','<div class="connect-success"><span class="connect-check" aria-hidden="true">'+icon('check')+'</span><h3><bdi>'+
+       t('تم ربط ','Linked: ')+esc(current.label)+'</bdi></h3><p>'+t('مرتبط في المحاكاة فقط','Connected in simulation only')+' · '+esc(teamName(draft[channel]))+'</p>'+
+       '<a class="button" href="/app/inbox?lang='+esc(LANG)+'">'+t('افتح صندوق الوارد','Open inbox')+'</a></div>')}
      stage.insertAdjacentHTML('beforeend','<p class="micro">'+t('آخر فحص','Last checked')+' · <bdi>'+esc(date(current.verified_at*1000||null))+'</bdi></p>'+
        (!active&&!moving?alertBox({tone:'warning',body:repair}):'')+
        '<details data-usage><summary>'+t('الاستخدام المحلي والمساعدة','Local usage and help')+'</summary><p class="micro">'+
@@ -389,10 +408,10 @@ function simulatedConnector(trigger, directory, channel, draft) {
    error.textContent='';
    if(choice==='add-location'&&google){current=null;render(0);return}
    if(choice==='back'||choice==='restart'){cancel();render(0);return}
-   const team=form.elements.team;
+   const radios=stage.querySelectorAll('[name=team]'),team=radios.length?{value:stage.querySelector('[name=team]:checked')?.value||''}:null;
    if(choice==='start' && team && !team.value){
-     error.textContent=t('اختر القسم أولًا.','Choose a department first.');
-     (stage.querySelector('.v3-trigger')||team).focus();return;
+     error.textContent=t('اختر الوجهة أولًا.','Choose a destination first.');
+     radios[0].focus();return;
    }
    if(team)draft[channel]=team.value;
    setBusy(true);
@@ -417,7 +436,7 @@ function simulatedConnector(trigger, directory, channel, draft) {
            current={id:result.account,label:google?'Google · '+result.location:title,channel};directory.linked.push(current);accounts.push(current);
            draft[channel+'-id']=current.id;
          }
-         current.status='active';current.state='verified';current.verified_at=result.verified_at;next=2;
+         current.status='active';current.state='verified';current.verified_at=result.verified_at;next=2;linkedNow=true;
        }else message=t('رُفض التفويض. ابدأ جلسة جديدة للمتابعة.','Consent declined. Start a new session to continue.');
      } else if(choice==='health'||choice==='disconnect'){
        const result=await call('accounts/'+encodeURIComponent(current.id)+'/'+choice,{});
