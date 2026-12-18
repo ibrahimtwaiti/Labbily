@@ -44,6 +44,7 @@ def channel_health(u=Depends(user)):
         steady = rows(db, """SELECT account_id,count(DISTINCT (occurred_at-?)/86400) AS days FROM service_messages
             WHERE tenant_id=? AND direction='in' AND occurred_at>=? AND occurred_at<? GROUP BY account_id""",
                       (history_start, tid, history_start, clock - QUIET_HOURS * 3600))
+        tested = {r['entity_id'] for r in rows(db, "SELECT DISTINCT entity_id FROM audit WHERE tenant_id=? AND action='channel.test_message'", (tid,))}
     times = {(r['account_id'], r['direction']): int(r['at']) for r in last}
     series = {}
     for r in week:
@@ -61,7 +62,9 @@ def channel_health(u=Depends(user)):
         result.append({'id': a['id'], 'channel': a['channel'], 'label': a['label'], 'status': status,
                        'source': 'zernio' if (a['provider_id'] or '').startswith('z:') else 'meta',
                        'last_inbound_at': last_in, 'last_outbound_at': times.get((a['id'], 'out')),
-                       'week': points, 'week_total': sum(points)})
+                       'week': points, 'week_total': sum(points),
+                       # P15.4 C: the first-connection guide's last step. A simulated test message or any real inbound message.
+                       'tested': a['id'] in tested or last_in is not None})
     return {'checked_at': clock, 'summary': summary, 'accounts': result, 'simulation': simulation.allowed()}
 
 

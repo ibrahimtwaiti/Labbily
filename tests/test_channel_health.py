@@ -81,7 +81,9 @@ class ChannelHealth(unittest.TestCase):
         self.assertIsNotNone(ok['last_inbound_at'])
         self.assertIsNotNone(ok['last_outbound_at'])
         self.assertIsNone(by['broken']['last_inbound_at'])
-        self.assertEqual(set(ok), {'id', 'channel', 'label', 'source', 'status', 'last_inbound_at', 'last_outbound_at', 'week', 'week_total'})
+        self.assertEqual(set(ok), {'id', 'channel', 'label', 'source', 'status', 'last_inbound_at', 'last_outbound_at', 'week', 'week_total', 'tested'})
+        self.assertTrue(ok['tested'])
+        self.assertFalse(by['broken']['tested'])
         self.assertNotIn('secret-body-text', str(data))
         self.assertNotIn('p-ok', str(data))
 
@@ -112,6 +114,11 @@ class ChannelHealth(unittest.TestCase):
             self.assertEqual(r.json()['simulated'], True)
             self.assertEqual(self.client.post(URL + '/missing/test', json={}).status_code, 404)
             self.assertEqual(self.client.post(URL + '/gone/test', json={}).status_code, 404)
+        self.assertTrue({a['id']: a for a in self.get()['accounts']}['pending']['tested'] is False)
+        with mock.patch.dict(os.environ, {'LABBILY_LOCAL_ONLY': '1', 'VERCEL_ENV': ''}):
+            self.login('admin-a')
+            self.assertEqual(self.client.post(URL + '/pending/test', json={}).status_code, 200)
+        self.assertTrue({a['id']: a for a in self.get()['accounts']}['pending']['tested'])
         with transaction() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM audit WHERE action='channel.test_message' AND entity_id='ok'").fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT count(*) FROM service_messages WHERE account_id='ok'").fetchone()[0], 3)

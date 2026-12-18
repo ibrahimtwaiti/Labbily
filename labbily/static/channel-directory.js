@@ -9,8 +9,8 @@ channelsView=async function(target){
  const outlet=target.composeTarget||target;
  let main=document.createElement('div');main.hidden=true;main.composeTarget=outlet;outlet.append(main);
  const reveal=()=>{const staging=main;main=outlet;outlet.replaceChildren(...staging.childNodes)};
- let apps=[],health=null;
- try{[,apps,health]=await Promise.all([connectedChannelDetails(main),api('/v2/apps').catch(()=>[]),api('/v2/channel-health').catch(()=>null)])}catch(error){main.remove();throw error}
+ let apps=[],health=null,setup=null;
+ try{[,apps,health,setup]=await Promise.all([connectedChannelDetails(main),api('/v2/apps').catch(()=>[]),api('/v2/channel-health').catch(()=>null),api('/v2/workspace-setup/draft').catch(()=>null)])}catch(error){main.remove();throw error}
  const grid=main.querySelector('.service-accounts');
  if(!grid){reveal();return}
  const headingEl=main.querySelector('.page-heading'),directory=document.createElement('div');
@@ -127,13 +127,19 @@ channelsView=async function(target){
  const count=state=>channelRows.filter(r=>r.dataset.state===state).length;
  const hero=document.createElement('div');hero.className='catalog-hero';
  // P15.4 A: with connected accounts, "My channels" takes the hero's place; the fan stays for a company with none.
- const mine=health?.accounts?.length?channelHealthSection(health,{focus:new URLSearchParams(location.search).get('account'),
+ // P15.4 C: a company without a channel, or one that started the guide, gets the guided first connection instead.
+ const guide=firstConnectionWanted(health)?firstConnectionGuide({
+  offered:channelRows.filter(r=>r.querySelector('[data-connect],[data-simulate]')).map(r=>({key:r.dataset.app,title:channelLogoTitles[r.dataset.app]||r.querySelector('h4').textContent,provider:r.querySelector('[data-connect]')?'meta':'zernio'})),
+  preferred:(setup?.draft?.channels||[]).filter(k=>k!=='later'),accounts:health.accounts,simulation:health.simulation,
+  connect:k=>healthAction({channel:k},['[data-connect]','[data-simulate]']),finish:()=>renderLocation()}):null;
+ const mine=!guide&&health?.accounts?.length?channelHealthSection(health,{focus:new URLSearchParams(location.search).get('account'),
   reconnect:a=>healthAction(a,a.source==='zernio'?['[data-simulate]','[data-linked]']:['[data-connect]','[data-simulate]','[data-linked]']),
   details:a=>healthAction(a,a.source==='zernio'?['[data-simulate]']:['[data-linked]','[data-connect]'])}):null;
  const healthAction=(a,order)=>{const row=groups.querySelector('.app-row[data-app="'+CSS.escape(a.channel)+'"]');for(const s of order){const b=row?.querySelector(s);if(b){b.click();return}}showApps(false)};
- if(mine)hero.append(mine);
+ if(guide)hero.append(guide);
+ else if(mine)hero.append(mine);
  else if(fanItems.length)hero.append(channelFan(fanItems));
- if(!mine)hero.insertAdjacentHTML('beforeend','<div class="catalog-hero-copy"><small>'+sv('القنوات','Channels')+'</small><p class="catalog-hero-title">'+sv('كل محادثات عملائك في مكان واحد','Every customer conversation in one place')+'</p><p>'+
+ if(!mine&&!guide)hero.insertAdjacentHTML('beforeend','<div class="catalog-hero-copy"><small>'+sv('القنوات','Channels')+'</small><p class="catalog-hero-title">'+sv('كل محادثات عملائك في مكان واحد','Every customer conversation in one place')+'</p><p>'+
   sv('اختر قناة لربطها. تصل رسائلها إلى صندوق الوارد المشترك.','Choose a channel to connect. Its messages arrive in the shared inbox.')+'</p>'+catalogSummary({connected:count('connected'),attention:count('attention'),available:count('off')})+'</div>');
  catalog.querySelector('header').before(hero);
  hero.querySelector('.channel-fan')?.addEventListener('click',e=>{

@@ -838,11 +838,15 @@ function yourDay(main){
         d.notifications.unread?sv('افتح لوحة التنبيهات','Open the notifications panel'):sv('قرأت كل شيء','All caught up'))];
     if(health){
       const n=health.summary,list=health.accounts.slice(0,5);
+      // P15.4 C: a company without a channel is sent to the guided first connection.
+      if(!list.length){tiles.push(tile('a',`href="${workspaceHref('channels')}?lang=${LANG}" data-yd="channels"`,'cable',sv('قنواتي','My channels'),
+        `<span class="yd-cta">${sv('اربط قناتك الأولى','Connect your first channel')}</span>`,sv('لا قنوات متصلة بعد','No channels connected yet')));}
+      else{
       const dots=list.length?`<span class="yd-logos">${list.map(a=>`<span class="yd-logo" data-status="${esc(a.status)}">${typeof channelLogo==='function'?channelLogo(a.channel):channelBadge(a.channel,{decorative:true})}</span>`).join('')}</span>`:big(0);
       const sub=list.length?[n.ok?`<span class="pc-pill pc-ok">${num(n.ok)} ${sv('تعمل','working')}</span>`:'',n.broken?`<span class="pc-pill pc-bad">${num(n.broken)} ${sv('تحتاج إعادة ربط','need reconnection')}</span>`:'',
         n.quiet?`<span class="pc-pill pc-warn">${num(n.quiet)} ${sv('هادئة','quiet')}</span>`:''].join(' '):sv('لا قنوات متصلة بعد','No channels connected yet');
       tiles.push(tile('a',`href="${workspaceHref('channels')}?lang=${LANG}" data-yd="channels"`,'cable',sv('قنواتي','My channels'),dots,sub));
-    }
+    }}
     section.innerHTML=`<div class="yd-head"><div><h2 id="yd-name"><bdi>${esc(me.name)}</bdi></h2><p>${day}</p></div>
       <p class="yd-team">${icon('team')}${num(d.team.available)} ${sv('من','of')} ${num(d.team.total)} ${sv('أعضاء متاحون الآن','members available now')}</p></div>
       <div class="yd-tiles" data-count="${tiles.length}">${tiles.join('')}</div>`;

@@ -18,8 +18,9 @@ const accounts=(page,edit)=>page.route('**/api/v2/accounts',async route=>{
   if(route.request().method()!=='GET')return route.fallback();
   const response=await route.fetch(),data=await response.json();edit(data);await route.fulfill({response,json:data});
 });
-// P15.4 A: connected accounts show "My channels" in the fan's place; the fan tests use a company without health rows.
-const noHealth=page=>page.route('**/api/v2/channel-health',route=>route.fulfill({json:{checked_at:0,summary:{ok:0,quiet:0,broken:0,pending:0},accounts:[],simulation:false}}));
+// P15.4: with channel health, the hero is "My channels" (A) or the guided first connection (C). Without that response the
+// page falls back to the fan, which these tests cover.
+const noHealth=page=>page.route('**/api/v2/channel-health',route=>route.fulfill({status:503,json:{detail:'unavailable'}}));
 const clipped=page=>page.locator('.app-row').evaluateAll(rows=>rows.filter(c=>c.scrollWidth>c.clientWidth+1||[...c.querySelectorAll('h4,p,.status,button,a')].some(e=>e.scrollWidth>e.clientWidth+1)).map(c=>c.dataset.app));
 
 test('rows are grouped, branded and show connected, attention, blocked and unavailable states',async({page})=>{

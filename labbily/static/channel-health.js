@@ -56,3 +56,61 @@ function channelHealthSection(health,{reconnect,details,focus}){
  if(focus){const target=section.querySelector('[data-ch-account="'+CSS.escape(focus)+'"]');if(target){target.classList.add('ch-focus');requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.focus({preventScroll:true})})}}
  return section;
 }
+
+// P15.4 C: the guided first connection. Shown instead of the hero while the company has no channel, and until the first
+// channel has been tried once (a simulated test message or a real inbound message). Step 1 keeps its choice per member.
+function firstConnectionGuide({offered,preferred,accounts,simulation,connect,finish}){
+ const key='labbily.first-connection.'+me.id;
+ let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+ const store=value=>{saved=value;try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+ const order=[...offered].sort((a,b)=>(preferred.includes(b.key)-preferred.includes(a.key)));
+ let pick=order.find(o=>o.key===saved.channel)||order[0];
+ const section=document.createElement('section');
+ section.className='fc';section.setAttribute('aria-labelledby','fc-title');
+ const titleOf=k=>offered.find(o=>o.key===k)?.title||channelLogoTitles[k]||k;
+ const via=o=>o.provider==='zernio'?sv('عبر مقدم الخدمة','Through the service provider'):sv('عبر Meta مباشر','Through Meta direct');
+ function paint(message){
+  const account=accounts[0],chosen=accounts.length?account.channel:saved.channel;
+  const done=[!!chosen,accounts.length>0,accounts.some(a=>a.tested)],count=done.filter(Boolean).length,active=done.indexOf(false);
+  const step=(i,title,text,body,summary)=>`<li class="fc-step" data-state="${done[i]?'done':i===active?'active':'next'}"${i===active?' aria-current="step"':''}>
+   <span class="fc-num" aria-hidden="true">${done[i]?icon('check'):i+1}</span><div class="fc-body"><h3>${title}</h3>${done[i]&&summary?`<p class="fc-summary">${summary}</p>`:`<p>${text}</p>`}${i===active?body:''}</div></li>`;
+  const chips=`<fieldset class="fc-choices"><legend class="visually-hidden">${sv('القناة','Channel')}</legend>${order.map(o=>`<label class="fc-choice"><input type="radio" name="fc-channel" value="${esc(o.key)}"${o.key===pick?.key?' checked':''}>${channelLogo(o.key)}<span>${esc(o.title)}</span>${preferred.includes(o.key)?`<small>${sv('اخترتها في الإعداد','Chosen in setup')}</small>`:''}</label>`).join('')}</fieldset>
+   <div class="fc-acts"><button type="button" data-fc-choose>${sv('متابعة مع','Continue with')} ${esc(pick?.title||'')}</button><span>${pick?via(pick):''}</span></div>`;
+  const current=offered.find(o=>o.key===saved.channel);
+  const connectBody=current?`<div class="fc-acts"><button type="button" data-fc-connect>${sv('ربط','Connect')} ${esc(current.title)}</button><span>${via(current)}</span></div>`:'';
+  const testBody=account?(simulation
+   ?`<div class="fc-acts"><button type="button" data-fc-test>${sv('إرسال رسالة اختبار','Send test message')}</button></div>`
+   :`<div class="fc-acts"><button type="button" class="outline" data-fc-check>${sv('تحقق الآن','Check now')}</button></div>`):'';
+  section.innerHTML=`<div class="fc-head"><h2 id="fc-title">${count===3?sv('قناتك جاهزة','Your channel is ready'):sv('اربط قناتك الأولى','Connect your first channel')}</h2>
+   <p>${count===3?sv('تصل رسائل عملائك الآن إلى صندوق الوارد.','Your customers’ messages now arrive in the inbox.'):sv('ثلاث خطوات وتبدأ رسائل عملائك بالوصول إلى صندوق الوارد.','Three steps and your customers’ messages start arriving in the inbox.')}</p></div>
+   <div class="fc-progress"><span id="fc-count">${count} ${sv('من 3 مكتملة','of 3 complete')}</span><progress max="3" value="${count}" aria-labelledby="fc-count"></progress></div>
+   <ol class="fc-steps">
+   ${step(0,sv('اختر القناة','Choose a channel'),sv('القنوات التي اخترتها في قائمة الإعداد تظهر أولًا.','Channels you chose in the setup checklist come first.'),chips,chosen?esc(titleOf(chosen))+(accounts.length?'':` · <button type="button" class="fc-link" data-fc-change>${sv('تغيير','Change')}</button>`):'')}
+   ${step(1,sv('اربط الحساب','Connect the account'),sv('تفتح نافذة ربط القناة المختارة. تختار الحساب وتمنح الصلاحيات، ثم تعود هنا.','The chosen channel’s connection window opens. Pick the account and grant access, then come back here.'),connectBody,account?'<bdi>'+esc(account.label||titleOf(account.channel))+'</bdi>':'')}
+   ${step(2,sv('جرّب الاستقبال','Try receiving'),simulation?sv('أرسل رسالة اختبار وتأكد أن القناة تعمل. في المحاكاة لا يُرسل شيء لأي عميل.','Send a test message to check the channel works. In the simulation nothing reaches any customer.')
+     :sv('أرسل رسالة من هاتفك إلى هذا الحساب. تكتمل الخطوة عند وصولها.','Send a message from your phone to this account. The step completes when it arrives.'),testBody,sv('وصلت الرسالة','Message received'))}
+   </ol>${count===3?`<div class="fc-acts"><button type="button" data-fc-finish>${sv('عرض قنواتي','Show my channels')}</button></div>`:''}<p class="fc-result" role="status">${message||''}</p>`;
+ }
+ section.addEventListener('change',e=>{if(e.target.name==='fc-channel'){pick=offered.find(o=>o.key===e.target.value);const b=section.querySelector('[data-fc-choose]');b.textContent=sv('متابعة مع','Continue with')+' '+pick.title;b.nextElementSibling.textContent=via(pick)}});
+ section.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-fc-choose')){store({...saved,channel:pick.key,started:true});paint();section.querySelector('[data-fc-connect]')?.focus()}
+  else if(b.hasAttribute('data-fc-change')){store({...saved,channel:''});paint();section.querySelector('input[name=fc-channel]:checked')?.focus()}
+  else if(b.hasAttribute('data-fc-connect'))connect(saved.channel);
+  else if(b.hasAttribute('data-fc-check')||b.hasAttribute('data-fc-finish')){if(b.hasAttribute('data-fc-finish'))store({});finish()}
+  else if(b.hasAttribute('data-fc-test')){
+   b.disabled=true;
+   try{await send('/v2/channel-health/'+encodeURIComponent(accounts[0].id)+'/test','POST',{});accounts[0].tested=true;
+    paint(sv('أُرسلت رسالة الاختبار في المحاكاة فقط.','Test message sent in the simulation only.'));section.querySelector('[data-fc-finish]')?.focus()}
+   catch(error){b.disabled=false;section.querySelector('.fc-result').textContent=serviceError(error)}
+  }
+ });
+ paint();
+ return section;
+}
+// The guide shows while the company has no channel, or after it was started until a channel has been tried.
+function firstConnectionWanted(health){
+ if(!health)return false;
+ let saved={};try{saved=JSON.parse(localStorage.getItem('labbily.first-connection.'+me.id)||'{}')}catch{}
+ return !health.accounts.length||(!!saved.started&&!health.accounts.some(a=>a.tested));
+}
