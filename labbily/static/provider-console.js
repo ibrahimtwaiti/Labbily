@@ -340,7 +340,8 @@ function pdCompanies(list){
 }
 function pdOperations(items){
  const queues={inbound:sv('الرسائل الواردة','Inbound messages'),outbound:sv('الإرسال','Outbound sending'),media:sv('الوسائط','Media'),email:sv('البريد','Email'),deletions:sv('طلبات الحذف','Deletions'),leads:sv('العملاء المحتملون','Leads'),page_posts:sv('منشورات الصفحات','Page posts'),agents:sv('الوكلاء','Agents'),knowledge:sv('المعرفة','Knowledge'),workflows:sv('الأتمتة','Automation'),legacy_inbound:sv('الويبهوك القديم','Legacy webhooks')};
- const body=items.length?'<ol>'+items.map(o=>'<li class="'+(o.state==='dead'||o.state==='failed'?'pd-bad':'pd-warn')+'"><span><b>'+esc(queues[o.queue]||o.queue)+'</b><small dir="ltr">'+esc(o.state)+'</small></span><strong>'+pdNumber(o.count)+'</strong></li>').join('')+'</ol>':
+ const states={dead:sv('فشل نهائي','Failed permanently'),failed:sv('فشل','Failed'),unknown:sv('نتيجة غير مؤكدة','Outcome unknown'),blocked:sv('محظور','Blocked'),blocked_hold:sv('موقوف مؤقتًا','On hold'),rejected:sv('مرفوض','Rejected')};
+ const body=items.length?'<ol>'+items.map(o=>'<li class="'+(o.state==='dead'||o.state==='failed'?'pd-bad':'pd-warn')+'"><span><b>'+esc(queues[o.queue]||o.queue)+'</b><small>'+esc(states[o.state]||o.state)+'</small></span><strong>'+pdNumber(o.count)+'</strong></li>').join('')+'</ol>':
   '<p class="pd-empty pd-healthy">'+icon('check')+sv('كل الطوابير سليمة. لا عناصر تحتاج مراجعة.','All queues are healthy. Nothing to review.')+'</p>';
  return '<article class="pd-card pd-ops"><div class="pd-card-head"><div><h2>'+sv('صحة التشغيل','System health')+'</h2><p>'+sv('عناصر الطوابير التي تحتاج مراجعة','Queue items that need review')+'</p></div>'+providerLink('operations',sv('فتح','Open'))+'</div>'+body+'</article>';
 }
