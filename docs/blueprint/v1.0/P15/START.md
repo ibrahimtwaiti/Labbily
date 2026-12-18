@@ -24,10 +24,10 @@ P15.1 changed P13 backend files: `zernio.py`, `zernio_connect.py`, `meta_onboard
 - No refreshing visual baselines to hide a regression, and no weakening tests.
 - UI changes use 21st references for structure only, with Labbily tokens. No new dependencies, CSP-safe, AR/EN, RTL, dark theme and reduced motion.
 
-## Open gate items
-- CI browser jobs on the latest commit.
-- `qa:a11y` and `qa:visual`.
-- Security review of the two provider endpoints.
-- Final whole-branch review.
+## Phase gates
+Done on 2026-12-18; see [GATES.md](GATES.md): CI browser jobs, `qa:visual` against the P15 base, the security review, the design evaluation rows and the final review, with their fixes.
+Two owner decisions are open:
+- re-authorizing an existing Meta account while Meta is hidden;
+- whether visibility should also cover the Meta data connections.
 
 Progress: [progress.json](progress.json)

@@ -46,7 +46,9 @@ for (const lang of ['en','ar']) {
     await page.reload();
     await expect(guide.locator('[data-fc-connect]')).toContainText('Instagram');
     await guide.locator('[data-fc-connect]').click();
-    await expect(page.locator('#instagram-connect')).toBeInViewport();
+    // The connector opens at its header; on a phone in Arabic its steps can push the button itself below the fold.
+    await expect(page.locator('#instagram-connect')).toBeVisible();
+    await expect(page.locator('section:has(#instagram-connect) .connector-header')).toBeInViewport();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
     expect(errors).toEqual([]);
   });

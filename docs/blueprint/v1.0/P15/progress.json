@@ -6,6 +6,7 @@
   "decision": "owner instruction 2026-12-18",
   "p13_status_changed": false,
   "status": "owner_review",
+  "gates": "GATES.md (2026-12-18): CI, qa:visual, security review, EVALUATION rows, final review",
   "workpacks": [
     {
       "id": "P15.1",

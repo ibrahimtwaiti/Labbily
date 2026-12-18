@@ -68,6 +68,7 @@ test('Your day has no axe violations at 390px in ar',async({page})=>{
 // P15 final review: Your day and the channel alert share one channel-health request.
 test('Home asks for channel health once',async({page})=>{
   await signIn(page);
+  await page.waitForLoadState('networkidle');   // the landing page after sign-in has its own reads (WebKit was still loading them)
   let calls=0;page.on('request',r=>{if(r.url().includes('/api/v2/channel-health'))calls++});
   await page.goto('/app/overview?lang=en');
   await expect(page.locator('[data-yd=channels]')).toBeVisible();

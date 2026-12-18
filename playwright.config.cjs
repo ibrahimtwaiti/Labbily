@@ -1,6 +1,7 @@
 const {defineConfig, devices} = require('@playwright/test');
 
 // Each CI matrix job runs one project. Separate files have isolated databases and ephemeral ports.
+// Two workers in the CI matrix for the slower engines; test files are isolated (own database and port).
 const webkitWorkers = process.env.GITHUB_JOB === 'browser-project' ? 2 : 1;
 const projects = [
   ['chromium-desktop', 'Desktop Chrome', 1440, 1000],
@@ -12,7 +13,7 @@ module.exports = defineConfig({
   fullyParallel: false,
   workers: webkitWorkers,
   timeout: 30000,
-  // At 353 cases a single WebKit worker exhausted this budget on two runners.
+  // At 353 cases a single WebKit worker exhausted this budget on two runners; at 382 (P15) a single Firefox worker did too.
   // Keep tests within each file serial and preserve the original time limits.
   globalTimeout: 32 * 60 * 1000,
   retries: 0,
@@ -20,7 +21,7 @@ module.exports = defineConfig({
   use: {trace:'retain-on-failure', screenshot:'only-on-failure'},
   projects: projects.map(([name, device, width, height]) => ({
     name,
-    workers: name === 'webkit-mobile' ? webkitWorkers : 1,
+    workers: name === 'chromium-desktop' ? 1 : webkitWorkers,
     use: {
       ...devices[device],
       viewport: {width, height},
