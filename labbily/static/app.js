@@ -605,9 +605,16 @@ async function refreshNotificationCount() {
 // P15.4 A: a broken channel shows a dismissable alert on Home and Inbox for admins. A dismissal covers the accounts broken
 // at that time; another account breaking brings it back.
 const channelAlertKey = () => 'labbily.channel-alert.' + me.id;
+// Home asks for channel health twice in one render (Your day and the alert): share one request for two seconds.
+let sharedHealth = null;
+function channelHealthShared() {
+  const at = Date.now();
+  if (!sharedHealth || at - sharedHealth.at > 2000) sharedHealth = {at, request: requestJson('/v2/channel-health', {})};
+  return sharedHealth.request;
+}
 async function channelAlert(main) {
   let data;
-  try { data = await requestJson('/v2/channel-health', {}); } catch { return; }
+  try { data = await channelHealthShared(); } catch { return; }
   const broken = data.accounts.filter(a => a.status === 'broken');
   let seen = [];
   try { seen = JSON.parse(localStorage.getItem(channelAlertKey()) || '[]'); } catch {}
@@ -823,7 +830,7 @@ function yourDay(main){
   const ago=seconds=>{const diff=Math.round(seconds-Date.now()/1000),rtf=new Intl.RelativeTimeFormat(locale,{numeric:'auto'});
     for(const [unit,size] of [['day',86400],['hour',3600],['minute',60]])if(Math.abs(diff)>=size)return rtf.format(Math.round(diff/size),unit);return sv('الآن','just now')};
   const settings=me.role==='admin';
-  Promise.all([requestJson('/v2/home/today',{}),settings?requestJson('/v2/channel-health',{}).catch(()=>null):null]).then(([d,health])=>{
+  Promise.all([requestJson('/v2/home/today',{}),settings?channelHealthShared().catch(()=>null):null]).then(([d,health])=>{
     if(!section.isConnected)return;
     const zone=d.zone,day=new Date(d.date+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
     const time=text=>new Date(text).toLocaleTimeString(locale,{hour:'numeric',minute:'2-digit',timeZone:zone});

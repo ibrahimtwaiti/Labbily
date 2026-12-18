@@ -1,5 +1,6 @@
 """P15.4 A: channel health for the company admin (own tenant only; counts and times, never message bodies or provider ids)."""
 import time
+from .provider_companies import _source
 from fastapi import Depends, HTTPException
 from .db import transaction, rows, one, audit
 from .main import user
@@ -38,9 +39,10 @@ def channel_health(u=Depends(user)):
             WHERE a.tenant_id=? AND a.state<>'disconnected' ORDER BY a.created_at,a.id""", (tid,))
         last = rows(db, """SELECT account_id,direction,MAX(occurred_at) AS at FROM service_messages
             WHERE tenant_id=? AND direction IN ('in','out') GROUP BY account_id,direction""", (tid,))
-        week = rows(db, """SELECT account_id,(occurred_at-?)/86400 AS d,count(*) AS n FROM service_messages
-            WHERE tenant_id=? AND direction IN ('in','out') AND occurred_at>=? GROUP BY account_id,(occurred_at-?)/86400""",
-                    (week_start, tid, week_start, week_start))
+        # The day bucket is computed once in a subquery: PostgreSQL does not match two bound copies of the same expression.
+        week = rows(db, """SELECT account_id,d,count(*) AS n FROM (SELECT account_id,(occurred_at-?)/86400 AS d FROM service_messages
+            WHERE tenant_id=? AND direction IN ('in','out') AND occurred_at>=?) w GROUP BY account_id,d""",
+                    (week_start, tid, week_start))
         steady = rows(db, """SELECT account_id,count(DISTINCT (occurred_at-?)/86400) AS days FROM service_messages
             WHERE tenant_id=? AND direction='in' AND occurred_at>=? AND occurred_at<? GROUP BY account_id""",
                       (history_start, tid, history_start, clock - QUIET_HOURS * 3600))
@@ -60,7 +62,7 @@ def channel_health(u=Depends(user)):
         summary[status] += 1
         points = series.get(a['id'], [0] * WEEK)
         result.append({'id': a['id'], 'channel': a['channel'], 'label': a['label'], 'status': status,
-                       'source': 'zernio' if (a['provider_id'] or '').startswith('z:') else 'meta',
+                       'source': _source({'provider_id': a['provider_id'] or '', 'channel': a['channel']}),
                        'last_inbound_at': last_in, 'last_outbound_at': times.get((a['id'], 'out')),
                        'week': points, 'week_total': sum(points),
                        # P15.4 C: the first-connection guide's last step. A simulated test message or any real inbound message.

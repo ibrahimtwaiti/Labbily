@@ -87,6 +87,14 @@ class ChannelHealth(unittest.TestCase):
         self.assertNotIn('secret-body-text', str(data))
         self.assertNotIn('p-ok', str(data))
 
+    def test_non_meta_direct_channels_are_not_labelled_meta(self):
+        # P15 final review: webchat, TikTok and Snapchat accounts were shown as "Meta direct".
+        with transaction() as db:
+            self.account(db, 'web', channel='webchat')
+            self.account(db, 'ig', channel='instagram')
+        by = {a['id']: a['source'] for a in self.get()['accounts']}
+        self.assertEqual(by, {'web': 'direct', 'ig': 'meta'})
+
     def test_quiet_needs_a_steady_history(self):
         clock = int(time.time())
         with transaction() as db:

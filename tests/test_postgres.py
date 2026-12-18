@@ -206,6 +206,30 @@ class PostgreSQLAcceptance(unittest.TestCase):
             client.put(f'/api/v2/crm/contacts/{contact}/stage',json={'stage':stage,'revision':0}).raise_for_status()
             self.assertEqual(client.request('DELETE',f'/api/v2/crm/stages/{stage}',params={'reassign_to':'customer'},json={}).json(),{'moved':1})
 
+    def test_p15_company_endpoints_on_postgresql(self):
+        """P15 final review: channel health (bucketed weekly series) and Your day run on PostgreSQL."""
+        import time
+        aid,identity,ticket,tenant=uid(),uid(),uid(),uid()
+        address='p15-'+uid()+'@example.test'; clock=int(time.time())
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tenant,'p15-'+tenant,now()))
+            create_account(db,uid(),tenant,address,'Admin',hash_password(self.password),'admin',now())
+            db.execute('INSERT INTO service_accounts(id,tenant_id,channel,provider_id,label,api_version,state,created_at) VALUES(?,?,?,?,?,?,?,?)',(aid,tenant,'messenger',uid(),'PG P15','v27.0','verified',now()))
+            db.execute('INSERT INTO service_identities(id,tenant_id,account_id,provider_user_id,name,created_at) VALUES(?,?,?,?,?,?)',(identity,tenant,aid,uid(),'P15',now()))
+            db.execute('INSERT INTO service_tickets(id,tenant_id,identity_id,created_at,updated_at) VALUES(?,?,?,?,?)',(ticket,tenant,identity,clock,clock))
+            for n in range(3):
+                db.execute("INSERT INTO service_messages(id,tenant_id,ticket_id,account_id,direction,body,status,occurred_at,created_at) VALUES(?,?,?,?,'in','x','received',?,?)",(ticket+str(n),tenant,ticket,aid,clock-n*86400-60,clock))
+        with TestClient(app) as client:
+            client.headers['Origin']='http://localhost:8000'
+            client.post('/api/auth/login',json={'email':address,'password':self.password});client.headers['X-CSRF-Token']=client.get('/api/me').json()['csrf']
+            health=client.get('/api/v2/channel-health')
+            self.assertEqual(health.status_code,200,health.text)
+            account=health.json()['accounts'][0]
+            self.assertEqual((account['id'],account['week_total'],account['tested']),(aid,3,True))
+            today=client.get('/api/v2/home/today')
+            self.assertEqual(today.status_code,200,today.text)
+            self.assertEqual(today.json()['team']['total'],1)
+
     def test_p3_api_keys_and_webhook_delivery_claims_on_postgresql(self):
         """API keys, the event outbox and SKIP LOCKED delivery claims run on PostgreSQL, scoped to the tenant."""
         from unittest.mock import patch

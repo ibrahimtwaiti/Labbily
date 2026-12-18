@@ -64,3 +64,13 @@ test('Your day has no axe violations at 390px in ar',async({page})=>{
   expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
 });
+
+// P15 final review: Your day and the channel alert share one channel-health request.
+test('Home asks for channel health once',async({page})=>{
+  await signIn(page);
+  let calls=0;page.on('request',r=>{if(r.url().includes('/api/v2/channel-health'))calls++});
+  await page.goto('/app/overview?lang=en');
+  await expect(page.locator('[data-yd=channels]')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(calls).toBe(1);
+});

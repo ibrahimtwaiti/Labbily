@@ -22,7 +22,7 @@ function channelHealthSection(health,{reconnect,details,focus}){
  const section=document.createElement('section');
  section.className='ch-mine';section.setAttribute('aria-labelledby','ch-mine-title');
  const s=health.summary,pill=(tone,n,ar,en)=>n?'<span class="pc-pill pc-'+tone+'">'+n+' '+sv(ar,en)+'</span>':'';
- const source=a=>a.source==='zernio'?sv('عبر مقدم الخدمة','Via the service provider'):sv('Meta مباشر','Meta direct');
+ const source=a=>a.source==='zernio'?sv('عبر مقدم الخدمة','Via the service provider'):a.source==='meta'?sv('Meta مباشر','Meta direct'):sv('ربط مباشر','Direct connection');
  const titles=channelLogoTitles;
  section.innerHTML='<div class="ch-head"><div><h2 id="ch-mine-title">'+sv('قنواتي','My channels')+'</h2><p>'+sv('حالة كل حساب متصل وآخر نشاط له.','The state of each connected account and its latest activity.')+'</p></div>'
   +'<div class="ch-score">'+pill('ok',s.ok,'تعمل','working')+pill('warn',s.quiet,'هادئة','quiet')+pill('bad',s.broken,'تحتاج إعادة ربط','need reconnection')+pill('warn',s.pending,'بانتظار التحقق','pending')+'</div></div>'
@@ -94,7 +94,7 @@ function firstConnectionGuide({offered,preferred,accounts,simulation,connect,fin
  section.addEventListener('change',e=>{if(e.target.name==='fc-channel'){pick=offered.find(o=>o.key===e.target.value);const b=section.querySelector('[data-fc-choose]');b.textContent=sv('متابعة مع','Continue with')+' '+pick.title;b.nextElementSibling.textContent=via(pick)}});
  section.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.hasAttribute('data-fc-choose')){store({...saved,channel:pick.key,started:true});paint();section.querySelector('[data-fc-connect]')?.focus()}
+  if(b.hasAttribute('data-fc-choose')&&pick){store({...saved,channel:pick.key,started:true});paint();section.querySelector('[data-fc-connect]')?.focus()}
   else if(b.hasAttribute('data-fc-change')){store({...saved,channel:''});paint();section.querySelector('input[name=fc-channel]:checked')?.focus()}
   else if(b.hasAttribute('data-fc-connect'))connect(saved.channel);
   else if(b.hasAttribute('data-fc-check')||b.hasAttribute('data-fc-finish')){if(b.hasAttribute('data-fc-finish'))store({});finish()}

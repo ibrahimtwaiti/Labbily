@@ -97,3 +97,21 @@ for (const lang of ['en','ar']) {
     expect(result.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target).join(' '))).toEqual([]);
   });
 }
+
+// P15 final review: a company offered no channel (Meta hidden, provider off) gets no guide it cannot finish.
+test('no guide when the provider offers this company no channel',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await signIn(page);
+  await health(page,d=>{d.accounts=[]});
+  await page.route('**/api/v2/accounts',async route=>{
+    if(route.request().method()!=='GET')return route.fallback();
+    const response=await route.fetch(),data=await response.json();
+    data.accounts=[];delete data.simulation;if(data.meta)data.meta.visible=false;
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/app/channels?lang=en');
+  await expect(page.locator('.catalog-hero')).toBeVisible();
+  await expect(page.locator('.app-row [data-connect], .app-row [data-simulate]')).toHaveCount(0);
+  await expect(page.locator('.fc')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

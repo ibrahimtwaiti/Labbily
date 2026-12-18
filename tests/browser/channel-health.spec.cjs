@@ -106,3 +106,23 @@ for (const lang of ['en','ar']) {
     }
   });
 }
+
+// P15 final review: while Meta is hidden, "Reconnect" on a Meta account must not open the provider's simulated connect.
+test('reconnect on a Meta account never falls back to the provider simulation',async({page})=>{
+  await signIn(page);
+  await health(page,withProblems);
+  await page.route('**/api/v2/accounts',async route=>{
+    if(route.request().method()!=='GET')return route.fallback();
+    const response=await route.fetch(),data=await response.json();if(data.meta)data.meta.visible=false;
+    await route.fulfill({response,json:data});
+  });
+  await page.goto('/app/channels?lang=en');
+  // This fixture has no provider simulation, so give the Instagram row the provider's button and watch whether it is used.
+  await page.locator('.app-row[data-app=instagram]').evaluate(row=>{const b=document.createElement('button');b.type='button';
+    b.dataset.simulate='instagram';b.addEventListener('click',()=>{window.__simulated=true});row.append(b)});
+  await expect(page.locator('.app-row[data-app=instagram] [data-connect]')).toHaveCount(0);
+  await page.locator('[data-ch-account=ui-ig-broken] [data-ch-reconnect]').click();
+  // Nothing Meta can do here while hidden: the member lands on the accounts list, where the account still is.
+  await expect(page.locator('#account-search')).toBeVisible();
+  expect(await page.evaluate(()=>window.__simulated===true)).toBe(false);
+});

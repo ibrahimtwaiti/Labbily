@@ -128,12 +128,15 @@ channelsView=async function(target){
  const hero=document.createElement('div');hero.className='catalog-hero';
  // P15.4 A: with connected accounts, "My channels" takes the hero's place; the fan stays for a company with none.
  // P15.4 C: a company without a channel, or one that started the guide, gets the guided first connection instead.
- const guide=firstConnectionWanted(health)?firstConnectionGuide({
-  offered:channelRows.filter(r=>r.querySelector('[data-connect],[data-simulate]')).map(r=>({key:r.dataset.app,title:channelLogoTitles[r.dataset.app]||r.querySelector('h4').textContent,provider:r.querySelector('[data-connect]')?'meta':'zernio'})),
+ // A company offered no channel at all (Meta hidden, provider off) keeps the catalogue, whose rows say it waits for the provider.
+ const offered=channelRows.filter(r=>r.querySelector('[data-connect],[data-simulate]')).map(r=>({key:r.dataset.app,title:channelLogoTitles[r.dataset.app]||r.querySelector('h4').textContent,provider:r.querySelector('[data-connect]')?'meta':'zernio'}));
+ const guide=offered.length&&firstConnectionWanted(health)?firstConnectionGuide({
+  offered,
   preferred:(setup?.draft?.channels||[]).filter(k=>k!=='later'),accounts:health.accounts,simulation:health.simulation,
   connect:k=>healthAction({channel:k},['[data-connect]','[data-simulate]']),finish:()=>renderLocation()}):null;
  const mine=!guide&&health?.accounts?.length?channelHealthSection(health,{focus:new URLSearchParams(location.search).get('account'),
-  reconnect:a=>healthAction(a,a.source==='zernio'?['[data-simulate]','[data-linked]']:['[data-connect]','[data-simulate]','[data-linked]']),
+  // A Meta account never falls back to the provider's simulated connect: while Meta is hidden its row offers only the account list.
+  reconnect:a=>healthAction(a,a.source==='zernio'?['[data-simulate]','[data-linked]']:['[data-connect]','[data-linked]']),
   details:a=>healthAction(a,a.source==='zernio'?['[data-simulate]']:['[data-linked]','[data-connect]'])}):null;
  const healthAction=(a,order)=>{const row=groups.querySelector('.app-row[data-app="'+CSS.escape(a.channel)+'"]');for(const s of order){const b=row?.querySelector(s);if(b){b.click();return}}showApps(false)};
  if(guide)hero.append(guide);

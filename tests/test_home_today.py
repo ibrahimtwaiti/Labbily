@@ -1,7 +1,9 @@
 import time
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 import test_acceptance as base
+from labbily import home_today
 from labbily.db import transaction, now
 
 URL = '/api/v2/home/today'
@@ -84,12 +86,32 @@ class HomeToday(unittest.TestCase):
         self.assertEqual(data['conversations']['waiting'], 3)   # w1, w2 and 'noted': an internal note is not a reply
         self.assertIsNotNone(data['conversations']['oldest_at'])
         self.assertEqual(data['tasks']['overdue'], 1)
-        self.assertGreaterEqual(data['tasks']['today'], 1)   # 'soon' is due in a minute (UTC day may roll over at midnight)
+        self.assertLessEqual(data['tasks']['today'], 1)   # 'soon' (due in a minute) is today unless the UTC day rolls over; exact rules below
         self.assertEqual(data['notifications'], {'unread': 1})
         self.assertNotIn('secret', str(data))
         with transaction() as db:
             total = db.execute("SELECT count(*) FROM users WHERE tenant_id='a' AND active=1 AND role IN ('admin','supervisor','sales')").fetchone()[0]
         self.assertEqual(data['team'], {'available': total - 1, 'total': total})
+
+    def test_task_counts_are_disjoint_and_next_is_ahead(self):
+        # P15 final review: a task due earlier today was counted as today and overdue, and next_at could be in the past.
+        noon = datetime.now(timezone.utc).replace(hour=10, minute=0, second=0, microsecond=0)
+        at = lambda hour: noon.replace(hour=hour).strftime('%Y-%m-%dT%H:%M:%SZ')
+        me = self.uid('admin-a@example.test')
+        with transaction() as db:
+            db.execute("UPDATE tenants SET timezone='UTC' WHERE id='a'")
+            self.task(db, 'yesterday', me, (noon - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ'))
+            self.task(db, 'this-morning', me, at(8))
+            self.task(db, 'afternoon', me, at(15))
+            self.task(db, 'tomorrow', me, (noon + timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%SZ'))
+
+        class Frozen(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return noon.astimezone(tz)
+        with mock.patch.object(home_today, 'datetime', Frozen):
+            data = self.get()
+        self.assertEqual(data['tasks'], {'today': 1, 'overdue': 2, 'next_at': at(15)})
 
     def test_other_user_and_tenant(self):
         self.seed()
