@@ -731,6 +731,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox-row-side time { color: var(
 /* R12: unread time keeps its weight (colour marks it); a bolder time widened the side column, so opening a row re-wrapped its flags. */
 html[data-theme] body:not(:has(.public-site)) .inbox-row.unread .inbox-row-side time { color: var(--accent-text); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--panel-alt); color: var(--text); font-size: var(--fs-2xs); font-weight: 700; border: 1px solid var(--edge-soft); }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner.none { color: var(--secondary); border-style: dashed; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-owner .ui-icon { inline-size: 12px; block-size: 12px; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; padding: 0 6px; border-radius: 999px; background: var(--panel-alt); color: var(--secondary); font-size: var(--fs-2xs); line-height: 18px; min-inline-size: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .row-flag.urgent { background: var(--danger-surface); color: var(--danger-text); }
@@ -772,19 +773,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status { disp
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > span:empty, html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > [hidden] { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stream-status::before { content: ""; display: inline-block; inline-size: 7px; block-size: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--secondary); vertical-align: middle; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox #stream-status[data-online=true]::before { background: #1f9d55; }
-/* P15.1: the status strip reads as small tone chips (live, who answers, reply window) instead of grey prose. */
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .thread-status > span:not(:empty) { display: inline-flex; align-items: center; min-block-size: 22px; padding: 0 8px; border-radius: 999px; background: var(--panel-alt); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox #ticket-automation[data-tone=auto] { background: var(--ai-surface); color: var(--ai-text); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox #ticket-automation[data-tone=person] { background: var(--panel-alt); color: var(--text); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-policy.expired { background: var(--warning-surface); color: var(--warning-text); font-weight: 600; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip { display: inline-flex; align-items: center; gap: 4px; min-block-size: 22px; padding: 0 8px; border: 0; border-radius: 999px; background: var(--panel-alt); color: var(--text); font: inherit; font-size: var(--fs-xs); cursor: pointer; vertical-align: middle; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip .ui-icon { inline-size: 13px; block-size: 13px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip[data-tone=active] { background: var(--success-surface); color: var(--success-text); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip[data-tone=warn] { background: var(--warning-surface); color: var(--warning-text); font-weight: 600; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip:hover { filter: brightness(.96); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* Touch: a 32px chip with a 44px hit area, so the header line keeps its height. */
-@media (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip { position: relative; min-block-size: 32px; } html[data-theme] body:not(:has(.public-site)) .inbox.inbox .followup-chip::after { content: ""; position: absolute; inset: -6px 0; } }
+html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-policy.expired { color: var(--warning-text); font-weight: 600; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox #thread-feedback:empty { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox #older-messages { align-self: center; margin-block-start: 10px; }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-messages { flex: 1; min-block-size: 0; max-block-size: none; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 16px clamp(16px, 3vw, 40px) 20px; background: transparent; border: 0; }
@@ -844,15 +833,7 @@ html[data-theme] body:not(:has(.public-site)) .inbox.inbox .service-thread:has(>
 html[data-theme=dark] body:not(:has(.public-site)) .inbox.inbox .service-thread:has(> .service-messages) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132' fill='none' stroke='%23c9d4f0' stroke-opacity='.06' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 18h24a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H29l-7 6v-6h-6a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z'/%3E%3Cpath d='M82 76h26a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-4v6l-7-6H82a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z'/%3E%3Ccircle cx='92' cy='28' r='1.6'/%3E%3Ccircle cx='100' cy='28' r='1.6'/%3E%3Ccircle cx='108' cy='28' r='1.6'/%3E%3Cpath d='M18 96q7-7 14 0t14 0'/%3E%3C/svg%3E"); }
 html[data-theme] body:not(:has(.public-site)) .inbox.inbox .composer-wrap { padding: 0 12px 8px; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer { margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 14px; box-shadow: 0 2px 6px rgb(13 21 48 / .06); overflow: visible; display: block; }
-/* P15.1: a team note is marked by a tinted edge and the mode tab, not a full yellow box, so opening a closed-window chat is calm. */
-html[data-theme] body:not(:has(.public-site)) .inbox-composer.mode-note { background: var(--panel); border-color: color-mix(in srgb, var(--warning-text) 45%, var(--edge)); }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .window-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 8px 0; padding: 6px 10px; border-radius: 10px; background: var(--warning-surface); color: var(--warning-text); font-size: var(--fs-xs); line-height: 1.45; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .window-notice[hidden] { display: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .window-notice > .ui-icon { inline-size: 14px; block-size: 14px; flex: none; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .window-notice > span { flex: 1 1 12rem; min-inline-size: 0; }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox .window-notice .link-button { color: inherit; font-weight: 700; text-decoration: underline; min-block-size: 24px; }
-@media (pointer: coarse) { html[data-theme] body:not(:has(.public-site)) .inbox.inbox .window-notice .link-button { min-block-size: 44px; } }
-html[data-theme] body:not(:has(.public-site)) .inbox.inbox #mention-toggle[aria-expanded=true] { background: var(--panel-alt); color: var(--warning-text); }
+html[data-theme] body:not(:has(.public-site)) .inbox-composer.mode-note { background: var(--warning-surface); border-color: color-mix(in srgb, var(--warning-text) 40%, transparent); }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer:has(textarea:focus-visible) { outline: 1px solid color-mix(in srgb, var(--focus-ring) 65%, var(--panel)); outline-offset: 0; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error:empty { display: none; }
 html[data-theme] body:not(:has(.public-site)) .inbox-composer > .error { margin: 10px 12px 0; }

@@ -221,11 +221,8 @@ const stageIndex=id=>Math.max(0,inboxStages.findIndex(x=>x[0]===id));
 function inboxTime(seconds){
  if(!seconds) return '';
  const locale=document.documentElement.lang==='ar'?'ar-SA-u-nu-latn':'en-GB';
- // P15.1: today shows the clock, yesterday a word, older days a short numeric date, so the name keeps the row's width.
- const day=orgDay(seconds), today=orgDay(Date.now()/1000);
- if(day===today) return new Intl.DateTimeFormat(locale,{timeZone:orgZone(),hour:'2-digit',minute:'2-digit'}).format(new Date(seconds*1000));
- if(day===orgDay(Date.now()/1000-86400)) return sv('أمس','Yesterday');
- return new Intl.DateTimeFormat(locale,{timeZone:orgZone(),day:'numeric',month:'numeric'}).format(new Date(seconds*1000));
+ const sameDay=orgDay(seconds)===orgDay(Date.now()/1000);
+ return new Intl.DateTimeFormat(locale,{timeZone:orgZone(),...(sameDay?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short'})}).format(new Date(seconds*1000));
 }
 function initials(name){return [...String(name||'?').trim()][0]?.toUpperCase()||'?'}
 // A stable hue per name keeps each person's avatar colour the same everywhere.
@@ -261,8 +258,7 @@ function inboxRow(t){
   `<span class="inbox-row-meta">${stagePill(t.contact_stage)}${flags}</span></span>`+
   `<span class="inbox-row-side"><time datetime="${new Date((t.updated_at||0)*1000).toISOString()}" title="${esc(epoch(t.updated_at))}"><bdi>${esc(inboxTime(t.updated_at))}</bdi></time>`+
   `${unread?`<b class="unread-count" aria-label="${esc(sv('غير مقروءة: ','Unread: ')+Number(t.unread_count))}">${Number(t.unread_count)>99?'99+':Number(t.unread_count)}</b>`:''}`+
-  // P15.1: only an assigned row shows its owner; "unassigned" is a list view, not a mark on every row.
-  `${owner?`<span class="row-owner" title="${esc(ownerName)}" aria-label="${esc(sv('المسؤول: ','Owner: ')+owner.name)}">${esc(initials(owner.name))}</span>`:''}</span></button>`;
+  `<span class="row-owner${owner?'':' none'}" title="${esc(ownerName)}" aria-label="${esc(owner?sv('المسؤول: ','Owner: ')+owner.name:ownerName)}">${owner?esc(initials(owner.name)):icon('user-profile')}</span></span></button>`;
 }
 // A small disclosure menu used by the list and conversation pickers; Escape closes it and returns focus.
 function bindPicker(details){
@@ -372,7 +368,7 @@ async function inboxView(main){
  const moreLabel=sv('إجراءات المحادثة','Conversation actions'), detailsLabel=sv('ملف العميل','Customer details');
  const stagePicker=t.contact?`<details class="head-pick" id="stage-pick"><summary aria-label="${sv('مرحلة جهة الاتصال','Contact stage')}">${icon('chevron-down')}<span data-stage-current></span></summary><div class="drop-menu">${inboxStages.map(([k,l],i)=>`<button type="button" data-stage-choice="${esc(k)}" data-stage-n="${i}"><i class="dot stage-dot"></i>${esc(l)}</button>`).join('')}</div></details>`:'';
  const assigneePicker=canAssign?`<details class="head-pick" id="assignee-pick"><summary aria-label="${sv('المسؤول','Assignee')}"><span class="mini-avatar" data-owner-initial></span><span data-owner-name></span>${icon('chevron-down')}</summary><div class="drop-menu people-menu"><label class="drop-search">${icon('search')}<input type="search" data-keep placeholder="${sv('ابحث عن شخص','Search people')}" aria-label="${sv('ابحث عن شخص','Search people')}"></label><button type="button" data-assign="${esc(me.id)}" class="assign-me"><span class="mini-avatar">${esc(initials(me.name))}</span>${sv('تعيين لي','Assign to me')}</button><p class="drop-label">${sv('الفريق','Team')}</p>${inboxPeople.map(p=>`<button type="button" data-assign="${esc(p.id)}" data-name="${esc(p.name.toLowerCase())}"><span class="mini-avatar">${esc(initials(p.name))}</span>${esc(p.name)}</button>`).join('')}<button type="button" data-assign=""><span class="mini-avatar">${icon('user-profile')}</span>${sv('غير مسند','Unassigned')}</button><p class="drop-foot" data-ai-state></p></div></details>`:'';
- document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status" tabindex="0" role="group" aria-label="${sv('حالة المحادثة','Conversation status')}"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><button type="button" class="jump-latest" id="jump-latest" hidden>${icon('arrow-down')}<span>${sv('رسائل جديدة','New messages')}</span></button><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><div class="window-notice" id="window-notice" role="status" hidden>${icon('clock')}<span></span><button type="button" class="link-button" id="window-template" hidden>${sv('إرسال قالب','Send a template')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text')).replace('<textarea ','<textarea aria-describedby="composer-hint" rows="1" ')}<div class="composer-tools"><button type="button" class="ws-icon-button" id="attach-file" aria-label="${sv('إرفاق ملفات','Attach files')}" title="${sv('إرفاق ملفات','Attach files')}">${icon('attach')}</button><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><details class="composer-emoji"><summary class="ws-icon-button" aria-label="${sv('رموز تعبيرية','Emoji')}" title="${sv('رموز تعبيرية','Emoji')}">${icon('emoji')}</summary><div class="composer-pop emoji-pop"></div></details>${t.account.channel==='whatsapp'?`<button type="button" class="ws-icon-button" id="voice-record" aria-label="${sv('تسجيل رسالة صوتية','Record a voice note')}" title="${sv('تسجيل رسالة صوتية','Record a voice note')}">${icon('microphone')}</button>`:''}<button type="button" class="ws-icon-button" id="mention-toggle" aria-expanded="false" aria-label="${sv('إشارة إلى زميل','Mention a teammate')}" title="${sv('إشارة إلى زميل','Mention a teammate')}">${icon('team')}</button><span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${icon('chat')}<span class="mode-label">${sv('رد','Reply')}</span></button><button type="button" role="tab" data-mode="note">${icon('note')}<span class="mode-label">${sv('ملاحظة','Note')}</span></button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint visually-hidden" id="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
+ document.querySelector('#service-thread').innerHTML=`<header class="service-thread-head"><button type="button" id="back-to-tickets"></button>${avatarMarkup(t.identity.name,t.account.channel)}<div class="thread-who"><h2><bdi>${esc(t.identity.name)}</bdi></h2><p id="ticket-overview"></p></div><div class="thread-head-actions">${stagePicker}${assigneePicker}<button type="button" class="ws-icon-button" id="thread-details" aria-controls="customer-context" aria-label="${detailsLabel}" title="${detailsLabel}">${icon('panel-right')}</button><details class="thread-more"><summary class="ws-icon-button" aria-label="${moreLabel}" title="${moreLabel}">${icon('more')}</summary><div class="thread-menu" id="thread-actions"><button type="button" id="ticket-manage">${icon('settings')}${sv('إدارة الطلب','Manage ticket')}</button><button type="button" id="ticket-suggest">${icon('quick-reply')}${sv('اقتراح رد','Suggest reply')}</button><button type="button" id="ticket-consent">${icon('check')}${sv('توثيق موافقة','Record consent')}</button><button type="button" id="ticket-rating">${icon('satisfaction')}${sv('تسجيل تقييم','Record rating')}</button>${me.role!=='sales'?`<button type="button" id="ticket-hold">${icon('privacy-lock')}${sv('حظر الحذف / رفع الحظر','Hold / release deletion')}</button>`:''}${me.role==='admin'?`<button type="button" id="ticket-crm">${icon('contacts')}${sv('ربط عميل CRM','Link CRM customer')}</button>`:''}${me.role!=='sales'?`<button type="button" id="reply-create">${icon('plus')}${sv('إضافة رد محفوظ','Add saved reply')}</button>`:''}<hr></div></details></div></header><div class="thread-status" tabindex="0" role="group" aria-label="${sv('حالة المحادثة','Conversation status')}"><span id="stream-status" role="status"></span><span id="ticket-automation"></span><span class="service-policy"></span></div><div id="thread-feedback"></div><button type="button" class="light small" id="older-messages" hidden>${sv('عرض رسائل أقدم','Show earlier messages')}</button><div class="messages service-messages" role="region" tabindex="0" aria-label="${sv('الرسائل','Messages')}"></div><div class="composer-wrap"><button type="button" class="jump-latest" id="jump-latest" hidden>${icon('arrow-down')}<span>${sv('رسائل جديدة','New messages')}</span></button><form id="service-composer" class="composer inbox-composer">${errorBox}<input type="hidden" name="direction" value="${t.reply_window_open?'out':'note'}"><div class="reply-target" id="reply-target" hidden><span dir="auto"></span><button type="button" class="link-button" id="reply-cancel">${sv('إلغاء الاقتباس','Cancel quote')}</button></div><input type="hidden" name="reply_to_id" value="">${area('body',sv('نص الرسالة','Message text')).replace('<textarea ','<textarea aria-describedby="composer-hint" rows="1" ')}<div class="composer-tools"><button type="button" class="ws-icon-button" id="attach-file" aria-label="${sv('إرفاق ملفات','Attach files')}" title="${sv('إرفاق ملفات','Attach files')}">${icon('attach')}</button><button type="button" class="ws-icon-button" id="template-reply" aria-label="${sv('قالب واتساب','WhatsApp template')}" title="${sv('قالب واتساب','WhatsApp template')}">${icon('chat')}</button><details class="composer-saved"><summary class="ws-icon-button" aria-label="${sv('الردود المحفوظة','Saved replies')}" title="${sv('الردود المحفوظة','Saved replies')}">${icon('quick-reply')}</summary><div class="composer-pop saved-pop"><label class="drop-search">${icon('search')}<input type="search" data-saved-filter aria-label="${sv('ابحث في الردود المحفوظة','Search saved replies')}" placeholder="${sv('ابحث في الردود المحفوظة','Search saved replies')}"></label><div class="saved-list" role="listbox" aria-label="${sv('الردود المحفوظة','Saved replies')}"></div></div></details><details class="composer-emoji"><summary class="ws-icon-button" aria-label="${sv('رموز تعبيرية','Emoji')}" title="${sv('رموز تعبيرية','Emoji')}">${icon('emoji')}</summary><div class="composer-pop emoji-pop"></div></details>${t.account.channel==='whatsapp'?`<button type="button" class="ws-icon-button" id="voice-record" aria-label="${sv('تسجيل رسالة صوتية','Record a voice note')}" title="${sv('تسجيل رسالة صوتية','Record a voice note')}">${icon('microphone')}</button>`:''}<span class="composer-spacer"></span><div class="composer-modes" role="tablist" aria-label="${sv('نوع الرسالة','Message mode')}"><button type="button" role="tab" data-mode="out">${icon('chat')}<span class="mode-label">${sv('رد','Reply')}</span></button><button type="button" role="tab" data-mode="note">${icon('note')}<span class="mode-label">${sv('ملاحظة','Note')}</span></button></div><button type="submit" class="composer-send"><span class="visually-hidden" data-send-label></span>${icon('send')}</button></div></form><p class="composer-hint visually-hidden" id="composer-hint">${sv('اكتب / لإدراج رد محفوظ بسرعة · Enter للإرسال · Shift+Enter لسطر جديد','Type / to insert a saved reply · Enter sends · Shift+Enter adds a line')}</p></div>`;
  // P8e-R: the overflow menu, details toggle, assignee control and composer modes.
  inboxTicketActions(main,t,()=>current);
  const detailsButton=thread.querySelector('#thread-details');
@@ -591,24 +587,9 @@ async function inboxView(main){
      sandboxNotice.append(restore);
    }
  }
- // P15.1: the team-note mention is one tool away instead of a permanent row; a chosen teammate keeps it open.
- const mentionToggle=form.querySelector('#mention-toggle');let mentionOpen=false;
- const paintMention=()=>{
-  const note=modeInput.value==='note', chosen=!!form.elements.mention_id?.value;
-  mention.hidden=!note||!(mentionOpen||chosen);
-  mentionToggle.disabled=!!form.querySelector('[data-mode=note]')?.disabled;
-  mentionToggle.setAttribute('aria-expanded',String(!mention.hidden));
- };
- mentionToggle.onclick=()=>{
-  // From a reply, the tool starts a team note with the mention open; in a note it opens or closes the row.
-  if(modeInput.value!=='note'){const tab=form.querySelector('[data-mode=note]');if(tab.disabled)return;tab.click();mentionOpen=true}else mentionOpen=mention.hidden;
-  paintMention();
-  if(!mention.hidden)mention.querySelector('.v3-trigger,select')?.focus();else form.elements.body.focus();
- };
- form.elements.mention_id?.addEventListener('change',()=>{if(form.elements.mention_id.value)mentionOpen=true;paintMention()});
  const setMode=()=>{
   const note=modeInput.value==='note';
-  form.classList.toggle('mode-note',note);paintMention();
+  form.classList.toggle('mode-note',note);mention.hidden=!note;
   form.querySelectorAll('[data-mode]').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.mode===modeInput.value)));
   const mic=form.querySelector('#voice-record');if(mic)mic.hidden=note||!!t.sandbox||!!t.social;
   if(t.social)form.elements.body.maxLength=note?4000:t.social.limit;
@@ -744,7 +725,6 @@ async function inboxView(main){
    e.message=serviceError(e);throw e;
   }finally{attachments.lock(false)}
  });
- document.querySelector('#window-template').onclick=()=>document.querySelector('#template-reply').click();
  document.querySelector('#template-reply').onclick=async()=>{
   try{await loadChunk('template-sender');if(form.isConnected) await openTemplateSender({ticket:t,version:()=>current.version,onSent:refreshThread})}
   catch(e){toast(serviceError(e))}
@@ -850,17 +830,6 @@ async function inboxView(main){
   const heading=thread.querySelector('#ticket-overview');
   heading.innerHTML='<span class="service-channel channel-label">'+channelBadge(ticket.account.channel,{decorative:true})+'<span>'+esc(ticket.account.label||channelName(ticket.account.channel))+'</span></span> · '+ss(ticket.status)+
    (thread.querySelector('#assignee-pick')?'':' · <bdi>'+esc(assignee?.name || (ticket.assignee_id ? sv('مسند','Assigned') : sv('غير مسند','Unassigned')))+'</bdi>');
-  // P15.1: a running follow-up is visible in the conversation header; the chip opens its card in the details pane.
-  const run=(ticket.followups||[]).find(r=>r.outcome==='unknown')||(ticket.followups||[]).find(r=>['active','paused'].includes(r.state));
-  if(run){
-   const chip=document.createElement('button');
-   chip.type='button';chip.className='followup-chip';chip.id='followup-chip';
-   chip.dataset.tone=run.outcome==='unknown'?'warn':run.state;
-   chip.innerHTML=icon(run.outcome==='unknown'?'history':'clock')+'<span>'+esc(run.outcome==='unknown'?sv('متابعة غير محسومة','Follow-up uncertain'):
-     run.state==='paused'?sv('متابعة معلّقة','Follow-up held'):sv('متابعة · ','Follow-up · ')+date(run.due_at*1000))+'</span>';
-   chip.onclick=()=>{showDetails(true);const card=context.querySelector('[data-followup-timeline]');if(card){card.open=true;card.querySelector('summary').focus()}};
-   heading.append(' · ',chip);
-  }
   const humanOnly=ticket.social&&['x','telegram'].includes(ticket.account.channel);
   const humanLabel=sv('الرد بواسطة موظف فقط','Human replies only');
   const owner=thread.querySelector('#assignee-pick');
@@ -879,19 +848,9 @@ async function inboxView(main){
   }
   const policy=thread.querySelector('.service-policy');
   policy.classList.toggle('expired',!ticket.reply_window_open);
-  // P15.1: the strip names the window state; the full sentence is its title and, when closed, the composer notice.
-  policy.title=ticket.reply_window_open?sv('نافذة الرد مفتوحة؛ يُعاد فحصها عند الإرسال.','Reply window open; checked again before dispatch.'):
-   sv('نافذة الرد مغلقة؛ الرد النصي غير متاح.','Reply window closed; free-form reply unavailable.');
-  policy.innerHTML=(ticket.reply_window_open?sv('نافذة الرد مفتوحة','Reply window open'):sv('نافذة الرد مغلقة','Reply window closed'))+' · '+ss(ticket.account.state);
-  // P15.1: a closed reply window is said where the reply is written, with the way to reopen it.
-  const windowNotice=thread.querySelector('#window-notice');
-  if(windowNotice){
-   const closed=!ticket.reply_window_open&&!ticket.sandbox&&!ticket.social;
-   const template=windowNotice.querySelector('#window-template'), canTemplate=closed&&!thread.querySelector('#template-reply')?.hidden&&ticket.account.channel==='whatsapp';
-   windowNotice.hidden=!closed;template.hidden=!canTemplate;
-   if(closed)windowNotice.querySelector('span').textContent=sv('نافذة الرد مغلقة، فلا يمكن إرسال رد نصي الآن.','The reply window is closed, so a text reply cannot be sent now.')+
-    (canTemplate?' '+sv('أرسل قالبًا معتمدًا لإعادة فتح المحادثة.','Send an approved template to reopen the conversation.'):'');
-  }
+  policy.innerHTML=(ticket.reply_window_open ?
+   sv('نافذة الرد مفتوحة؛ يُعاد فحصها عند الإرسال.','Reply window open; checked again before dispatch.') :
+   sv('نافذة الرد مغلقة؛ الرد النصي غير متاح.','Reply window closed; free-form reply unavailable.'))+' · '+ss(ticket.account.state);
   const automation=thread.querySelector('#ticket-automation');
   let ownerStatus=humanOnly?humanLabel:ticket.automation_paused ? sv('الأتمتة متوقفة مؤقتًا','Automation paused') : sv('الأتمتة مفعّلة','Automation enabled');
   automation.hidden=ticket.automation_paused==null;
@@ -904,7 +863,6 @@ async function inboxView(main){
     }
   }
   if(automation.textContent!==ownerStatus)automation.textContent=ownerStatus;
-  automation.dataset.tone=humanOnly||ticket.automation_paused||ticket.handoff?.owner==='human'?'person':'auto';
  }
  function matchesCurrent(state){
   return state && state.version===current.stream_state?.version && state.messages===current.stream_state.messages;

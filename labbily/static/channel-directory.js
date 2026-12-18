@@ -39,9 +39,8 @@ channelsView=async function(target){
  const live=key=>data.accounts.filter(a=>a.channel===key&&a.state!=='disconnected');
  const chip=(label,tone='')=>'<span class="status'+(tone?' '+tone:'')+'">'+esc(label)+'</span>';
  // One card shape for every app: mark and title side by side, a state chip, one line, then a stable action row.
- // P15.2: one row per app (21st Integrations 02 list): mark and title, a state chip, the linked accounts, one line, actions.
- const card=({app,mark,title,text,state,actions='',accounts=''})=>'<article class="app-card" data-app="'+esc(app)+'" data-state="'+esc(state[0])+'"><header class="app-card-head">'+mark
-  +'<div class="app-card-title"><h4>'+esc(title)+'</h4>'+chip(state[1],state[2])+(accounts?'<small class="app-card-accounts" title="'+esc(accounts)+'"><bdi>'+esc(accounts)+'</bdi></small>':'')+'</div></header><p>'+esc(text)+'</p>'+(actions?'<div class="app-card-foot">'+actions+'</div>':'')+'</article>';
+ const card=({app,mark,title,text,state,actions=''})=>'<article class="app-card" data-app="'+esc(app)+'" data-state="'+esc(state[0])+'"><header class="app-card-head">'+mark
+  +'<div class="app-card-title"><h4>'+esc(title)+'</h4>'+chip(state[1],state[2])+'</div></header><p>'+esc(text)+'</p>'+(actions?'<div class="app-card-foot">'+actions+'</div>':'')+'</article>';
  const appMark=symbol=>'<span class="app-mark">'+icon(symbol)+'</span>';
  const channelCards=['whatsapp','messenger','instagram','tiktok','snapchat'].filter(key=>data.capabilities.some(c=>c.channel===key)).map(key=>{
   const cap=data.capabilities.find(c=>c.channel===key),linked=live(key),n=linked.length;
@@ -51,7 +50,7 @@ channelsView=async function(target){
   const attention=linked.some(a=>['invalid','expired'].includes(a.token_health)||['invalid','expired'].includes(a.state));
   const state=attention?['attention',sv('يحتاج مراجعة','Needs attention'),'warning']:n?['connected',sv('متصل','Connected')+' · '+n,'success']
    :blocked?['blocked',sv('بانتظار إعداد مقدم الخدمة','Waiting for provider setup'),'warning']:['off',sv('غير متصل','Not connected')];
-  return card({app:key,mark,title:names[key],accounts:linked.map(a=>a.label).filter(Boolean).join(sv('، ',', ')),text:(data.simulation?sv('ربط مباشر · ','Direct connection · '):'')+about[key],state,actions:'<button type="button" data-connect="'+key+'"'+(n?' class="outline"':'')+'>'+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection'))+'</button>'
+  return card({app:key,mark,title:names[key],text:(data.simulation?sv('ربط مباشر · ','Direct connection · '):'')+about[key],state,actions:'<button type="button" data-connect="'+key+'"'+(n?' class="outline"':'')+'>'+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection'))+'</button>'
    +(n?'<button type="button" class="outline" data-linked="'+key+'">'+sv('الحسابات','Accounts')+' · '+n+'</button>':'')});
  });
  const chats=live('webchat').length;
@@ -86,7 +85,7 @@ channelsView=async function(target){
    text:sv('مفاتيح محدودة الصلاحيات وأحداث موقعة لأنظمتك.','Scoped keys and signed events for your own systems.'),state:['tool',sv('تكامل','Integration')],
    actions:'<a class="button outline" href="'+sectionHref('api-keys')+'">'+sv('مفاتيح API','API keys')+'</a><a class="button outline" href="'+sectionHref('webhooks')+'">Webhooks</a>'})
  ].join('');
- const group=(id,title,body,action='')=>'<section class="app-group" aria-labelledby="apps-'+id+'"><div class="app-group-head"><h3 id="apps-'+id+'">'+title+'</h3>'+action+'</div><div class="app-grid">'+body+'</div></section>';
+ const group=(id,title,body)=>'<section class="app-group" aria-labelledby="apps-'+id+'"><h3 id="apps-'+id+'">'+title+'</h3><div class="app-grid">'+body+'</div></section>';
  const groups=document.createElement('div');groups.className='app-groups';
  groups.innerHTML=group('channels',sv('قنوات المراسلة','Messaging channels'),channelCards.join(''))+group('site',sv('أدوات الموقع','Site tools'),toolCards)+group('integrations',sv('التكاملات','Integrations'),integrationCards);
  if(data.simulation){
@@ -109,10 +108,11 @@ channelsView=async function(target){
        state,actions:'<button class="outline" type="button" data-simulate="'+esc(key)+'">'+
          (linked.length?sv('إدارة المحاكاة','Manage simulation'):sv('إعداد الربط','Set up connection'))+'</button>'});
    }).join('');
-   // P15.2: the simulated connections sit under the messaging channels they stand for; usage is the group's action.
-   groups.querySelector('[aria-labelledby=apps-channels]').insertAdjacentHTML('afterend',group('simulation',sv('تجربة ربط القنوات','Simulate channel connections'),tiles,
-     '<button type="button" class="outline small" data-usage-open>'+icon('reports')+'<span>'+sv('الاستخدام والتكلفة التقديرية','Usage and cost estimates')+'</span></button>'));
-   const costs=groups.querySelector('[data-usage-open]');
+   groups.insertAdjacentHTML('beforeend',group('simulation',sv('تجربة ربط القنوات','Simulate channel connections'),tiles));
+   const costs=document.createElement('button');
+   costs.type='button';costs.className='outline';costs.dataset.usageOpen='';
+   costs.textContent=sv('الاستخدام والتكلفة التقديرية','Usage and cost estimates');
+   groups.querySelector('#apps-simulation').after(costs);
    costs.onclick=()=>channelUsage(data.simulation);
    for(const trigger of groups.querySelectorAll('[data-simulate]')){
      if(trigger.dataset.simulate==='x')trigger.closest('article').dataset.aliases='X إكس تويتر Twitter';
@@ -707,20 +707,8 @@ function channelUsage(directory){
      const body=values.map((row,i)=>'<tr>'+row.map((v,k)=>'<td>'+(k===1?
        '<button type="button" class="link-button" data-meter="'+i+'" aria-label="'+esc(row[0]+' · '+v)+'"><meter aria-hidden="true" min="0" max="'+maximum+'" value="'+v+'"></meter> '+v+'</button>':
        '<bdi>'+esc(String(v))+'</bdi>')+'</td>').join('')+'</tr>');
-     // P15.2: a summary first (21st Usage Dashboard): this month against the cap and the plan quota, with bars.
-     const meterRow=(label,used,limit,text)=>{
-       const ratio=limit?used/limit:null, tone=ratio==null?'unknown':ratio>=1?'danger':ratio>=.8?'warning':'ok';
-       return '<div class="usage-row" data-tone="'+tone+'"><div class="usage-row-head"><span>'+esc(label)+'</span><bdi>'+esc(text)+'</bdi></div>'+
-        (ratio==null?'':'<progress max="'+limit+'" value="'+Math.min(used,limit)+'" aria-hidden="true"></progress>')+'</div>';
-     };
-     const usd=v=>v==null?unknown:'$'+(v/1e6).toFixed(2);
-     const summary='<section class="usage-summary" aria-label="'+esc(t('ملخص الشهر','Month summary'))+'"><div class="usage-summary-head"><h3>'+
-       t('استخدام هذا الشهر','Usage this month')+'</h3><span class="micro">'+esc(month)+' UTC</span></div>'+
-       meterRow(t('الميزانية','Budget'),budget.held_or_confirmed||0,budget.cap||0,usd(budget.held_or_confirmed)+' / '+usd(budget.cap))+
-       meterRow(t('حصة الرسائل','Message quota'),quota_used||0,plan_limit||0,(quota_used??0)+' / '+(plan_limit??unknown))+
-       '</section>';
      const tt=data.tiktok_local||{};
-     result.innerHTML=summary+(Object.keys(tt).length?'<h3>TikTok Business</h3><p>'+t('حجوزات الرد الخاص','Private reservations')+' '+(tt.tiktok_reply||0)+
+     result.innerHTML=(Object.keys(tt).length?'<h3>TikTok Business</h3><p>'+t('حجوزات الرد الخاص','Private reservations')+' '+(tt.tiktok_reply||0)+
        ' · '+t('الردود العلنية','Public replies')+' '+(tt.tiktok_public||0)+' · '+t('الإشراف','Moderation')+' '+(tt.tiktok_moderation||0)+
        ' · '+t('محاكاة. أسعار المزوّد غير مؤكدة.','Simulation. Provider pricing unverified.')+'</p>':'')+'<h3>'+t('تقدير موارد X','X resource estimates')+'</h3><p>'+esc(data.price_version)+' · '+
        t('فتح سجل محلي لا يُحتسب قراءة مدفوعة.','Opening stored history is not a billed read.')+'</p>'+

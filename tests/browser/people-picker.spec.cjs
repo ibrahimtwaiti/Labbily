@@ -9,12 +9,6 @@ async function openNote(page, baseURL, lang) {
   await page.goto('/app/inbox?lang=' + lang + '&ticket=' + ticket.id);
   await page.locator('#service-composer [data-mode=note]').click();
   const mention = page.locator('#service-composer .composer-mention');
-  // P15.1: the mention row is on demand; the team tool opens it and reports its state.
-  const toggle = page.locator('#service-composer #mention-toggle');
-  await expect(mention).toBeHidden();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(mention).toBeVisible();
   return mention.locator('.v3-trigger');
 }

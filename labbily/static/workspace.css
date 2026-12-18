@@ -702,46 +702,18 @@ html[data-theme=dark] .tpl-phone {background:color-mix(in srgb,var(--panel-alt) 
 }
 
 /* P10-R R5: channels, site tools and integrations as one card shape in three groups (channel-directory.js). */
-/* P15.2: the app directory is a list of rows in one framed set per group (21st Integrations 02), not a card grid. */
-.app-groups{display:grid;gap:28px;min-width:0;container-type:inline-size}
+.app-groups{display:grid;gap:24px;min-width:0}
 .app-group[hidden],.app-card[hidden]{display:none}
-.app-group-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 10px}
-.app-group-head h3{margin:0;color:var(--secondary);font-size:var(--fs-sm);font-weight:650}
-.app-group-head .button,.app-group-head button{display:inline-flex;align-items:center;gap:6px}
-.app-group-head .ui-icon{inline-size:16px;block-size:16px}
-.app-grid{display:grid;min-width:0;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel);overflow:hidden}
-.app-card{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr) auto;grid-template-areas:"head text foot";align-items:center;gap:8px 20px;min-width:0;padding:14px 16px}
-.app-card:not([hidden])~.app-card{border-block-start:1px solid var(--stroke)}
-.app-card-head{grid-area:head;display:flex;gap:12px;align-items:center;min-width:0}
-.app-card-head>.channel-badge.lg,.app-mark{inline-size:36px;block-size:36px;border-radius:10px;flex:none}
-.app-mark{display:grid;place-items:center;background:var(--soft);color:var(--accent-text)}
-.app-mark .ui-icon{inline-size:20px;block-size:20px}
-.app-card[data-state=unavailable] .app-card-head>:first-child{filter:grayscale(1);opacity:.6}
-.app-card-title{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;min-width:0}
+.app-group h3{margin:0 0 10px;color:var(--secondary);font-size:var(--fs-sm);font-weight:650}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+.app-card{display:grid;grid-template-rows:auto 1fr auto;gap:10px;min-width:0;padding:16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
+.app-card[data-state=unavailable]{background:var(--panel-alt)}
+.app-card-head{display:flex;gap:12px;align-items:center;min-width:0}
+.app-card-head>.channel-badge.lg,.app-mark{inline-size:40px;block-size:40px;border-radius:12px}
+.app-mark{display:grid;place-items:center;flex:none;background:var(--soft);color:var(--accent-text)}
+.app-mark .ui-icon{inline-size:22px;block-size:22px}
+.app-card-title{display:grid;gap:4px;justify-items:start;min-width:0}
 .app-card-title h4{margin:0;font-size:var(--fs-md);font-weight:650;line-height:1.3;overflow-wrap:anywhere}
-.app-card-accounts{flex-basis:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--secondary);font-size:var(--fs-xs)}
-.app-card>p{grid-area:text;margin:0;color:var(--secondary);font-size:var(--fs-sm);line-height:1.5}
-.app-card-foot{grid-area:foot;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
-@container (max-width:760px){
- .app-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "text" "foot";align-items:start;gap:8px}
- .app-card>p{padding-inline-start:48px}
- .app-card-foot{justify-content:flex-start;padding-inline-start:48px}
-}
-@container (max-width:420px){.app-card>p,.app-card-foot{padding-inline-start:0}}
-/* P15.2: usage summary at the top of the usage drawer (21st Usage Dashboard). */
-.usage-summary{display:grid;gap:12px;margin:0 0 16px;padding:14px 16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
-.usage-summary-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.usage-summary-head h3{margin:0;font-size:var(--fs-md)}
-.usage-row{display:grid;gap:6px}
-.usage-row-head{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm)}
-.usage-row-head bdi{font-variant-numeric:tabular-nums;color:var(--secondary)}
-.usage-row progress{appearance:none;inline-size:100%;block-size:8px;border:0;border-radius:999px;background:var(--panel-alt);overflow:hidden;color:var(--action)}
-.usage-row progress::-webkit-progress-bar{background:var(--panel-alt);border-radius:999px}
-.usage-row progress::-webkit-progress-value{background:var(--action);border-radius:999px}
-.usage-row progress::-moz-progress-bar{background:var(--action);border-radius:999px}
-.usage-row[data-tone=warning] progress::-webkit-progress-value{background:var(--warning-text)}
-.usage-row[data-tone=warning] progress::-moz-progress-bar{background:var(--warning-text)}
-.usage-row[data-tone=danger] progress::-webkit-progress-value{background:var(--danger-text)}
-.usage-row[data-tone=danger] progress::-moz-progress-bar{background:var(--danger-text)}
-.usage-row[data-tone=danger] .usage-row-head bdi{color:var(--danger-text);font-weight:650}
+.app-card>p{margin:0;color:var(--secondary);font-size:var(--fs-sm)}
+.app-card-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .connector-header>.channel-badge.lg{inline-size:40px;block-size:40px;border-radius:12px}
