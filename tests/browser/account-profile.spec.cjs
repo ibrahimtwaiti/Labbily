@@ -120,11 +120,11 @@ test('My account: one centred stack, details persist, email read-only, password 
 test('Google Calendar: Apps → Profile → Task with real states and a PKCE OAuth start', async ({page, playwright, baseURL}) => {
   await configureGoogleClient(playwright, baseURL);
   await signIn(page, 'en', '/app/channels');
-  const card = page.locator('.app-card[data-app=google_calendar]');
+  const card = page.locator('.app-row[data-app=google_calendar]');
   await expect(card).toHaveAttribute('data-state', 'available');
   await card.locator('[data-gcal-toggle=on]').click();
-  await expect(page.locator('.app-card[data-app=google_calendar]')).toHaveAttribute('data-state', 'installed');
-  await expect(page.locator('.app-card[data-app=google_calendar]')).toContainText('0 connected');
+  await expect(page.locator('.app-row[data-app=google_calendar]')).toHaveAttribute('data-state', 'installed');
+  await expect(page.locator('.app-row[data-app=google_calendar]')).toContainText('0 connected');
   // Profile: enabled, not connected; Connect starts Google's consent with PKCE and no secret in the address.
   await page.goto('/app/account?lang=en');
   const calendar = page.locator('#calendar');

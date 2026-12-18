@@ -552,7 +552,7 @@ html[data-theme=dark] .tpl-star[aria-pressed=true] {color:#f0c060}
 .tpl-sources {display:flex;flex-wrap:wrap;gap:4px}
 .tpl-source {min-block-size:24px;padding:0 8px;border:1px dashed var(--edge);border-radius:999px;background:none;color:var(--accent-text);font-size:var(--fs-2xs)}
 .tpl-source:hover {background:var(--soft)}
-.tpl-itype,.tpl-group {display:grid;gap:10px;margin:0;padding:12px;border:1px solid var(--stroke);border-radius:var(--radius-card);min-width:0}
+.tpl-itype,.tpl-group {display:grid;gap:10px;margin:0;padding:12px;border:1px solid var(--stroke);font-size:inherit;border-radius:var(--radius-card);min-width:0}
 .tpl-itype {grid-auto-flow:column;justify-content:start;gap:16px;padding-block:8px}
 .tpl-itype label {display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm)}
 .tpl-itype legend,.tpl-group legend {padding:0 4px;font-size:var(--fs-xs);font-weight:600;color:var(--secondary)}
@@ -701,19 +701,72 @@ html[data-theme=dark] .tpl-phone {background:color-mix(in srgb,var(--panel-alt) 
   .lf-flag{display:none}
 }
 
-/* P10-R R5: channels, site tools and integrations as one card shape in three groups (channel-directory.js). */
-.app-groups{display:grid;gap:24px;min-width:0}
-.app-group[hidden],.app-card[hidden]{display:none}
-.app-group h3{margin:0 0 10px;color:var(--secondary);font-size:var(--fs-sm);font-weight:650}
-.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
-.app-card{display:grid;grid-template-rows:auto 1fr auto;gap:10px;min-width:0;padding:16px;border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel)}
-.app-card[data-state=unavailable]{background:var(--panel-alt)}
-.app-card-head{display:flex;gap:12px;align-items:center;min-width:0}
-.app-card-head>.channel-badge.lg,.app-mark{inline-size:40px;block-size:40px;border-radius:12px}
+/* P13 owner review: channels directory. A fan of channel cards, then one framed list of rows per group (channel-catalog.js). */
+.logo-sprite{position:absolute;inline-size:0;block-size:0;overflow:hidden}
+.logo-sprite .logo-ink{fill:currentColor}
+.channel-logo{inline-size:26px;block-size:26px;flex:none;color:var(--text)}
+.catalog-hero{display:grid;justify-items:center;gap:6px;padding:8px 0 22px;text-align:center}
+.catalog-hero[hidden]{display:none}
+.catalog-hero-copy{display:grid;justify-items:center;gap:6px;max-inline-size:560px}
+.catalog-hero-copy small{color:var(--secondary);font-size:var(--fs-xs);letter-spacing:.14em;text-transform:uppercase}
+.catalog-hero-copy .catalog-hero-title{margin:0;color:var(--text);font-size:clamp(22px,2.4vw,30px);font-weight:650;line-height:1.35;letter-spacing:-.01em}
+.catalog-hero-copy p:not(.catalog-hero-title){margin:0;color:var(--secondary);font-size:var(--fs-sm)}
+.catalog-summary{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+.catalog-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border:1px solid var(--stroke);border-radius:999px;background:var(--panel-alt);font-size:var(--fs-xs);color:var(--text)}
+.catalog-pill i{inline-size:7px;block-size:7px;border-radius:50%;background:var(--secondary)}
+.catalog-pill[data-tone=success] i{background:#22c55e}.catalog-pill[data-tone=warning] i{background:#f59e0b}
+.channel-fan{position:relative;inline-size:min(720px,100%);block-size:250px;margin-inline:auto}
+.channel-fan .fan-card{position:absolute;min-height:0;inset-block-end:18px;inset-inline-start:calc(50% - 72px);inline-size:144px;block-size:172px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+ padding:12px;border:1px solid var(--stroke);border-radius:22px;background:var(--panel);color:var(--text);
+ box-shadow:0 22px 44px -20px rgb(20 20 40 / 28%),0 2px 6px rgb(20 20 40 / 6%);transform-origin:50% 150%;
+ transform:translateX(calc(var(--fan-x,0) * 1px)) translateY(calc(var(--fan-y,0) * 1px)) rotate(calc(var(--fan-r,0) * 1deg));
+ transition:transform .38s cubic-bezier(.2,.8,.2,1),box-shadow .38s,border-color .2s}
+.fan-card .channel-logo{inline-size:50px;block-size:50px}
+.fan-card b{font-size:var(--fs-md);font-weight:650}
+.fan-card small{font-size:var(--fs-xs);color:var(--secondary)}
+.fan-dot{position:absolute;inset-block-start:12px;inset-inline-end:12px;inline-size:8px;block-size:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgb(34 197 94 / 15%)}
+.fan-card[data-state=attention] .fan-dot{background:#f59e0b;box-shadow:0 0 0 4px rgb(245 158 11 / 15%)}
+.fan-card[data-i="0"]{--fan-y:-26;z-index:4}
+.fan-card[data-i="-1"]{--fan-x:-96;--fan-y:-4;--fan-r:-6;z-index:3}.fan-card[data-i="1"]{--fan-x:96;--fan-y:-4;--fan-r:6;z-index:3}
+.fan-card[data-i="-2"]{--fan-x:-186;--fan-y:16;--fan-r:-11;z-index:2}.fan-card[data-i="2"]{--fan-x:186;--fan-y:16;--fan-r:11;z-index:2}
+.fan-card[data-i="-3"]{--fan-x:-272;--fan-y:42;--fan-r:-16;z-index:1}.fan-card[data-i="3"]{--fan-x:272;--fan-y:42;--fan-r:16;z-index:1}
+[dir=rtl] .fan-card{--fan-dir:-1}
+[dir=rtl] .fan-card[data-i]{transform:translateX(calc(var(--fan-x,0) * -1px)) translateY(calc(var(--fan-y,0) * 1px)) rotate(calc(var(--fan-r,0) * -1deg))}
+.channel-fan .fan-card.light:is(:hover,:focus-visible){z-index:5;background:var(--panel);border-color:var(--accent-text);box-shadow:0 30px 60px -20px rgb(20 20 40 / 36%);
+ transform:translateX(calc(var(--fan-x,0) * 1px)) translateY(calc(var(--fan-y,0) * 1px - 14px)) rotate(0deg)}
+[dir=rtl] .channel-fan .fan-card.light:is(:hover,:focus-visible){transform:translateX(calc(var(--fan-x,0) * -1px)) translateY(calc(var(--fan-y,0) * 1px - 14px)) rotate(0deg)}
+.catalog-toolbar{justify-content:space-between}
+.catalog-tabs{order:-1}
+.catalog-toolbar .control-search{flex:1 1 180px;max-inline-size:260px}
+.catalog-toolbar .search{min-width:0}
+.app-groups{display:grid;gap:22px;min-width:0}
+.app-group[hidden],.app-row[hidden]{display:none}
+.app-group h3{margin:0 0 8px;color:var(--secondary);font-size:var(--fs-sm);font-weight:650}
+.app-list{border:1px solid var(--stroke);border-radius:var(--radius-card);background:var(--panel);overflow:hidden}
+.app-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;grid-template-areas:"logo title status actions" "logo text status actions";align-items:center;column-gap:14px;row-gap:2px;padding:14px 18px;min-width:0}
+.app-row>.app-row-logo{grid-area:logo;align-self:start}.app-row>.app-row-title{grid-area:title}.app-row>p{grid-area:text}.app-row>.status{grid-area:status}.app-row>.app-row-actions{grid-area:actions}
+.app-row+.app-row{border-block-start:1px solid var(--stroke)}
+.app-row:hover{background:var(--panel-alt)}
+.app-row[data-state=unavailable]{color:var(--secondary)}
+.app-row-logo{display:grid;place-items:center;inline-size:44px;block-size:44px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel)}
+.app-row-logo>.channel-badge.lg,.app-row-logo>.app-mark{inline-size:44px;block-size:44px;border-radius:13px}
 .app-mark{display:grid;place-items:center;flex:none;background:var(--soft);color:var(--accent-text)}
 .app-mark .ui-icon{inline-size:22px;block-size:22px}
-.app-card-title{display:grid;gap:4px;justify-items:start;min-width:0}
-.app-card-title h4{margin:0;font-size:var(--fs-md);font-weight:650;line-height:1.3;overflow-wrap:anywhere}
-.app-card>p{margin:0;color:var(--secondary);font-size:var(--fs-sm)}
-.app-card-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.app-row-title{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.app-row-title h4{margin:0;font-size:var(--fs-md);font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.app-row-via{display:flex;flex-wrap:wrap;gap:4px}
+.app-row-via span{padding:0 7px;border-radius:6px;background:var(--panel-alt);border:1px solid var(--stroke);font-size:var(--fs-xs);color:var(--secondary)}
+.app-row-via [data-provider=zernio]{color:var(--accent-text);background:var(--soft)}
+.app-row>p{margin:0;color:var(--secondary);font-size:var(--fs-sm);min-width:0}
+.app-row>.status{justify-self:start;white-space:nowrap}
+.app-row-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.app-row-actions:empty{display:none}
+@media (max-width:1100px){.app-row{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"logo title status" "logo text text" "logo actions actions";row-gap:6px}.app-row-actions{justify-content:flex-start}}
+@media (max-width:760px){
+ .channel-fan{display:flex;gap:10px;block-size:auto;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;inline-size:100%}
+ .channel-fan .fan-card,.channel-fan .fan-card[data-i],[dir=rtl] .channel-fan .fan-card[data-i],.channel-fan .fan-card.light:is(:hover,:focus-visible),[dir=rtl] .channel-fan .fan-card.light:is(:hover,:focus-visible){position:relative;inset:auto;flex:0 0 120px;block-size:140px;transform:none;scroll-snap-align:center}
+ .app-row{grid-template-columns:44px minmax(0,1fr);grid-template-areas:"logo title" "logo status" "logo text" "logo actions"}.app-row>.status{justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){.channel-fan .fan-card[data-i],.channel-fan .fan-card.light:is(:hover,:focus-visible){transition:none;transform:translateX(calc(var(--fan-x,0) * 1.5px))}
+ [dir=rtl] .channel-fan .fan-card[data-i],[dir=rtl] .channel-fan .fan-card.light:is(:hover,:focus-visible){transform:translateX(calc(var(--fan-x,0) * -1.5px))}}
 .connector-header>.channel-badge.lg{inline-size:40px;block-size:40px;border-radius:12px}

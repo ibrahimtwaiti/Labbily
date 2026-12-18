@@ -40,7 +40,7 @@ for(const lang of ['ar','en']){
   await expect(page.locator('.service-messages .note').last()).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   await page.locator('#service-composer [data-mode=out]').click();await page.locator('#service-composer [name=body]').fill('Must not send');await page.locator('#service-composer button[type=submit]').click();await expect(page.locator('#service-composer .error')).toBeVisible();
-  await page.goto('/app/channels?lang='+lang);await expect(page.locator('[aria-labelledby=apps-channels] .app-card')).toHaveCount(5);await expect(page.locator('#main')).toContainText('QA WhatsApp');
+  await page.goto('/app/channels?lang='+lang);await expect(page.locator('[aria-labelledby=apps-channels] .app-row')).toHaveCount(5);await expect(page.locator('#main')).toContainText('QA WhatsApp');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
   await page.goto('/app/reports?report=conversations&lang='+lang);
   await page.locator('[data-filter=channel_type]').click();

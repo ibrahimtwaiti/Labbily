@@ -15,7 +15,7 @@ channelsView=async function(target){
  if(!grid){reveal();return}
  const headingEl=main.querySelector('.page-heading'),directory=document.createElement('div');
  directory.className='channel-directory';
- directory.innerHTML='<nav class="channel-nav" aria-label="'+sv('القنوات والتطبيقات','Channels and apps')+'"><h3>'+sv('القنوات والتطبيقات','Channels and apps')+'</h3>'+studioButton('channel-apps',sv('دليل التطبيقات','App directory'))+studioButton('channel-accounts',sv('الحسابات والتشغيل','Accounts and operations'))+'</nav><section class="channel-apps"><header class="studio-tools"><h2>'+sv('التطبيقات','Apps')+'</h2><label class="control-search">'+icon('search')+'<input class="search" type="search" id="app-search" aria-label="'+sv('بحث في التطبيقات','Search apps')+'" placeholder="'+sv('ابحث عن تطبيق…','Search apps…')+'"></label></header></section>';
+ directory.innerHTML='<nav class="channel-nav" aria-label="'+sv('القنوات والتطبيقات','Channels and apps')+'"><h3>'+sv('القنوات والتطبيقات','Channels and apps')+'</h3>'+studioButton('channel-apps',sv('دليل التطبيقات','App directory'))+studioButton('channel-accounts',sv('الحسابات والتشغيل','Accounts and operations'))+'</nav><section class="channel-apps"><header class="studio-tools catalog-toolbar"><h2 class="visually-hidden">'+sv('التطبيقات','Apps')+'</h2><label class="control-search">'+icon('search')+'<input class="search" type="search" id="app-search" aria-label="'+sv('بحث في التطبيقات','Search apps')+'" placeholder="'+sv('ابحث عن تطبيق…','Search apps…')+'"></label></header></section>';
  const sections=Array.from(main.children).filter(el=>el!==headingEl&&el!==grid);
  const setupPanels=['#meta-prepare','#facebook-prepare','#instagram-connect'].map(s=>main.querySelector(s)?.closest('section'));
  main.prepend(headingEl,directory);
@@ -37,22 +37,52 @@ channelsView=async function(target){
   snapchat:sv('لا يتيح Snapchat هنا رسائل خدمة العملاء؛ يُستخدم مصدرًا للإحالة فقط.','Snapchat offers no customer-service messages here; it is a referral source only.')
  };
  const live=key=>data.accounts.filter(a=>a.channel===key&&a.state!=='disconnected');
- const chip=(label,tone='')=>'<span class="status'+(tone?' '+tone:'')+'">'+esc(label)+'</span>';
- // One card shape for every app: mark and title side by side, a state chip, one line, then a stable action row.
- const card=({app,mark,title,text,state,actions=''})=>'<article class="app-card" data-app="'+esc(app)+'" data-state="'+esc(state[0])+'"><header class="app-card-head">'+mark
-  +'<div class="app-card-title"><h4>'+esc(title)+'</h4>'+chip(state[1],state[2])+'</div></header><p>'+esc(text)+'</p>'+(actions?'<div class="app-card-foot">'+actions+'</div>':'')+'</article>';
+ // P13 owner review: one row shape for every app (catalogRow in channel-catalog.js).
+ const card=({app,mark,title,text,state,actions='',providers,aliases})=>catalogRow({app,logo:mark,title,text,state,actions,providers,aliases});
  const appMark=symbol=>'<span class="app-mark">'+icon(symbol)+'</span>';
- const channelCards=['whatsapp','messenger','instagram','tiktok','snapchat'].filter(key=>data.capabilities.some(c=>c.channel===key)).map(key=>{
+ // Each channel appears once. Providers: Meta direct (when the service provider shows it, or accounts already exist) and Zernio (simulation).
+ const sim=data.simulation, metaVisible=data.meta?.visible!==false;
+ const simTitles={x:'X',whatsapp:'WhatsApp Business',instagram:'Instagram',messenger:'Facebook Messenger',telegram:'Telegram',tiktok:'TikTok',googlebusiness:'Google Business',snapchat:'Snapchat'};
+ const simHelp={x:sv('رسائل خاصة وردود علنية منفصلة. إكس · تويتر.','Private messages and separate public replies.'),
+   whatsapp:sv('رقم اختباري واحد في المحاكاة. لا إرسال فعلي.','One test number in the simulation. No live sending.'),
+   instagram:sv('رسائل خاصة لحساب احترافي. التفاعل العام غير متاح.','Professional DMs. Public engagement unavailable.'),
+   messenger:sv('رسائل الصفحة خلال 24 ساعة.','Page messages within 24 hours.'),
+   googlebusiness:sv('تقييمات المواقع والردود العلنية فقط.','Location reviews and public replies only.'),
+   tiktok:sv('ردود خاصة خلال 48 ساعة وتعليقات علنية منفصلة.','Private replies within 48 hours and separate public comments.'),
+   telegram:sv('رسائل البوت فقط. دون سجل شخصي.','Bot messages only. No personal history.')};
+ const simState=key=>{
+  const linked=sim.linked.filter(a=>a.channel===key);
+  const active=linked.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
+  return !linked.length?null:(active===linked.length||key==='tiktok'&&active===1)?['connected',sv('محاكاة مرتبطة','Linked simulation')+' · '+active,'success']:['attention',sv('راجع التفويض','Check authorization'),'warning'];
+ };
+ const channelRow=key=>{
   const cap=data.capabilities.find(c=>c.channel===key),linked=live(key),n=linked.length;
-  const mark=channelBadge(key,{size:'lg',decorative:true});
-  if(!cap.messaging||!selectors[key])return card({app:key,mark,title:names[key],text:about[key],state:['unavailable',sv('غير متاح','Not available')]});
-  const blocked=!n&&main.querySelector(selectors[key])?.disabled;
-  const attention=linked.some(a=>['invalid','expired'].includes(a.token_health)||['invalid','expired'].includes(a.state));
-  const state=attention?['attention',sv('يحتاج مراجعة','Needs attention'),'warning']:n?['connected',sv('متصل','Connected')+' · '+n,'success']
-   :blocked?['blocked',sv('بانتظار إعداد مقدم الخدمة','Waiting for provider setup'),'warning']:['off',sv('غير متصل','Not connected')];
-  return card({app:key,mark,title:names[key],text:(data.simulation?sv('ربط مباشر · ','Direct connection · '):'')+about[key],state,actions:'<button type="button" data-connect="'+key+'"'+(n?' class="outline"':'')+'>'+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection'))+'</button>'
-   +(n?'<button type="button" class="outline" data-linked="'+key+'">'+sv('الحسابات','Accounts')+' · '+n+'</button>':'')});
- });
+  const metaable=!!(cap&&cap.messaging&&selectors[key]),meta=metaable&&(metaVisible||n>0),zernio=!!sim?.channels.includes(key);
+  if(!meta&&!zernio)return cap?card({app:key,mark:channelLogo(key),title:names[key],text:about[key],state:['unavailable',sv('غير متاح','Not available')]}):'';
+  const both=meta&&zernio,prefix=label=>both?label+' · ':'';
+  let state=['off',sv('غير متصل','Not connected')];const actions=[],providers=[];
+  if(meta){
+   providers.push({id:'meta',label:sv('Meta مباشر','Meta direct')});
+   const blocked=!n&&(!metaVisible||main.querySelector(selectors[key])?.disabled);
+   const attention=linked.some(a=>['invalid','expired'].includes(a.token_health)||['invalid','expired'].includes(a.state));
+   state=attention?['attention',sv('يحتاج مراجعة','Needs attention'),'warning']:n?['connected',sv('متصل','Connected')+' · '+n,'success']
+    :blocked?['blocked',sv('بانتظار إعداد مقدم الخدمة','Waiting for provider setup'),'warning']:state;
+   if(metaVisible)actions.push('<button type="button" data-connect="'+key+'">'+prefix('Meta')+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection'))+'</button>');
+   if(n)actions.push('<button type="button" data-linked="'+key+'">'+sv('الحسابات','Accounts')+' · '+n+'</button>');
+  }
+  if(zernio){
+   providers.push({id:'zernio',label:'Zernio'});
+   const z=simState(key);
+   if(z&&(z[0]==='attention'||state[0]!=='attention'&&state[0]!=='connected'))state=z;
+   actions.push('<button type="button" data-simulate="'+esc(key)+'" data-prefix="'+esc(prefix('Zernio'))+'">'+prefix('Zernio')+(z?sv('إدارة المحاكاة','Manage simulation'):sv('إعداد الربط','Set up connection'))+'</button>');
+  }
+  const text=meta?about[key]:simHelp[key]||sv('الربط التجريبي فقط. الرد غير متاح.','Test connection only. Reply unavailable.');
+  const html=card({app:key,mark:channelLogo(key),title:simTitles[key]||names[key],text,state,providers,aliases:key==='x'?'X إكس تويتر Twitter':'',
+   actions:actions.map((a,i)=>i?a.replace('<button type="button"','<button type="button" class="outline"'):a).join('')});
+  return n?html.replace('<article class="app-row"','<article class="app-row" data-meta-count="'+n+'"'):html;
+ };
+ const channelCards=['whatsapp','instagram','messenger','telegram','x','tiktok','snapchat'].map(channelRow).filter(Boolean);
+ const reviewCards=['googlebusiness'].map(channelRow).filter(Boolean);
  const chats=live('webchat').length;
  const toolCards=[
   data.capabilities.some(c=>c.channel==='webchat')?card({app:'webchat',mark:channelBadge('webchat',{size:'lg',decorative:true}),title:sv('دردشة الموقع','Website chat'),
@@ -85,43 +115,44 @@ channelsView=async function(target){
    text:sv('مفاتيح محدودة الصلاحيات وأحداث موقعة لأنظمتك.','Scoped keys and signed events for your own systems.'),state:['tool',sv('تكامل','Integration')],
    actions:'<a class="button outline" href="'+sectionHref('api-keys')+'">'+sv('مفاتيح API','API keys')+'</a><a class="button outline" href="'+sectionHref('webhooks')+'">Webhooks</a>'})
  ].join('');
- const group=(id,title,body)=>'<section class="app-group" aria-labelledby="apps-'+id+'"><h3 id="apps-'+id+'">'+title+'</h3><div class="app-grid">'+body+'</div></section>';
+ const group=(id,title,body)=>body?'<section class="app-group" aria-labelledby="apps-'+id+'" data-group="'+id+'"><h3 id="apps-'+id+'">'+title+'</h3><div class="app-list">'+body+'</div></section>':'';
  const groups=document.createElement('div');groups.className='app-groups';
- groups.innerHTML=group('channels',sv('قنوات المراسلة','Messaging channels'),channelCards.join(''))+group('site',sv('أدوات الموقع','Site tools'),toolCards)+group('integrations',sv('التكاملات','Integrations'),integrationCards);
- if(data.simulation){
-   const draft={}, titles={x:'X (Twitter)',whatsapp:'WhatsApp',instagram:'Instagram',messenger:'Messenger',
-     telegram:'Telegram',tiktok:'TikTok Business',googlebusiness:'Google Business'};
-   const tiles=data.simulation.channels.map(key=>{
-     const linked=data.simulation.linked.filter(a=>a.channel===key);
-     const active=linked.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
-     const state=linked.length?(active===linked.length||key==='tiktok'&&active===1)?['connected',sv('محاكاة مرتبطة','Linked simulation')+' · '+active,'success']:
-       ['attention',sv('راجع التفويض','Check authorization'),'warning']:['tool',sv('محاكاة','Simulation')];
-     const help={x:sv('إكس · تويتر · رسائل خاصة وردود علنية','Private messages and public replies'),
-       whatsapp:sv('رقم اختباري واحد. لا إرسال فعلي.','One test number. No live sending.'),
-       instagram:sv('رسائل خاصة لحساب احترافي. التفاعل العام غير متاح.','Professional DMs. Public engagement unavailable.'),
-       messenger:sv('رسائل الصفحة خلال 24 ساعة.','Page messages within 24 hours.'),
-       googlebusiness:sv('تقييمات المواقع والردود العلنية فقط.','Location reviews and public replies only.'),
-       tiktok:sv('ردود خاصة خلال 48 ساعة وتعليقات علنية منفصلة.','Private replies within 48 hours and separate public comments.'),
-       telegram:sv('رسائل البوت فقط. دون سجل شخصي.','Bot messages only. No personal history.')};
-     return card({app:'simulation-'+key,mark:appMark('integrations'),title:titles[key],
-       text:'Zernio · '+(help[key]||sv('الربط التجريبي فقط. الرد غير متاح.','Test connection only. Reply unavailable.')),
-       state,actions:'<button class="outline" type="button" data-simulate="'+esc(key)+'">'+
-         (linked.length?sv('إدارة المحاكاة','Manage simulation'):sv('إعداد الربط','Set up connection'))+'</button>'});
-   }).join('');
-   groups.insertAdjacentHTML('beforeend',group('simulation',sv('تجربة ربط القنوات','Simulate channel connections'),tiles));
+ const groupTitles=[['channels',sv('قنوات المراسلة','Messaging channels')],['reviews',sv('التقييمات','Reviews')],['site',sv('أدوات الموقع','Site tools')],['integrations',sv('التكاملات','Integrations')]];
+ const bodies={channels:channelCards.join(''),reviews:reviewCards.join(''),site:toolCards,integrations:integrationCards};
+ groups.innerHTML=groupTitles.map(([id,title])=>group(id,title,bodies[id])).join('');
+ // Hero: the fan of channels, a title and the counts.
+ const channelRows=[...groups.querySelectorAll('[data-group=channels] .app-row,[data-group=reviews] .app-row')];
+ const fanLabel={connected:sv('متصل','Connected'),attention:sv('يحتاج مراجعة','Needs attention'),blocked:sv('بانتظار المزوّد','Waiting for provider'),off:sv('اربط الآن','Connect now')};
+ const fanItems=channelRows.filter(r=>r.dataset.state!=='unavailable').map(r=>({key:r.dataset.app,title:r.querySelector('h4').textContent.replace(/ Business$/,'').replace('Facebook ',''),state:r.dataset.state,stateLabel:fanLabel[r.dataset.state]||fanLabel.off}));
+ const count=state=>channelRows.filter(r=>r.dataset.state===state).length;
+ const hero=document.createElement('div');hero.className='catalog-hero';
+ if(fanItems.length)hero.append(channelFan(fanItems));
+ hero.insertAdjacentHTML('beforeend','<div class="catalog-hero-copy"><small>'+sv('القنوات','Channels')+'</small><p class="catalog-hero-title">'+sv('كل محادثات عملائك في مكان واحد','Every customer conversation in one place')+'</p><p>'+
+  sv('اختر قناة لربطها. تصل رسائلها إلى صندوق الوارد المشترك.','Choose a channel to connect. Its messages arrive in the shared inbox.')+'</p>'+catalogSummary({connected:count('connected'),attention:count('attention'),available:count('off')})+'</div>');
+ catalog.querySelector('header').before(hero);
+ hero.querySelector('.channel-fan')?.addEventListener('click',e=>{
+  const key=e.target.closest('[data-fan]')?.dataset.fan;if(!key)return;
+  groups.querySelector('.app-row[data-app="'+key+'"] :is([data-connect],[data-simulate],[data-linked])')?.click();
+ });
+ // Filter tabs: one per non-empty group.
+ let activeGroup='all';
+ const tabs=viewSwitch(sv('تصفية التطبيقات','Filter apps'),[['all',sv('الكل','All')],...groupTitles.filter(([id])=>bodies[id])].map(([id,text])=>({id:'apps-tab-'+id,text,selected:id==='all',
+  choose:()=>{activeGroup=id;for(const b of tabs.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.id==='apps-tab-'+id));search.oninput()}})),'switcher catalog-tabs');
+ catalog.querySelector('header').prepend(tabs);
+ if(sim){
+   const draft={};
    const costs=document.createElement('button');
    costs.type='button';costs.className='outline';costs.dataset.usageOpen='';
    costs.textContent=sv('الاستخدام والتكلفة التقديرية','Usage and cost estimates');
-   groups.querySelector('#apps-simulation').after(costs);
-   costs.onclick=()=>channelUsage(data.simulation);
+   catalog.querySelector('header').append(costs);
+   costs.onclick=()=>channelUsage(sim);
    for(const trigger of groups.querySelectorAll('[data-simulate]')){
-     if(trigger.dataset.simulate==='x')trigger.closest('article').dataset.aliases='X إكس تويتر Twitter';
-     const key=trigger.dataset.simulate;trigger.dataset.title=titles[key];
-     trigger.onclick=()=>simulatedConnector(trigger,data.simulation,key,draft);
+     const key=trigger.dataset.simulate;trigger.dataset.title=simTitles[key];
+     trigger.onclick=()=>simulatedConnector(trigger,sim,key,draft);
    }
  }
  grid.replaceWith(groups);catalog.append(detail);
- const cards=[...groups.querySelectorAll('.app-card')];
+ const cards=[...groups.querySelectorAll('.app-row')];
  groups.querySelectorAll('[data-connect]').forEach(b=>b.onclick=()=>openConnector(b.dataset.connect));
  groups.querySelector('[data-gcal-toggle]')?.addEventListener('click',async e=>{
   const button=e.currentTarget,on=button.dataset.gcalToggle==='on';
@@ -137,7 +168,7 @@ channelsView=async function(target){
  };
  function openConnector(key){
   const control=main.querySelector(selectors[key]),panel=control.closest('section');
-  showApps(true);groups.hidden=true;catalog.querySelector('header').hidden=true;none.hidden=true;
+  showApps(true);groups.hidden=true;hero.hidden=true;catalog.querySelector('header').hidden=true;none.hidden=true;
   detail.hidden=false;panel.hidden=false;
   if(!panel.querySelector('.connector-header')){
    const header=document.createElement('header');header.className='connector-header';
@@ -167,10 +198,11 @@ channelsView=async function(target){
   copy.onclick=async()=>{try{await navigator.clipboard.writeText(build(f));toast(sv('نُسخ الرابط','Link copied'))}catch{toast(build(f))}};
  };
  const search=catalog.querySelector('input'),none=document.createElement('p');none.textContent=sv('لا توجد تطبيقات تطابق البحث','No matching apps');none.hidden=true;groups.after(none);
- search.oninput=()=>{const q=search.value.trim().toLowerCase();for(const c of cards)c.hidden=!!q&&!(c.textContent+' '+(c.dataset.aliases||'')).toLowerCase().includes(q);
-  for(const g of groups.querySelectorAll('.app-group'))g.hidden=!g.querySelector('.app-card:not([hidden])');none.hidden=cards.some(c=>!c.hidden)};
+ search.oninput=()=>{const q=search.value.trim().toLowerCase();
+  for(const c of cards)c.hidden=(activeGroup!=='all'&&c.closest('[data-group]').dataset.group!==activeGroup)||!!q&&!(c.textContent+' '+(c.dataset.aliases||'')).toLowerCase().includes(q);
+  for(const g of groups.querySelectorAll('.app-group'))g.hidden=!g.querySelector('.app-row:not([hidden])');none.hidden=cards.some(c=>!c.hidden)};
  function showApps(show){
-  catalog.hidden=!show;ops.hidden=show;detail.hidden=true;groups.hidden=false;catalog.querySelector('header').hidden=false;setupPanels.forEach(p=>{if(p)p.hidden=true});search.oninput();
+  catalog.hidden=!show;ops.hidden=show;detail.hidden=true;groups.hidden=false;hero.hidden=false;catalog.querySelector('header').hidden=false;setupPanels.forEach(p=>{if(p)p.hidden=true});search.oninput();
   nav.querySelector('#channel-apps').setAttribute('aria-pressed',String(show));nav.querySelector('#channel-accounts').setAttribute('aria-pressed',String(!show));
  }
  nav.querySelector('#channel-apps').onclick=()=>showApps(true);nav.querySelector('#channel-accounts').onclick=()=>showApps(false);
@@ -250,13 +282,15 @@ function simulatedConnector(trigger, directory, channel, draft) {
    } else {
      const moving=current.status==='paused';
      const active=current.status==='active'&&current.state==='verified';
-     const chip=trigger.closest('.app-card').querySelector('.status');
+     // A row that also has Meta accounts keeps its Meta state; the simulation writes to a detached chip.
+     const row=trigger.closest('.app-row');
+     const chip=row&&!+row.dataset.metaCount?row.querySelector('.status'):document.createElement('span');
      const members=directory.linked.filter(a=>a.channel===channel);
      const count=members.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
      const healthy=count===members.length||channel==='tiktok'&&count===1;
      chip.className='status '+(healthy?'success':'warning');
      chip.textContent=healthy?t('محاكاة مرتبطة','Linked simulation')+' · '+count:t('راجع التفويض','Check authorization');
-     trigger.textContent=t('إدارة المحاكاة','Manage simulation');
+     trigger.textContent=(trigger.dataset.prefix||'')+t('إدارة المحاكاة','Manage simulation');
      stage.innerHTML='<h3><bdi>'+esc(current.label)+' · '+esc(current.id.slice(-6))+'</bdi></h3><p role="status">'+
        (moving?t('الإرسال متوقف. راجع خطوات الاستعادة.','Sending paused. Review recovery steps.'):active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';
      const repair=current.status==='revoked'?t('فُصل الحساب. أعد تفويض الحساب نفسه لاستئناف العمل.','Disconnected. Reauthorize this account to resume.'):
