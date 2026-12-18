@@ -27,8 +27,8 @@
     },
     {
       "id": "P15.4",
-      "work": "company workspace, in order: channel health (A, done); Your day on Home (B, done); guided first connection (C) mockup awaiting approval",
-      "commits": "7a67726..9ac7b37",
+      "work": "company workspace, in order: channel health (A, done); Your day on Home (B, done); guided first connection (C, done)",
+      "commits": "7a67726..3e6bd08",
       "status": "owner_review"
     }
   ]
