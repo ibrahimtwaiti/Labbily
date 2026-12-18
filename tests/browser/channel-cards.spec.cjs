@@ -105,6 +105,22 @@ test('hidden Meta keeps existing accounts and removes new Meta connections',asyn
   await expect(page.locator('.fan-card[data-fan=instagram]')).toHaveCount(0);
 });
 
+test('hiding the direct Meta connection keeps WhatsApp and Instagram offered through Zernio',async({page})=>{
+  await signIn(page);
+  await accounts(page,data=>{data.meta={visible:false};data.simulation={linked:[],...data.simulation,channels:['whatsapp','instagram','messenger','x']}});
+  await page.goto('/app/channels?lang=en');
+  for (const key of ['instagram','messenger']) {
+    await expect(row(page,key).locator('.app-row-via [data-provider]')).toHaveText(['Zernio']);
+    await expect(row(page,key).locator('[data-connect]')).toHaveCount(0);
+    await expect(row(page,key).locator('[data-simulate='+key+']')).toHaveText('Set up connection');
+  }
+  // WhatsApp keeps its existing direct account and still offers the provider connection.
+  await expect(row(page,'whatsapp').locator('.app-row-via [data-provider]')).toHaveText(['Meta direct','Zernio']);
+  await expect(row(page,'whatsapp').locator('[data-connect]')).toHaveCount(0);
+  await expect(row(page,'whatsapp').locator('[data-simulate=whatsapp]')).toBeVisible();
+  await expect(page.locator('.fan-card[data-fan=instagram]')).toHaveCount(1);
+});
+
 test('a channel offered by Meta and Zernio is one row with both providers',async({page})=>{
   await signIn(page);
   await accounts(page,data=>{data.simulation={linked:[],...data.simulation,channels:['whatsapp','x','telegram','googlebusiness']}});

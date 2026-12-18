@@ -66,6 +66,9 @@ def save(db, actor, data):
     if 'zernio' in plan:
         from .zernio import apply
         selected_mode, tenants = plan['zernio']
+        current = {r['tenant_id']: bool(r['enabled']) for r in rows(db, 'SELECT tenant_id,enabled FROM channel_profiles')}
         for tid in sorted(known):
-            apply(db, actor, tid, selected_mode == 'all' or tid in tenants)
+            wanted = selected_mode == 'all' or tid in tenants
+            if current.get(tid) != wanted and (wanted or tid in current):
+                apply(db, actor, tid, wanted)
     return plan

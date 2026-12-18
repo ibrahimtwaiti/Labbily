@@ -16,8 +16,8 @@ test('the provider limits Meta direct to selected companies or none',async({page
     const card=page.locator('section.visibility-card');
     await expect(card.getByRole('heading',{name:'Channel visibility'})).toBeVisible();
     const meta=card.locator('[data-visibility=meta]'),zernio=card.locator('[data-visibility=zernio]');
-    await expect(meta).toContainText('Meta direct');
-    await expect(zernio).toContainText('Zernio');
+    await expect(meta).toContainText('Direct Meta connection');
+    await expect(zernio).toContainText('Provider channels via Zernio');
     await expect(meta.locator('.channel-logo').first()).toBeVisible();
     await expect(meta.getByRole('button',{name:'All companies'})).toHaveAttribute('aria-pressed','true');
     await expect(meta.locator('.visibility-tenants')).toHaveCount(0);

@@ -32,15 +32,21 @@ function channelFan(items){
    (item.state==='connected'||item.state==='attention'?'<i class="fan-dot" aria-hidden="true"></i>':'')+'</button>').join('');
  return fan;
 }
-// One row per app: logo, title with provider chips, description, state, actions.
-function catalogRow({app,logo,title,text,state,providers=[],actions='',aliases=''}){
+// One row per app (metaCount marks rows whose state comes from linked Meta accounts): logo, title with provider chips, description, state, actions.
+function catalogRow({app,mark,title,text,state,providers=[],actions='',aliases='',metaCount=0}){
  const [code,label,tone='']=state;
- return '<article class="app-row" data-app="'+esc(app)+'" data-state="'+esc(code)+'"'+(aliases?' data-aliases="'+esc(aliases)+'"':'')+'>'+
-  '<span class="app-row-logo">'+logo+'</span>'+
+ return '<article class="app-row" data-app="'+esc(app)+'" data-state="'+esc(code)+'"'+(aliases?' data-aliases="'+esc(aliases)+'"':'')+(metaCount?' data-meta-count="'+metaCount+'"':'')+'>'+
+  '<span class="app-row-logo">'+mark+'</span>'+
   '<div class="app-row-title"><h4>'+esc(title)+'</h4>'+(providers.length?'<span class="app-row-via">'+providers.map(p=>'<span data-provider="'+esc(p.id)+'">'+esc(p.label)+'</span>').join('')+'</span>':'')+'</div>'+
   '<p>'+esc(text)+'</p>'+
   '<span class="status'+(tone?' '+tone:'')+'">'+esc(label)+'</span>'+
   '<div class="app-row-actions">'+actions+'</div></article>';
+}
+// Shared by the row chip and the connect drawer: linked simulated accounts of one channel, all healthy or not.
+function simHealth(linked,key){
+ const active=linked.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
+ const healthy=active===linked.length||key==='tiktok'&&active===1;
+ return {active,healthy,label:healthy?sv('محاكاة مرتبطة','Linked simulation')+' · '+active:sv('راجع التفويض','Check authorization'),tone:healthy?'success':'warning'};
 }
 function catalogSummary({connected,attention,available}){
  const pill=(tone,n,ar,en)=>'<span class="catalog-pill" data-tone="'+tone+'"><i aria-hidden="true"></i>'+n+' '+sv(ar,en)+'</span>';

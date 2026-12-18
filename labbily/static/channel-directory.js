@@ -38,7 +38,7 @@ channelsView=async function(target){
  };
  const live=key=>data.accounts.filter(a=>a.channel===key&&a.state!=='disconnected');
  // P13 owner review: one row shape for every app (catalogRow in channel-catalog.js).
- const card=({app,mark,title,text,state,actions='',providers,aliases})=>catalogRow({app,logo:mark,title,text,state,actions,providers,aliases});
+ const card=catalogRow;
  const appMark=symbol=>'<span class="app-mark">'+icon(symbol)+'</span>';
  // Each channel appears once. Providers: Meta direct (when the service provider shows it, or accounts already exist) and Zernio (simulation).
  const sim=data.simulation, metaVisible=data.meta?.visible!==false;
@@ -51,9 +51,8 @@ channelsView=async function(target){
    tiktok:sv('ردود خاصة خلال 48 ساعة وتعليقات علنية منفصلة.','Private replies within 48 hours and separate public comments.'),
    telegram:sv('رسائل البوت فقط. دون سجل شخصي.','Bot messages only. No personal history.')};
  const simState=key=>{
-  const linked=sim.linked.filter(a=>a.channel===key);
-  const active=linked.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
-  return !linked.length?null:(active===linked.length||key==='tiktok'&&active===1)?['connected',sv('محاكاة مرتبطة','Linked simulation')+' · '+active,'success']:['attention',sv('راجع التفويض','Check authorization'),'warning'];
+  const linked=sim.linked.filter(a=>a.channel===key);if(!linked.length)return null;
+  const h=simHealth(linked,key);return [h.healthy?'connected':'attention',h.label,h.tone];
  };
  const channelRow=key=>{
   const cap=data.capabilities.find(c=>c.channel===key),linked=live(key),n=linked.length;
@@ -61,25 +60,26 @@ channelsView=async function(target){
   if(!meta&&!zernio)return cap?card({app:key,mark:channelLogo(key),title:names[key],text:about[key],state:['unavailable',sv('غير متاح','Not available')]}):'';
   const both=meta&&zernio,prefix=label=>both?label+' · ':'';
   let state=['off',sv('غير متصل','Not connected')];const actions=[],providers=[];
+  // The first action is the filled one; the rest are outline.
+  const act=(attrs,text)=>actions.push('<button type="button"'+(actions.length?' class="outline"':'')+' '+attrs+'>'+text+'</button>');
   if(meta){
    providers.push({id:'meta',label:sv('Meta مباشر','Meta direct')});
    const blocked=!n&&(!metaVisible||main.querySelector(selectors[key])?.disabled);
    const attention=linked.some(a=>['invalid','expired'].includes(a.token_health)||['invalid','expired'].includes(a.state));
    state=attention?['attention',sv('يحتاج مراجعة','Needs attention'),'warning']:n?['connected',sv('متصل','Connected')+' · '+n,'success']
     :blocked?['blocked',sv('بانتظار إعداد مقدم الخدمة','Waiting for provider setup'),'warning']:state;
-   if(metaVisible)actions.push('<button type="button" data-connect="'+key+'">'+prefix('Meta')+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection'))+'</button>');
-   if(n)actions.push('<button type="button" data-linked="'+key+'">'+sv('الحسابات','Accounts')+' · '+n+'</button>');
+   if(metaVisible)act('data-connect="'+key+'"',prefix('Meta')+(n?sv('إدارة الاتصال','Manage connection'):sv('إعداد الاتصال','Set up connection')));
+   if(n)act('data-linked="'+key+'"',sv('الحسابات','Accounts')+' · '+n);
   }
   if(zernio){
    providers.push({id:'zernio',label:'Zernio'});
    const z=simState(key);
    if(z&&(z[0]==='attention'||state[0]!=='attention'&&state[0]!=='connected'))state=z;
-   actions.push('<button type="button" data-simulate="'+esc(key)+'" data-prefix="'+esc(prefix('Zernio'))+'">'+prefix('Zernio')+(z?sv('إدارة المحاكاة','Manage simulation'):sv('إعداد الربط','Set up connection'))+'</button>');
+   act('data-simulate="'+esc(key)+'" data-prefix="'+esc(prefix('Zernio'))+'"',prefix('Zernio')+(z?sv('إدارة المحاكاة','Manage simulation'):sv('إعداد الربط','Set up connection')));
   }
   const text=meta?about[key]:simHelp[key]||sv('الربط التجريبي فقط. الرد غير متاح.','Test connection only. Reply unavailable.');
-  const html=card({app:key,mark:channelLogo(key),title:simTitles[key]||names[key],text,state,providers,aliases:key==='x'?'X إكس تويتر Twitter':'',
-   actions:actions.map((a,i)=>i?a.replace('<button type="button"','<button type="button" class="outline"'):a).join('')});
-  return n?html.replace('<article class="app-row"','<article class="app-row" data-meta-count="'+n+'"'):html;
+  return card({app:key,mark:channelLogo(key),title:simTitles[key]||names[key],text,state,providers,aliases:key==='x'?'X إكس تويتر Twitter':'',
+   actions:actions.join(''),metaCount:n});
  };
  const channelCards=['whatsapp','instagram','messenger','telegram','x','tiktok','snapchat'].map(channelRow).filter(Boolean);
  const reviewCards=['googlebusiness'].map(channelRow).filter(Boolean);
@@ -123,7 +123,7 @@ channelsView=async function(target){
  // Hero: the fan of channels, a title and the counts.
  const channelRows=[...groups.querySelectorAll('[data-group=channels] .app-row,[data-group=reviews] .app-row')];
  const fanLabel={connected:sv('متصل','Connected'),attention:sv('يحتاج مراجعة','Needs attention'),blocked:sv('بانتظار المزوّد','Waiting for provider'),off:sv('اربط الآن','Connect now')};
- const fanItems=channelRows.filter(r=>r.dataset.state!=='unavailable').map(r=>({key:r.dataset.app,title:r.querySelector('h4').textContent.replace(/ Business$/,'').replace('Facebook ',''),state:r.dataset.state,stateLabel:fanLabel[r.dataset.state]||fanLabel.off}));
+ const fanItems=channelRows.filter(r=>r.dataset.state!=='unavailable').map(r=>({key:r.dataset.app,title:channelLogoTitles[r.dataset.app]||r.querySelector('h4').textContent,state:r.dataset.state,stateLabel:fanLabel[r.dataset.state]||fanLabel.off}));
  const count=state=>channelRows.filter(r=>r.dataset.state===state).length;
  const hero=document.createElement('div');hero.className='catalog-hero';
  if(fanItems.length)hero.append(channelFan(fanItems));
@@ -301,10 +301,9 @@ function simulatedConnector(trigger, directory, channel, draft) {
      const row=trigger.closest('.app-row');
      const chip=row&&!+row.dataset.metaCount?row.querySelector('.status'):document.createElement('span');
      const members=directory.linked.filter(a=>a.channel===channel);
-     const count=members.filter(a=>a.status==='active'&&a.state==='verified'&&a.phone_health!=='reverify').length;
-     const healthy=count===members.length||channel==='tiktok'&&count===1;
-     chip.className='status '+(healthy?'success':'warning');
-     chip.textContent=healthy?t('محاكاة مرتبطة','Linked simulation')+' · '+count:t('راجع التفويض','Check authorization');
+     const health=simHealth(members,channel),count=health.active;
+     chip.className='status '+health.tone;
+     chip.textContent=health.label;
      trigger.textContent=(trigger.dataset.prefix||'')+t('إدارة المحاكاة','Manage simulation');
      stage.innerHTML='<h3><bdi>'+esc(current.label)+' · '+esc(current.id.slice(-6))+'</bdi></h3><p role="status">'+
        (moving?t('الإرسال متوقف. راجع خطوات الاستعادة.','Sending paused. Review recovery steps.'):active?t('مرتبط في المحاكاة فقط','Connected in simulation only'):t('يتطلب تفويضًا جديدًا','New authorization required'))+'</p>';

@@ -57,7 +57,10 @@ def apply(db, actor, tid, enabled):
 
 
 def ensure_enabled(db, tid):
-    """Mode 'all' reaches companies created after it was saved. Never re-enables a company switched off."""
+    """Lazy backfill: mode 'all' reaches companies created after it was saved. Only a company without a row is
+    touched (one indexed read; no configuration read), so a company switched off is never re-enabled."""
+    if one(db, 'SELECT 1 FROM channel_profiles WHERE tenant_id=?', (tid,)):
+        return
     from .channel_visibility import mode
     if mode('zernio') == 'all' and simulation.allowed():
         db.execute("""INSERT INTO channel_profiles(tenant_id,workspace_id,profile_id,enabled) VALUES(?,?,?,1)

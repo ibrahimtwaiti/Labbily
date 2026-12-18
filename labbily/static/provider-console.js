@@ -34,11 +34,11 @@ async function providerIntegrationsView(main){
 }
 // Which companies see Meta direct and Zernio. Changes stay in a draft until Save; Save sends only changed providers.
 function providerVisibility(card,r,tenants){
- const saved=r.visibility, draft=r.visibilityDraft||=structuredClone({meta:saved.meta,zernio:{mode:saved.zernio.mode,tenants:saved.zernio.tenants}});
+ const saved=r.visibility, draft=r.visibilityDraft||=structuredClone(saved);
  const modes=[['all',sv('كل الشركات','All companies')],['selected',sv('شركات محددة','Selected companies')],['none',sv('لا أحد','No companies')]];
  const providers=[
-  ['meta',sv('Meta مباشر','Meta direct'),['whatsapp','instagram','messenger'],sv('إخفاء Meta يمنع الربط الجديد فقط؛ تبقى الحسابات الحالية تعمل.','Hiding Meta blocks new connections only; existing accounts keep working.')],
-  ['zernio','Zernio',['x','telegram','tiktok'],saved.zernio.available?sv('محاكاة محلية · لا ربط خارجي ولا خصم.','Local simulation · no external connection or charges.'):sv('متاح في المحاكاة المحلية فقط.','Available in the local simulation only.')]];
+  ['meta',sv('ربط Meta المباشر (واتساب، إنستغرام، ماسنجر)','Direct Meta connection (WhatsApp, Instagram, Messenger)'),['whatsapp','instagram','messenger'],sv('الربط الأصلي قبل المزوّد. إخفاؤه يمنع الربط الجديد فقط؛ تبقى الحسابات المرتبطة تعمل، وتبقى قنوات المزوّد ظاهرة.','The original connection from before the provider. Hiding it blocks new connections only; linked accounts keep working and provider channels stay visible.')],
+  ['zernio',sv('قنوات المزوّد Zernio (تشمل واتساب وإنستغرام)','Provider channels via Zernio (including WhatsApp and Instagram)'),['whatsapp','instagram','x'],saved.zernio.available?sv('محاكاة محلية · لا ربط خارجي ولا خصم.','Local simulation · no external connection or charges.'):sv('متاح في المحاكاة المحلية فقط.','Available in the local simulation only.')]];
  card.innerHTML='<header><h2 id="visibility-title">'+sv('ظهور القنوات','Channel visibility')+'</h2><p>'+sv('اختر الشركات التي ترى كل مزوّد في صفحة القنوات.','Choose which companies see each provider on their channels page.')+'</p></header>'+
   providers.map(([id,name,logos,note])=>'<div class="visibility-row" data-visibility="'+id+'"><div class="visibility-provider"><span class="visibility-logos">'+logos.map(channelLogo).join('')+'</span><div><b>'+name+'</b><small>'+note+'</small></div></div></div>').join('')+
   '<div class="visibility-actions">'+button('visibility-save',sv('حفظ الظهور','Save visibility'))+'</div>';
