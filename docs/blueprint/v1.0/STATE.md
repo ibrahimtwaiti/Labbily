@@ -3,7 +3,7 @@ Shared state for every agent working on this blueprint. Update this file in plac
 
 ## P15 · workspace rebuild with 21st · branch `p15/workspace-21st` · started 2026-12-18
 
-P15 started before P13 approval, by owner decision on 2026-12-18. It does not change P13's status below, and nothing from it is pushed to `docs/blueprint-v1.0`. [Start and constraints](P15/START.md) · [Plan](P15/plan.md) · [Progress](P15/progress.json).
+P15 started before P13 approval, by owner decision on 2026-12-18. It does not change P13's status below. By owner instruction on 2026-12-18, P15 commits are pushed to `docs/blueprint-v1.0`, the only branch the policy hook allows. [Start and constraints](P15/START.md) · [Plan](P15/plan.md) · [Progress](P15/progress.json).
 P15.1 (inbox) is ready for owner review. It changes only UI files, plus the people-picker test, because the mention row now opens on demand. Local browser runs need `LABBILY_LOCAL_ONLY=1`, as CI sets it; without it the Zernio setup in the P13 specs returns 403.
 
 ## P13_REVISION · PR #51 · docs/blueprint-v1.0

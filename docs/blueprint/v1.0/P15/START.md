@@ -2,7 +2,7 @@
 
 **Started 2026-12-18, before P13 owner approval, by owner decision of 2026-12-18.** P13 stays open and under owner review; its status in STATE.md is unchanged.
 
-- Branch: `p15/workspace-21st`, created from `docs/blueprint-v1.0` at `1b160ce`. Nothing from P15 is pushed to `docs/blueprint-v1.0`, so the P13 Preview and its candidate `5cd6cdc` stay as they are.
+- Branch: `p15/workspace-21st`, created from `docs/blueprint-v1.0` at `1b160ce`. Nothing from P15 is pushed to `docs/blueprint-v1.0`, so the P13 Preview and its candidate `5cd6cdc` stay as they are. **Changed by owner instruction on 2026-12-18 («ادفعها على docs/blueprint-v1.0»):** P15 commits are pushed to `docs/blueprint-v1.0`, because the P10 policy hook allows pushes only to that branch. The P13 candidate `5cd6cdc` stays in history. P13's status is unchanged.
 - Kind of work: structural redesign under P8 amendment 1 ([spec 10](../specs/10-visual-transformation.md)), not cosmetic.
 - No merge and no PR unless the owner asks.
 
