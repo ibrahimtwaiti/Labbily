@@ -602,6 +602,30 @@ async function refreshNotificationCount() {
     app.querySelector('#notification-bell').setAttribute('aria-label', sv('الإشعارات','Notifications') + (data.unread ? ' · ' + data.unread + ' ' + sv('غير مقروءة','unread') : ''));
   } catch {}
 }
+// P15.4 A: a broken channel shows a dismissable alert on Home and Inbox for admins. A dismissal covers the accounts broken
+// at that time; another account breaking brings it back.
+const channelAlertKey = () => 'labbily.channel-alert.' + me.id;
+async function channelAlert(main) {
+  let data;
+  try { data = await requestJson('/v2/channel-health', {}); } catch { return; }
+  const broken = data.accounts.filter(a => a.status === 'broken');
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(channelAlertKey()) || '[]'); } catch {}
+  if (!broken.length || broken.every(a => seen.includes(a.id)) || !main.isConnected || main.querySelector('.ch-alert')) return;
+  const first = broken[0], bar = document.createElement('div');
+  bar.className = 'ch-alert'; bar.setAttribute('role','status');
+  bar.innerHTML = '<p>' + (broken.length === 1
+    ? sv('القناة','The channel') + ' <b><bdi>' + esc(first.label || first.channel) + '</bdi></b> ' + sv('تحتاج إعادة ربط. لن تصل رسائلها الجديدة حتى تعيد ربطها.','needs reconnection. Its new messages will not arrive until you reconnect it.')
+    : '<b>' + broken.length + '</b> ' + sv('قنوات تحتاج إعادة ربط. لن تصل رسائلها الجديدة حتى تعيد ربطها.','channels need reconnection. Their new messages will not arrive until you reconnect them.')) + '</p>'
+    + '<a class="button small" href="' + workspaceHref('channels') + '?account=' + encodeURIComponent(first.id) + '&lang=' + LANG + '">' + sv('إعادة الربط','Reconnect') + '</a>'
+    + '<button type="button" class="icon light ch-alert-close" aria-label="' + sv('إخفاء التنبيه','Dismiss alert') + '">' + icon('close') + '</button>';
+  bar.querySelector('button').onclick = () => {
+    try { localStorage.setItem(channelAlertKey(), JSON.stringify(broken.map(a => a.id))); } catch {}
+    bar.remove();
+  };
+  const heading = main.querySelector(':scope > .page-heading');
+  if (heading) heading.after(bar); else main.prepend(bar);
+}
 function bindNotifications() {
   const bell = app.querySelector('#notification-bell'), panel = app.querySelector('#notification-panel');
   const close = () => { window.labbilyFloat?.close(panel); panel.hidden = true; bell.setAttribute('aria-expanded','false'); };
@@ -610,7 +634,7 @@ function bindNotifications() {
     try {
       const data = await requestJson('/v2/notifications?limit=30', {});
       panel.innerHTML = `<header><b>${sv('الإشعارات','Notifications')}</b>${data.unread ? `<button type="button" class="light small" data-read-all>${sv('تحديد الكل كمقروء','Mark all read')}</button>` : ''}</header>`
-        + (data.items.length ? `<ul>${data.items.map(n => `<li class="${n.read ? '' : 'unread'}"><button type="button" data-note="${esc(n.id)}" data-read="${n.read ? 1 : 0}"><span>${esc(n.title)}</span><small>${date(n.created_at)}${n.silent ? ' · ' + sv('مكتوم','muted') : ''}</small></button></li>`).join('')}</ul>`
+        + (data.items.length ? `<ul>${data.items.map(n => `<li class="${n.read ? '' : 'unread'}"><button type="button" data-note="${esc(n.id)}" data-read="${n.read ? 1 : 0}"${n.kind === 'channel' && n.entity_id ? ` data-channel-account="${esc(n.entity_id)}"` : ''}><span>${esc(n.title)}</span><small>${date(n.created_at)}${n.silent ? ' · ' + sv('مكتوم','muted') : ''}</small></button></li>`).join('')}</ul>`
         : `<p class="micro">${sv('لا توجد إشعارات','No notifications')}</p>`);
     } catch (error) {
       panel.innerHTML = errorState(error, `<button type="button" class="light small" data-retry>${sv('إعادة المحاولة','Retry')}</button>`);
@@ -627,6 +651,13 @@ function bindNotifications() {
     if (!target) return;
     try {
       if (target.hasAttribute('data-retry')) return void await paint();
+      // A channel notification opens the channels page at that account's card.
+      if (target.dataset.channelAccount && menus[me.role].some(([key]) => key === 'channels')) {
+        if (target.dataset.read === '0') await requestJson('/v2/notifications/' + target.dataset.note + '/read', {method:'POST', body:'{}'});
+        close(); refreshNotificationCount();
+        history.pushState(null,'',workspaceHref('channels') + '?account=' + encodeURIComponent(target.dataset.channelAccount) + '&lang=' + LANG);
+        return void renderLocation({focus:true});
+      }
       if (target.hasAttribute('data-read-all')) await requestJson('/v2/notifications/read-all', {method:'POST', body:'{}'});
       else if (target.dataset.read === '0') await requestJson('/v2/notifications/' + target.dataset.note + '/read', {method:'POST', body:'{}'});
       else return;
@@ -851,6 +882,7 @@ async function renderDashboard(view, {focus=false}={}) {
     if (settingsRoute(view)) await settingsPage(activeRoot, view, workspaceRenderers[view]);
     else await workspaceRenderers[view](activeRoot);
     if (version !== routeVersion || !main.isConnected) return;
+    if (['overview','inbox'].includes(view) && me.role === 'admin' && !providerPortal()) channelAlert(main);
     if (providerPortal()) {
       main.querySelectorAll('a[href^="/app/"]').forEach(link => {
         const target = new URL(link.href);

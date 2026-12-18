@@ -18,6 +18,8 @@ const accounts=(page,edit)=>page.route('**/api/v2/accounts',async route=>{
   if(route.request().method()!=='GET')return route.fallback();
   const response=await route.fetch(),data=await response.json();edit(data);await route.fulfill({response,json:data});
 });
+// P15.4 A: connected accounts show "My channels" in the fan's place; the fan tests use a company without health rows.
+const noHealth=page=>page.route('**/api/v2/channel-health',route=>route.fulfill({json:{checked_at:0,summary:{ok:0,quiet:0,broken:0,pending:0},accounts:[],simulation:false}}));
 const clipped=page=>page.locator('.app-row').evaluateAll(rows=>rows.filter(c=>c.scrollWidth>c.clientWidth+1||[...c.querySelectorAll('h4,p,.status,button,a')].some(e=>e.scrollWidth>e.clientWidth+1)).map(c=>c.dataset.app));
 
 test('rows are grouped, branded and show connected, attention, blocked and unavailable states',async({page})=>{
@@ -79,6 +81,7 @@ test('rows are grouped, branded and show connected, attention, blocked and unava
 
 test('the fan leads with WhatsApp and opens the same panel as its row',async({page})=>{
   await signIn(page);
+  await noHealth(page);
   await page.goto('/app/channels?lang=en');
   const fan=page.locator('.channel-fan');
   await expect(fan).toHaveAttribute('role','group');
@@ -107,6 +110,7 @@ test('hidden Meta keeps existing accounts and removes new Meta connections',asyn
 
 test('hiding the direct Meta connection keeps WhatsApp and Instagram offered through Zernio',async({page})=>{
   await signIn(page);
+  await noHealth(page);
   await accounts(page,data=>{data.meta={visible:false};data.simulation={linked:[],...data.simulation,channels:['whatsapp','instagram','messenger','x']}});
   await page.goto('/app/channels?lang=en');
   for (const key of ['instagram','messenger']) {
@@ -137,6 +141,7 @@ test('a channel offered by Meta and Zernio is one row with both providers',async
 test('reduced motion lays the fan out without rotation',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await signIn(page);
+  await noHealth(page);
   await page.goto('/app/channels?lang=en');
   await expect(page.locator('.fan-card').first()).toBeVisible();
   const transforms=await page.locator('.fan-card').evaluateAll(cards=>cards.map(c=>getComputedStyle(c).transform));

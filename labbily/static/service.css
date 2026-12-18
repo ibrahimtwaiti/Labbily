@@ -246,3 +246,46 @@ html[data-theme] .pc-tabs.pc-tabs.pc-tabs.pc-tabs button:is(:hover,:active):not(
 .pc-timeline time{color:var(--secondary);white-space:nowrap}
 @media (max-width:1199px){.pc-grid{grid-template-columns:1fr}.pc-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.pc-figures{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-figures>div:nth-child(3){border-inline-start:0}.pc-figures>div:nth-child(n+3){border-block-start:1px solid var(--stroke)}.pc-actions{margin-inline-start:0}}
+/* P15.4 A: My channels (company admin) */
+.catalog-hero:has(.ch-mine){justify-items:stretch;text-align:start;padding-block-end:8px}
+.ch-mine{display:grid;gap:12px;min-inline-size:0}
+.ch-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.ch-head h2{margin:0;font-size:var(--fs-lg,18px)}
+.ch-head p{margin:2px 0 0;color:var(--secondary);font-size:var(--fs-sm,13px)}
+.ch-score{display:flex;flex-wrap:wrap;gap:8px}
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.ch-card{display:grid;gap:10px;align-content:start;padding:14px 16px;border:1px solid var(--stroke);border-radius:14px;background:var(--panel);min-inline-size:0;outline:none}
+.ch-card[data-status=broken]{border-color:var(--danger-border);box-shadow:0 0 0 3px var(--danger-surface)}
+.ch-card[data-status=quiet]{border-color:var(--warning-text)}
+.ch-card.ch-focus,.ch-card:focus-visible{outline:2px solid var(--action,currentColor);outline-offset:2px}
+.ch-top{display:flex;align-items:center;gap:10px;min-inline-size:0}
+.ch-top .channel-logo{inline-size:36px;block-size:36px;padding:6px;border:1px solid var(--stroke);border-radius:10px;background:var(--surface)}
+.ch-name{display:grid;min-inline-size:0;flex:1}
+.ch-name b{font-size:var(--fs-md,14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-name small{color:var(--secondary);font-size:var(--fs-xs,12px)}
+.ch-msg{margin:0;padding:8px 10px;border-radius:9px;font-size:var(--fs-sm,13px);background:var(--soft);color:var(--text)}
+.ch-msg[data-tone=warn]{background:var(--warning-surface);color:var(--warning-text)}
+.ch-msg[data-tone=bad]{background:var(--danger-surface);color:var(--danger-text)}
+.ch-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:end;margin:0;padding:10px 0;border-block:1px solid var(--stroke)}
+.ch-stats div{min-inline-size:0}
+.ch-stats dt{color:var(--secondary);font-size:var(--fs-xs,12px)}
+.ch-stats dd{margin:0;font-size:var(--fs-sm,13px);font-weight:650}
+.ch-trend{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ch-trend dd{display:flex;align-items:center;gap:6px;color:var(--secondary);font-weight:500;white-space:nowrap}
+.ch-spark{color:var(--action,currentColor)}
+.ch-card[data-status=broken] .ch-spark{color:var(--danger-text)}
+.ch-acts{display:flex;flex-wrap:wrap;gap:8px}
+.ch-acts button{min-block-size:36px}
+.ch-result{margin:0;font-size:var(--fs-sm,13px)}
+.ch-result:empty{display:none}
+.ch-result[data-tone=ok]{color:var(--success-text)}
+.ch-result[data-tone=bad]{color:var(--danger-text)}
+/* P15.4 A: the reconnect alert on Home and Inbox */
+.ch-alert{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 12px;padding:10px 14px;border:1px solid var(--danger-border);border-radius:12px;background:var(--danger-surface);color:var(--danger-text);font-size:var(--fs-sm,13px)}
+.ch-alert p{margin:0;flex:1;min-inline-size:200px}
+.ch-alert b{color:inherit}
+.ch-alert .ch-alert-close{inline-size:32px;block-size:32px;padding:0;display:grid;place-items:center}
+.ch-alert:first-child{margin:8px 8px 4px}
+/* The inbox fills the screen; with the alert above it, the two share that height. */
+.app-main:has(>.ch-alert+.inbox){display:grid;grid-template-rows:auto minmax(0,1fr);block-size:calc(100dvh - var(--topbar,56px))}
+html[data-theme] body:not(:has(.public-site)) .app-main>.ch-alert+.inbox.inbox{block-size:auto;min-block-size:0}
