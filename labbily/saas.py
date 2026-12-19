@@ -2,7 +2,7 @@
 import json
 from datetime import datetime, timezone
 from fastapi import Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from .db import transaction, one, rows, uid, now, audit, postgres
 from .main import user, provider, email
 from .security import permit, limit, digest, hash_password
@@ -26,6 +26,24 @@ class Plan(BaseModel):
     monthly_amount_minor:int=Field(ge=0,le=100000000)
     message_limit:int=Field(ge=0,le=10000000)
     limits:Limits=Field(default_factory=Limits)
+    # P15.3 B catalogue presentation: the yearly price is per month, billed yearly (sandbox, never collected).
+    description:str=Field(default='',max_length=160)
+    yearly_monthly_minor:int|None=Field(default=None,ge=0,le=100000000)
+    features:list[str]=Field(default_factory=list,max_length=12)
+    featured:bool=False
+    @model_validator(mode='after')
+    def catalogue(self):
+        self.description=self.description.strip();self.features=[f.strip() for f in self.features]
+        if any(not 1<=len(f)<=80 for f in self.features):raise ValueError('feature_length')
+        if self.yearly_monthly_minor is not None and self.yearly_monthly_minor>self.monthly_amount_minor:raise ValueError('yearly_above_monthly')
+        return self
+
+class PlanUpdate(Plan):
+    migrate_subscribers:bool=False
+
+class PlanState(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    active:bool
 
 class Subscription(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -71,6 +89,7 @@ def create_plan(data:Plan,u=Depends(user)):
     with transaction() as db:
         db.execute('INSERT INTO service_plans VALUES(?,?,?,?,?,1,?)',(ident,data.name,data.currency,data.monthly_amount_minor,data.message_limit,now()))
         db.execute('INSERT INTO service_plan_limits VALUES(?,?)',(ident,json.dumps(data.limits.model_dump())))
+        save_catalogue(db,ident,data)
         audit(db,u,'commerce.plan.created',ident,'sandbox')
     return {'id':ident,'mode':'sandbox'}
 
@@ -79,12 +98,9 @@ def assign(tenant_id:str,data:Subscription,u=Depends(user)):
     provider(u)
     with transaction() as db:
         lock_tenant(db,tenant_id)
-        plan=one(db,'SELECT * FROM service_plans WHERE id=? AND active=1',(data.plan_id,))
+        plan=plan_snapshot(db,data.plan_id)
         if not plan:raise HTTPException(404,'plan_not_found')
-        limit_row=one(db,'SELECT limits_json FROM service_plan_limits WHERE plan_id=?',(data.plan_id,))
-        from .entitlements import DEFAULT,counts
-        plan['limits']=json.loads(limit_row['limits_json']) if limit_row else DEFAULT
-        if any(n>plan['limits'][k] for k,n in counts(db,tenant_id).items()):raise HTTPException(409,'plan_below_current_usage')
+        if not fits(db,tenant_id,plan):raise HTTPException(409,'plan_below_current_usage')
         db.execute('INSERT INTO service_subscriptions VALUES(?,?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET plan_id=excluded.plan_id,snapshot=excluded.snapshot,status=excluded.status,updated_at=excluded.updated_at',(tenant_id,data.plan_id,json.dumps(plan),data.status,now()))
         audit(db,u,'commerce.subscription.assigned',tenant_id,data.status)
     return {'mode':'sandbox','status':data.status}
@@ -210,18 +226,59 @@ def choose_plan(data:Subscription,u=Depends(user)):
     return assign(u['tenant_id'],data,{**u,'role':'provider'})
 
 
+def plan_snapshot(db,ident):
+    """The frozen copy a subscription keeps: the active plan row with its limits."""
+    from .entitlements import DEFAULT
+    plan=one(db,'SELECT * FROM service_plans WHERE id=? AND active=1',(ident,))
+    if plan:
+        limit_row=one(db,'SELECT limits_json FROM service_plan_limits WHERE plan_id=?',(ident,))
+        plan['limits']=json.loads(limit_row['limits_json']) if limit_row else DEFAULT
+    return plan
+
+def fits(db,tid,plan):
+    from .entitlements import counts
+    return all(n<=plan['limits'][k] for k,n in counts(db,tid).items())
+
+def save_catalogue(db,ident,data):
+    if data.featured:db.execute('UPDATE service_plan_catalogue SET featured=0 WHERE plan_id<>?',(ident,))
+    db.execute('INSERT INTO service_plan_catalogue VALUES(?,?,?,?,?) ON CONFLICT(plan_id) DO UPDATE SET description=excluded.description,yearly_monthly_minor=excluded.yearly_monthly_minor,features_json=excluded.features_json,featured=excluded.featured',
+        (ident,data.description,data.yearly_monthly_minor,json.dumps(data.features,ensure_ascii=False),int(data.featured)))
+
 def plan_list(db,all_plans=False):
     from .entitlements import DEFAULT
-    plans=rows(db,'SELECT p.*,l.limits_json FROM service_plans p LEFT JOIN service_plan_limits l ON l.plan_id=p.id '+('' if all_plans else 'WHERE p.active=1 ')+'ORDER BY p.created_at')
-    for p in plans:p['limits']=json.loads(p.pop('limits_json') or json.dumps(DEFAULT))
+    plans=rows(db,'SELECT p.*,l.limits_json,c.description,c.yearly_monthly_minor,c.features_json,c.featured'+(',(SELECT count(*) FROM service_subscriptions s WHERE s.plan_id=p.id) AS subscribers' if all_plans else '')
+        +' FROM service_plans p LEFT JOIN service_plan_limits l ON l.plan_id=p.id LEFT JOIN service_plan_catalogue c ON c.plan_id=p.id '+('' if all_plans else 'WHERE p.active=1 ')+'ORDER BY p.monthly_amount_minor,p.created_at')
+    for p in plans:
+        p['limits']=json.loads(p.pop('limits_json') or json.dumps(DEFAULT))
+        p['features']=json.loads(p.pop('features_json') or '[]');p['description']=p['description'] or '';p['featured']=bool(p['featured'])
     return plans
 
 @router.patch('/api/admin/commerce/plans/{ident}')
-def plan_update(ident:str,data:Plan,u=Depends(user)):
-    provider(u)
+def plan_update(ident:str,data:PlanUpdate,u=Depends(user)):
+    provider(u);moved=kept=0
     with transaction() as db:
         if not one(db,'SELECT id FROM service_plans WHERE id=?',(ident,)):raise HTTPException(404,'plan_not_found')
         db.execute('UPDATE service_plans SET name=?,currency=?,monthly_amount_minor=?,message_limit=? WHERE id=?',(data.name,data.currency,data.monthly_amount_minor,data.message_limit,ident))
         db.execute('INSERT INTO service_plan_limits VALUES(?,?) ON CONFLICT(plan_id) DO UPDATE SET limits_json=excluded.limits_json',(ident,json.dumps(data.limits.model_dump())))
-        audit(db,u,'commerce.plan.updated',ident,'existing_subscriptions_unchanged')
-    return {'mode':'sandbox','existing_subscriptions':'unchanged_until_reassigned'}
+        save_catalogue(db,ident,data)
+        plan=plan_snapshot(db,ident)
+        if data.migrate_subscribers and plan:
+            # Status stays as it is; a company whose usage exceeds the new version keeps its copy.
+            for sub in rows(db,'SELECT tenant_id FROM service_subscriptions WHERE plan_id=? ORDER BY tenant_id',(ident,)):
+                lock_tenant(db,sub['tenant_id'])
+                if fits(db,sub['tenant_id'],plan):
+                    db.execute('UPDATE service_subscriptions SET snapshot=?,updated_at=? WHERE tenant_id=?',(json.dumps(plan),now(),sub['tenant_id']));moved+=1
+                else:kept+=1
+        audit(db,u,'commerce.plan.updated',ident,f'moved={moved};kept={kept}' if data.migrate_subscribers else 'existing_subscriptions_unchanged')
+    return {'mode':'sandbox','existing_subscriptions':'moved' if data.migrate_subscribers else 'unchanged_until_reassigned','moved':moved,'kept':kept}
+
+@router.post('/api/admin/commerce/plans/{ident}/active')
+def plan_state(ident:str,data:PlanState,u=Depends(user)):
+    """Archive or restore. Archived plans leave the public list; current subscribers keep their copy."""
+    provider(u)
+    with transaction() as db:
+        if not one(db,'SELECT id FROM service_plans WHERE id=?',(ident,)):raise HTTPException(404,'plan_not_found')
+        db.execute('UPDATE service_plans SET active=? WHERE id=?',(int(data.active),ident))
+        if not data.active:db.execute('UPDATE service_plan_catalogue SET featured=0 WHERE plan_id=?',(ident,))
+        audit(db,u,'commerce.plan.restored' if data.active else 'commerce.plan.archived',ident,'sandbox')
+    return {'mode':'sandbox','active':data.active}

@@ -6384,7 +6384,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Plan"
+                "$ref": "#/components/schemas/PlanUpdate"
               }
             }
           }
@@ -6437,6 +6437,81 @@
           }
         ],
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
+      }
+    },
+    "/api/admin/commerce/plans/{ident}/active": {
+      "post": {
+        "summary": "Plan State",
+        "description": "Archive or restore. Archived plans leave the public list; current subscribers keep their copy. Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role.",
+        "operationId": "plan_state_api_admin_commerce_plans__ident__active_post",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanState"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": [],
+            "CSRF": []
+          }
+        ]
       }
     },
     "/api/v2/zernio/start": {
@@ -32108,6 +32183,38 @@
           },
           "limits": {
             "$ref": "#/components/schemas/Limits"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Description",
+            "default": ""
+          },
+          "yearly_monthly_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Monthly Minor"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Features"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -32119,6 +32226,96 @@
           "message_limit"
         ],
         "title": "Plan"
+      },
+      "PlanState": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "active"
+        ],
+        "title": "PlanState"
+      },
+      "PlanUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency"
+          },
+          "monthly_amount_minor": {
+            "type": "integer",
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Monthly Amount Minor"
+          },
+          "message_limit": {
+            "type": "integer",
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Message Limit"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Description",
+            "default": ""
+          },
+          "yearly_monthly_minor": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yearly Monthly Minor"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Features"
+          },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured",
+            "default": false
+          },
+          "migrate_subscribers": {
+            "type": "boolean",
+            "title": "Migrate Subscribers",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "currency",
+          "monthly_amount_minor",
+          "message_limit"
+        ],
+        "title": "PlanUpdate"
       },
       "Playbook": {
         "properties": {

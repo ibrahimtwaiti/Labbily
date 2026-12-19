@@ -2,7 +2,7 @@
 
 // Navigation must know every allowed destination before its renderer is downloaded.
 menus.admin.push(['billing',sv('الخطة والاستهلاك','Plan and usage')]);
-menus.provider.push(['commerce',sv('الخطط والتسجيل','Plans and registrations')]);
+menus.provider.push(['commerce',sv('الخطط والاشتراكات','Plans and subscriptions')]);
 for (const role of Object.keys(menus)) {
   if (role !== 'provider') menus[role].push(['privacy',sv('الخصوصية وحذف البيانات','Privacy and deletion')]);
 }

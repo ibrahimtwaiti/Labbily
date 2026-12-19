@@ -1,8 +1,5 @@
 'use strict';
 const limitNames={seats:sv('المستخدمون','Seats'),channels:sv('القنوات','Channels'),meta_accounts:sv('حسابات Meta','Meta accounts'),api_requests:sv('طلبات API الشهرية','Monthly API requests')};
-const agentPlanNames={max_agents:sv('عدد الوكلاء','Agent count'),monthly_runs:sv('عمليات الذكاء الشهرية','Monthly AI operations'),knowledge_documents:sv('مستندات المعرفة','Knowledge documents')};
-function planFields(p={}){return Object.keys(agentPlanNames).map(k=>field(k,agentPlanNames[k],'number',p.limits?.[k]??({max_agents:3,monthly_runs:500,knowledge_documents:100}[k]))).join('')+field('name',sv('اسم الخطة','Plan name'),'text',p.name||'')+field('currency',sv('العملة مثل SAR','Currency e.g. SAR'),'text',p.currency||'SAR')+field('monthly_amount_minor',sv('المبلغ بأصغر وحدة: 100 = 1','Amount in minor units: 100 = 1'),'number',p.monthly_amount_minor??0)+field('message_limit',sv('حد الرسائل الشهري','Monthly message quota'),'number',p.message_limit??1000)+Object.keys(limitNames).map(k=>field(k,limitNames[k],'number',p.limits?.[k]??({seats:25,channels:10,meta_accounts:10,api_requests:10000}[k]))).join('')}
-function planBody(d){const limits={};for(const key of [...Object.keys(limitNames),...Object.keys(agentPlanNames)]){limits[key]=Number(d[key]);delete d[key]}return {...d,monthly_amount_minor:Number(d.monthly_amount_minor),message_limit:Number(d.message_limit),limits}}
 // BL-02/BL-05: resource usage and cost categories, each from its own source and never summed together.
 const resourceNames={contacts:sv('جهات الاتصال','Contacts'),teams:sv('الفرق','Teams'),workflows:sv('مسارات الأتمتة','Workflows'),published_workflows:sv('مسارات منشورة','Published workflows'),
  agents:sv('المساعدون الأذكياء','AI agents'),knowledge_documents:sv('مستندات المعرفة','Knowledge documents'),ai_calls:sv('عمليات الذكاء هذا الشهر','AI calls this month'),ai_tokens:sv('رموز الذكاء هذا الشهر','AI tokens this month')};
@@ -36,14 +33,110 @@ async function billingView(main){
  main.querySelector('#draft-invoice').onclick=async()=>{try{await send('/v2/billing/invoice','POST',{});await billingView(main)}catch(e){toast(e.message)}};
  main.querySelector('#change-plan').onclick=()=>{if(!available.plans.length){toast(sv('لا توجد خطط متاحة حاليًا','No plans available'));return}modal(sv('اختيار خطة','Select plan'),select('plan_id',sv('الخطة','Plan'),available.plans.map(p=>[p.id,p.name]))+`<p>${sv('تطبق الحدود فور الاختيار في البيئة التجريبية، ولا يُحصّل أي مبلغ.','Limits apply immediately in the sandbox; no money is charged.')}</p>`,d=>send('/v2/billing/plan','POST',{...d,status:'trial'}))};
 }
+// P15.3 B: plans catalogue (21st.dev Pricing Plan Toggle structure, Labbily tokens). Sandbox only: nothing is collected.
+const plNumber=v=>Number(v||0).toLocaleString(LANG==='en'?'en-US':'ar-SA-u-nu-latn');
+const plMoney=minor=>(minor/100).toLocaleString(LANG==='en'?'en-US':'ar-SA-u-nu-latn',{maximumFractionDigits:2});
+const plCurrency=c=>({SAR:sv('ر.س','SAR'),AED:sv('د.إ','AED'),USD:'$'}[c]||c);
+// Owner request 2026-12-19: currency is a choice between Saudi riyal and US dollar (an older plan keeps its own code in the list).
+function plCurrencies(current){const list=[['SAR',sv('ريال سعودي (SAR)','Saudi riyal (SAR)')],['USD',sv('دولار أمريكي (USD)','US dollar (USD)')]];return current&&!list.some(([c])=>c===current)?[...list,[current,current]]:list}
+function plSaving(p){return p.yearly_monthly_minor!=null&&p.monthly_amount_minor>0&&p.yearly_monthly_minor<p.monthly_amount_minor?Math.round((1-p.yearly_monthly_minor/p.monthly_amount_minor)*100):0}
+function plCard(p,yearly,preview=false){
+ const year=yearly&&plSaving(p)>0,price=year?p.yearly_monthly_minor:p.monthly_amount_minor,cur=esc(plCurrency(p.currency));
+ const box=(label,value)=>'<div><dt>'+label+'</dt><dd>'+plNumber(value)+'</dd></div>';
+ const subs=p.subscribers==null?'':'<span class="pl-subs">'+sv(plNumber(p.subscribers)+' شركة',plNumber(p.subscribers)+(p.subscribers===1?' company':' companies'))+'</span>';
+ return '<article class="pl-card'+(p.featured?' pl-pop':'')+'"'+(preview?'':' data-plan="'+esc(p.id)+'"')+' aria-label="'+esc(p.name)+'">'+
+  (p.featured?'<span class="pl-badge">'+sv('الأكثر طلباً','Most popular')+'</span>':'')+
+  '<header class="pl-top"><div><h3>'+esc(p.name||sv('خطة بلا اسم','Untitled plan'))+'</h3>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+'</div>'+subs+'</header>'+
+  '<p class="pl-price"><b>'+(price>0?plMoney(price):sv('مجانية','Free'))+'</b>'+(price>0?'<small>'+cur+' / '+sv('شهرياً','month')+'</small>':'')+(year?'<s aria-label="'+sv('بدلاً من','instead of')+' '+plMoney(p.monthly_amount_minor)+'">'+plMoney(p.monthly_amount_minor)+'</s>':'')+'</p>'+
+  '<p class="pl-billed">'+(year?sv(plMoney(price*12)+' '+plCurrency(p.currency)+' تُدفع سنوياً',plMoney(price*12)+' '+p.currency+' billed yearly'):price>0?sv('تُدفع شهرياً','Billed monthly'):sv('بلا رسوم','No charge'))+'</p>'+
+  '<dl class="pl-limits">'+box(sv('رسائل شهرياً','Messages / month'),p.message_limit)+box(sv('مقاعد','Seats'),p.limits.seats)+box(sv('قنوات','Channels'),p.limits.channels)+box(sv('وكلاء ذكاء','AI agents'),p.limits.max_agents)+'</dl>'+
+  (p.features.length?'<p class="pl-fl">'+sv('الميزات المشمولة','Included features')+'</p><ul class="pl-features">'+p.features.map(f=>'<li>'+esc(f)+'</li>').join('')+'</ul>':'')+
+  (preview?'':'<div class="pl-acts"><button type="button" class="'+(p.featured?'':'light')+'" data-plan-edit="'+esc(p.id)+'">'+sv('تعديل','Edit')+'</button><button type="button" class="light" data-plan-archive="'+esc(p.id)+'">'+sv('أرشفة','Archive')+'</button></div>')+
+ '</article>';
+}
+const plLimitFields=[['message_limit',sv('رسائل شهرياً','Messages / month'),1000],['seats',sv('مقاعد','Seats'),25],['channels',sv('قنوات','Channels'),10],['max_agents',sv('وكلاء ذكاء','AI agents'),3],['monthly_runs',sv('تشغيلات ذكاء شهرياً','AI runs / month'),500],['api_requests',sv('طلبات API شهرياً','API requests / month'),10000],['meta_accounts',sv('حسابات Meta','Meta accounts'),10],['knowledge_documents',sv('مستندات المعرفة','Knowledge documents'),100]];
+function plEditor(p){
+ const v=k=>k==='message_limit'?p?.message_limit:p?.limits?.[k];
+ const num=(name,label,value,step='1',required=true)=>'<label class="field">'+esc(label)+'<input name="'+name+'" type="number" min="0" step="'+step+'" inputmode="decimal" dir="ltr" value="'+esc(value??'')+'"'+(required?' required':'')+'></label>';
+ return '<div class="pl-editor"><div class="pl-edit-fields">'+
+  (p?'<p class="pl-sub">'+sv('على النسخة الحالية: '+plNumber(p.subscribers)+' شركة.','On the current version: '+plNumber(p.subscribers)+' companies.')+'</p>':'')+
+  '<div class="pl-row">'+field('name',sv('اسم الخطة','Plan name'),'text',p?.name||'')+'<label class="field">'+sv('الوصف القصير','Short description')+'<input name="description" maxlength="160" dir="auto" value="'+esc(p?.description||'')+'"></label></div>'+
+  '<div class="pl-row pl-row3">'+select('currency',sv('العملة','Currency'),plCurrencies(p?.currency),p?.currency||'SAR')+
+   num('monthly',sv('السعر الشهري','Monthly price'),p?p.monthly_amount_minor/100:'','0.01')+
+   num('yearly',sv('السعر السنوي للشهر (اختياري)','Yearly price per month (optional)'),p?.yearly_monthly_minor!=null?p.yearly_monthly_minor/100:'','0.01',false)+'</div>'+
+  '<p class="pl-hint" id="pl-saving" aria-live="polite"></p>'+
+  '<fieldset class="pl-set"><legend>'+sv('الحدود','Limits')+'</legend><div class="pl-row pl-row3">'+plLimitFields.map(([k,label,d])=>num(k,label,v(k)??d)).join('')+'</div></fieldset>'+
+  '<fieldset class="pl-set"><legend>'+sv('الميزات المعروضة','Listed features')+'</legend><ul class="pl-chips" id="pl-chips"></ul><div class="pl-chip-add"><input id="pl-feature" maxlength="80" dir="auto" aria-label="'+sv('ميزة جديدة','New feature')+'" placeholder="'+sv('مثل: حملات واتساب','e.g. WhatsApp campaigns')+'"><button type="button" class="light" id="pl-feature-add">'+sv('إضافة','Add')+'</button></div><input type="hidden" name="features"></fieldset>'+
+  '<label class="pl-switch"><span>'+sv('تمييزها كـ«الأكثر طلباً»','Mark as “Most popular”')+'</span><input type="checkbox" role="switch" name="featured"'+(p?.featured?' checked':'')+'></label>'+
+  (p?.subscribers?'<p class="pl-warn" role="note">'+sv('الحفظ يُنشئ نسخة جديدة. الشركات الحالية تبقى على نسختها إلى أن تنقلها.','Saving creates a new version. Current companies keep theirs until you move them.')+'</p><label class="pl-switch"><span>'+sv('نقل الشركات الحالية إلى النسخة الجديدة','Move current companies to the new version')+'<small>'+sv('من يتجاوز استهلاكه الحدود الجديدة يبقى على نسخته.','Any company over the new limits keeps its version.')+'</small></span><input type="checkbox" role="switch" name="migrate_subscribers"></label>':'')+
+ '</div><aside class="pl-preview" aria-label="'+sv('معاينة كما تراها الشركة','Preview as a company sees it')+'"><p class="pl-fl">'+sv('معاينة كما تراها الشركة','Preview as a company sees it')+'</p><div id="pl-preview"></div></aside></div>';
+}
+function plRead(form,features){
+ const d=Object.fromEntries(new FormData(form)),n=k=>Math.max(0,Math.round(Number(d[k])||0));
+ const limits={};for(const [k] of plLimitFields)if(k!=='message_limit')limits[k]=n(k);
+ const minor=k=>d[k]===''||d[k]==null?null:Math.max(0,Math.round(Number(d[k])*100));
+ return {name:(d.name||'').trim(),description:(d.description||'').trim(),currency:(d.currency||'').trim().toUpperCase(),monthly_amount_minor:minor('monthly')??0,yearly_monthly_minor:minor('yearly'),
+  message_limit:n('message_limit'),limits,features:[...features],featured:d.featured==='on',...(d.migrate_subscribers==='on'?{migrate_subscribers:true}:{})};
+}
+function plOpenEditor(plan){
+ modal(plan?sv('تعديل خطة «'+plan.name+'»','Edit plan “'+plan.name+'”'):sv('خطة جديدة','New plan'),plEditor(plan),async(_d,form)=>{
+  const body=plRead(form,features);
+  if(body.yearly_monthly_minor!=null&&body.yearly_monthly_minor>body.monthly_amount_minor)throw new Error(sv('السعر السنوي للشهر يجب ألا يتجاوز السعر الشهري.','The yearly price per month must not exceed the monthly price.'));
+  const r=await send(plan?'/admin/commerce/plans/'+encodeURIComponent(plan.id):'/admin/commerce/plans',plan?'PATCH':'POST',body);
+  if(r?.existing_subscriptions==='moved')toast(sv('نُقلت '+plNumber(r.moved)+' شركة'+(r.kept?'، وبقيت '+plNumber(r.kept)+' على نسختها':''),'Moved '+r.moved+(r.kept?', '+r.kept+' kept their version':'')));
+ });
+ const dialog=document.querySelector('dialog[open]'),form=dialog.querySelector('form');dialog.classList.add('pl-dialog');dialog.addEventListener('close',()=>dialog.classList.remove('pl-dialog'),{once:true});
+ const features=[...(plan?.features||[])],chips=form.querySelector('#pl-chips'),input=form.querySelector('#pl-feature');
+ const draw=()=>{
+  chips.innerHTML=features.map((f,i)=>'<li><span>'+esc(f)+'</span><button type="button" class="icon" data-chip="'+i+'" aria-label="'+esc(sv('حذف '+f,'Remove '+f))+'">'+icon('close')+'</button></li>').join('');
+  form.querySelector('[name=features]').value=JSON.stringify(features);
+  const preview=plRead(form,features),save=plSaving(preview);
+  form.querySelector('#pl-saving').textContent=preview.yearly_monthly_minor==null?'':save>0?sv('خصم سنوي '+plNumber(save)+'%','Yearly saving '+save+'%'):preview.yearly_monthly_minor>preview.monthly_amount_minor?sv('السعر السنوي للشهر أعلى من الشهري.','The yearly price per month is above the monthly price.'):'';
+  form.querySelector('#pl-preview').innerHTML=plCard({...preview,limits:{...preview.limits},subscribers:null},save>0,true);
+ };
+ const add=()=>{const f=input.value.trim();if(!f)return;if(features.length>=12){toast(sv('12 ميزة كحد أقصى','12 features at most'));return}if(!features.includes(f))features.push(f);input.value='';draw();input.focus()};
+ form.querySelector('#pl-feature-add').onclick=add;
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+ chips.addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;features.splice(Number(b.dataset.chip),1);draw();input.focus()});
+ form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
+}
 async function commerceView(main){
  const [r,tenants]=await Promise.all([api('/admin/commerce'),api('/admin/tenants')]);
- main.innerHTML=`<section class="card"><h1>${sv('إدارة الخطط التجريبية','Sandbox plans')}</h1><p>${sv('لا يتم تحصيل أي مبالغ. تحفظ الاشتراكات نسخة ثابتة من الخطة. تعديل الخطة لا يغير الاشتراكات السابقة حتى إعادة إسنادها.','No payments are collected. Subscriptions preserve a plan snapshot; editing a plan affects existing subscriptions only after reassignment.')}</p><button id="new-plan">${sv('إضافة خطة','Add plan')}</button> <button id="assign-plan">${sv('إسناد خطة لشركة','Assign plan')}</button>${table([sv('الخطة','Plan'),sv('الحدود','Limits'),sv('القيمة التجريبية','Sandbox amount'),''],r.plans.map(p=>`<tr><td>${esc(p.name)}</td><td>${Object.keys(limitNames).map(k=>`${limitNames[k]}: ${p.limits[k]}`).join('<br>')}<br>${sv('الرسائل','Messages')}: ${p.message_limit}</td><td>${p.monthly_amount_minor/100} ${esc(p.currency)}</td><td><button data-plan-edit="${esc(p.id)}">${sv('تعديل','Edit')}</button></td></tr>`))}<h2>${sv('طلبات التسجيل','Registrations')}</h2>${table([sv('الشركة','Company'),sv('الحالة','Status')],r.registrations.map(x=>`<tr><td>${esc(x.name)}<small>${esc(x.email)}</small></td><td>${esc(x.status)}</td></tr>`))}<p>${sv('يتحقق العميل من البريد قبل تفعيل حسابه التجريبي. تابع أخطاء الإرسال في شاشة البريد وطلبات الحذف.','Customers must verify email before trial access activates. Review delivery failures in Email and deletion jobs.')}</p></section>`;
+ const active=r.plans.filter(p=>p.active),archived=r.plans.filter(p=>!p.active),best=Math.max(0,...active.map(plSaving));
+ const requested=new URLSearchParams(location.search).get('workspace');
+ const state={tab:requested?'subs':'plans',yearly:best>0};
+ const waiting=r.registrations.filter(x=>x.status!=='approved').length;
+ const tabs=[['plans',sv('الخطط','Plans'),active.length],['subs',sv('الاشتراكات','Subscriptions'),r.subscriptions.length],['regs',sv('طلبات التسجيل','Registrations'),waiting]];
+ main.innerHTML=heading(sv('الخطط والاشتراكات','Plans and subscriptions'),sv('أنشئ خطط لابيلي، وحدّد حدودها وأسعارها، وتابع من يستخدمها.','Create Labbily plans, set their limits and prices, and see who uses them.'),button('new-plan',sv('+ خطة جديدة','+ New plan')))+
+  '<div class="pc-page pl-page"><div class="pc-tabs pl-tabs" role="group" aria-label="'+sv('أقسام الفوترة','Billing sections')+'">'+tabs.map(([k,label,count])=>'<button type="button" data-pl-tab="'+k+'" aria-pressed="'+(k===state.tab)+'"'+(k==='regs'&&count?' class="pc-tab-alert"':'')+'>'+label+' <span class="pc-count">'+plNumber(count)+'</span></button>').join('')+'</div>'+
+  '<p class="pl-sandbox" role="note"><span class="pc-pill pc-warn">'+sv('بيئة تجريبية','Sandbox')+'</span>'+sv('الأسعار للعرض والتخطيط فقط؛ لا يتم تحصيل أي مبلغ ولا تصدر فواتير ضريبية.','Prices are for display and planning only; nothing is charged and no tax invoices are issued.')+'</p>'+
+  '<section id="pl-plans" data-pl-panel="plans" aria-labelledby="pl-cat-title"><div class="pl-head"><div><h2 id="pl-cat-title">'+sv('كتالوج الخطط','Plan catalogue')+'</h2><p>'+sv('تعديل خطة يُطبَّق على الاشتراكات الجديدة فقط؛ الاشتراكات الحالية تحتفظ بنسختها.','Editing a plan applies to new subscriptions only; current ones keep their version.')+'</p></div>'+
+   (best>0?'<div class="pl-period" role="group" aria-label="'+sv('فترة العرض','Billing period')+'"><button type="button" data-period="month" aria-pressed="'+!state.yearly+'">'+sv('شهري','Monthly')+'</button><button type="button" data-period="year" aria-pressed="'+state.yearly+'">'+sv('سنوي','Yearly')+' <span>'+sv('وفّر حتى '+plNumber(best)+'%','Save up to '+best+'%')+'</span></button></div>':'')+'</div>'+
+   '<div class="pl-grid" id="pl-grid"></div>'+
+   (archived.length?'<div class="pl-archived"><h3>'+sv('خطط مؤرشفة','Archived plans')+' <span class="pc-chip">'+plNumber(archived.length)+'</span></h3><ul>'+archived.map(p=>'<li><div><b>'+esc(p.name)+'</b><span>'+sv('لا تظهر للشركات الجديدة','Hidden from new companies')+(p.subscribers?' · '+sv(plNumber(p.subscribers)+' شركة ما زالت عليها',p.subscribers+' still on it'):'')+'</span></div><button type="button" class="light" data-plan-restore="'+esc(p.id)+'">'+sv('إعادة التفعيل','Restore')+'</button></li>').join('')+'</ul></div>':'')+
+  '</section>'+
+  '<section id="pl-subs" data-pl-panel="subs" aria-label="'+sv('الاشتراكات','Subscriptions')+'"><div class="pl-head"><div><h2>'+sv('الاشتراكات','Subscriptions')+'</h2><p>'+sv('تحفظ كل شركة نسخة ثابتة من خطتها.','Each company keeps a fixed copy of its plan.')+'</p></div><button type="button" id="assign-plan">'+sv('إسناد خطة لشركة','Assign plan')+'</button></div></section>'+
+  '<section id="pl-regs" data-pl-panel="regs" class="pc-card pl-regs" aria-label="'+sv('طلبات التسجيل','Registrations')+'">'+table([sv('الشركة','Company'),sv('الحالة','Status')],r.registrations.map(x=>`<tr><td>${esc(x.name)}<small>${esc(x.email)}</small></td><td>${esc(x.status)}</td></tr>`))+'<p class="pl-hint">'+sv('يتحقق العميل من البريد قبل تفعيل حسابه التجريبي. تابع أخطاء الإرسال في شاشة البريد وطلبات الحذف.','Customers must verify email before trial access activates. Review delivery failures in Email and deletion jobs.')+'</p></section></div>';
+ const grid=main.querySelector('#pl-grid');
+ const draw=()=>{grid.innerHTML=active.length?active.map(p=>plCard(p,state.yearly)).join(''):'<div class="pc-card pl-empty">'+sv('لا توجد خطط فعّالة. أنشئ أول خطة لتظهر للشركات.','No active plans. Create the first one so companies can choose it.')+'</div>'};
+ const show=()=>main.querySelectorAll('[data-pl-panel]').forEach(s=>s.hidden=s.dataset.plPanel!==state.tab);
+ draw();show();
+ main.querySelectorAll('[data-pl-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.plTab;main.querySelectorAll('[data-pl-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show()});
+ main.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{state.yearly=b.dataset.period==='year';main.querySelectorAll('[data-period]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw()});
+ main.querySelector('#new-plan').onclick=()=>plOpenEditor(null);
+ grid.addEventListener('click',async e=>{
+  const edit=e.target.closest('[data-plan-edit]'),arch=e.target.closest('[data-plan-archive]');
+  if(edit)plOpenEditor(active.find(p=>p.id===edit.dataset.planEdit));
+  if(arch){const p=active.find(x=>x.id===arch.dataset.planArchive);
+   if(!(await confirmDialog({title:sv('أرشفة «'+p.name+'»؟','Archive “'+p.name+'”?'),body:sv('تختفي الخطة عن الشركات الجديدة. '+(p.subscribers?plNumber(p.subscribers)+' شركة تبقى عليها كما هي.':''),'The plan is hidden from new companies. '+(p.subscribers?p.subscribers+' current companies stay on it.':'')),confirm:sv('أرشفة','Archive'),cancel:sv('إلغاء','Cancel')})))return;
+   try{await send('/admin/commerce/plans/'+encodeURIComponent(p.id)+'/active','POST',{active:false});toast(sv('أُرشفت الخطة','Plan archived'));await commerceView(main)}catch(err){toast(err.message)}}
+ });
+ main.querySelectorAll('[data-plan-restore]').forEach(b=>b.onclick=async()=>{try{await send('/admin/commerce/plans/'+encodeURIComponent(b.dataset.planRestore)+'/active','POST',{active:true});toast(sv('أُعيد تفعيل الخطة','Plan restored'));await commerceView(main)}catch(err){toast(err.message)}});
  const details=document.createElement('section');details.className='card';
  details.innerHTML='<h2>'+sv('الاشتراك والفواتير التجريبية حسب الشركة','Workspace subscription and sandbox invoices')+'</h2>'+
   filterBar(sv('الفوترة حسب الشركة','Billing by workspace'),select('billing_workspace',sv('الشركة','Workspace'),[['',sv('اختر شركة','Select a workspace')],...tenants.map(t=>[t.id,t.name])]))+
   '<div id="provider-billing-snapshot"></div>';
- main.append(details);
+ main.querySelector('#pl-subs').append(details);
  const workspace=details.querySelector('[name=billing_workspace]');
  const panel=details.querySelector('#provider-billing-snapshot');
  let billingRequest=0;
@@ -79,11 +172,9 @@ async function commerceView(main){
  }
  function escapeAmount(plan){return esc(plan.monthly_amount_minor/100)+' <bdi>'+esc(plan.currency)+'</bdi>'}
  workspace.onchange=showBilling;
- const requested=new URLSearchParams(location.search).get('workspace');
+
  if(tenants.some(tenant=>tenant.id===requested)){workspace.value=requested;await showBilling()}
- main.querySelector('#new-plan').onclick=()=>modal(sv('خطة تجريبية','Sandbox plan'),planFields(),d=>send('/admin/commerce/plans','POST',planBody(d)));
- main.querySelectorAll('[data-plan-edit]').forEach(b=>b.onclick=()=>modal(sv('تعديل الخطة','Edit plan'),planFields(r.plans.find(p=>p.id===b.dataset.planEdit)),d=>send('/admin/commerce/plans/'+b.dataset.planEdit,'PATCH',planBody(d))));
- main.querySelector('#assign-plan').onclick=()=>{if(!r.plans.length||!tenants.length){toast(sv('أضف خطة وشركة أولًا','Add a plan and workspace first'));return}modal(sv('إسناد خطة','Assign plan'),select('tenant_id',sv('الشركة','Company'),tenants.map(t=>[t.id,t.name]),workspace.value)+select('plan_id',sv('الخطة','Plan'),r.plans.filter(p=>p.active).map(p=>[p.id,p.name]))+select('status',sv('الحالة','Status'),[['trial',sv('تجريبية','Trial')],['paused',sv('موقوفة','Paused')]]),d=>send('/admin/commerce/subscriptions/'+d.tenant_id,'PUT',{plan_id:d.plan_id,status:d.status}))};
+ main.querySelector('#assign-plan').onclick=()=>{if(!active.length||!tenants.length){toast(sv('أضف خطة وشركة أولًا','Add a plan and workspace first'));return}modal(sv('إسناد خطة','Assign plan'),select('tenant_id',sv('الشركة','Company'),tenants.map(t=>[t.id,t.name]),workspace.value)+select('plan_id',sv('الخطة','Plan'),active.map(p=>[p.id,p.name]))+select('status',sv('الحالة','Status'),[['trial',sv('تجريبية','Trial')],['paused',sv('موقوفة','Paused')]]),d=>send('/admin/commerce/subscriptions/'+d.tenant_id,'PUT',{plan_id:d.plan_id,status:d.status}))};
 }
 async function signupPage(){
  const available=await api('/public/plans');

@@ -1,0 +1,2 @@
+CREATE TABLE service_plan_catalogue(plan_id TEXT PRIMARY KEY REFERENCES service_plans(id),description TEXT NOT NULL DEFAULT '',yearly_monthly_minor BIGINT CHECK(yearly_monthly_minor IS NULL OR yearly_monthly_minor>=0),features_json TEXT NOT NULL DEFAULT '[]',featured INTEGER NOT NULL DEFAULT 0 CHECK(featured IN (0,1)));
+INSERT INTO schema_migrations(version,applied_at) VALUES(49,CURRENT_TIMESTAMP);
