@@ -49,6 +49,7 @@ class Subscription(BaseModel):
     model_config=ConfigDict(extra='forbid')
     plan_id:str=Field(min_length=1,max_length=80)
     status:str=Field(pattern=r'^(trial|paused)$')
+    billing_cycle:str=Field(default='monthly',pattern=r'^(monthly|yearly)$')
 
 class Registration(BaseModel):
     model_config=ConfigDict(extra='forbid')
@@ -100,9 +101,11 @@ def assign(tenant_id:str,data:Subscription,u=Depends(user)):
         lock_tenant(db,tenant_id)
         plan=plan_snapshot(db,data.plan_id)
         if not plan:raise HTTPException(404,'plan_not_found')
+        if data.billing_cycle=='yearly' and plan.get('yearly_monthly_minor') is None:raise HTTPException(422,'yearly_price_missing')
         if not fits(db,tenant_id,plan):raise HTTPException(409,'plan_below_current_usage')
         db.execute('INSERT INTO service_subscriptions VALUES(?,?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET plan_id=excluded.plan_id,snapshot=excluded.snapshot,status=excluded.status,updated_at=excluded.updated_at',(tenant_id,data.plan_id,json.dumps(plan),data.status,now()))
-        audit(db,u,'commerce.subscription.assigned',tenant_id,data.status)
+        db.execute('INSERT INTO service_subscription_terms VALUES(?,?) ON CONFLICT(tenant_id) DO UPDATE SET billing_cycle=excluded.billing_cycle',(tenant_id,data.billing_cycle))
+        audit(db,u,'commerce.subscription.assigned',tenant_id,data.status+':'+data.billing_cycle)
     return {'mode':'sandbox','status':data.status}
 
 @router.get('/api/v2/billing')
@@ -233,7 +236,47 @@ def plan_snapshot(db,ident):
     if plan:
         limit_row=one(db,'SELECT limits_json FROM service_plan_limits WHERE plan_id=?',(ident,))
         plan['limits']=json.loads(limit_row['limits_json']) if limit_row else DEFAULT
+        catalogue=one(db,'SELECT yearly_monthly_minor FROM service_plan_catalogue WHERE plan_id=?',(ident,))
+        plan['yearly_monthly_minor']=catalogue['yearly_monthly_minor'] if catalogue else None
     return plan
+
+VERSION_FIELDS=('name','currency','monthly_amount_minor','message_limit','limits','yearly_monthly_minor')
+def outdated(snapshot,current):
+    # A copy taken before P15.3 B has no yearly price; that alone does not make it older.
+    return current is None or any(snapshot.get(k,current.get(k) if k=='yearly_monthly_minor' else None)!=current.get(k) for k in VERSION_FIELDS)
+
+@router.get('/api/admin/commerce/subscriptions')
+def subscriptions(u=Depends(user)):
+    """P15.3 B step 2: every company with its plan copy, billing cycle and usage against the copy's limits.
+    Grouped queries (one per resource) instead of one round per company."""
+    provider(u)
+    with transaction() as db:
+        tenants=rows(db,'SELECT id,name FROM tenants ORDER BY name')
+        subs={r['tenant_id']:r for r in rows(db,'SELECT s.*,t.billing_cycle FROM service_subscriptions s LEFT JOIN service_subscription_terms t ON t.tenant_id=s.tenant_id')}
+        grouped=lambda sql,*args:{r['tenant_id']:r['n'] for r in rows(db,sql,args)}
+        seats=grouped('SELECT tenant_id,count(*) AS n FROM users WHERE active=1 AND tenant_id IS NOT NULL GROUP BY tenant_id')
+        service=grouped("SELECT tenant_id,count(*) AS n FROM service_accounts WHERE state!='disconnected' GROUP BY tenant_id")
+        meta=grouped("SELECT tenant_id,count(*) AS n FROM service_accounts WHERE state!='disconnected' AND channel IN ('whatsapp','instagram','messenger') GROUP BY tenant_id")
+        legacy=grouped("SELECT tenant_id,count(*) AS n FROM channels WHERE status!='disconnected' GROUP BY tenant_id")
+        data=grouped("SELECT tenant_id,count(*) AS n FROM meta_data_connections WHERE state!='disconnected' GROUP BY tenant_id")
+        messages=grouped("SELECT tenant_id,used AS n FROM service_usage_counters WHERE period=? AND metric='outbound_messages'",period())
+        current={}
+        result=[]
+        for t in tenants:
+            tid=t['id'];sub=subs.get(tid);snap=json.loads(sub['snapshot']) if sub else {}
+            limits=snap.get('limits') or {}
+            used={'seats':seats.get(tid,0),'channels':service.get(tid,0)+legacy.get(tid,0),'meta_accounts':meta.get(tid,0)+legacy.get(tid,0)+data.get(tid,0)}
+            usage={k:{'used':v,'limit':limits.get(k) if sub else None} for k,v in used.items()}
+            usage['messages']={'used':messages.get(tid,0),'limit':snap.get('message_limit') if sub else None}
+            subscription=None
+            if sub:
+                if sub['plan_id'] not in current:current[sub['plan_id']]=plan_snapshot(db,sub['plan_id'])
+                cycle=sub['billing_cycle'] or 'monthly'
+                amount=snap.get('yearly_monthly_minor') if cycle=='yearly' and snap.get('yearly_monthly_minor') is not None else snap.get('monthly_amount_minor')
+                subscription={'plan_id':sub['plan_id'],'plan':snap.get('name'),'status':sub['status'],'billing_cycle':cycle,'amount_minor':amount,'currency':snap.get('currency'),
+                    'updated_at':sub['updated_at'],'outdated':outdated(snap,current[sub['plan_id']])}
+            result.append({'id':tid,'name':t['name'],'subscription':subscription,'usage':usage})
+    return {'mode':'sandbox','period':period(),'companies':result}
 
 def fits(db,tid,plan):
     from .entitlements import counts

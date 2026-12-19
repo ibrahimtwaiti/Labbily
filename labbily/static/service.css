@@ -435,3 +435,45 @@ html[data-theme] .pl-chips.pl-chips button.icon,.pl-chips.pl-chips button.icon{m
 .pl-preview .pl-card{transform:none}
 .pl-preview .pl-pop{margin-block-start:10px}
 @media (max-width:760px){.pl-editor,.pl-row,.pl-row3{grid-template-columns:minmax(0,1fr)}.pl-preview{position:static}.pl-head{align-items:flex-start}}
+/* P15.3 B step 2: subscriptions table and change-plan dialog. */
+#pl-subs{display:grid;gap:16px}
+.sb-table td,.sb-table th{vertical-align:middle}
+html[data-theme] body :is(button).link-button.sb-name.sb-name.sb-name:not(:disabled){padding:0;min-height:0;color:var(--text);font-size:inherit;font-weight:700;text-decoration:none;background:none}
+html[data-theme] body :is(button).link-button.sb-name.sb-name.sb-name:not(:disabled):hover{text-decoration:underline;background:none}
+.sb-sub{display:block;color:var(--secondary);font-size:12px}
+.sb-none{color:var(--secondary)}
+.sb-old{display:inline-block;margin-inline-start:4px;padding:0 7px;border-radius:999px;background:var(--warning-surface);color:var(--warning-text);font-size:11px;font-weight:700}
+.sb-meter{display:grid;gap:4px;min-inline-size:110px}
+.sb-meter b{font-size:12.5px;font-variant-numeric:tabular-nums}.sb-meter small{color:var(--secondary);font-weight:400}
+.sb-meter progress{inline-size:100%;block-size:6px;border:0;border-radius:999px;overflow:hidden;appearance:none;background:var(--soft);accent-color:var(--text)}
+.sb-meter progress::-webkit-progress-bar{background:var(--soft);border-radius:999px}
+.sb-meter progress::-webkit-progress-value{background:var(--text);border-radius:999px}
+.sb-meter progress::-moz-progress-bar{background:var(--text);border-radius:999px}
+.sb-meter[data-tone=near] b{color:var(--warning-text)}
+.sb-meter[data-tone=near] progress::-webkit-progress-value{background:#D97706}.sb-meter[data-tone=near] progress::-moz-progress-bar{background:#D97706}
+.sb-meter[data-tone=over] b{color:var(--danger-text)}
+.sb-meter[data-tone=over] progress::-webkit-progress-value{background:var(--danger-text)}.sb-meter[data-tone=over] progress::-moz-progress-bar{background:var(--danger-text)}
+@media (min-width:761px){dialog.v3-form-dialog.sb-dialog{inline-size:min(660px,calc(100vw - 32px))}}
+.sb-dialog .form-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sb-plans{display:grid;gap:8px;margin:0;padding:0;border:0;min-width:0}
+.sb-opt{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--stroke);border-radius:11px;cursor:pointer}
+.sb-opt:has(:checked){border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
+.sb-opt input{inline-size:18px;block-size:18px;flex:none;accent-color:var(--action);margin:0}
+.sb-opt b{display:block}.sb-opt small{color:var(--secondary);font-size:12px}
+.sb-cur{padding:0 8px;border-radius:999px;background:var(--soft);color:var(--secondary);font-size:11px}
+.sb-compare{overflow-x:auto}
+.sb-compare table{inline-size:100%;border-collapse:collapse;font-size:12.5px}
+.sb-compare :is(th,td){padding:8px 10px;border-block-end:1px solid var(--stroke);text-align:start;font-variant-numeric:tabular-nums}
+.sb-compare thead th{font-size:11.5px;color:var(--secondary);background:var(--panel-alt)}
+.sb-compare td:last-child{text-align:end;font-weight:700}
+.sb-ok{color:var(--success-text)}.sb-no{color:var(--danger-text)}.sb-up{color:var(--success-text)}.sb-down{color:var(--warning-text)}
+.sb-seg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0;padding:0;border:0;min-width:0}
+.sb-seg legend{float:inline-start;margin-inline-end:12px;font-size:var(--fs-sm,13px);font-weight:700}
+.sb-seg>div{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:9px;background:var(--soft)}
+.sb-seg-opt{position:relative;display:inline-flex}
+.sb-seg-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sb-seg-opt span{padding:5px 12px;border-radius:7px;font-size:12.5px;color:var(--secondary)}
+.sb-seg-opt input:checked+span{background:var(--panel);color:var(--text);font-weight:700;box-shadow:var(--lift)}
+.sb-seg-opt input:focus-visible+span{outline:2px solid var(--focus-ring);outline-offset:1px}
+.sb-seg-opt input:disabled+span{opacity:.45}
+.sb-price{margin:0;color:var(--secondary);font-size:12.5px}

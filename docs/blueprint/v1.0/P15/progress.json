@@ -22,7 +22,7 @@
     },
     {
       "id": "P15.3",
-      "work": "provider inner pages: companies (A, done); plans (B): step 1 catalogue done, steps 2-4 not started; operations not started",
+      "work": "provider inner pages: companies (A, done); plans (B): step 1 catalogue and step 2 subscriptions done, steps 3-4 not started; operations not started",
       "commits": "7d6ec71..987ae30",
       "status": "owner_review"
     },

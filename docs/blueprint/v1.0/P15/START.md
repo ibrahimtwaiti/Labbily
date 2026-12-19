@@ -12,7 +12,7 @@ This P15 is new. The earlier P15 (inbox rebuild) was reverted in `10ee973` at th
 |---|---|---|---|
 | P15.1 | Channel visibility: the provider shows or hides the direct Meta connection and Zernio channels for all, selected or no companies; simulated connect flow; coloured channel logos and channel rows ([design](../../../superpowers/specs/2026-12-18-channel-visibility-design.md)) | `f6df6e8..b7c07b3` | owner review |
 | P15.2 | Provider home: `GET /api/admin/dashboard`, attention strip, KPI sparklines, trend, subscription ring, companies, queue health; provider menu in four groups ([design](../../../superpowers/specs/2026-12-18-provider-dashboard-design.md)) | `dff4d08..aad812d` | owner review |
-| P15.3 | Provider inner pages, one at a time: companies (A), operations, plans | `7d6ec71..987ae30` (A); B step 1: see STATE | A: companies list and company page, owner review. B plans: step 1 catalogue done (owner review); steps 2–4 (subscriptions, add-ons, summary) not started; operations not started |
+| P15.3 | Provider inner pages, one at a time: companies (A), operations, plans | `7d6ec71..987ae30` (A); B step 1: see STATE | A: companies list and company page, owner review. B plans: steps 1 catalogue and 2 subscriptions done (owner review); steps 3–4 (add-ons, summary) not started; operations not started |
 | P15.4 | Company workspace, in order: channel health (A), home dashboard (B), guided first connection (C) | `7a67726..3e6bd08` (A, B, C) | A: My channels, reconnect alert, notification link; B: Your day strip on Home; C: guided first connection; owner review |
 
 ## Note on P13 code

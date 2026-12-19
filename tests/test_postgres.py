@@ -253,6 +253,28 @@ class PostgreSQLAcceptance(unittest.TestCase):
             self.assertEqual(client.post('/api/admin/commerce/plans/'+second+'/active',json={'active':False}).status_code,200)
             self.assertNotIn(second,[p['id'] for p in client.get('/api/public/plans').json()['plans']])
 
+    def test_p15_subscriptions_table_on_postgresql(self):
+        """P15.3 B step 2: the grouped usage queries, billing cycle upsert and older-version flag run on PostgreSQL."""
+        tenant=uid()
+        with transaction() as db:
+            db.execute('INSERT INTO tenants(id,name,created_at) VALUES(?,?,?)',(tenant,'p15s-'+tenant,now()))
+            create_account(db,uid(),tenant,'p15s-'+tenant+'@example.test','Admin',hash_password(self.password),'admin',now())
+            owner=one(db,"SELECT email FROM users WHERE role='provider'")
+            address=owner['email'] if owner else 'pg-owner@example.test'
+            if not owner:create_account(db,uid(),None,address,'PG Owner',hash_password(self.password),'provider',now())
+        base={'name':'PG subs','currency':'SAR','monthly_amount_minor':29900,'yearly_monthly_minor':23900,'message_limit':10,'limits':{'seats':5,'channels':2}}
+        with TestClient(app) as client:
+            client.headers['Origin']='http://localhost:8000'
+            client.post('/api/auth/login',json={'email':address,'password':self.password});client.headers['X-CSRF-Token']=client.get('/api/me').json()['csrf']
+            plan=client.post('/api/admin/commerce/plans',json=base).json()['id']
+            for cycle in ('monthly','yearly'):
+                self.assertEqual(client.put('/api/admin/commerce/subscriptions/'+tenant,json={'plan_id':plan,'status':'trial','billing_cycle':cycle}).status_code,200)
+            client.patch('/api/admin/commerce/plans/'+plan,json={**base,'message_limit':20}).raise_for_status()
+            book=client.get('/api/admin/commerce/subscriptions')
+            self.assertEqual(book.status_code,200,book.text)
+            row=next(c for c in book.json()['companies'] if c['id']==tenant)
+            self.assertEqual((row['subscription']['billing_cycle'],row['subscription']['outdated'],row['usage']['seats'],row['usage']['messages']),('yearly',True,{'used':1,'limit':5},{'used':0,'limit':10}))
+
     def test_p3_api_keys_and_webhook_delivery_claims_on_postgresql(self):
         """API keys, the event outbox and SKIP LOCKED delivery claims run on PostgreSQL, scoped to the tenant."""
         from unittest.mock import patch

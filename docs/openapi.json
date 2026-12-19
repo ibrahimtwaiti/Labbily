@@ -6364,6 +6364,52 @@
         "description": " Same-origin JSON is required. Tenant identity comes from the session; provider delegation requires the provider role."
       }
     },
+    "/api/admin/commerce/subscriptions": {
+      "get": {
+        "summary": "Subscriptions",
+        "description": "P15.3 B step 2: every company with its plan copy, billing cycle and usage against the copy's limits.\nGrouped queries (one per resource) instead of one round per company.",
+        "operationId": "subscriptions_api_admin_commerce_subscriptions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Forbidden, invalid state, CSRF or webhook signature"
+          },
+          "404": {
+            "description": "Resource not in authorized workspace"
+          },
+          "409": {
+            "description": "Conflict, quota or unmet prerequisites"
+          },
+          "422": {
+            "description": "Invalid request (credentials are not reflected)"
+          },
+          "429": {
+            "description": "Rate or monthly API limit"
+          },
+          "502": {
+            "description": "Sanitized upstream error"
+          },
+          "503": {
+            "description": "Required configuration unavailable"
+          }
+        },
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/admin/commerce/plans/{ident}": {
       "patch": {
         "summary": "Plan Update",
@@ -34154,6 +34200,12 @@
             "type": "string",
             "pattern": "^(trial|paused)$",
             "title": "Status"
+          },
+          "billing_cycle": {
+            "type": "string",
+            "pattern": "^(monthly|yearly)$",
+            "title": "Billing Cycle",
+            "default": "monthly"
           }
         },
         "additionalProperties": false,

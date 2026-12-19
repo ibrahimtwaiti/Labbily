@@ -100,13 +100,88 @@ function plOpenEditor(plan){
  chips.addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(!b)return;features.splice(Number(b.dataset.chip),1);draw();input.focus()});
  form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
 }
+// P15.3 B step 2: subscriptions table and change-plan dialog (docs/superpowers/specs/2026-12-19-provider-subscriptions-design.md).
+const sbKeys=[['messages',sv('الرسائل · هذا الشهر','Messages · this month')],['seats',sv('المقاعد','Seats')],['channels',sv('القنوات','Channels')]];
+const sbBlocking=[['seats',sv('مقاعد','Seats')],['channels',sv('قنوات','Channels')],['meta_accounts',sv('حسابات Meta','Meta accounts')]];
+function sbTone(u){return !u.limit?'ok':u.used>=u.limit?'over':u.used/u.limit>=.8?'near':'ok'}
+function sbNear(c){return !!c.subscription&&['messages','seats','channels','meta_accounts'].some(k=>sbTone(c.usage[k])!=='ok')}
+function sbMeter(u,label){
+ if(u.limit==null)return '<span class="sb-none">—</span>';
+ return '<div class="sb-meter" data-tone="'+sbTone(u)+'"><b>'+plNumber(u.used)+' <small>/ '+plNumber(u.limit)+'</small></b><progress max="'+Math.max(1,u.limit)+'" value="'+Math.min(u.used,u.limit)+'" aria-label="'+esc(label+' '+u.used+' / '+u.limit)+'"></progress></div>';
+}
+function sbPrice(minor,currency,cycle){return minor==null?'':(minor>0?plMoney(minor)+' '+esc(plCurrency(currency)):sv('مجانية','Free'))+' · '+(cycle==='yearly'?sv('سنوي','yearly'):sv('شهري','monthly'))}
+function sbTable(panel,book,plans,openBilling){
+ const all=book.companies,state={tab:'all',query:'',plan:''};
+ const count=f=>all.filter(f).length;
+ const tabs=[['all',sv('الكل','All'),all.length],['trial',sv('تجريبية','Trial'),count(c=>c.subscription?.status==='trial')],['paused',sv('موقوفة','Paused'),count(c=>c.subscription?.status==='paused')],['near',sv('قاربت حدودها','Near limits'),count(sbNear)],['none',sv('بلا خطة','No plan'),count(c=>!c.subscription)]];
+ const planNames=[...new Set(all.map(c=>c.subscription?.plan).filter(Boolean))].sort();
+ panel.innerHTML='<div class="pc-card"><div class="pc-bar"><div class="pc-tabs" role="group" aria-label="'+sv('تصفية الاشتراكات','Filter subscriptions')+'">'+tabs.map(([k,l,n])=>'<button type="button" data-sb-tab="'+k+'" aria-pressed="'+(k==='all')+'"'+(k==='near'&&n?' class="pc-tab-alert"':'')+'>'+l+' <span class="pc-count">'+plNumber(n)+'</span></button>').join('')+'</div>'+
+  '<label class="pc-search">'+icon('search')+'<input type="search" id="sb-search" placeholder="'+sv('ابحث باسم الشركة أو المعرّف','Search by company name or ID')+'" aria-label="'+sv('ابحث باسم الشركة أو المعرّف','Search by company name or ID')+'"></label>'+
+  '<label class="pc-select"><span class="visually-hidden">'+sv('الخطة','Plan')+'</span><select id="sb-plan"><option value="">'+sv('كل الخطط','All plans')+'</option>'+planNames.map(n=>'<option>'+esc(n)+'</option>').join('')+'</select></label></div>'+
+  '<div class="pc-table sb-table" role="region" tabindex="0" aria-label="'+sv('قائمة الاشتراكات','Subscriptions list')+'"><table><thead><tr><th scope="col">'+sv('الشركة','Company')+'</th><th scope="col">'+sv('الخطة','Plan')+'</th><th scope="col">'+sv('الحالة','Status')+'</th>'+sbKeys.map(([,l])=>'<th scope="col">'+l+'</th>').join('')+'<th scope="col">'+sv('آخر تغيير','Last change')+'</th><th scope="col"><span class="visually-hidden">'+sv('إجراء','Action')+'</span></th></tr></thead><tbody id="sb-rows"></tbody></table></div>'+
+  '<p class="pc-foot">'+sv('البرتقالي من 80%، والأحمر عند بلوغ الحد. «نسخة أقدم»: الشركة على نسخة سابقة من خطتها.','Amber from 80%, red at the limit. “Older version”: the company is on an earlier copy of its plan.')+'</p></div>';
+ const status=s=>s==='trial'?'<span class="pc-pill pc-ok">'+sv('تجريبية','Trial')+'</span>':s==='paused'?'<span class="pc-pill pc-warn">'+sv('موقوفة','Paused')+'</span>':'<span class="pc-pill">'+sv('بلا خطة','No plan')+'</span>';
+ const when=v=>v?new Date(v).toLocaleDateString(LANG==='en'?'en-GB':'ar-SA-u-nu-latn',{day:'numeric',month:'short',year:'numeric'}):'—';
+ const row=c=>{const s=c.subscription;return '<tr'+(sbNear(c)?' class="pc-flag"':'')+'><th scope="row"><span class="pd-company"><span><button type="button" class="link-button sb-name" data-sb-company="'+esc(c.id)+'">'+esc(c.name)+'</button><small dir="ltr">'+esc(c.id)+'</small></span></span></th>'+
+  '<td>'+(s?'<b>'+esc(s.plan||'—')+'</b>'+(s.outdated?' <span class="sb-old">'+sv('نسخة أقدم','Older version')+'</span>':'')+'<small class="sb-sub">'+sbPrice(s.amount_minor,s.currency,s.billing_cycle)+'</small>':'<span class="sb-none">'+sv('لا توجد خطة','No plan')+'</span>')+'</td>'+
+  '<td>'+status(s?.status)+'</td>'+sbKeys.map(([k,l])=>'<td>'+sbMeter(c.usage[k],l)+'</td>').join('')+'<td class="pd-muted">'+when(s?.updated_at)+'</td>'+
+  '<td><button type="button" class="light" data-sb-change="'+esc(c.id)+'">'+(s?sv('تغيير الخطة','Change plan'):sv('إسناد خطة','Assign plan'))+'</button></td></tr>'};
+ const draw=()=>{const q=state.query.trim().toLowerCase();
+  const shown=all.filter(c=>(state.tab==='all'||(state.tab==='none'?!c.subscription:state.tab==='near'?sbNear(c):c.subscription?.status===state.tab))&&(!state.plan||c.subscription?.plan===state.plan)&&(!q||c.name.toLowerCase().includes(q)||c.id.toLowerCase().includes(q)));
+  panel.querySelector('#sb-rows').innerHTML=shown.length?shown.map(row).join(''):'<tr><td colspan="8" class="pc-none">'+(all.length?sv('لا توجد شركات مطابقة','No matching companies'):sv('لا توجد شركات بعد.','No companies yet.'))+'</td></tr>'};
+ draw();
+ panel.querySelectorAll('[data-sb-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.sbTab;panel.querySelectorAll('[data-sb-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw()});
+ panel.querySelector('#sb-search').oninput=e=>{state.query=e.target.value;draw()};
+ panel.querySelector('#sb-plan').onchange=e=>{state.plan=e.target.value;draw()};
+ panel.querySelector('#sb-rows').addEventListener('click',e=>{
+  const change=e.target.closest('[data-sb-change]'),name=e.target.closest('[data-sb-company]');
+  if(change)sbChange(all.find(c=>c.id===change.dataset.sbChange),plans);
+  if(name)openBilling(name.dataset.sbCompany);
+ });
+}
+function sbChange(company,plans){
+ if(!plans.length){toast(sv('أنشئ خطة أولاً','Create a plan first'));return}
+ const s=company.subscription,current=plans.find(p=>p.id===s?.plan_id),u=company.usage;
+ const radio=(name,value,label,checked,disabled=false)=>'<label class="sb-seg-opt"><input type="radio" name="'+name+'" value="'+value+'"'+(checked?' checked':'')+(disabled?' disabled':'')+'><span>'+label+'</span></label>';
+ const body='<p class="pl-sub">'+sv('اختر الخطة الجديدة. يتم التحقق من الاستهلاك الحالي قبل التطبيق.','Choose the new plan. Current usage is checked before it applies.')+'</p>'+
+  '<fieldset class="sb-plans"><legend class="visually-hidden">'+sv('الخطة','Plan')+'</legend>'+plans.map(p=>'<label class="sb-opt"><input type="radio" name="plan_id" value="'+esc(p.id)+'"'+(p.id===(current||plans[0]).id?' checked':'')+'><span><b>'+esc(p.name)+(p.id===s?.plan_id?' <span class="sb-cur">'+sv('الحالية','Current')+'</span>':'')+'</b><small>'+(p.monthly_amount_minor>0?plMoney(p.monthly_amount_minor)+' '+esc(plCurrency(p.currency))+' '+sv('شهرياً','/ month'):sv('مجانية','Free'))+' · '+plNumber(p.message_limit)+' '+sv('رسالة','messages')+' · '+plNumber(p.limits.seats)+' '+sv('مقاعد','seats')+'</small></span></label>').join('')+'</fieldset>'+
+  '<div class="sb-compare" id="sb-compare"></div>'+
+  '<fieldset class="sb-seg"><legend>'+sv('دورة الفوترة','Billing cycle')+'</legend><div id="sb-cycle"></div></fieldset>'+
+  '<fieldset class="sb-seg"><legend>'+sv('الحالة بعد التغيير','Status after the change')+'</legend><div>'+radio('status','trial',sv('تجريبية','Trial'),s?.status!=='paused')+radio('status','paused',sv('موقوفة','Paused'),s?.status==='paused')+'</div></fieldset>'+
+  '<p class="pl-warn sb-block" id="sb-block" role="alert" hidden></p><p class="sb-price" id="sb-price" aria-live="polite"></p>';
+ modal(s?sv('تغيير خطة «'+company.name+'»','Change plan for “'+company.name+'”'):sv('إسناد خطة لـ«'+company.name+'»','Assign a plan to “'+company.name+'”'),body,d=>send('/admin/commerce/subscriptions/'+encodeURIComponent(company.id),'PUT',{plan_id:d.plan_id,status:d.status,billing_cycle:d.billing_cycle||'monthly'}));
+ const dialog=document.querySelector('dialog[open]'),form=dialog.querySelector('form'),submit=form.querySelector('button[type=submit]');
+ dialog.classList.add('sb-dialog');dialog.addEventListener('close',()=>dialog.classList.remove('sb-dialog'),{once:true});
+ submit.textContent=s?sv('تأكيد التغيير','Confirm change'):sv('إسناد الخطة','Assign plan');
+ let cycle=s?.billing_cycle||'monthly';
+ const draw=()=>{
+  const plan=plans.find(p=>p.id===form.querySelector('[name=plan_id]:checked').value),yearly=plan.yearly_monthly_minor!=null;
+  const chosen=form.querySelector('[name=billing_cycle]:checked')?.value||cycle;cycle=yearly?chosen:'monthly';
+  form.querySelector('#sb-cycle').innerHTML=radio('billing_cycle','monthly',sv('شهري','Monthly'),cycle==='monthly')+radio('billing_cycle','yearly',sv('سنوي','Yearly')+(yearly?' · '+plMoney(plan.yearly_monthly_minor)+' '+esc(plCurrency(plan.currency))+' '+sv('للشهر','/ month'):''),cycle==='yearly',!yearly);
+  const limitOf=(p,k)=>p?(k==='messages'?p.message_limit:p.limits[k]):null;
+  const rows=[['messages',sv('رسائل شهرياً','Messages / month')],...sbBlocking];
+  const over=sbBlocking.filter(([k])=>u[k].used>plan.limits[k]);
+  const arrow=(n,o)=>o==null||n===o?'':n>o?' <span aria-hidden="true">↑</span>':' <span aria-hidden="true">↓</span>';
+  form.querySelector('#sb-compare').innerHTML='<table><caption class="visually-hidden">'+sv('مقارنة الحدود','Limit comparison')+'</caption><thead><tr><th scope="col">'+sv('المورد','Resource')+'</th><th scope="col">'+sv('المستهلك الآن','Used now')+'</th><th scope="col">'+sv('الحد الحالي','Current limit')+'</th><th scope="col">'+sv('الحد الجديد','New limit')+'</th><th scope="col"><span class="visually-hidden">'+sv('النتيجة','Result')+'</span></th></tr></thead><tbody>'+
+   rows.map(([k,l])=>{const used=u[k].used,next=limitOf(plan,k),old=s?u[k].limit:null,bad=used>next;
+    return '<tr><th scope="row">'+l+'</th><td>'+plNumber(used)+'</td><td>'+(old==null?'—':plNumber(old))+'</td><td class="'+(old!=null&&next<old?'sb-down':old!=null&&next>old?'sb-up':'')+'">'+plNumber(next)+arrow(next,old)+'</td><td class="'+(bad?(k==='messages'?'sb-down':'sb-no'):'sb-ok')+'">'+(bad?(k==='messages'?sv('تتوقف عند الحد','Stops at the limit'):sv('يتجاوز','Over')):'✓')+'</td></tr>'}).join('')+'</tbody></table>';
+  const block=form.querySelector('#sb-block');block.hidden=!over.length;
+  block.textContent=over.length?sv('لا يمكن التغيير: '+over.map(([,l])=>l).join('، ')+' أكثر من حدود «'+plan.name+'». اطلب من الشركة تقليلها أولاً، أو اختر خطة أكبر.','Cannot change: '+over.map(([,l])=>l).join(', ')+' exceed the limits of “'+plan.name+'”. Ask the company to reduce them first, or choose a larger plan.'):'';
+  submit.disabled=!!over.length;
+  const minor=cycle==='yearly'?plan.yearly_monthly_minor*12:plan.monthly_amount_minor;
+  form.querySelector('#sb-price').textContent=minor>0?sv('السعر الجديد '+plMoney(minor)+' '+plCurrency(plan.currency)+(cycle==='yearly'?' سنوياً':' شهرياً')+' (تجريبي، دون تحصيل)','New price '+plMoney(minor)+' '+plan.currency+(cycle==='yearly'?' a year':' a month')+' (sandbox, not collected)'):sv('خطة مجانية','Free plan');
+ };
+ form.addEventListener('change',draw);draw();
+}
+// The open tab survives the re-render that follows a saved dialog.
+let plLastTab='plans';
 async function commerceView(main){
- const [r,tenants]=await Promise.all([api('/admin/commerce'),api('/admin/tenants')]);
+ const [r,tenants,book]=await Promise.all([api('/admin/commerce'),api('/admin/tenants'),api('/admin/commerce/subscriptions')]);
  const active=r.plans.filter(p=>p.active),archived=r.plans.filter(p=>!p.active),best=Math.max(0,...active.map(plSaving));
  const requested=new URLSearchParams(location.search).get('workspace');
- const state={tab:requested?'subs':'plans',yearly:best>0};
+ const state={tab:requested?'subs':plLastTab,yearly:best>0};
  const waiting=r.registrations.filter(x=>x.status!=='approved').length;
- const tabs=[['plans',sv('الخطط','Plans'),active.length],['subs',sv('الاشتراكات','Subscriptions'),r.subscriptions.length],['regs',sv('طلبات التسجيل','Registrations'),waiting]];
+ const tabs=[['plans',sv('الخطط','Plans'),active.length],['subs',sv('الاشتراكات','Subscriptions'),book.companies.filter(c=>c.subscription).length],['regs',sv('طلبات التسجيل','Registrations'),waiting]];
  main.innerHTML=heading(sv('الخطط والاشتراكات','Plans and subscriptions'),sv('أنشئ خطط لابيلي، وحدّد حدودها وأسعارها، وتابع من يستخدمها.','Create Labbily plans, set their limits and prices, and see who uses them.'),button('new-plan',sv('+ خطة جديدة','+ New plan')))+
   '<div class="pc-page pl-page"><div class="pc-tabs pl-tabs" role="group" aria-label="'+sv('أقسام الفوترة','Billing sections')+'">'+tabs.map(([k,label,count])=>'<button type="button" data-pl-tab="'+k+'" aria-pressed="'+(k===state.tab)+'"'+(k==='regs'&&count?' class="pc-tab-alert"':'')+'>'+label+' <span class="pc-count">'+plNumber(count)+'</span></button>').join('')+'</div>'+
   '<p class="pl-sandbox" role="note"><span class="pc-pill pc-warn">'+sv('بيئة تجريبية','Sandbox')+'</span>'+sv('الأسعار للعرض والتخطيط فقط؛ لا يتم تحصيل أي مبلغ ولا تصدر فواتير ضريبية.','Prices are for display and planning only; nothing is charged and no tax invoices are issued.')+'</p>'+
@@ -115,13 +190,13 @@ async function commerceView(main){
    '<div class="pl-grid" id="pl-grid"></div>'+
    (archived.length?'<div class="pl-archived"><h3>'+sv('خطط مؤرشفة','Archived plans')+' <span class="pc-chip">'+plNumber(archived.length)+'</span></h3><ul>'+archived.map(p=>'<li><div><b>'+esc(p.name)+'</b><span>'+sv('لا تظهر للشركات الجديدة','Hidden from new companies')+(p.subscribers?' · '+sv(plNumber(p.subscribers)+' شركة ما زالت عليها',p.subscribers+' still on it'):'')+'</span></div><button type="button" class="light" data-plan-restore="'+esc(p.id)+'">'+sv('إعادة التفعيل','Restore')+'</button></li>').join('')+'</ul></div>':'')+
   '</section>'+
-  '<section id="pl-subs" data-pl-panel="subs" aria-label="'+sv('الاشتراكات','Subscriptions')+'"><div class="pl-head"><div><h2>'+sv('الاشتراكات','Subscriptions')+'</h2><p>'+sv('تحفظ كل شركة نسخة ثابتة من خطتها.','Each company keeps a fixed copy of its plan.')+'</p></div><button type="button" id="assign-plan">'+sv('إسناد خطة لشركة','Assign plan')+'</button></div></section>'+
+  '<section id="pl-subs" data-pl-panel="subs" aria-label="'+sv('الاشتراكات','Subscriptions')+'"></section>'+
   '<section id="pl-regs" data-pl-panel="regs" class="pc-card pl-regs" aria-label="'+sv('طلبات التسجيل','Registrations')+'">'+table([sv('الشركة','Company'),sv('الحالة','Status')],r.registrations.map(x=>`<tr><td>${esc(x.name)}<small>${esc(x.email)}</small></td><td>${esc(x.status)}</td></tr>`))+'<p class="pl-hint">'+sv('يتحقق العميل من البريد قبل تفعيل حسابه التجريبي. تابع أخطاء الإرسال في شاشة البريد وطلبات الحذف.','Customers must verify email before trial access activates. Review delivery failures in Email and deletion jobs.')+'</p></section></div>';
  const grid=main.querySelector('#pl-grid');
  const draw=()=>{grid.innerHTML=active.length?active.map(p=>plCard(p,state.yearly)).join(''):'<div class="pc-card pl-empty">'+sv('لا توجد خطط فعّالة. أنشئ أول خطة لتظهر للشركات.','No active plans. Create the first one so companies can choose it.')+'</div>'};
  const show=()=>main.querySelectorAll('[data-pl-panel]').forEach(s=>s.hidden=s.dataset.plPanel!==state.tab);
  draw();show();
- main.querySelectorAll('[data-pl-tab]').forEach(b=>b.onclick=()=>{state.tab=b.dataset.plTab;main.querySelectorAll('[data-pl-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show()});
+ main.querySelectorAll('[data-pl-tab]').forEach(b=>b.onclick=()=>{state.tab=plLastTab=b.dataset.plTab;main.querySelectorAll('[data-pl-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));show()});
  main.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{state.yearly=b.dataset.period==='year';main.querySelectorAll('[data-period]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));draw()});
  main.querySelector('#new-plan').onclick=()=>plOpenEditor(null);
  grid.addEventListener('click',async e=>{
@@ -136,7 +211,7 @@ async function commerceView(main){
  details.innerHTML='<h2>'+sv('الاشتراك والفواتير التجريبية حسب الشركة','Workspace subscription and sandbox invoices')+'</h2>'+
   filterBar(sv('الفوترة حسب الشركة','Billing by workspace'),select('billing_workspace',sv('الشركة','Workspace'),[['',sv('اختر شركة','Select a workspace')],...tenants.map(t=>[t.id,t.name])]))+
   '<div id="provider-billing-snapshot"></div>';
- main.querySelector('#pl-subs').append(details);
+ const subsPanel=main.querySelector('#pl-subs');sbTable(subsPanel,book,active,id=>{workspace.value=id;workspace.dispatchEvent(new Event('change'));details.scrollIntoView({block:'start',behavior:'smooth'})});subsPanel.append(details);
  const workspace=details.querySelector('[name=billing_workspace]');
  const panel=details.querySelector('#provider-billing-snapshot');
  let billingRequest=0;
@@ -174,7 +249,6 @@ async function commerceView(main){
  workspace.onchange=showBilling;
 
  if(tenants.some(tenant=>tenant.id===requested)){workspace.value=requested;await showBilling()}
- main.querySelector('#assign-plan').onclick=()=>{if(!active.length||!tenants.length){toast(sv('أضف خطة وشركة أولًا','Add a plan and workspace first'));return}modal(sv('إسناد خطة','Assign plan'),select('tenant_id',sv('الشركة','Company'),tenants.map(t=>[t.id,t.name]),workspace.value)+select('plan_id',sv('الخطة','Plan'),active.map(p=>[p.id,p.name]))+select('status',sv('الحالة','Status'),[['trial',sv('تجريبية','Trial')],['paused',sv('موقوفة','Paused')]]),d=>send('/admin/commerce/subscriptions/'+d.tenant_id,'PUT',{plan_id:d.plan_id,status:d.status}))};
 }
 async function signupPage(){
  const available=await api('/public/plans');
