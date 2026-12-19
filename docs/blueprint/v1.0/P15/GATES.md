@@ -27,7 +27,7 @@ Regression tests:
 - **Firefox time budget:** on `db17196` firefox-tablet passed all 382 tests but exceeded the 32-minute suite budget. Firefox now runs on two workers in the CI matrix, as WebKit already did (test files are isolated). The per-test limits are unchanged.
 - **`d05ea57`:** firefox-tablet green. chromium-desktop passed 411/411 but met the 32-minute suite budget on a slow runner, and webkit-mobile did too. The suite budget is now 36 minutes, inside the job's 38-minute limit. WebKit's two failures were load-induced in older specs: the `p13-insights` axe check scanned mid-transition (it now waits for animations) and a `ux-pilot` click timed out.
 
-The run on the final commit is recorded in STATE.md.
+**Final run, `1a8f9e6`: all green.** Scope, acceptance, postgres, accessibility, and the browser jobs on chromium-desktop, firefox-tablet and webkit-mobile all passed, along with Visual evidence.
 
 ## 2. Visual comparison (`qa:visual`)
 - **Baselines:** built from the P15 base `10ee973` with `scripts/qa/visual-baseline.sh`: 192 shots (ar/en, light/dark, desktop, tablet and mobile).
