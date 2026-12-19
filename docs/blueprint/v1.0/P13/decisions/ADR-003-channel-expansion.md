@@ -1,0 +1,2 @@
+# ADR-003 · Channel expansion · P13_REVISION
+The owner adds X to the channel plan. One existing gateway covers WhatsApp (Cloud or Coexistence), Instagram, Messenger, Telegram, TikTok Business, Google Business Profile reviews and X via Zernio. Keep public and private surfaces distinct. The X integration includes inbox, eligible contextual replies, cost tracking and recovery. No broad social publishing, paid activation or automatic X follow-up. Preserve legacy records. Verify claims by account before live use. See X-TWITTER.md and CHANNEL-EXPANSION.md.

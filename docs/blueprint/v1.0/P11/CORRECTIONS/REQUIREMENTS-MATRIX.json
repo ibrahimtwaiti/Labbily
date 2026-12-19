@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "requirements": [
+    {
+      "id": "F00",
+      "description": "Audit and integrate existing runner safely; no intermediate approval",
+      "workpack": "P11-C00",
+      "gates": [
+        "C-Q01"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F02",
+      "description": "Remove legacy UI and unused dependencies; retain history/shared services",
+      "workpack": "P11-C01",
+      "gates": [
+        "C-Q02"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F01",
+      "description": "Modern shared chart system for Reports and Overview",
+      "workpack": "P11-C02",
+      "gates": [
+        "C-Q03"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F03",
+      "description": "Fix chart/explainer overlay clipping and collisions",
+      "workpack": "P11-C03",
+      "gates": [
+        "C-Q04"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F04A",
+      "description": "Executive dashboard visualizations",
+      "workpack": "P11-C04",
+      "gates": [
+        "C-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F04B",
+      "description": "Operations dashboard visualizations",
+      "workpack": "P11-C04",
+      "gates": [
+        "C-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F04C",
+      "description": "CRM and Sales dashboard visualizations",
+      "workpack": "P11-C04",
+      "gates": [
+        "C-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F04D",
+      "description": "AI and Automation dashboard visualizations",
+      "workpack": "P11-C04",
+      "gates": [
+        "C-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F04E",
+      "description": "Global interactions, drilldowns, customization and export",
+      "workpack": "P11-C04",
+      "gates": [
+        "C-Q05"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F05",
+      "description": "PostgreSQL scale and frontend performance Q06",
+      "workpack": "P11-C05",
+      "gates": [
+        "C-Q06"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F06",
+      "description": "Integrated quality and original technical checkpoint reconciliation",
+      "workpack": "P11-C06",
+      "gates": [
+        "C-Q07"
+      ],
+      "status": "not_started",
+      "evidence": []
+    },
+    {
+      "id": "F07",
+      "description": "Final protected review candidate; Q08 final remains open",
+      "workpack": "P11-C07",
+      "gates": [
+        "C-Q08"
+      ],
+      "status": "not_started",
+      "evidence": []
+    }
+  ]
+}

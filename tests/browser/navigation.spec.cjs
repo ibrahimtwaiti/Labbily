@@ -14,7 +14,11 @@ async function signIn(page, account, path, language) {
 
 async function openRoute(page, path) {
   const link = page.locator('#workspace-nav a[href="' + path + '"]');
-  if (!(await link.isVisible())) await page.locator('#sidebar-toggle').click();
+  // The approved icon rail (UX reset) has no expand toggle on desktop; phones open the drawer from the top bar.
+  const toggle = page.locator('#sidebar-toggle');
+  if (!(await link.isVisible()) && await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  // P8d-R: admin pages live in the rail's "More" group.
+  if (!(await link.isVisible()) && await page.locator('.ws-nav-more:not([open]) > summary').count()) await page.locator('.ws-nav-more > summary').click();
   await link.click();
   await expect(page.locator('.app-main:not([aria-busy])')).toBeVisible();
   await expect(page.locator('#main [role=alert]:visible')).toHaveCount(0);
@@ -89,7 +93,8 @@ test('slow routes can be superseded and permission failures stay in the route', 
   await contacts.focus();
   await contacts.press('Enter'); await requested;
   await expect(page.locator('#main .route-pending')).toBeVisible();
-  await expect(page.locator('.app-top')).toBeVisible();
+  // The shell survives: the rail on wider screens, the top bar with the menu toggle on phones.
+  await expect(page.locator('#workspace-sidebar, .app-top').filter({visible:true}).first()).toBeVisible();
   await openRoute(page,'/app/tasks');
   release();
   await expect(page.locator('.app-layout')).toHaveAttribute('data-view','tasks');
@@ -97,7 +102,9 @@ test('slow routes can be superseded and permission failures stay in the route', 
   const workflows = page.locator('#workspace-nav a[href="/app/workflows"]');
   if (!(await workflows.isVisible())) await page.locator('#sidebar-toggle').click();
   await workflows.click();
-  await expect(page.locator('#main [role=alert]')).toContainText('Unavailable');
+  // P9-R1: a 403 shows the classified permission alert, not the server's raw text.
+  await expect(page.locator('#main [role=alert]')).toContainText('You do not have access');
+  await expect(page.locator('#main [role=alert]')).not.toContainText('Unavailable');
   await page.unroute('**/api/v2/workflows');
   await page.locator('#retry').click();
   await expect(page.locator('#new-flow')).toBeVisible();
@@ -126,24 +133,25 @@ test('revoking an active session clears the private outlet on the next navigatio
 test('settings siblings keep their layout through history and a failed lazy child', async ({page}) => {
   await signIn(page,tenant,'settings','en');
   const shell = await page.locator('.settings-shell').elementHandle();
-  const navigation = await page.locator('#settings-navigation').elementHandle();
+  const navigation = await page.locator('.cx-nav').elementHandle();
   const libraryScript = page.locator('script[src*="/template-library."]');
   await expect(libraryScript).toHaveCount(0);
   let documents=0;
   page.on('request', req=>{if(req.isNavigationRequest()) documents++});
   await page.route('**/static/template-library.*.js', route=>route.abort(), {times:1});
-  await page.locator('.settings-tile[href*="section=library"]').press('Enter');
+  // WhatsApp templates loads the same lazy chunk as the library.
+  await page.locator('.settings-tile[href*="section=templates"]').press('Enter');
   await expect(page.locator('#settings-panel #retry')).toBeVisible();
   await page.locator('#retry').press('Enter');
-  await expect(page.locator('#template-search')).toBeVisible();
+  await expect(page.locator('#settings-panel .lib-search')).toBeVisible();
   await expect(libraryScript).toHaveCount(1);
-  await expect(page.locator('#settings-navigation [aria-current=page]')).toHaveAttribute('href',/section=library/);
+  await expect(page.locator('.cx-nav [aria-current=page]')).toHaveAttribute('href',/section=templates/);
   await page.goBack();
   await expect(page.locator('.settings-tile').first()).toBeVisible();
   await page.goForward();
-  await expect(page.locator('#template-search')).toBeVisible();
+  await expect(page.locator('#settings-panel .lib-search')).toBeVisible();
   expect(await shell.evaluate(node=>node===document.querySelector('.settings-shell'))).toBe(true);
-  expect(await navigation.evaluate(node=>node===document.querySelector('#settings-navigation'))).toBe(true);
+  expect(await navigation.evaluate(node=>node===document.querySelector('.cx-nav'))).toBe(true);
   expect(documents).toBe(0);
 });
 
@@ -184,6 +192,92 @@ test('a changed tenant session discards prior search state before returning to c
   // Replace the cookie independently of this document's in-memory identity.
   expect((await page.request.post('/api/auth/login',{headers,data:second})).ok()).toBe(true);
   await openRoute(page,'/app/contacts');
-  await expect(page.locator('.profile-name b')).toHaveText('Second administrator');
+  await expect(page.locator('.ws-profile-name b')).toHaveText('Second administrator');
   await expect(page.locator('#contact-search')).toHaveValue('');
+});
+
+// P8d: shell popovers stay inside the viewport and above the content, in both directions.
+for (const language of ['ar', 'en']) {
+  test('shell popovers stay on screen in ' + language, async ({page}, info) => {
+    await signIn(page, tenant, 'inbox', language);
+    const onScreen = async locator => {
+      const box = await locator.boundingBox();
+      const width = page.viewportSize().width;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      // The element at the panel's centre belongs to the panel, so nothing paints over it.
+      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.profile-menu,.notification-panel')?.className || '', [box.x + box.width / 2, box.y + box.height / 2]);
+      expect(top).not.toBe('');
+    };
+    await page.locator('#notification-bell').click();
+    await expect(page.locator('#notification-panel .loading')).toHaveCount(0);
+    await onScreen(page.locator('#notification-panel'));
+    await page.locator('#notification-bell').click();
+    if (info.project.name.includes('mobile')) return;
+    if (await page.locator('.app-layout.sidebar-collapsed').count() === 0) await page.locator('#sidebar-toggle').click();
+    await expect(page.locator('.app-layout.sidebar-collapsed')).toHaveCount(1);
+    await page.locator('.profile-dock summary').click();
+    await onScreen(page.locator('.profile-menu'));
+  });
+}
+
+test('Escape closes the phone navigation drawer and returns focus to the toggle', async ({page}, info) => {
+  test.skip(!info.project.name.includes('mobile'), 'phone drawer only');
+  await signIn(page, tenant, 'inbox', 'en');
+  const toggle = page.locator('#sidebar-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#workspace-nav a').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});
+
+// P8d-R: command palette and rail structure.
+for (const language of ['ar', 'en']) {
+  test('command palette jumps to a page from the keyboard in ' + language, async ({page}) => {
+    await signIn(page, tenant, 'inbox', language);
+    const marker = await page.evaluate(() => (window.__shellMarker = Math.random()));
+    await page.keyboard.press('Control+k');
+    const dialog = page.locator('dialog.ws-cmd[open]');
+    await expect(dialog).toBeVisible();
+    const input = dialog.locator('input');
+    await expect(input).toBeFocused();
+    await input.fill(language === 'ar' ? 'الحملات' : 'campaign');
+    await expect(dialog.locator('[role=option]')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/app\/campaigns/);
+    await expect(dialog).toHaveCount(0);
+    // In-app navigation: the document was not reloaded.
+    expect(await page.evaluate(() => window.__shellMarker)).toBe(marker);
+    await page.locator('#command-open').click();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('dialog.ws-cmd [aria-selected=true]')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#command-open')).toBeFocused();
+  });
+}
+
+test('rail groups daily work first and keeps admin pages under More', async ({page}, info) => {
+  await signIn(page, tenant, 'inbox', 'en');
+  const toggle = page.locator('#sidebar-toggle');
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  const first = await page.locator('#workspace-nav .ws-nav-group').first().locator('a').evaluateAll(links => links.map(link => link.pathname));
+  expect(first).toEqual(['/app/overview', '/app/inbox', '/app/contacts', '/app/tasks']);
+  const audit = page.locator('#workspace-nav a[href="/app/audit"]');
+  await expect(audit).toBeHidden();
+  await page.locator('.ws-nav-more > summary').click();
+  await expect(audit).toBeVisible();
+  await audit.click();
+  await expect(page).toHaveURL(/\/app\/audit/);
+  // The current page inside More keeps the group open.
+  await expect(page.locator('.ws-nav-more')).toHaveAttribute('open', '');
+  if (info.project.name.includes('mobile')) {
+    // Navigating from the drawer closes it; the scrim also closes it.
+    await expect(page.locator('.ws-scrim')).toBeHidden();
+    await toggle.click();
+    await expect(page.locator('.ws-scrim')).toBeVisible();
+    await page.locator('.ws-scrim').click({position: {x: page.viewportSize().width - 8, y: 200}});
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  }
 });

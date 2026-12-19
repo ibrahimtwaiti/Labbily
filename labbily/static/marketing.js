@@ -159,7 +159,7 @@ function pricingPage() {
   const outlet = document.querySelector('#published-plans');
   async function load() {
     outlet.setAttribute('aria-busy','true');
-    outlet.replaceChildren(loadingStatus(sv('جارٍ تحميل الباقات…','Loading plans…'),'loading-inline'));
+    outlet.replaceChildren(contentSkeleton('cards',sv('جارٍ تحميل الباقات…','Loading plans…')));
     try {
       const {plans, signup_enabled: signup} = await api('/public/plans');
       outlet.innerHTML = plans.length ? `<p>${sv('هذه الباقات للتجربة. التحصيل المالي غير مفعّل.','These plans are for trial use. Payment collection is disabled.')}</p>

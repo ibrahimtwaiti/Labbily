@@ -1,0 +1,374 @@
+{
+  "schema": "p12-engineering-ux-authoring-v1",
+  "tasks": {
+    "P12.0": {
+      "read": [
+        "workpacks/P12.0.md",
+        "../P11/CLOSURE.md",
+        "../P11/CORRECTIONS/START.md",
+        "EXECUTION-POLICY.md",
+        "SKILL-ROUTING.md"
+      ],
+      "paths": [
+        "tools/ai-engineering/ltees.py",
+        "tools/ai-engineering/policy_guard.py",
+        "tools/ai-engineering/README.md",
+        "tests/test_ltees.py",
+        "docs/blueprint/v1.0/ltees-phase.json"
+      ],
+      "skills": [
+        "labbily-token-efficiency",
+        "labbily-quality-engineering"
+      ],
+      "effort": "medium",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.1": {
+      "read": [
+        "workpacks/P12.1.md",
+        "BASELINE-AND-GAPS.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "PERFORMANCE-BUDGETS.md",
+        "DESIGN-CONTRACT.md",
+        "../P10/ARCHITECTURE-AUDIT.md"
+      ],
+      "paths": [
+        "LABBILY_TARGET_ARCHITECTURE.md",
+        "LABBILY_REALTIME_ARCHITECTURE.md",
+        "tools/ai-engineering/arch_metrics.py",
+        "tools/ai-engineering/request_profile.py",
+        "scripts/qa/lighthouse.mjs",
+        "scripts/qa/p11_scale.py",
+        "labbily/main.py",
+        "labbily/db.py",
+        "labbily/static/route-loader.js"
+      ],
+      "skills": [
+        "labbily-quality-engineering",
+        "design-critique"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.2": {
+      "read": [
+        "workpacks/P12.2.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "../P11/SYSTEMS-ARCHITECTURE.md"
+      ],
+      "paths": [
+        "labbily/main.py",
+        "labbily/service_api.py",
+        "labbily/access_policy.py",
+        "labbily/identity.py",
+        "labbily/security.py",
+        "labbily/api_docs.py",
+        "labbily/provider_console.py",
+        "tests/test_openapi_contract.py",
+        "tests/test_workspace_boundaries.py",
+        "tests/test_memberships.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.3": {
+      "read": [
+        "workpacks/P12.3.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "PERFORMANCE-BUDGETS.md",
+        "../P11/CORRECTIONS/evidence/verification.md",
+        "../P11/METRICS.md"
+      ],
+      "paths": [
+        "labbily/db.py",
+        "labbily/report_reader.py",
+        "labbily/report_metrics.py",
+        "labbily/report_facts.py",
+        "labbily/dashboard.py",
+        "tests/test_p11_reports.py",
+        "tests/test_pg_connection_reuse.py",
+        "tests/test_postgres.py",
+        "tests/test_restore_portability.py",
+        "scripts/qa/p11_scale.py"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-saas-security"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.4": {
+      "read": [
+        "workpacks/P12.4.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "PERFORMANCE-BUDGETS.md",
+        "../OPERATIONS-OBSERVATIONS.md"
+      ],
+      "paths": [
+        "labbily/jobs.py",
+        "labbily/worker.py",
+        "labbily/service.py",
+        "labbily/agent_jobs.py",
+        "labbily/graph_runtime.py",
+        "labbily/campaign_delivery.py",
+        "labbily/task_engine.py",
+        "tests/test_graph_runtime.py",
+        "tests/test_campaign_delivery.py",
+        "tests/test_queue_monitor.py"
+      ],
+      "skills": [
+        "labbily-workflow-engineering",
+        "labbily-saas-security",
+        "labbily-quality-engineering"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.5": {
+      "read": [
+        "workpacks/P12.5.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "../P11/reference/CHANNEL-CAPABILITIES.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/service_health.py",
+        "labbily/egress.py",
+        "labbily/meta_errors.py",
+        "labbily/agent_jobs.py",
+        "labbily/google_calendar.py",
+        "tests/test_channel_policy.py",
+        "tests/test_service_health.py",
+        "tests/test_service_v2.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.6": {
+      "read": [
+        "workpacks/P12.6.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "PERFORMANCE-BUDGETS.md"
+      ],
+      "paths": [
+        "LABBILY_REALTIME_ARCHITECTURE.md",
+        "labbily/inbox_workspace.py",
+        "labbily/service_api.py",
+        "labbily/static/workspace-data.js",
+        "labbily/static/app.js",
+        "labbily/static/service.js",
+        "labbily/static/route-loader.js",
+        "tests/test_workspace_boundaries.py",
+        "tests/browser/navigation.spec.cjs",
+        "tests/browser/route-lifecycle.spec.cjs",
+        "tests/browser/inbox-composer.spec.cjs"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-ui-engineering",
+        "labbily-quality-engineering"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.7": {
+      "read": [
+        "workpacks/P12.7.md",
+        "DESIGN-CONTRACT.md",
+        "BASELINE-AND-GAPS.md",
+        "PERFORMANCE-BUDGETS.md"
+      ],
+      "paths": [
+        "labbily/static/workspace-controls.css",
+        "labbily/static/workspace.css",
+        "labbily/static/product-identity.css",
+        "labbily/static/components.js",
+        "labbily/static/ui-components.js",
+        "labbily/static/motion.css",
+        "labbily/static/route-loader.js",
+        "tests/browser/component-gallery.spec.cjs",
+        "tests/browser/components-v3.spec.cjs",
+        "tests/browser/r123-overlays.spec.cjs",
+        "tests/qa/polish.spec.cjs"
+      ],
+      "skills": [
+        "frontend-design",
+        "design-system",
+        "design-critique",
+        "accessibility-review",
+        "labbily-rtl-localization"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.8": {
+      "read": [
+        "workpacks/P12.8.md",
+        "DESIGN-CONTRACT.md",
+        "../P11/CLOSURE.md",
+        "../P11/CORRECTIONS/DESIGN-SYSTEM.md"
+      ],
+      "paths": [
+        "labbily/static/service.js",
+        "labbily/static/customers.js",
+        "labbily/static/calendar.js",
+        "labbily/static/channel-directory.js",
+        "labbily/static/analytics.js",
+        "labbily/static/dashboard.js",
+        "labbily/static/analytics.css",
+        "tests/browser/inbox-layout.spec.cjs",
+        "tests/browser/contacts-contrast.spec.cjs",
+        "tests/browser/analytics.spec.cjs",
+        "tests/browser/dashboard.spec.cjs",
+        "tests/qa/polish.spec.cjs"
+      ],
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-rtl-localization",
+        "labbily-dashboard-engineering"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.9": {
+      "read": [
+        "workpacks/P12.9.md",
+        "DESIGN-CONTRACT.md",
+        "ARCHITECTURE-CONTRACT.md"
+      ],
+      "paths": [
+        "labbily/static/workflows.js",
+        "labbily/static/workflow-graph.js",
+        "labbily/static/agents.js",
+        "labbily/static/template-library.js",
+        "labbily/static/wa-widget-builder.js",
+        "labbily/static/workspace-settings.js",
+        "labbily/static/provider-console.js",
+        "tests/browser/workflow-graph.spec.cjs",
+        "tests/browser/agents.spec.cjs",
+        "tests/browser/template-library-layout.spec.cjs",
+        "tests/browser/wa-widget-builder.spec.cjs",
+        "tests/browser/provider-console.spec.cjs"
+      ],
+      "skills": [
+        "frontend-design",
+        "labbily-workflow-engineering",
+        "labbily-widget-engineering",
+        "labbily-rtl-localization"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.10": {
+      "read": [
+        "workpacks/P12.10.md",
+        "PERFORMANCE-BUDGETS.md",
+        "BASELINE-AND-GAPS.md",
+        "../P11/CORRECTIONS/evidence/verification.md"
+      ],
+      "paths": [
+        "scripts/qa/lighthouse.mjs",
+        "scripts/qa/p11_scale.py",
+        "tools/ai-engineering/arch_metrics.py",
+        "tools/ai-engineering/request_profile.py",
+        "labbily/static/app.js",
+        "labbily/static/route-loader.js",
+        "labbily/static_assets.py",
+        "labbily/jobs.py",
+        "labbily/db.py",
+        "tests/test_static_assets.py",
+        "tests/browser/route-assets.spec.cjs"
+      ],
+      "skills": [
+        "labbily-quality-engineering",
+        "labbily-token-efficiency"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.11": {
+      "read": [
+        "workpacks/P12.11.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "../OPERATIONS-OBSERVATIONS.md",
+        "../RELEASE-READINESS.md"
+      ],
+      "paths": [
+        "docs/BACKUP_RESTORE_AR.md",
+        "docs/OPERATIONS_AR.md",
+        "labbily/jobs.py",
+        "labbily/service_health.py",
+        "tests/test_backup.py",
+        "tests/test_restore_portability.py",
+        "tests/test_ops_alert.py",
+        "tests/test_queue_monitor.py",
+        "tests/test_server_timing.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.12": {
+      "read": [
+        "workpacks/P12.12.md",
+        "QUALITY-GATES.md",
+        "PERFORMANCE-BUDGETS.md",
+        "DESIGN-CONTRACT.md",
+        "../P11/CLOSURE.md"
+      ],
+      "paths": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/visual-evidence.yml",
+        "scripts/qa/p11_scale.py",
+        "tests/qa/p11.spec.cjs",
+        "tests/qa/polish.spec.cjs",
+        "tests/qa/a11y.spec.cjs",
+        "tests/qa/visual.spec.cjs",
+        "tests/test_postgres.py",
+        "tests/test_ltees.py"
+      ],
+      "skills": [
+        "labbily-qa",
+        "labbily-quality-engineering",
+        "accessibility-review",
+        "labbily-saas-security"
+      ],
+      "effort": "high",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    },
+    "P12.13": {
+      "read": [
+        "workpacks/P12.13.md",
+        "EXECUTION-POLICY.md",
+        "QUALITY-GATES.md",
+        "DESIGN-CONTRACT.md",
+        "../P11/CLOSURE.md"
+      ],
+      "paths": [
+        "docs/blueprint/v1.0/STATE.md",
+        "docs/blueprint/v1.0/DEVELOPMENT-HANDOVER.md",
+        "tools/ai-engineering/README.md"
+      ],
+      "skills": [
+        "labbily-qa",
+        "labbily-token-efficiency"
+      ],
+      "effort": "medium",
+      "note": "Paths are verified initial anchors; use targeted LTEES find/deps to expand only as needed."
+    }
+  }
+}

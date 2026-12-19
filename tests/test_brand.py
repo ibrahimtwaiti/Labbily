@@ -23,9 +23,17 @@ class BrandAcceptance(unittest.TestCase):
             db.execute('INSERT INTO content VALUES(?,?,?)', ('brand', json.dumps(saved), now()))
         result = self.client.get('/api/catalog').json()['brand']
         self.assertEqual((result['name'], result['font_ar'], result['primary']),
-                         ('Labbily', 'IBM Plex Sans Arabic', '#2F5BFF'))
+                         ('Labbily', 'Tajawal', '#2F5BFF'))
         self.assertEqual(result['sections'], ['contact'])
         self.assertEqual(result['social_x'], saved['social_x'])
+
+    def test_new_arabic_default_preserves_custom_brand_values(self):
+        self.login('provider')
+        self.assertEqual(self.save(font_ar='Tajawal', primary='#834dfb').status_code, 200)
+        brand = self.client.get('/api/catalog').json()['brand']
+        self.assertEqual((brand['primary'], brand['font_ar']), ('#834dfb', 'Tajawal'))
+        self.assertEqual(self.save(font_ar='IBM Plex Sans Arabic').status_code, 200)
+        self.assertEqual(self.client.get('/api/catalog').json()['brand']['font_ar'], 'Tajawal')
 
     def test_anonymous_and_company_admin_cannot_change_identity(self):
         self.assertEqual(self.save().status_code,401)

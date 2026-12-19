@@ -1,0 +1,5 @@
+# P11-C00 — Audit and native LTEES integration
+
+Verify HEAD, clean/nondiverged local tree, active P11 pointer, three historical checkpoints and actual CI. Audit routes, current charts/legacy requests, R12.3 overlay system, metrics and comparable baseline. Integrate this supplemental graph into existing LTEES; no duplicate orchestrator. Current read_plan hardcodes original P11 13 tasks/53 IDs and generic plan lacks P11-specific checks: use a minimal tested extension or compatible native plan with correction-specific fingerprint, gate labels, evidence and candidate/progress isolation. Keep original P11 graph and progress intact; test wrong phase, stale SHA/spec, dependency, missing gate, resume and original P10/P11 behavior. Do not switch active pointer until tested, preserve original pointer for reconciliation. No owner stop for P11.3 or intermediate Q08; distinguish technical acceptance from final review. Verify manifest/matrix and record real baseline. Do not restart P11 or invoke stage-p11.
+
+Required gates: C-Q01. Record actual SHA, evidence, tests, limitations and handover. Use mapped files only; advance after technical success.

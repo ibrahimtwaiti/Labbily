@@ -1,0 +1,262 @@
+{
+  "version": "1.0",
+  "status": "proposed internal events; source-derived public names only",
+  "reference_public_events": [
+    "message.created",
+    "message.updated",
+    "contact.created",
+    "contact.updated",
+    "contact.deleted",
+    "template.status.updated",
+    "template.quality.updated",
+    "template.category.updated",
+    "template.created",
+    "template.deleted",
+    "channel.status.updated",
+    "channel.deleted",
+    "waba.violation.detected",
+    "waba.restrictions.updated",
+    "broadcast.completed",
+    "broadcast.failed",
+    "broadcast.deleted"
+  ],
+  "internal_events": [
+    {
+      "type": "contact.created",
+      "required_payload_keys": [
+        "contact_id",
+        "source"
+      ]
+    },
+    {
+      "type": "contact.updated",
+      "required_payload_keys": [
+        "contact_id",
+        "changed_fields"
+      ]
+    },
+    {
+      "type": "contact.deleted",
+      "required_payload_keys": [
+        "contact_id"
+      ]
+    },
+    {
+      "type": "contact.tag_added",
+      "required_payload_keys": [
+        "contact_id",
+        "tag_id"
+      ]
+    },
+    {
+      "type": "contact.assignment_changed",
+      "required_payload_keys": [
+        "contact_id",
+        "assignee_ref"
+      ]
+    },
+    {
+      "type": "contact.lifecycle_changed",
+      "required_payload_keys": [
+        "contact_id",
+        "old_status",
+        "new_status",
+        "blocked"
+      ]
+    },
+    {
+      "type": "conversation.created",
+      "required_payload_keys": [
+        "conversation_id",
+        "contact_id",
+        "channel_id"
+      ]
+    },
+    {
+      "type": "conversation.status_changed",
+      "required_payload_keys": [
+        "conversation_id",
+        "old_status",
+        "new_status"
+      ]
+    },
+    {
+      "type": "conversation.owner_changed",
+      "required_payload_keys": [
+        "conversation_id",
+        "owner_ref",
+        "epoch"
+      ]
+    },
+    {
+      "type": "conversation.read_cursor_changed",
+      "required_payload_keys": [
+        "conversation_id",
+        "member_ref",
+        "cursor"
+      ]
+    },
+    {
+      "type": "message.received",
+      "required_payload_keys": [
+        "conversation_id",
+        "message_id",
+        "channel_id"
+      ]
+    },
+    {
+      "type": "message.status_changed",
+      "required_payload_keys": [
+        "message_id",
+        "status",
+        "sequence"
+      ]
+    },
+    {
+      "type": "message.send_requested",
+      "required_payload_keys": [
+        "intent_id",
+        "conversation_id"
+      ]
+    },
+    {
+      "type": "message.send_failed",
+      "required_payload_keys": [
+        "intent_id",
+        "error_code"
+      ]
+    },
+    {
+      "type": "workflow.execution_requested",
+      "required_payload_keys": [
+        "workflow_id",
+        "version_id",
+        "trigger_event_id"
+      ]
+    },
+    {
+      "type": "workflow.execution_state_changed",
+      "required_payload_keys": [
+        "execution_id",
+        "status"
+      ]
+    },
+    {
+      "type": "workflow.node_state_changed",
+      "required_payload_keys": [
+        "execution_id",
+        "node_id",
+        "status"
+      ]
+    },
+    {
+      "type": "workflow.wait_resumed",
+      "required_payload_keys": [
+        "execution_id",
+        "wait_id"
+      ]
+    },
+    {
+      "type": "agent.execution_requested",
+      "required_payload_keys": [
+        "agent_id",
+        "version_id",
+        "conversation_id"
+      ]
+    },
+    {
+      "type": "agent.execution_completed",
+      "required_payload_keys": [
+        "execution_id",
+        "status",
+        "usage_ref"
+      ]
+    },
+    {
+      "type": "agent.handoff_requested",
+      "required_payload_keys": [
+        "conversation_id",
+        "execution_id"
+      ]
+    },
+    {
+      "type": "knowledge.index_ready",
+      "required_payload_keys": [
+        "knowledge_base_id",
+        "version_id"
+      ]
+    },
+    {
+      "type": "knowledge.index_failed",
+      "required_payload_keys": [
+        "source_id",
+        "error_code"
+      ]
+    },
+    {
+      "type": "campaign.recipient_state_changed",
+      "required_payload_keys": [
+        "campaign_id",
+        "recipient_id",
+        "status"
+      ]
+    },
+    {
+      "type": "campaign.completed",
+      "required_payload_keys": [
+        "campaign_id"
+      ]
+    },
+    {
+      "type": "channel.status_changed",
+      "required_payload_keys": [
+        "channel_id",
+        "status"
+      ]
+    },
+    {
+      "type": "template.status_changed",
+      "required_payload_keys": [
+        "template_id",
+        "status"
+      ]
+    },
+    {
+      "type": "usage.recorded",
+      "required_payload_keys": [
+        "usage_id",
+        "meter",
+        "quantity"
+      ]
+    },
+    {
+      "type": "entitlement.changed",
+      "required_payload_keys": [
+        "plan_id"
+      ]
+    },
+    {
+      "type": "task.due",
+      "required_payload_keys": [
+        "task_id"
+      ]
+    },
+    {
+      "type": "notification.created",
+      "required_payload_keys": [
+        "notification_id"
+      ]
+    }
+  ],
+  "envelope_required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "occurred_at",
+    "tenant_id",
+    "resource_ref",
+    "correlation_id",
+    "payload"
+  ],
+  "delivery": "at-least-once; consumer dedup and authorization required"
+}

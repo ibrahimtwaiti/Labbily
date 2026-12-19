@@ -1,5 +1,9 @@
 # Work → Codex handover
 
+## P11 Revision 3 · 12 December 2026
+
+Continue only on `docs/blueprint-v1.0` in PR #51. See [current state](../blueprint/v1.0/STATE.md) and the [53-requirement implementation index](../blueprint/v1.0/P11/IMPLEMENTATION.md). Six reports and four operational views are under review. The owner reserved video-dependent checks for final approval and directed text-only work. Preserve the pending Q08 gate. No main merge, deployment, new spending or next phase.
+
 ## 29 November workspace transformation
 
 For the continuing transformation inspect the live head of #43 and its base #41, the independent knowledge PR #42 and the current deployed revision. The original intake and #41 closure are preserved as dated records. Use the current evidence matrix to resume work at unresolved requirements and update the knowledge base whenever a stage or decision changes. [Current scope and evidence](TRANSFORMATION_ACCEPTANCE.md) · [Release report](../../LABBILY_TRANSFORMATION_FINAL_REPORT.md)

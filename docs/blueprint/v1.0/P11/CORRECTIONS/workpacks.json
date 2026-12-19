@@ -1,0 +1,120 @@
+{
+  "schema": "p11-owner-corrections-authoring-v1",
+  "note": "Supplemental authored graph; C00 integrates and validates with current LTEES before pointer change. No separate orchestrator.",
+  "tasks": [
+    {
+      "id": "P11-C00",
+      "title": "Audit and native LTEES integration",
+      "deps": [],
+      "file": "workpacks/C00-AUDIT.md",
+      "requirements": [
+        "F00"
+      ],
+      "gates": [
+        "C-Q01"
+      ]
+    },
+    {
+      "id": "P11-C01",
+      "title": "Remove obsolete report UI",
+      "deps": [
+        "P11-C00"
+      ],
+      "file": "workpacks/C01-LEGACY-REMOVAL.md",
+      "requirements": [
+        "F02"
+      ],
+      "gates": [
+        "C-Q02"
+      ]
+    },
+    {
+      "id": "P11-C02",
+      "title": "Modern shared visualization",
+      "deps": [
+        "P11-C01"
+      ],
+      "file": "workpacks/C02-CHART-SYSTEM.md",
+      "requirements": [
+        "F01"
+      ],
+      "gates": [
+        "C-Q03"
+      ]
+    },
+    {
+      "id": "P11-C03",
+      "title": "Fix clipping and collisions",
+      "deps": [
+        "P11-C02"
+      ],
+      "file": "workpacks/C03-OVERLAYS.md",
+      "requirements": [
+        "F03"
+      ],
+      "gates": [
+        "C-Q04"
+      ]
+    },
+    {
+      "id": "P11-C04",
+      "title": "Rebuild four dashboards",
+      "deps": [
+        "P11-C03"
+      ],
+      "file": "workpacks/C04-DASHBOARD.md",
+      "requirements": [
+        "F04A",
+        "F04B",
+        "F04C",
+        "F04D",
+        "F04E"
+      ],
+      "gates": [
+        "C-Q05"
+      ]
+    },
+    {
+      "id": "P11-C05",
+      "title": "PostgreSQL scale and frontend performance",
+      "deps": [
+        "P11-C04"
+      ],
+      "file": "workpacks/C05-PERFORMANCE.md",
+      "requirements": [
+        "F05"
+      ],
+      "gates": [
+        "C-Q06"
+      ]
+    },
+    {
+      "id": "P11-C06",
+      "title": "Integrated quality gates",
+      "deps": [
+        "P11-C05"
+      ],
+      "file": "workpacks/C06-QUALITY.md",
+      "requirements": [
+        "F06"
+      ],
+      "gates": [
+        "C-Q07"
+      ]
+    },
+    {
+      "id": "P11-C07",
+      "title": "Final review candidate",
+      "deps": [
+        "P11-C06"
+      ],
+      "file": "workpacks/C07-OWNER-REVIEW.md",
+      "requirements": [
+        "F07"
+      ],
+      "gates": [
+        "C-Q08"
+      ]
+    }
+  ]
+}

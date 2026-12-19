@@ -30,6 +30,28 @@ class StaticCacheTests(unittest.TestCase):
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 
+    def test_public_stylesheet_is_only_omitted_on_app_documents(self):
+        for lang in ('ar', 'en'):
+            for path in ('/', '/pricing', '/login', '/app', '/app/inbox', '/app/tenants'):
+                html = self.client.get(f'{path}?lang={lang}').text
+                self.assertIn('/static/workspace-controls.', html)
+                self.assertEqual('href="/static/marketing.' in html, path in ('/', '/pricing', '/login'))
+
+    def test_workspace_documents_are_marked_before_any_script_runs(self):
+        # P10.2-3: the workspace type and density system is scoped to this attribute, so
+        # sign-in and workspace documents carry it and no public page does.
+        marked = re.compile(r'<html data-surface="workspace" lang="(ar|en)" dir="(rtl|ltr)">')
+        for path in ['/app', '/app/inbox', '/login', '/signup', '/reset-password', '/accept-invite',
+                     '/verify-email', '/setup']:
+            for lang in ['ar', 'en']:
+                with self.subTest(path=path, lang=lang):
+                    match = marked.search(self.client.get(f'{path}?lang={lang}').text)
+                    self.assertIsNotNone(match)
+                    self.assertEqual(match.group(1), lang)
+        for path in ['/', '/services', '/pricing', '/about', '/privacy', '/terms', '/request', '/applications']:
+            with self.subTest(path=path):
+                self.assertNotIn('data-surface', self.client.get(path + '?lang=ar').text)
+
     def test_route_manifest_and_initial_bundle_match_contents(self):
         response = self.client.get('/login?lang=en')
         self.assertEqual(response.headers['cache-control'], 'no-store')
@@ -44,7 +66,8 @@ class StaticCacheTests(unittest.TestCase):
                 self.assertEqual(result.status_code, 200)
                 self.assertIn(hashlib.sha256(result.content).hexdigest()[:20], url)
                 self.assertIn('immutable', result.headers['cache-control'])
-        for lazy in ('agents', 'service', 'workflows', 'customers', 'provider-console'):
+        for lazy in ('agents', 'service', 'workflows', 'customers', 'provider-console', 'projects',
+                     'provider-records', 'workspace-activity', 'account-center'):
             self.assertNotIn(assets.manifest[lazy], assets.scripts)
         arabic = ShellAssets(self.client.get('/login?lang=ar').text)
         self.assertNotIn(assets.manifest['en'], arabic.scripts)

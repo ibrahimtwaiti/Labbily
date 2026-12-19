@@ -1,0 +1,134 @@
+{
+  "phase": "P14",
+  "branch": "docs/blueprint-v1.0",
+  "status": "review_ready",
+  "next": null,
+  "packs": [
+    {
+      "id": "P14.00",
+      "title": "حدود العمل",
+      "status": "done",
+      "evidence": "evidence/P14.00.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.01",
+      "title": "الأدوات",
+      "status": "done",
+      "evidence": "evidence/P14.01.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.02",
+      "title": "المحتوى",
+      "status": "done",
+      "evidence": "evidence/P14.02.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.03",
+      "title": "اتجاه التصميم",
+      "status": "done",
+      "evidence": "evidence/P14.03.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.04",
+      "title": "نظام التصميم",
+      "status": "done",
+      "evidence": "evidence/P14.04.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.05",
+      "title": "المكونات",
+      "status": "done",
+      "evidence": "evidence/P14.05.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.06",
+      "title": "الرئيسية",
+      "status": "done",
+      "evidence": "evidence/P14.06.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.07",
+      "title": "المزايا والحلول",
+      "status": "done",
+      "evidence": "evidence/P14.07.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.08",
+      "title": "القنوات",
+      "status": "done",
+      "evidence": "evidence/P14.08.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.09",
+      "title": "الأسعار والتجربة",
+      "status": "done",
+      "evidence": "evidence/P14.09.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.10",
+      "title": "التعريف والسياسات",
+      "status": "done",
+      "evidence": "evidence/P14.10.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.11",
+      "title": "التجاوب والتعريب",
+      "status": "done",
+      "evidence": "evidence/P14.11.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.12",
+      "title": "الأداء والبحث",
+      "status": "done",
+      "evidence": "evidence/P14.12.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.13",
+      "title": "التحقق",
+      "status": "done",
+      "evidence": "evidence/P14.13.md",
+      "r2": "done"
+    },
+    {
+      "id": "P14.14",
+      "title": "التسليم",
+      "status": "done",
+      "evidence": "evidence/P14.14.md",
+      "r2": "done"
+    }
+  ],
+  "integration": "pending",
+  "calls_21st": 3,
+  "tested_candidate": "00c58bd021e91b8e0010951acff05d0c9c0feb9e",
+  "handover": "HANDOVER.md",
+  "revision": {
+    "id": 2,
+    "reason": "Owner directive 2026-12-17: rerun P14.00-P14.14 with 21st MCP and UI UX Pro Max now available; raise to enterprise SaaS level. R1 evidence kept; R2 appended per pack.",
+    "status": "review_ready",
+    "calls_21st": 3,
+    "tested_candidate_r1": "e9bc9616fbfb56c85f7c38e74e58c0069ef8ea2e"
+  },
+  "preview": {
+    "evidence": "evidence/PREVIEW.md",
+    "project": "labbily-marketing-preview",
+    "deployment": "dpl_9PhD23YLyEup6EnFpkoU6mGZ9Jxv",
+    "url": "https://labbily-marketing-preview-oedusrfph-ibrahim-pro.vercel.app/",
+    "protected": true,
+    "noindex": true,
+    "source": "00c58bd",
+    "visual_approval": "pending"
+  }
+}

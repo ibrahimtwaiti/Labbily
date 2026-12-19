@@ -1,0 +1,135 @@
+{
+  "fields": [
+    "name",
+    "path",
+    "source",
+    "license",
+    "used_by"
+  ],
+  "items": [
+    {
+      "name": "layout",
+      "path": "marketing/src/site.mjs#layout",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "header + mobile menu",
+      "path": "marketing/src/site.mjs#header, assets/js/site.js",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "language switch",
+      "path": "marketing/src/site.mjs#header/#footer (context.other)",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "footer",
+      "path": "marketing/src/site.mjs#footer",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "buttons, chips, signal",
+      "path": "marketing/assets/css/site.css",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "design tokens",
+      "path": "marketing/assets/css/tokens.css",
+      "source": "brand values from labbily/static/labbily/brand-colors.css",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "logos and favicon",
+      "path": "marketing/assets/brand/*.svg",
+      "source": "copied unchanged from labbily/static/labbily/logos and labbily/static/favicon.svg",
+      "license": "project brand assets",
+      "used_by": "all pages"
+    },
+    {
+      "name": "icons",
+      "path": "marketing/assets/brand/icons.svg",
+      "source": "20 symbols copied from labbily/static/labbily/icons/sprite.svg",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "Tajawal 400/500/700",
+      "path": "marketing/assets/fonts/Tajawal-*.woff2",
+      "source": "labbily/static/labbily/fonts",
+      "license": "SIL OFL 1.1 (Tajawal-LICENSE.txt)",
+      "used_by": "Arabic pages"
+    },
+    {
+      "name": "Inter latin subset",
+      "path": "marketing/assets/fonts/Inter-latin.woff2",
+      "source": "subset of labbily/static/labbily/fonts/Inter.woff2 (Inter 4.000)",
+      "license": "SIL OFL 1.1 (Inter-LICENSE.txt)",
+      "used_by": "English text and Latin runs"
+    },
+    {
+      "name": "product window (R2)",
+      "path": "marketing/src/product.mjs#frame/#inbox/#assign/#customers/#reports/#automation, assets/css/product.css",
+      "source": "original (written for P14, no third-party code); structure mirrors the Labbily workspace (labbily/static), synthetic data",
+      "license": "project",
+      "used_by": "index, features (P14.07)"
+    },
+    {
+      "name": "module tour (R2)",
+      "path": "marketing/src/product.mjs#tour, assets/js/site.js (data-tour)",
+      "source": "original (written for P14, no third-party code); tab-switched product screen pattern seen in 21st site references (Chatwoot, GitBook), no code taken",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "hero assignment card (R2)",
+      "path": "marketing/src/product.mjs#assignmentCard (in the hero thread), assets/css/product.css (.pw-float--inline), assets/css/site.css (data-hero states), assets/js/site.js (data-hero)",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "journey demo (R2, 4-station ownership line)",
+      "path": "marketing/src/demo.mjs#demo, assets/js/site.js (data-demo)",
+      "source": "original (written for P14, no third-party code); replaces the R1 side-step demo, same step engine",
+      "license": "project",
+      "used_by": "index"
+    },
+    {
+      "name": "header scrolled state (R2)",
+      "path": "assets/js/site.js (data-header .is-scrolled), assets/css/site.css",
+      "source": "original (written for P14, no third-party code)",
+      "license": "project",
+      "used_by": "all pages"
+    },
+    {
+      "name": "organic flow channel network (OC3-C08)",
+      "path": "marketing/src/showcase.mjs#channelNetwork, assets/js/site.js ([data-net]), assets/css/site.css (.cn)",
+      "source": "original vanilla code; technique adapted from 21st 'Animated Beam' by Magic UI (https://21st.dev/@dillionverma/components/animated-beam): paths measured from element boxes with ResizeObserver, a faint base path plus a moving lit segment. No React, framer-motion or copied code",
+      "license": "project (reference: Magic UI, MIT)",
+      "used_by": "home #channels-title band, channels page"
+    },
+    {
+      "name": "continuous seam system (OC3-C09)",
+      "path": "marketing/assets/css/site.css (OC3-C09 seams, footer), tokens.css --c-seam-tint",
+      "source": "original",
+      "license": "project",
+      "used_by": "all pages"
+    }
+  ],
+  "third_party_ui_components": {
+    "count": 0,
+    "r2_21st": "3 find calls (site references: Crisp, Chatwoot, Productboard, GitBook, Dub, Velt); structure only, no code fetched or copied, no component installed",
+    "oc3_21st": "5 calls: get_usage (readiness), find x3 (component: integrations hub with beams; site: support platform integrations sections; component: section gradient backgrounds), find id 919 (Magic UI Animated Beam code, adapted as a technique only). No component installed, no project file sent."
+  }
+}

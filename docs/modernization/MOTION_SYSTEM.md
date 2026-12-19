@@ -42,7 +42,7 @@
 | دورة الحياة والميزانية والشادران | `motion.js`، `marketing-flow.js` |
 | العرض والرموز وإزالة الحركة السابقة المتكررة | `motion.css`، `labbily/brand-colors.css`، `product-identity.css`، `workspace.css`، `brand.css`، `index.html` |
 | الـHero والمحادثات ورسوم Bento والعدّاد | `brand.js`، `app.js` |
-| رسم الفراغ والتحميل والتعافي من فشل الرسم | `labbily/digital/light/empty.svg`، `labbily/loading.svg`، `ui-components.js` |
+| رسم الفراغ والتحميل والتعافي من فشل الرسم | `labbily/digital/light/empty.svg`، `loading.css`، `ui-components.js` |
 
 الشادران وأشكال Bento ورسم الفراغ أعمال أصلية لهذه المرحلة. حجم SVG الفراغ 1066 بايت. بقي الشعار والخطوط ورسم الشريط من أصول المشروع. لا تضيف المرحلة أصلًا أو ترخيصًا من Flovoo أو حزمة تشغيل خارجية. وثّق المالك ملاحظات Flovoo في الأقسام 4 و7 و8 من [المخطط الأصلي](MASTER_BLUEPRINT.md).
 

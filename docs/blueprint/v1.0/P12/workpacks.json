@@ -1,0 +1,228 @@
+{
+  "schema": "p12-engineering-ux-authoring-v1",
+  "note": "Authored graph. P12.0 integrates with existing LTEES before activation; not a native active plan yet.",
+  "tasks": [
+    {
+      "id": "P12.0",
+      "title": "Intake and LTEES transition",
+      "deps": [],
+      "file": "workpacks/P12.0.md",
+      "requirements": [
+        "A01",
+        "A02",
+        "A03"
+      ],
+      "gates": [
+        "E-Q01"
+      ]
+    },
+    {
+      "id": "P12.1",
+      "title": "Fresh architecture, UX and capacity baseline",
+      "deps": [
+        "P12.0"
+      ],
+      "file": "workpacks/P12.1.md",
+      "requirements": [
+        "A04",
+        "A05",
+        "A06"
+      ],
+      "gates": [
+        "E-Q02"
+      ]
+    },
+    {
+      "id": "P12.2",
+      "title": "Domain boundaries, API and security consistency",
+      "deps": [
+        "P12.1"
+      ],
+      "file": "workpacks/P12.2.md",
+      "requirements": [
+        "A07",
+        "A08",
+        "A09"
+      ],
+      "gates": [
+        "E-Q03"
+      ]
+    },
+    {
+      "id": "P12.3",
+      "title": "PostgreSQL and data access engineering",
+      "deps": [
+        "P12.2"
+      ],
+      "file": "workpacks/P12.3.md",
+      "requirements": [
+        "A10",
+        "A11",
+        "A12"
+      ],
+      "gates": [
+        "E-Q04"
+      ]
+    },
+    {
+      "id": "P12.4",
+      "title": "Durable queues, workers and fairness",
+      "deps": [
+        "P12.3"
+      ],
+      "file": "workpacks/P12.4.md",
+      "requirements": [
+        "A13",
+        "A14",
+        "A15"
+      ],
+      "gates": [
+        "E-Q05"
+      ]
+    },
+    {
+      "id": "P12.5",
+      "title": "Provider resilience and adapter contracts",
+      "deps": [
+        "P12.4"
+      ],
+      "file": "workpacks/P12.5.md",
+      "requirements": [
+        "A16",
+        "A17",
+        "A18"
+      ],
+      "gates": [
+        "E-Q06"
+      ]
+    },
+    {
+      "id": "P12.6",
+      "title": "Realtime, navigation and request lifecycle",
+      "deps": [
+        "P12.5"
+      ],
+      "file": "workpacks/P12.6.md",
+      "requirements": [
+        "A19",
+        "A20",
+        "A21"
+      ],
+      "gates": [
+        "E-Q07"
+      ]
+    },
+    {
+      "id": "P12.7",
+      "title": "Design system and UI architecture pilot",
+      "deps": [
+        "P12.6"
+      ],
+      "file": "workpacks/P12.7.md",
+      "requirements": [
+        "A22",
+        "A23",
+        "A24"
+      ],
+      "gates": [
+        "E-Q08"
+      ]
+    },
+    {
+      "id": "P12.8",
+      "title": "Core workspace UX refinement",
+      "deps": [
+        "P12.7"
+      ],
+      "file": "workpacks/P12.8.md",
+      "requirements": [
+        "A25",
+        "A26",
+        "A27"
+      ],
+      "gates": [
+        "E-Q09"
+      ]
+    },
+    {
+      "id": "P12.9",
+      "title": "Complex editors and administrative workspace",
+      "deps": [
+        "P12.8"
+      ],
+      "file": "workpacks/P12.9.md",
+      "requirements": [
+        "A28",
+        "A29",
+        "A30"
+      ],
+      "gates": [
+        "E-Q10"
+      ]
+    },
+    {
+      "id": "P12.10",
+      "title": "Runtime performance and resource efficiency",
+      "deps": [
+        "P12.9"
+      ],
+      "file": "workpacks/P12.10.md",
+      "requirements": [
+        "A31",
+        "A32",
+        "A33"
+      ],
+      "gates": [
+        "E-Q11"
+      ]
+    },
+    {
+      "id": "P12.11",
+      "title": "Observability, operational reliability and recovery",
+      "deps": [
+        "P12.10"
+      ],
+      "file": "workpacks/P12.11.md",
+      "requirements": [
+        "A34",
+        "A35",
+        "A36"
+      ],
+      "gates": [
+        "E-Q12"
+      ]
+    },
+    {
+      "id": "P12.12",
+      "title": "Integrated load, security and regression validation",
+      "deps": [
+        "P12.11"
+      ],
+      "file": "workpacks/P12.12.md",
+      "requirements": [
+        "A37",
+        "A38",
+        "A39"
+      ],
+      "gates": [
+        "E-Q13"
+      ]
+    },
+    {
+      "id": "P12.13",
+      "title": "Delivery, owner review and handover",
+      "deps": [
+        "P12.12"
+      ],
+      "file": "workpacks/P12.13.md",
+      "requirements": [
+        "A40",
+        "A41",
+        "A42"
+      ],
+      "gates": [
+        "E-Q14"
+      ]
+    }
+  ]
+}

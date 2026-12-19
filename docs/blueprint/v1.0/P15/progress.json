@@ -1,0 +1,36 @@
+{
+  "phase": "P15",
+  "branch": "docs/blueprint-v1.0",
+  "base": "10ee973",
+  "opened": "2026-12-18",
+  "decision": "owner instruction 2026-12-18",
+  "p13_status_changed": false,
+  "status": "owner_review",
+  "gates": "GATES.md (2026-12-18): CI, qa:visual, security review, EVALUATION rows, final review",
+  "workpacks": [
+    {
+      "id": "P15.1",
+      "work": "channel visibility, simulated connect flow, channel logos",
+      "commits": "f6df6e8..b7c07b3",
+      "status": "owner_review"
+    },
+    {
+      "id": "P15.2",
+      "work": "provider home dashboard and grouped provider menu",
+      "commits": "dff4d08..aad812d",
+      "status": "owner_review"
+    },
+    {
+      "id": "P15.3",
+      "work": "provider inner pages: companies (A, done); plans (B): step 1 catalogue and step 2 subscriptions done, steps 3-4 not started; operations not started",
+      "commits": "7d6ec71..987ae30",
+      "status": "owner_review"
+    },
+    {
+      "id": "P15.4",
+      "work": "company workspace, in order: channel health (A, done); Your day on Home (B, done); guided first connection (C, done)",
+      "commits": "7a67726..3e6bd08",
+      "status": "owner_review"
+    }
+  ]
+}

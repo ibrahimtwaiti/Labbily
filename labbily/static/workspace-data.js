@@ -58,6 +58,8 @@ class WorkspaceQueryCache {
     for (const [key, flight] of this.pending) {
       if (!tags || tags.includes(flight.tag)) {
         this.pending.delete(key);
+        // A write marks the request stale; a scope change (tenant, member, sign-out) does not, so its readers fail.
+        if (tags) flight.stale = true;
         flight.controller.abort();
       }
     }
@@ -74,7 +76,8 @@ class WorkspaceQueryCache {
     const [tag, ttl] = model;
     const url = new URL(path, 'https://workspace.invalid');
     url.searchParams.sort();
-    const key = JSON.stringify([this.scope, url.pathname, url.search]);
+    const scope = this.scope;
+    const key = JSON.stringify([scope, url.pathname, url.search]);
     const entry = this.entries.get(key);
     if (entry && this.now() - entry.time < ttl * 1000) {
       this.metrics.hits++;
@@ -114,7 +117,11 @@ class WorkspaceQueryCache {
       flight.promise.then(value => {
         if (!signal?.aborted) {leave(); resolve(structuredClone(value))}
       }, error => {
-        if (!signal?.aborted) {leave(); reject(error)}
+        if (signal?.aborted) return;
+        leave();
+        // Never deliver a value requested before a write: read again after it instead of failing the caller.
+        if (flight.stale && this.scope === scope) resolve(this.read(path, model, load, {signal}));
+        else reject(error);
       });
     });
     // Only callers which can repaint in place opt in to stale-while-revalidate.

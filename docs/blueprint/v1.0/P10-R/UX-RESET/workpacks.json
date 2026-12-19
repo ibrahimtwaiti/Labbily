@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "source": "docs/blueprint/v1.0/P10-R/UX-RESET/PILOT.md",
+  "common_ranges": [[1, 3]],
+  "on_demand_ranges": {},
+  "tasks": [
+    {"id": "ux1-shell-general", "title": "Pilot shell and Organization / General", "deps": [], "range": [4, 14],
+     "gates": ["56px icon rail and vertical contextual settings sidebar on the two pilot routes only; tokens and IBM Plex Sans Arabic/Inter per the contract",
+               "organization profile fields persisted, validated and tenant/role restricted (Python negative tests)",
+               "General page: centered 704-760 stack at 1440/1920, single column at 390, dirty/saving/error/success, unsaved-navigation warning, reload persistence (browser test)"]},
+    {"id": "ux2-template-library", "title": "Pilot Template Library", "deps": ["ux1-shell-general"], "range": [15, 24],
+     "gates": ["external preview pane removed; card grid with in-card WhatsApp preview and full-width use action",
+               "regression: hover/focus swaps placeholders only in that card, geometry unchanged within 1px, rest state restored",
+               "category list counts, filters, favorites, use-as-draft and 390/768/1440/1920 layouts verified; axe passes"]},
+    {"id": "ux3-pilot-checkpoint", "title": "Pilot Preview and owner gate", "deps": ["ux2-template-library"], "range": [25, 26],
+     "gates": ["CI green at the deployed SHA; staging migration applied; protected Preview verified (SHA, SSO, health, role)",
+               "pilot report written; state PILOT_AWAITING_OWNER_APPROVAL; rollout not started"]},
+    {"id": "ux4-owner-corrections", "title": "Owner pilot corrections F01-F05", "deps": ["ux3-pilot-checkpoint"], "range": [25, 26],
+     "gates": ["F01 flag and dial-code picker, F02 blank workflow menu fixed at source, F03 template library contract, F04 canvases, F05 Tajawal: browser tests in three engines",
+               "CI green at the deployed SHA; protected Preview verified (SHA, health, 401 signed out, asset hashes); report addendum; state PILOT_AWAITING_OWNER_APPROVAL"]}
+  ]
+}

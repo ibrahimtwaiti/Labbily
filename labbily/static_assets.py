@@ -28,7 +28,7 @@ class ApplicationAssets(StaticFiles):
                 chunks[path.stem] = self.versioned[name]
 
         template = (directory / 'index.html').read_text(encoding='utf-8')
-        template = template.replace('data-assets="{}"', 'data-assets="' + html.escape(
+        template = template.replace('data-assets="{}"', 'data-report-href="/static/analytics.css" data-assets="' + html.escape(
             json.dumps(chunks, separators=(',', ':')), quote=True) + '"')
         self.template = re.sub(
             r'((?:src|href)=")/static/([^"?]+)"',

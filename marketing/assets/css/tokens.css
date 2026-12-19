@@ -1,0 +1,52 @@
+/* Labbily marketing tokens. Source of truth: design-system/MASTER.md.
+   Brand values copied from labbily/static/labbily/brand-colors.css (P12-C03). */
+@font-face{font-family:Tajawal;src:url(../fonts/Tajawal-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Tajawal;src:url(../fonts/Tajawal-500.woff2) format("woff2");font-weight:500;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Tajawal;src:url(../fonts/Tajawal-700.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Inter;src:url(../fonts/Inter-latin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{
+  /* colour */
+  --c-paper:#FFFFFF; --c-ink:#0B0F14; --c-navy:#0B1A5C; --c-blue:#2F5BFF; --c-blue-hover:#284DD9; --c-blue-press:#203EAD;
+  --c-signal:#D4F53C; --c-signal-soft:#FBFEED; --c-signal-line:#E1F876;
+  --c-mist:#F6F7F9; --c-tint:#ECF0FF; --c-tint-2:#CFD9FF; --c-line:#E2E4EC; --c-line-strong:#C7CADA;
+  --c-muted:#4A5170; --c-on-navy:#FFFFFF; --c-on-navy-muted:#C7CADA;
+  /* type */
+  --font-ar:Tajawal,Inter,Tahoma,"Segoe UI",sans-serif; --font-en:Inter,"Segoe UI",system-ui,sans-serif;
+  --fs-display:clamp(2.25rem,1.35rem + 3.6vw,4rem); --fs-h2:clamp(1.75rem,1.3rem + 1.8vw,2.625rem);
+  --fs-h3:1.25rem; --fs-lede:clamp(1.0625rem,.98rem + .4vw,1.25rem); --fs-body:1.0625rem; --fs-small:.9375rem; --fs-micro:.8125rem;
+  --lh-tight:1.25; --lh-body:1.7;
+  /* space */
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px; --s-10:128px;
+  --gutter:clamp(20px,5vw,64px); --max:1240px; --measure:62ch;
+  /* shape: radius grows with the size of the surface */
+  --r-chip:999px; --r-control:10px; --r-button:12px; --r-panel:16px; --r-frame:22px;
+  --shadow-frame:0 1px 0 rgba(11,26,92,.04),0 28px 64px -28px rgba(11,26,92,.32);
+  /* motion */
+  --dur-1:160ms; --dur-2:260ms; --dur-3:480ms; --ease:cubic-bezier(.22,.8,.24,1);
+  /* focus: double ring readable on paper, mist and navy */
+  --focus:0 0 0 3px var(--c-paper),0 0 0 5px var(--c-blue);
+  /* R3.03: product mirror = the real workspace (labbily/static/workspace-controls.css, R06 monochrome light theme).
+     Stage pills: text = stage 68% + #171717, fill = stage 13% on white, exactly as .stage-pill computes them. */
+  --st-new:#274299; --st-new-bg:#E4E9FA; --st-int:#845A1C; --st-int-bg:#F6EEE2; --st-pay:#5C3C9C; --st-pay-bg:#EEE8FA;
+  --st-cust:#1C653B; --st-cust-bg:#E2F0E8; --st-done:#166534; --st-done-bg:#E7F5EC; --st-lost:#50555E; --st-lost-bg:#ECEDEE;
+  --st-new-dot:#2F56D6; --st-int-dot:#B7791F; --st-pay-dot:#7C4DDA; --st-cust-dot:#1F8A4C; --st-lost-dot:#6B7280;
+  --note-bg:#FFF3D6; --note-line:rgba(122,77,6,.4); --note-ink:#7A4D06; --note-tag:#7A4D06;
+  --unread:#171717; --app-canvas:#FFFFFF; --app-line:#E5E5E5; --app-alt:#F5F5F5; --app-ink:#171717; --app-muted:#525252; --app-edge:#8C8C8C;
+  --app-row-on:#EDEDED; --app-action:#262626;
+  /* the conversation canvas and its 132x132 motif (P10.4 / R01), copied from the workspace */
+  --chat-canvas:#EFEAE2; --chat-out:#DFDFDF;
+  --chat-motif:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='132' viewBox='0 0 132 132' fill='none' stroke='%237A6A52' stroke-opacity='.06' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 18h24a6 6 0 0 1 6 6v8a6 6 0 0 1-6 6H29l-7 6v-6h-6a6 6 0 0 1-6-6v-8a6 6 0 0 1 6-6z'/%3E%3Cpath d='M82 76h26a6 6 0 0 1 6 6v6a6 6 0 0 1-6 6h-4v6l-7-6H82a6 6 0 0 1-6-6v-6a6 6 0 0 1 6-6z'/%3E%3Ccircle cx='92' cy='28' r='1.6'/%3E%3Ccircle cx='100' cy='28' r='1.6'/%3E%3Ccircle cx='108' cy='28' r='1.6'/%3E%3Cpath d='M18 96q7-7 14 0t14 0'/%3E%3C/svg%3E");
+  --fs-app:.8125rem; --fs-app-s:.75rem; --fs-app-xs:.6875rem;
+  /* R2: elevation. frame = product window; float = a card raised above a window; glass = sticky header and floating overlays only */
+  --shadow-float:0 1px 0 rgba(11,26,92,.05),0 18px 40px -18px rgba(11,26,92,.38);
+  --glass:rgba(255,255,255,.84); --glass-blur:saturate(1.4) blur(14px);
+  --dur-4:720ms;
+  /* R3.02: night stage and light. The logo and product-window colours are not affected. */
+  --c-night:#070D24; --c-night-2:#0E1640; --c-violet:#735CFF; --c-cyan:#42D9FF; --c-ice:#F7F9FF;
+  --c-on-night:#FFFFFF; --c-on-night-muted:#B4BCDD; --c-night-line:rgba(180,188,221,.18); --c-seam-tint:#5B6EE8;
+  --ease-out:cubic-bezier(.16,1,.3,1); --ease-io:cubic-bezier(.65,0,.35,1);
+  --m-1:180ms; --m-2:320ms; --m-3:560ms; --m-4:900ms;
+  --fs-hero:clamp(2.35rem,1.2rem + 3.9vw,4.5rem);
+}
+:lang(en){--fs-body:1rem; --lh-tight:1.12; --lh-body:1.6}
+@media (prefers-reduced-motion:reduce){:root{--dur-1:0ms;--dur-2:0ms;--dur-3:0ms;--dur-4:0ms;--m-1:0ms;--m-2:0ms;--m-3:0ms;--m-4:0ms}}

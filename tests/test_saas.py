@@ -1,4 +1,5 @@
 import json,os,unittest
+from datetime import datetime, timezone
 from fastapi import HTTPException
 import test_acceptance as base
 from labbily.db import transaction,one
@@ -42,6 +43,23 @@ class SaaS(unittest.TestCase):
         self.login('admin-b');r=self.client.get('/api/v2/billing').json();self.assertEqual(r['invoices'],[]);self.assertIsNone(r['subscription'])
         self.assertEqual(self.client.get('/api/admin/commerce').status_code,403)
         self.login('sales-a');self.assertEqual(self.client.get('/api/v2/billing').status_code,403)
+
+    def test_usage_and_cost_categories_stay_separate(self):
+        # BL-02/BL-05: resource counts per tenant; platform, AI provider and Meta costs reported apart, never summed.
+        plan=self.plan();self.assign(plan)
+        stamp=datetime.now(timezone.utc).isoformat()
+        with transaction() as db:
+            db.execute("INSERT INTO agent_meter VALUES('m1','a','reply','m',100,20,'0.25',?)",(stamp,))
+            db.execute("INSERT INTO agent_meter VALUES('m2','a','reply','m',50,10,NULL,?)",(stamp,))
+            db.execute("INSERT INTO agent_meter VALUES('m3','b','reply','m',999,1,'9.00',?)",(stamp,))
+        self.login();r=self.client.get('/api/v2/billing').json()
+        self.assertEqual((r['resources']['ai_calls'],r['resources']['ai_tokens']),(2,180))
+        cats={c['category']:c for c in r['cost_categories']}
+        self.assertEqual((cats['platform_subscription']['amount_minor'],cats['platform_subscription']['currency'],cats['platform_subscription']['collected']),(10000,'SAR',False))
+        self.assertEqual((cats['ai_provider']['amount'],cats['ai_provider']['currency'],cats['ai_provider']['complete']),(0.25,'USD',False))
+        self.assertIsNone(cats['meta_messaging']['amount'])
+        self.assertNotIn('total',r)
+        self.login('admin-b');self.assertEqual(self.client.get('/api/v2/billing').json()['resources']['ai_calls'],1)
 
     def test_signup_disabled_then_reviewed_and_no_takeover(self):
         data={'company':'Example','name':'Owner','email':'new@example.test','password':'new-password-123456','terms_version':'sandbox-v1'}

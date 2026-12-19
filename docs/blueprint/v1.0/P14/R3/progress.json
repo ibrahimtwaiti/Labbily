@@ -1,0 +1,122 @@
+{
+  "phase": "P14",
+  "revision": "R3",
+  "branch": "docs/blueprint-v1.0",
+  "base": "9013f13",
+  "status": "P14_R3_CORRECTIONS_REVIEW_READY",
+  "target": "P14_R3_CORRECTIONS_REVIEW_READY",
+  "tools": {
+    "21st_mcp": "connected (proxy-injected key, free plan, AI off); mandatory per marketing/CLAUDE.md since OC3",
+    "21st_calls": 5,
+    "ui_ux_pro_max": "used",
+    "playwright": "chromium, firefox, webkit (firefox/webkit installed in scratch from cdn.playwright.dev)"
+  },
+  "packs": [
+    {
+      "id": "R3.00",
+      "title": "Audit and visual baseline",
+      "status": "done",
+      "evidence": "R3.00.md"
+    },
+    {
+      "id": "R3.01",
+      "title": "Design exploration and 21st",
+      "status": "done",
+      "evidence": "DECISIONS.md"
+    },
+    {
+      "id": "R3.02",
+      "title": "Color and motion system",
+      "status": "done",
+      "evidence": "DECISIONS.md"
+    },
+    {
+      "id": "R3.03",
+      "title": "Product visual parity",
+      "status": "done",
+      "evidence": "R3.03.md"
+    },
+    {
+      "id": "R3.04",
+      "title": "Interactive hero",
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
+    },
+    {
+      "id": "R3.05",
+      "title": "Continuous product animation",
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
+    },
+    {
+      "id": "R3.06",
+      "title": "Scroll-driven storytelling",
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
+    },
+    {
+      "id": "R3.07",
+      "title": "Interactive features and channels",
+      "status": "done",
+      "evidence": "R3.04-R3.07.md"
+    },
+    {
+      "id": "R3.08",
+      "title": "Remaining pages and responsive",
+      "status": "done",
+      "evidence": "R3.08.md"
+    },
+    {
+      "id": "R3.09",
+      "title": "Quality and performance",
+      "status": "done",
+      "evidence": "R3.09.md"
+    },
+    {
+      "id": "R3.10",
+      "title": "Preview and handover",
+      "status": "done",
+      "evidence": "R3.10.md"
+    },
+    {
+      "id": "OC2",
+      "title": "Owner corrections 2: visual refinement and capability alignment (C01-C07)",
+      "status": "done",
+      "evidence": "OWNER-CORRECTIONS-2.md, CAPABILITY-SOURCES.md"
+    },
+    {
+      "id": "OC3",
+      "title": "Owner corrections 3: Snapchat identity, organic flow network, seamless backgrounds, cross-browser and motion quality (C07-C11)",
+      "status": "done",
+      "evidence": "OWNER-CORRECTIONS-3.md",
+      "owner_acceptance": {
+        "date": "2026-12-18",
+        "decision": "accepted",
+        "scope": "C07-C11, the two mid-work colour requests and the desktop-site mode fix",
+        "note": "No preview of the desktop-site fix exists yet; the last preview (dpl_5s4YTXrhdZ7iBwBfPNYknvjR8Eo3) predates it."
+      }
+    }
+  ],
+  "preview": {
+    "project": "prj_ZNeTjpiQre9Ma5TRUcBeUfHHY9ns",
+    "deployment": "dpl_CMmjgDW7BFtVr3PLcQoZamkzeCvM",
+    "target": "preview",
+    "url_ar": "https://labbily-marketing-preview-bv6mlz0ad-ibrahim-pro.vercel.app/",
+    "url_en": "https://labbily-marketing-preview-bv6mlz0ad-ibrahim-pro.vercel.app/en/",
+    "files": 28,
+    "guard_exception": {
+      "added": "ab851c1",
+      "removed": "22cc09b"
+    },
+    "oc3": {
+      "status": "ready",
+      "deployment": "dpl_5s4YTXrhdZ7iBwBfPNYknvjR8Eo3",
+      "target": "preview",
+      "protection": "Vercel Authentication (ssoProtection all)",
+      "robots": "noindex,nofollow",
+      "built_from": "merge on docs/blueprint-v1.0 that contains the OC3 commit; the later desktop-mode fix needs a new preview",
+      "url_ar": "https://labbily-marketing-preview-sl8axs81j-ibrahim-pro.vercel.app/",
+      "url_en": "https://labbily-marketing-preview-sl8axs81j-ibrahim-pro.vercel.app/en/"
+    }
+  }
+}

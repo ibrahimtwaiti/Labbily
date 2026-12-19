@@ -1,0 +1,38 @@
+name: Visual evidence
+# P8: before/after screenshots of the workspace for design review, uploaded as an artifact.
+on:
+  pull_request:
+    paths: ['labbily/static/**', 'tests/qa/**', 'scripts/qa/**', '.github/workflows/visual-evidence.yml']
+concurrency:
+  group: visual-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python -m pip install -r requirements.txt
+      - run: npm ci
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: bash scripts/qa/evidence.sh 423c91d
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: p8-visual-evidence
+          path: qa-reports/evidence/
+          retention-days: 30

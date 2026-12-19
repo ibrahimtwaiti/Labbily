@@ -72,7 +72,7 @@ def start(ident:str,request:Request,u=Depends(user)):
 def landing():
     # The first cross-site redirect carries no Strict session cookie. Resume with a
     # same-origin authenticated POST; do not weaken the existing cookie policy.
-    return HTMLResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Labbily authorization</title><link rel="stylesheet" href="/static/loading.css"><p class="loading" role="status" id="oauth-status">جارٍ إكمال الربط / Completing authorization…</p><a href="/app/channels">العودة إلى القنوات / Back to channels</a><script src="/static/service-oauth.js" defer></script></html>',headers={'Referrer-Policy':'no-referrer'})
+    return HTMLResponse('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Labbily authorization</title><link rel="stylesheet" href="/static/labbily/brand-typography.css"><link rel="stylesheet" href="/static/loading.css"><p class="loading" role="status" id="oauth-status">جارٍ إكمال الربط / Completing authorization…</p><a href="/app/channels">العودة إلى القنوات / Back to channels</a><script src="/static/service-oauth.js" defer></script></html>',headers={'Referrer-Policy':'no-referrer'})
 
 @router.post('/api/v2/oauth/instagram/complete')
 def callback(data:dict,request:Request,u=Depends(user)):
@@ -115,7 +115,7 @@ def callback(data:dict,request:Request,u=Depends(user)):
         if not one(db,'SELECT state_hash FROM '+table+' WHERE state_hash=?',(digest(state),)):raise HTTPException(409,'meta_connection_changed')
         if not a['id']:
             # Discover the authorized asset from Meta; never trust a browser-entered ID.
-            instagram_configuration(u)
+            instagram_configuration(u);require_meta(u['tenant_id'])
             current=one(db,"SELECT * FROM service_accounts WHERE channel='instagram' AND provider_id=?",(str(result['user_id']),))
             if current and current['tenant_id']!=u['tenant_id']:raise HTTPException(409,'meta_asset_unavailable')
             if not current:
@@ -166,6 +166,8 @@ def ig_request(tid,method,url,**kwargs):
         with transaction() as db:
             if one(db,'SELECT id FROM tenants WHERE id=?',(tid,)):db.execute('INSERT INTO meta_api_usage VALUES(?,?,?,?,?,?,?)',(uid(),tid,'instagram_token_exchange_or_refresh',status,error,int((time.monotonic()-started)*1000),int(time.time())))
 
+from .channel_visibility import require_meta
+
 def instagram_configuration(u):
     permit(u,'settings')
     from .meta_onboarding import SUPPORTED_VERSIONS
@@ -178,14 +180,14 @@ def instagram_configuration(u):
 @router.get('/api/v2/meta/instagram')
 def instagram_readiness(u=Depends(user)):
     permit(u,'settings')
-    try:instagram_configuration(u);available=True
+    try:instagram_configuration(u);require_meta(u['tenant_id']);available=True
     except HTTPException:available=False
     return {'signup_available':available,'live_verified':False}
 
 @router.post('/api/v2/meta/instagram/start')
 def start_discovery(request:Request,u=Depends(user)):
     from .meta_onboarding import throttle
-    appid,version,callback=instagram_configuration(u);throttle(u['tenant_id']);state=secrets.token_urlsafe(32)
+    permit(u,'settings');require_meta(u['tenant_id']);appid,version,callback=instagram_configuration(u);throttle(u['tenant_id']);state=secrets.token_urlsafe(32)
     with transaction() as db:
         db.execute('DELETE FROM meta_data_sessions WHERE expires_at<?',(int(time.time()),))
         db.execute('INSERT INTO meta_data_sessions(state_hash,tenant_id,user_id,session_hash,kind,app_id,config_id,api_version,expires_at) VALUES(?,?,?,?,?,?,?,?,?)',(digest(state),u['tenant_id'],u['id'],digest(request.cookies.get('labbily_session',request.cookies.get('wasla_session',''))),'instagram',appid,callback,version,int(time.time())+600))

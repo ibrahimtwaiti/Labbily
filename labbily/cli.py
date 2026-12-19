@@ -34,15 +34,16 @@ def main():
         with transaction() as db:
             if db.execute("SELECT 1 FROM users WHERE role='provider'").fetchone():
                 raise SystemExit('Provider already exists')
-            db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,1,?)',(uid(),None,address,name,password,'provider',now()))
+            from .identity import create_account
+            create_account(db,uid(),None,address,name,password,'provider')
         print('Provider admin created; no default credentials.')
     elif args.command=='reset-password':
         password=hash_password(getpass.getpass('New password: '))
         with transaction() as db:
-            user=db.execute('SELECT id FROM users WHERE email=?',(args.email.lower(),)).fetchone()
+            user=db.execute('SELECT id FROM identities WHERE email=?',(args.email.lower(),)).fetchone()
             if not user: raise SystemExit('User not found')
-            db.execute('UPDATE users SET password_hash=? WHERE id=?',(password,user[0]))
-            db.execute('DELETE FROM sessions WHERE user_id=?',(user[0],))
+            from .identity import set_password
+            set_password(db,user[0],password)
         print('Password changed and sessions revoked.')
 
 if __name__=='__main__': main()

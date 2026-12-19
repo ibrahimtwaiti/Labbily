@@ -6,7 +6,7 @@ from .db import transaction, one, audit, now
 from .main import user, text
 from .security import permit
 from .service_api import router, get
-from . import service as s
+from . import service as s, zernio_connect, zernio_events, zernio_sandbox, zernio_business, zernio_social, zernio_usage, zernio_transfer, followups, followup_dispatch, zernio_phone, zernio_tiktok, zernio_reviews
 from .runtime_configuration import value as configured_value
 
 @router.put('/api/v2/accounts/{ident}/approval')
@@ -53,7 +53,7 @@ def readiness(u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:accounts=rows(db,'SELECT * FROM service_accounts WHERE tenant_id=?',(u['tenant_id'],))
     return {'accounts':[{'id':a['id'],'channel':a['channel'],'approval_documented':bool(a['approval_reference']),'credentials_configured':bool(s.token(a)),'inbound_observed':bool(a['last_inbound_at']),'outbound_accepted':bool(a['last_outbound_at']),'expires_at':a['expires_at'],'state':a['state']} for a in accounts],
-        'media_configuration':{k:bool(configured_value(k)) for k in ['LABBILY_MEDIA_ENDPOINT','LABBILY_MEDIA_BUCKET','LABBILY_MEDIA_ACCESS_KEY_ID','LABBILY_MEDIA_SECRET_ACCESS_KEY','LABBILY_MEDIA_SCANNER_URL','LABBILY_MEDIA_SCANNER_TOKEN']},
+        'media_configuration':{k:bool(configured_value(k)) for k in ['LABBILY_MEDIA_ENDPOINT','LABBILY_MEDIA_BUCKET','LABBILY_MEDIA_ACCESS_KEY_ID','LABBILY_MEDIA_SECRET_ACCESS_KEY']},
         'tiktok':'blocked_pending_approved_business_messaging_contract','production_approved':False}
 
 @router.post('/api/v2/identities/{ident}/crm')
@@ -63,6 +63,7 @@ def link_crm(ident:str,data:dict,u=Depends(user)):
     permit(u,'settings');evidence=text(data,'evidence',10,1000)
     with transaction() as db:
         identity=get(db,'service_identities',ident,u,True)
+        inserted=False
         cid=text(data,'customer_id',0,120)
         if cid:
             contact=one(db,'SELECT id FROM contacts WHERE id=? AND tenant_id=?',(cid,u['tenant_id']))
@@ -71,19 +72,23 @@ def link_crm(ident:str,data:dict,u=Depends(user)):
             number=phone(text(data,'phone'));name=text(data,'name',1,200);cid=uid()
             # Explicit identity evidence, never merge by name or profile image.
             inserted=db.execute("INSERT INTO contacts(id,tenant_id,name,phone,tags,marketing_consent,consent_source,created_at) VALUES(?,?,?,?,?,0,'',?) ON CONFLICT(tenant_id,phone) DO NOTHING",(cid,u['tenant_id'],name,number,'service-v2',now())).rowcount
-            if inserted:
-                from .flow_runtime import on_contact_created
-                on_contact_created(db,u['tenant_id'],cid,'channel')
             cid=one(db,'SELECT id FROM contacts WHERE tenant_id=? AND phone=?',(u['tenant_id'],number))['id']
         if identity['customer_id'] and identity['customer_id']!=cid:raise HTTPException(409,'unlink_existing_customer_first')
         db.execute('UPDATE service_identities SET customer_id=?,verified_at=? WHERE id=?',(cid,now(),ident));audit(db,u,'service.identity.crm_linked',ident,evidence)
+        # Capture the unambiguous account and assignee in the same transaction as the verified link.
+        if inserted:
+            from .flow_runtime import on_contact_created
+            on_contact_created(db,u['tenant_id'],cid,'channel')
     return {'customer_id':cid}
 
 @router.delete('/api/v2/identities/{ident}/crm')
 def unlink_crm(ident:str,u=Depends(user)):
     permit(u,'settings')
     with transaction() as db:
-        get(db,'service_identities',ident,u,True);db.execute('UPDATE service_identities SET customer_id=NULL,verified_at=NULL WHERE id=?',(ident,));audit(db,u,'service.identity.crm_unlinked',ident)
+        get(db,'service_identities',ident,u,True)
+        from .followups import stop
+        stop(db,u['tenant_id'],'DELETED',identity=ident,actor=u)
+        db.execute('UPDATE service_identities SET customer_id=NULL,verified_at=NULL WHERE id=?',(ident,));audit(db,u,'service.identity.crm_unlinked',ident)
     return {'ok':True}
 
 @router.get('/api/v2/tickets/{ident}/suggestions')
@@ -103,3 +108,10 @@ def suggestions(ident:str,u=Depends(user)):
         if overlap:ranked.append({'id':reply['id'],'title':reply['title'],'body':reply['body'],'matched_terms':len(overlap)})
     ranked.sort(key=lambda r:(-r['matched_terms'],r['id']))
     return {'suggestions':ranked[:3],'requires_human_review':True,'automatic_send':False,'source':'supervisor_saved_replies','automation_paused':bool(t['automation_paused'])}
+
+
+@router.get('/api/v2/accounts/{ident}/capabilities')
+def account_capabilities(ident: str, lang: str = 'ar', u=Depends(user)):
+    from .zernio import snapshot
+    with transaction() as db:
+        return snapshot(db, u, ident, 'en' if lang == 'en' else 'ar')

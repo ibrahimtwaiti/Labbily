@@ -1,0 +1,11 @@
+OWNER DIRECTIVE — P10-R (approved 2026-12-10)
+
+Resume on docs/blueprint-v1.0, PR #51. Fetch latest remote HEAD without overwriting ongoing work. Read docs/blueprint/v1.0/P10-R/Labbily-P10-R-Execution-Plan.md as the authoritative owner-approved scope, then only the relevant existing AGENTS.md, CLAUDE.md, STATE and LTEES entry points.
+
+Execute R0–R8 autonomously, in order. Integrate checkpoints and progress into existing LTEES/STATE/workpack systems; do not rebuild them. Implement all seven feedback items end-to-end, including the five-step Lead Forms wizard. You have the engineering, design and governed non-production authority specified in the plan; update existing policy and tests within that boundary and honor mandatory service confirmations. No routine approval requests.
+
+Use text-only requirements, targeted retrieval/tests, bounded retries, concise checkpoints and one final gate. Do not request or compare images/videos, browse competitors, repeat completed work or regenerate visual baselines indiscriminately. Preserve security and required quality checks.
+
+Reuse existing isolated staging and protected Preview; verify exact green CI SHA, migrations, SSO, tenant isolation and actual acceptance. Report unrun tests and blockers honestly. Keep PR #51 open. No main merge, production changes, additional financial commitments, destructive operations or sensitive permission changes without separate owner authorization. Stop before P11.
+
+Begin R0 immediately; continue through R8 without routine pauses.

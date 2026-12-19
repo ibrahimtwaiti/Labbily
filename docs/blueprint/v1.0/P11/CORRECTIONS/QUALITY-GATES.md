@@ -1,0 +1,9 @@
+# Correction gates
+C-Q01 audit/runner: exact HEAD and baseline, original checkpoints preserved, validated task mapping and tested resume/phase isolation, no owner pause before final.
+C-Q02 dependency cleanup: all ten destinations remain, no legacy panels or redundant requests, shared callers intact, no history loss, AR/EN.
+C-Q03 charts: real accurate values incl zero/null/partial; shared system; responsive, keyboard/touch, legends, tooltips, reduced motion, both themes/languages.
+C-Q04 overlays: reproduce original clipping, viewport edge/scroll/resize/RTL/table/chart test; keyboard/focus/touch, no regression to global overlays.
+C-Q05 dashboards: all four role-aware views, correct filters, snapshots vs period, drill-down, preferences scoped to tenant/user, data/permission tests.
+C-Q06 scale/performance: exact oracle parity, 30k/90k events, 30/100 synthetic organizations, concurrent requests, query plans/p95/memory, grant revocation, org switch, DST, dedup/retry/erasure/isolation. No cap increase as solution. Matched repeated Lighthouse TBT <=200ms, LCP <=2.5s without unexplained regression, CLS <=0.1. Keep open if not proven.
+C-Q07 integrated: full Python/PostgreSQL/JS/i18n/three Playwright engines; visual/a11y all ten views in AR/EN light/dark desktop/tablet/mobile at 100% zoom; security/tenant isolation, charts, filters, preferences, overlays, requests, no weakened tests/baseline refresh to hide regressions. Exact frozen SHA and evidence; preserve prior functionality, original Q01–Q07 criteria, and technical Q08 per amendment.
+C-Q08 delivery: candidate evidence, documented unresolved limitations and parity gaps, owner checklist and one protected preview only if authorized. OWNER_REVIEW_READY is delivery readiness, not approval. Original final Q08 remains OPEN and P11.12 not fully accepted. Do not label a failed Q06/Q07 as passed. If blocked, report actual status and continue independent safe work only.

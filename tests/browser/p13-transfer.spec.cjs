@@ -1,0 +1,72 @@
+const {test,expect}=require('./fixture.cjs');
+
+for(const lang of ['ar','en'])test('Rehearse transfer after a lost response '+lang,async({page,baseURL})=>{
+  const ar=lang==='ar';
+  if(ar)await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:ar?'reduce':'no-preference'});
+  const login=async(email,password)=>{
+    const r=await page.request.post('/api/auth/login',{headers:{Origin:baseURL},data:{email,password}});
+    expect(r.ok()).toBeTruthy();
+    return {Origin:baseURL,'X-CSRF-Token':(await (await page.request.get('/api/me')).json()).csrf};
+  };
+  const provider=await login('ui@example.test','ui-only-long-password');
+  expect((await page.request.put('/api/admin/workspaces/ui-service/zernio',{headers:provider,data:{enabled:true}})).ok()).toBeTruthy();
+  await page.context().clearCookies();
+  const headers=await login('meta@example.test','service-test-password');
+  const post=async(path,data)=>(await page.request.post('/api/v2/zernio/'+path,{headers,data})).json();
+  const {state}=await post('start',{channel:'whatsapp'});
+  const {account}=await post('complete',{state,decision:'allow'});
+  const path='/api/v2/zernio/transfer/'+account;
+  await page.goto('/app/channels?lang='+lang);
+  const open=page.locator('[data-simulate=whatsapp]');
+  const drawer=page.locator('dialog[open].v3-drawer');
+  const summary=drawer.locator('[data-transfer] summary');
+  const move=name=>drawer.locator('[data-move='+name+']');
+  await open.press('Enter');
+  const sample=drawer.locator('[name=sample_name]');
+  await sample.evaluate(el=>el.closest('details').open=true);
+  await sample.fill('draft');
+  await summary.press('Enter');
+  await expect(move('pause')).toBeVisible();
+  await expect(drawer.locator('[data-impact]')).toContainText(ar?'حساب واحد':'One account');
+  await move('pause').press('Enter');
+  await expect(move('cancel')).toBeVisible();
+  await expect(summary).toBeFocused();
+  await move('cancel').press('Enter');
+  await expect(sample).toHaveValue('draft');
+  const downloaded=page.waitForEvent('download');
+  await drawer.locator('[data-portable]').click();
+  const file=await downloaded;
+  expect(file.suggestedFilename()).toBe('account-records.json');
+  expect(await file.failure()).toBeNull();
+  let writes=0;
+  await page.route('**'+path,async route=>{
+    if(route.request().method()==='POST'){
+      writes++;
+      const committed=await route.fetch();
+      expect(committed.ok()).toBeTruthy();
+      return route.abort('failed');
+    }
+    return route.continue();
+  });
+  await move('pause').press('Enter');
+  await expect(drawer.locator('[data-inspect]')).toBeFocused();
+  await expect(drawer.locator('[data-move]')).toHaveCount(0);
+  await expect(drawer.locator('[data-transfer] [role=status]')).toContainText(ar?'لم تتأكد':'unconfirmed');
+  await page.unroute('**'+path);
+  await page.reload();
+  await open.press('Enter');
+  await expect(move('switch')).toBeVisible();
+  await expect(drawer.locator('[data-choice=restart]')).toHaveCount(0);
+  await move('switch').press('Enter');
+  await expect(move('rollback')).toBeVisible();
+  await expect(summary).toBeFocused();
+  await move('rollback').press('Enter');
+  await move('resume').press('Enter');
+  await expect(move('pause')).toBeVisible();
+  await expect(summary).toBeFocused();
+  await expect(drawer.locator('[data-choice=health]')).toBeVisible();
+  expect(writes).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+});

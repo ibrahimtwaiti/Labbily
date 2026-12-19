@@ -1,0 +1,990 @@
+{
+  "version": "1.0",
+  "status": "proposed route inventory, not full OpenAPI; validate schemas and existing route mapping at P0/P1",
+  "operations": [
+    {
+      "method": "GET",
+      "logical_path": "/workspace/session",
+      "scope": "workspace.read",
+      "feature_id": "WS-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/auth/signup",
+      "scope": "public",
+      "feature_id": "WS-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/auth/login",
+      "scope": "public",
+      "feature_id": "WS-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/auth/verify-email",
+      "scope": "public",
+      "feature_id": "WS-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/auth/reset",
+      "scope": "public",
+      "feature_id": "WS-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/organizations",
+      "scope": "org.read",
+      "feature_id": "WS-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/organizations",
+      "scope": "org.create",
+      "feature_id": "WS-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/organizations/switch",
+      "scope": "org.read",
+      "feature_id": "WS-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/members",
+      "scope": "member.read",
+      "feature_id": "WS-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/invitations",
+      "scope": "member.invite",
+      "feature_id": "WS-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/members/{id}",
+      "scope": "member.manage",
+      "feature_id": "WS-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/teams",
+      "scope": "team.read",
+      "feature_id": "WS-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/teams",
+      "scope": "team.manage",
+      "feature_id": "WS-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/teams/{id}",
+      "scope": "team.manage",
+      "feature_id": "WS-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/channel-grants",
+      "scope": "channel.manage",
+      "feature_id": "WS-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PUT",
+      "logical_path": "/channel-grants/{id}",
+      "scope": "channel.manage",
+      "feature_id": "WS-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/audit-logs",
+      "scope": "audit.read",
+      "feature_id": "WS-09",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/notifications",
+      "scope": "notification.read",
+      "feature_id": "WS-11",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/notification-preferences",
+      "scope": "notification.manage",
+      "feature_id": "WS-11",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/support/tickets",
+      "scope": "support.read",
+      "feature_id": "WS-12",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/support/tickets",
+      "scope": "support.create",
+      "feature_id": "WS-12",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/contacts",
+      "scope": "contact.read",
+      "feature_id": "CRM-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts",
+      "scope": "contact.write",
+      "feature_id": "CRM-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/contacts/{id}",
+      "scope": "contact.write",
+      "feature_id": "CRM-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/{id}/archive",
+      "scope": "contact.write",
+      "feature_id": "IN-09",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/{id}/block",
+      "scope": "contact.block",
+      "feature_id": "IN-09",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/{id}/assign",
+      "scope": "contact.assign",
+      "feature_id": "IN-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/{id}/notes",
+      "scope": "contact.note",
+      "feature_id": "CRM-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/import-preview",
+      "scope": "contact.import",
+      "feature_id": "CRM-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/import-jobs",
+      "scope": "contact.import",
+      "feature_id": "CRM-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/contacts/import-jobs/{id}",
+      "scope": "contact.import",
+      "feature_id": "CRM-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/contacts/export-jobs",
+      "scope": "contact.export",
+      "feature_id": "CRM-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/custom-fields",
+      "scope": "contact.read",
+      "feature_id": "CRM-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/custom-fields",
+      "scope": "contact.manage",
+      "feature_id": "CRM-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/custom-fields/{id}",
+      "scope": "contact.manage",
+      "feature_id": "CRM-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/stages",
+      "scope": "contact.read",
+      "feature_id": "CRM-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/stages",
+      "scope": "contact.manage",
+      "feature_id": "CRM-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/stages/{id}",
+      "scope": "contact.manage",
+      "feature_id": "CRM-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/tags",
+      "scope": "contact.read",
+      "feature_id": "CRM-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/tags",
+      "scope": "contact.manage",
+      "feature_id": "CRM-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/segments",
+      "scope": "contact.read",
+      "feature_id": "CRM-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/segments",
+      "scope": "contact.manage",
+      "feature_id": "CRM-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/tasks",
+      "scope": "task.read",
+      "feature_id": "CRM-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/tasks",
+      "scope": "task.write",
+      "feature_id": "CRM-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/tasks/{id}",
+      "scope": "task.write",
+      "feature_id": "CRM-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/conversations",
+      "scope": "conversation.read",
+      "feature_id": "IN-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/conversations/count",
+      "scope": "conversation.read",
+      "feature_id": "IN-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/conversations",
+      "scope": "conversation.open",
+      "feature_id": "IN-12",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/conversations/{id}/messages",
+      "scope": "message.read",
+      "feature_id": "IN-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/conversations/{id}/messages",
+      "scope": "message.send",
+      "feature_id": "IN-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/messages/{id}/retry",
+      "scope": "message.send",
+      "feature_id": "IN-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/messages/{id}",
+      "scope": "message.edit",
+      "feature_id": "IN-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "DELETE",
+      "logical_path": "/messages/{id}",
+      "scope": "message.delete",
+      "feature_id": "IN-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/messages/{id}/reaction",
+      "scope": "message.react",
+      "feature_id": "IN-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/conversations/{id}/takeover",
+      "scope": "conversation.assign",
+      "feature_id": "IN-16",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/conversations/{id}/read",
+      "scope": "conversation.read",
+      "feature_id": "IN-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/conversations/bulk",
+      "scope": "conversation.manage",
+      "feature_id": "IN-11",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/attachments/upload-intents",
+      "scope": "message.send",
+      "feature_id": "IN-17",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/attachments/{id}/download",
+      "scope": "message.read",
+      "feature_id": "IN-17",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/groups",
+      "scope": "group.read",
+      "feature_id": "IN-15",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/groups",
+      "scope": "group.manage",
+      "feature_id": "IN-15",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/channels",
+      "scope": "channel.read",
+      "feature_id": "CH-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/channels/connect-intents",
+      "scope": "channel.manage",
+      "feature_id": "CH-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/channels/{id}/disconnect",
+      "scope": "channel.manage",
+      "feature_id": "CH-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/channels/{id}/capabilities",
+      "scope": "channel.read",
+      "feature_id": "CH-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/channels/{id}/templates",
+      "scope": "template.read",
+      "feature_id": "CH-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/channels/{id}/templates",
+      "scope": "template.manage",
+      "feature_id": "CH-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/channels/{id}/sync-jobs",
+      "scope": "channel.manage",
+      "feature_id": "CH-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/quick-replies",
+      "scope": "message.read",
+      "feature_id": "WS-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/quick-replies",
+      "scope": "settings.manage",
+      "feature_id": "WS-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/webhooks/providers/{provider}",
+      "scope": "provider_signature",
+      "feature_id": "CH-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/api-keys",
+      "scope": "integration.manage",
+      "feature_id": "CH-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/api-keys",
+      "scope": "integration.manage",
+      "feature_id": "CH-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "DELETE",
+      "logical_path": "/api-keys/{id}",
+      "scope": "integration.manage",
+      "feature_id": "CH-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/webhook-subscriptions",
+      "scope": "integration.manage",
+      "feature_id": "CH-11",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/webhook-subscriptions",
+      "scope": "integration.manage",
+      "feature_id": "CH-11",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "DELETE",
+      "logical_path": "/webhook-subscriptions/{id}",
+      "scope": "integration.manage",
+      "feature_id": "CH-11",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/integrations",
+      "scope": "integration.read",
+      "feature_id": "CH-12",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/integrations/connect-intents",
+      "scope": "integration.manage",
+      "feature_id": "CH-12",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/agents",
+      "scope": "agent.read",
+      "feature_id": "AI-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/agents",
+      "scope": "agent.manage",
+      "feature_id": "AI-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/agents/{id}/draft",
+      "scope": "agent.manage",
+      "feature_id": "AI-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/agents/{id}/validate",
+      "scope": "agent.manage",
+      "feature_id": "AI-15",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/agents/{id}/publish",
+      "scope": "agent.publish",
+      "feature_id": "AI-15",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/agents/{id}/versions",
+      "scope": "agent.read",
+      "feature_id": "AI-15",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/agents/{id}/playground",
+      "scope": "agent.test",
+      "feature_id": "AI-14",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/agents/{id}/assignments",
+      "scope": "agent.manage",
+      "feature_id": "AI-12",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/agents/{id}/executions",
+      "scope": "agent.execute",
+      "feature_id": "AI-14",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/knowledge-bases",
+      "scope": "knowledge.read",
+      "feature_id": "AI-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/knowledge-bases",
+      "scope": "knowledge.manage",
+      "feature_id": "AI-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/knowledge-bases/{id}/sources",
+      "scope": "knowledge.manage",
+      "feature_id": "AI-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/knowledge-bases/{id}/index-jobs",
+      "scope": "knowledge.manage",
+      "feature_id": "AI-08",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/tools",
+      "scope": "tool.read",
+      "feature_id": "AI-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PUT",
+      "logical_path": "/agents/{id}/tools",
+      "scope": "agent.manage",
+      "feature_id": "AI-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/workflows",
+      "scope": "workflow.read",
+      "feature_id": "AU-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/workflows",
+      "scope": "workflow.manage",
+      "feature_id": "AU-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/workflows/{id}/draft",
+      "scope": "workflow.manage",
+      "feature_id": "AU-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/workflows/{id}/validate",
+      "scope": "workflow.manage",
+      "feature_id": "AU-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/workflows/{id}/publish",
+      "scope": "workflow.publish",
+      "feature_id": "AU-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/workflows/{id}/versions",
+      "scope": "workflow.read",
+      "feature_id": "AU-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/workflows/{id}/pause",
+      "scope": "workflow.manage",
+      "feature_id": "AU-07",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/workflows/{id}/test",
+      "scope": "workflow.test",
+      "feature_id": "AU-09",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/workflows/{id}/executions",
+      "scope": "workflow.execute",
+      "feature_id": "AU-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/executions",
+      "scope": "execution.read",
+      "feature_id": "AU-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/executions/{id}",
+      "scope": "execution.read",
+      "feature_id": "AU-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/executions/{id}/cancel",
+      "scope": "execution.manage",
+      "feature_id": "AU-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/executions/{id}/retry",
+      "scope": "execution.manage",
+      "feature_id": "AU-10",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/node-registry",
+      "scope": "workflow.read",
+      "feature_id": "AU-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/campaigns",
+      "scope": "campaign.read",
+      "feature_id": "CA-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/campaigns",
+      "scope": "campaign.manage",
+      "feature_id": "CA-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/campaigns/{id}/preview",
+      "scope": "campaign.manage",
+      "feature_id": "CA-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/campaigns/{id}/launch",
+      "scope": "campaign.send",
+      "feature_id": "CA-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/campaigns/{id}/cancel",
+      "scope": "campaign.manage",
+      "feature_id": "CA-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/campaigns/{id}/recipients",
+      "scope": "campaign.read",
+      "feature_id": "CA-05",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/reports",
+      "scope": "report.read",
+      "feature_id": "RP-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/usage",
+      "scope": "usage.read",
+      "feature_id": "BL-02",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/subscription",
+      "scope": "billing.read",
+      "feature_id": "BL-01",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/invoices",
+      "scope": "billing.read",
+      "feature_id": "BL-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/billing/checkout",
+      "scope": "billing.manage",
+      "feature_id": "BL-04",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/referrals",
+      "scope": "referral.read",
+      "feature_id": "BL-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "POST",
+      "logical_path": "/referrals/apply",
+      "scope": "referral.manage",
+      "feature_id": "BL-06",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "GET",
+      "logical_path": "/provider/plans",
+      "scope": "provider.plan.read",
+      "feature_id": "BL-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    },
+    {
+      "method": "PATCH",
+      "logical_path": "/provider/plans/{id}",
+      "scope": "provider.plan.manage",
+      "feature_id": "BL-03",
+      "tenant_context": "server-derived (except public auth/provider-admin; verify separate authority)",
+      "status": "proposed; map to existing implementation"
+    }
+  ]
+}

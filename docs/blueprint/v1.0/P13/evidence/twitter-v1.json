@@ -1,0 +1,20 @@
+{
+  "sdk": "@zernio/node@0.4.208",
+  "platform": "twitter",
+  "synthetic": true,
+  "requests": [
+    ["GET", "/v1/connect/twitter", {"profileId":"fixture-profile"}],
+    ["GET", "/v1/inbox/conversations", {"accountId":"fixture-x","platform":"twitter","limit":10}],
+    ["GET", "/v1/inbox/conversations/dm1/messages", {"accountId":"fixture-x","limit":10}],
+    ["POST", "/v1/inbox/conversations/dm1/messages", {"accountId":"fixture-x","message":"Private example"}],
+    ["GET", "/v1/inbox/comments", {"accountId":"fixture-x","platform":"twitter"}],
+    ["GET", "/v1/inbox/comments/post1", {"accountId":"fixture-x","limit":10}],
+    ["POST", "/v1/inbox/comments/post1", {"accountId":"fixture-x","commentId":"reply1","message":"Public example"}]
+  ],
+  "refusals": [
+    [402, {"reason":"twitter_passthrough"}, "billing"],
+    [402, {"code":"insufficient_balance"}, "balance"],
+    [402, {"code":"usage_limit_reached"}, "limit"],
+    [403, {"code":"missing_grant"}, "authorize"]
+  ]
+}

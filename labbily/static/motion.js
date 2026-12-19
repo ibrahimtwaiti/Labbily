@@ -3,7 +3,11 @@
 // One visibility subscription per element, shared across all effect types.
 window.LabbilyMotion = (() => {
   const records = new Map();
-  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  // Chromium compares against the state last read through `.matches`, so reading the list that carries the
+  // change listener (e.g. from an IntersectionObserver callback) before its rendering step swallows the event.
+  // Reads therefore use a second list; the listened list is only read by the browser.
+  const reducedMotion = '(prefers-reduced-motion: reduce)';
+  const preference = matchMedia(reducedMotion), preferenceChanges = matchMedia(reducedMotion);
   const connection = navigator.connection;
   const selector = '[data-motion-enter],[data-motion-hero],[data-motion-counter],[data-motion-bento],.reveal,.conversation-art,dialog,.empty,.loading,.loading-inline,.request-activity';
   const lightweight = () => preference.matches || connection?.saveData ||
@@ -200,7 +204,7 @@ window.LabbilyMotion = (() => {
   });
   const refresh = () => records.forEach((_, el) => update(el));
   document.addEventListener('visibilitychange', refresh);
-  preference.addEventListener('change', refresh);
+  preferenceChanges.addEventListener('change', refresh);
   connection?.addEventListener('change', refresh);
   scan(document.body);
   mutations.observe(document.body, {childList:true, subtree:true});

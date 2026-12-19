@@ -1,0 +1,2 @@
+# ADR-C001 — correction overlay and intermediate approval
+Accepted owner scope: F01–F04, Q06 remediation; same P11 branch/PR. Remove obsolete retention requirement and intermediate owner signoff, preserve all original historical specs/checkpoints. No fabricated evidence. New supplemental graph integrated into existing LTEES by C00 with tests before activation; current pointer unchanged until then. Final owner review and production policy retained. See OWNER-GATE-AMENDMENT.md.

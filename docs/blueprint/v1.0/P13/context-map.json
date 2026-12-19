@@ -1,0 +1,759 @@
+{
+  "schema": "p13-zernio-authoring-v1",
+  "tasks": {
+    "P13.0": {
+      "read": [
+        "workpacks/P13.0.md",
+        "EXECUTION-POLICY.md",
+        "SKILL-ROUTING.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "tools/ai-engineering/ltees.py",
+        "tools/ai-engineering/policy_guard.py",
+        "tests/test_ltees.py"
+      ],
+      "skills": [
+        "labbily-token-efficiency",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "medium",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D01",
+        "D03",
+        "D08"
+      ]
+    },
+    "P13.1": {
+      "read": [
+        "workpacks/P13.1.md",
+        "SOURCES.md",
+        "CAPABILITIES.md",
+        "COMMERCIAL-READINESS.md",
+        "../P12/evidence/integrations.md",
+        "CHANNEL-EXPANSION.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md",
+        "CHANNEL-TEST-MATRIX.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/service_health.py",
+        "labbily/service.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X01",
+        "X02"
+      ],
+      "experience_cases": [
+        "D01",
+        "D02"
+      ]
+    },
+    "P13.2": {
+      "read": [
+        "workpacks/P13.2.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "CAPABILITIES.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/db.py",
+        "labbily/service_channels.py",
+        "labbily/access_policy.py",
+        "labbily/provider_console.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D02",
+        "D03"
+      ]
+    },
+    "P13.3": {
+      "read": [
+        "workpacks/P13.3.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "UX-CONTRACT.md",
+        "COMMERCIAL-READINESS.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md",
+        "CHANNEL-TEST-MATRIX.md"
+      ],
+      "paths": [
+        "labbily/service_oauth.py",
+        "labbily/service_health.py",
+        "labbily/access_policy.py",
+        "labbily/provider_console.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-ui-engineering",
+        "labbily-quality-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X01",
+        "X02",
+        "X03"
+      ],
+      "experience_cases": [
+        "D01",
+        "D02"
+      ]
+    },
+    "P13.4": {
+      "read": [
+        "workpacks/P13.4.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "API-CONTRACT.md",
+        "TEST-PLAN.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md",
+        "CHANNEL-TEST-MATRIX.md"
+      ],
+      "paths": [
+        "labbily/jobs.py",
+        "labbily/worker.py",
+        "labbily/service.py",
+        "labbily/db.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X04",
+        "X05"
+      ],
+      "experience_cases": [
+        "D03"
+      ]
+    },
+    "P13.5": {
+      "read": [
+        "workpacks/P13.5.md",
+        "API-CONTRACT.md",
+        "SANDBOX-RUNBOOK.md",
+        "CAPABILITIES.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "labbily/service.py",
+        "labbily/service_channels.py",
+        "labbily/worker.py"
+      ],
+      "skills": [
+        "labbily-quality-engineering",
+        "labbily-saas-security",
+        "labbily-ui-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D03",
+        "D04"
+      ]
+    },
+    "P13.6": {
+      "read": [
+        "workpacks/P13.6.md",
+        "CAPABILITIES.md",
+        "API-CONTRACT.md",
+        "COMMERCIAL-READINESS.md",
+        "CHANNEL-EXPANSION.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/egress.py",
+        "labbily/campaign_delivery.py",
+        "labbily/service.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-workflow-engineering",
+        "labbily-ui-engineering",
+        "labbily-quality-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D04",
+        "D05"
+      ]
+    },
+    "P13.7": {
+      "read": [
+        "workpacks/P13.7.md",
+        "CAPABILITIES.md",
+        "API-CONTRACT.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "CHANNEL-EXPANSION.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md",
+        "CHANNEL-TEST-MATRIX.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/inbox_workspace.py"
+      ],
+      "skills": [
+        "labbily-quality-engineering",
+        "labbily-saas-security",
+        "labbily-ui-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X05",
+        "X06",
+        "X07",
+        "X08",
+        "X09"
+      ],
+      "experience_cases": [
+        "D02",
+        "D03",
+        "D06"
+      ]
+    },
+    "P13.8": {
+      "read": [
+        "workpacks/P13.8.md",
+        "UX-CONTRACT.md",
+        "CAPABILITIES.md",
+        "../P12/DESIGN-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md",
+        "CHANNEL-TEST-MATRIX.md"
+      ],
+      "paths": [
+        "labbily/static/workspace-controls.css",
+        "labbily/static/service.js",
+        "labbily/static/app.js",
+        "labbily/static/route-loader.js",
+        "labbily/inbox_workspace.py"
+      ],
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-quality-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X03",
+        "X08",
+        "X10"
+      ],
+      "experience_cases": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D06"
+      ]
+    },
+    "P13.9": {
+      "read": [
+        "workpacks/P13.9.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "TEST-PLAN.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/graph_runtime.py",
+        "labbily/agent_jobs.py",
+        "labbily/service.py",
+        "labbily/access_policy.py"
+      ],
+      "skills": [
+        "labbily-workflow-engineering",
+        "labbily-saas-security",
+        "labbily-ui-engineering",
+        "labbily-quality-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D04",
+        "D07"
+      ]
+    },
+    "P13.10": {
+      "read": [
+        "workpacks/P13.10.md",
+        "COST-MODEL.md",
+        "UX-CONTRACT.md",
+        "TEST-PLAN.md",
+        "CHANNEL-EXPANSION.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md",
+        "CHANNEL-TEST-MATRIX.md"
+      ],
+      "paths": [
+        "labbily/report_metrics.py",
+        "labbily/report_facts.py",
+        "labbily/dashboard.py",
+        "labbily/provider_console.py"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X11",
+        "X12"
+      ],
+      "experience_cases": [
+        "D05",
+        "D09"
+      ]
+    },
+    "P13.11": {
+      "read": [
+        "workpacks/P13.11.md",
+        "TEST-PLAN.md",
+        "PERFORMANCE-BUDGETS.md",
+        "../P12/PERFORMANCE-BUDGETS.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/worker.py",
+        "labbily/jobs.py",
+        "labbily/service.py",
+        "labbily/service_health.py"
+      ],
+      "skills": [
+        "labbily-quality-engineering",
+        "labbily-saas-security",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D03",
+        "D08"
+      ]
+    },
+    "P13.12": {
+      "read": [
+        "workpacks/P13.12.md",
+        "ARCHITECTURE-CONTRACT.md",
+        "COMMERCIAL-READINESS.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/jobs.py",
+        "labbily/db.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D02",
+        "D08"
+      ]
+    },
+    "P13.13": {
+      "read": [
+        "workpacks/P13.13.md",
+        "SMART-FOLLOWUPS.md",
+        "FOLLOWUP-POLICY.md",
+        "FOLLOWUP-TEST-MATRIX.md",
+        "EXECUTION-POLICY.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/db.py",
+        "labbily/access_policy.py",
+        "labbily/service_channels.py",
+        "labbily/service.py",
+        "labbily/graph_runtime.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-workflow-engineering",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D05",
+        "D07"
+      ]
+    },
+    "P13.14": {
+      "read": [
+        "workpacks/P13.14.md",
+        "SMART-FOLLOWUPS.md",
+        "FOLLOWUP-POLICY.md",
+        "FOLLOWUP-TEST-MATRIX.md",
+        "EXECUTION-POLICY.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/jobs.py",
+        "labbily/worker.py",
+        "labbily/service.py",
+        "labbily/graph_runtime.py",
+        "labbily/inbox_workspace.py",
+        "labbily/agent_jobs.py"
+      ],
+      "skills": [
+        "labbily-workflow-engineering",
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D07",
+        "D08"
+      ]
+    },
+    "P13.15": {
+      "read": [
+        "workpacks/P13.15.md",
+        "SMART-FOLLOWUPS.md",
+        "FOLLOWUP-POLICY.md",
+        "FOLLOWUP-TEST-MATRIX.md",
+        "EXECUTION-POLICY.md",
+        "FOLLOWUP-UX.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "labbily/static/route-loader.js",
+        "labbily/static/workspace.css",
+        "labbily/static/workspace-controls.css",
+        "labbily/static/app.js",
+        "labbily/agent_jobs.py",
+        "labbily/access_policy.py"
+      ],
+      "skills": [
+        "frontend-design",
+        "labbily-ui-engineering",
+        "labbily-quality-engineering",
+        "labbily-saas-security"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D04",
+        "D05",
+        "D07"
+      ]
+    },
+    "P13.16": {
+      "read": [
+        "workpacks/P13.16.md",
+        "SMART-FOLLOWUPS.md",
+        "FOLLOWUP-POLICY.md",
+        "FOLLOWUP-TEST-MATRIX.md",
+        "EXECUTION-POLICY.md",
+        "FOLLOWUP-ANALYTICS.md",
+        "PERFORMANCE-BUDGETS.md",
+        "COST-MODEL.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "labbily/report_metrics.py",
+        "labbily/report_facts.py",
+        "labbily/dashboard.py",
+        "labbily/provider_console.py",
+        "labbily/jobs.py",
+        "scripts/qa"
+      ],
+      "skills": [
+        "labbily-report-engineering",
+        "labbily-workflow-engineering",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D09"
+      ]
+    },
+    "P13.17": {
+      "read": [
+        "workpacks/P13.17.md",
+        "COEXISTENCE.md",
+        "CHANNEL-EXPANSION.md",
+        "FOLLOWUP-POLICY.md",
+        "CAPABILITIES.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/service_health.py",
+        "labbily/service.py",
+        "labbily/access_policy.py",
+        "labbily/inbox_workspace.py",
+        "labbily/jobs.py",
+        "tests/test_channel_policy.py",
+        "tests/test_provider_resilience.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-workflow-engineering",
+        "frontend-design",
+        "labbily-report-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D01",
+        "D02",
+        "D03",
+        "D07"
+      ]
+    },
+    "P13.18": {
+      "read": [
+        "workpacks/P13.18.md",
+        "TIKTOK-BUSINESS.md",
+        "CHANNEL-EXPANSION.md",
+        "FOLLOWUP-POLICY.md",
+        "CAPABILITIES.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/service_health.py",
+        "labbily/service.py",
+        "labbily/access_policy.py",
+        "labbily/inbox_workspace.py",
+        "labbily/jobs.py",
+        "tests/test_channel_policy.py",
+        "tests/test_provider_resilience.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-workflow-engineering",
+        "frontend-design",
+        "labbily-report-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D04",
+        "D06",
+        "D08"
+      ]
+    },
+    "P13.19": {
+      "read": [
+        "workpacks/P13.19.md",
+        "GOOGLE-REVIEWS.md",
+        "CHANNEL-EXPANSION.md",
+        "FOLLOWUP-POLICY.md",
+        "CAPABILITIES.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "labbily/service_channels.py",
+        "labbily/service_oauth.py",
+        "labbily/service_health.py",
+        "labbily/service.py",
+        "labbily/access_policy.py",
+        "labbily/inbox_workspace.py",
+        "labbily/jobs.py",
+        "tests/test_channel_policy.py",
+        "tests/test_provider_resilience.py"
+      ],
+      "skills": [
+        "labbily-saas-security",
+        "labbily-quality-engineering",
+        "labbily-workflow-engineering",
+        "frontend-design",
+        "labbily-report-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D06",
+        "D09"
+      ]
+    },
+    "P13.20": {
+      "read": [
+        "workpacks/P13.20.md",
+        "QUALITY-GATES.md",
+        "TEST-PLAN.md",
+        "PERFORMANCE-BUDGETS.md",
+        "SMART-FOLLOWUPS.md",
+        "FOLLOWUP-TEST-MATRIX.md",
+        "CHANNEL-EXPANSION.md",
+        "CHANNEL-TEST-MATRIX.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "tests",
+        "scripts/qa",
+        "tools/ai-engineering/ltees.py"
+      ],
+      "skills": [
+        "labbily-quality-engineering",
+        "labbily-saas-security",
+        "labbily-ui-engineering",
+        "frontend-design"
+      ],
+      "effort": "high",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "x_cases": [
+        "X01",
+        "X02",
+        "X03",
+        "X04",
+        "X05",
+        "X06",
+        "X07",
+        "X08",
+        "X09",
+        "X10",
+        "X11",
+        "X12",
+        "X13",
+        "X14"
+      ],
+      "experience_cases": [
+        "D01",
+        "D02",
+        "D03",
+        "D04",
+        "D05",
+        "D06",
+        "D07",
+        "D08",
+        "D09",
+        "D10"
+      ]
+    },
+    "P13.21": {
+      "read": [
+        "workpacks/P13.21.md",
+        "COMMERCIAL-READINESS.md",
+        "QUALITY-GATES.md",
+        "EXECUTION-POLICY.md",
+        "SMART-FOLLOWUPS.md",
+        "FOLLOWUP-TEST-MATRIX.md",
+        "CHANNEL-EXPANSION.md",
+        "UX-CONTRACT.md",
+        "MOTION-DESIGN.md",
+        "EXPERIENCE-TESTS.md",
+        "X-TWITTER.md"
+      ],
+      "paths": [
+        "docs/blueprint/v1.0/STATE.md",
+        "tools/ai-engineering/ltees.py"
+      ],
+      "skills": [
+        "labbily-token-efficiency",
+        "labbily-quality-engineering",
+        "labbily-ui-engineering"
+      ],
+      "effort": "medium",
+      "note": "Read assigned sections only, use LTEES find/deps to verify anchors. Apply producer fixtures or UI journeys per workpack. Retain applicable evidence.",
+      "experience_cases": [
+        "D10"
+      ]
+    }
+  },
+  "revision": "1.2",
+  "phase_name": "P13_REVISION"
+}

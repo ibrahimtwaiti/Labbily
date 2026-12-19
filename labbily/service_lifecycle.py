@@ -58,6 +58,8 @@ def redact_one(u):
         db.execute('DELETE FROM service_media WHERE ticket_id=?',(tid,))
         db.execute("UPDATE service_tickets SET summary='',version=version+1 WHERE id=?",(tid,))
         db.execute("UPDATE service_ratings SET source='[retained score; source removed]' WHERE ticket_id=?",(tid,))
+        from .followups import stop
+        stop(db,u['tenant_id'],'DELETED',ticket=tid,actor=u)
         db.execute('INSERT INTO service_redactions VALUES(?,?,?)',(tid,u['tenant_id'],int(time.time())))
         audit(db,u,'service.retention.redacted',tid,'content_and_private_objects; backup_expiry_separate')
     return True

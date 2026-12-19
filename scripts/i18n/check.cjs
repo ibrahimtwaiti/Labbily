@@ -6,5 +6,5 @@ function scan(n){if(!n||typeof n!=='object')return;if(n.type==='CallExpression'&
  const parts=n.callee.name==='tr'?[value]:(value.match(/[\u0600-\u06ff][^<>"'`\n]*/g)||[]);
  for(const key of parts)if(/[\u0600-\u06ff]/.test(key)&&!dict[key.trim()])missing.add(key.trim());
  }}for(const v of Object.values(n)){if(Array.isArray(v))v.forEach(scan);else if(v&&typeof v==='object')scan(v)}}
-for(const file of ['app.js','brand.js'])scan(acorn.parse(fs.readFileSync('labbily/static/'+file,'utf8'),{ecmaVersion:'latest'}));
+for(const file of ['app.js','brand.js','account-center.js','service.js','projects.js','provider-records.js','workspace-activity.js'])scan(acorn.parse(fs.readFileSync('labbily/static/'+file,'utf8'),{ecmaVersion:'latest'}));
 if(missing.size){console.error([...missing]);process.exit(1)}console.log('UI dictionary coverage passed');

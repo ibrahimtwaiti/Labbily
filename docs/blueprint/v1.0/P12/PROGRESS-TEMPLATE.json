@@ -1,0 +1,12 @@
+{
+  "schema": "p12-preparation-v1",
+  "status": "PLAN_READY_NOT_STARTED",
+  "approved_app_sha": "9c76f834fbb6a587fa79eb4f4bc7f0cc8b9fb745",
+  "p11_closure_sha": "1617c4be27ede1f2249c41f8862662d436ded5db",
+  "branch": "docs/blueprint-v1.0",
+  "pr": 51,
+  "completed": {},
+  "next": "P12.0",
+  "active": false,
+  "notes": "No fabricated native spec fingerprint. Initialize via tested existing runner at P12.0 after owner start."
+}

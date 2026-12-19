@@ -11,9 +11,17 @@ async function signIn(page, role, lang) {
 }
 
 async function inspectMenu(page) {
+  // The URL and document direction can change before the authenticated shell mounts.
+  // Wait for the bound control before deciding whether this viewport needs the drawer.
   const toggle = page.locator('#sidebar-toggle');
-  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', /^(true|false)$/);
+  // UX reset: the desktop icon rail is always open and has no toggle.
+  if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  // P8d-R: admin pages live in the rail's "More" group.
+  const more = page.locator('.ws-nav-more:not([open]) > summary');
+  if (await more.count()) await more.click();
   const links = page.locator('#workspace-nav a');
+  await expect(links.first()).toBeVisible();
   const items = await links.evaluateAll(nodes => nodes.map(link => ({
     name: link.getAttribute('aria-label'),
     destination: link.pathname,
@@ -52,7 +60,7 @@ for (const lang of ['ar','en']) {
     const links = await inspectMenu(page);
     await links.filter({has: page.locator('svg[data-icon=settings]')}).click();
     const tiles = page.locator('.settings-tile');
-    await expect(tiles).toHaveCount(12);
+    await expect(tiles).toHaveCount(25);   // P10-R R3 audit log, plan and channels; R4 lead forms and Meta catalogue; rollout R02 privacy; R11 My account
     await expect(tiles.filter({has:page.locator('[data-icon="ai-assistant"]')})).toHaveAttribute('href',/section=ai-costs/);
     const symbols = await tiles.evaluateAll(nodes => nodes.map(n => n.querySelector('.tile-icon svg')?.dataset.icon));
     expect(symbols.every(Boolean)).toBeTruthy();
@@ -66,8 +74,8 @@ for (const lang of ['ar','en']) {
     expect(await links.evaluateAll(nodes => nodes.every(n => n.pathname.startsWith('/provider/')))).toBeTruthy();
     await links.filter({has: page.locator('svg[data-icon=dashboard]')}).click();
     await expect(page.locator('#main h1')).toHaveText(lang==='ar'?'مركز إدارة المنصة':'Provider console');
-    await expect(page.locator('.provider-section-card')).toHaveCount(8);
-    await expect(page.locator('#main .service-kpis > div')).toHaveCount(3);
+    await expect(page.locator('#main [data-kpi]')).toHaveCount(4);
+    await expect(page.locator('#main .pd-attn')).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1)).toBeTruthy();
   });
 }
@@ -119,10 +127,10 @@ for (const lang of ['ar', 'en']) {
     await expect(hero).toBeVisible();
     const html = page.locator('html');
     await expect(html).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
-    const font = lang === 'ar' ? 'IBM Plex Sans Arabic' : 'Inter';
+    const font = lang === 'ar' ? 'Tajawal' : 'Inter';
     await expect(hero.locator('h1')).toHaveCSS('font-family', new RegExp(font));
     await page.evaluate(() => document.fonts.ready);
-    expect([...loadedFonts].some(url => url.includes(lang === 'ar' ? 'IBMPlexSansArabic-' : '/Inter.'))).toBeTruthy();
+    expect([...loadedFonts].some(url => url.includes(lang === 'ar' ? 'Tajawal-' : '/Inter.'))).toBeTruthy();
 
     const heroAction = '.conversation-hero .actions .button';
     const arrow = page.locator(heroAction + ' [data-icon=arrow]');

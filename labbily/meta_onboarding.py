@@ -51,6 +51,9 @@ def configuration():
     return {k: value(k) for k in keys}
 
 
+from .channel_visibility import require_meta
+
+
 def enabled(u):
     permit(u,'settings')
     if not u.get('tenant_id'): raise HTTPException(409,'customer_workspace_required')
@@ -120,7 +123,7 @@ def validate_token(info,app_id,waba):
 @router.get('/api/v2/meta/readiness',tags=['Meta integrations'])
 def readiness(u=Depends(user)):
     permit(u,'settings')
-    try: enabled(u); available=True
+    try: enabled(u); require_meta(u['tenant_id']); available=True
     except HTTPException: available=False
     with transaction() as db:
         connections=rows(db,'''SELECT m.*,a.label,a.provider_id phone_number_id,a.state,a.expires_at,
@@ -135,7 +138,7 @@ def readiness(u=Depends(user)):
 
 @router.post('/api/v2/meta/whatsapp/start',tags=['Meta integrations'])
 def start(request:Request,u=Depends(user)):
-    config=enabled(u);throttle(u['tenant_id']);state=secrets.token_urlsafe(32);clock=int(time.time())
+    permit(u,'settings');require_meta(u['tenant_id']);config=enabled(u);throttle(u['tenant_id']);state=secrets.token_urlsafe(32);clock=int(time.time())
     with transaction() as db:
         db.execute('DELETE FROM meta_signup_sessions WHERE expires_at<?',(clock-86400,))
         db.execute('INSERT INTO meta_signup_sessions VALUES(?,?,?,?,?,?,?,?,NULL)',
@@ -159,7 +162,7 @@ def consume(state,request,u,config):
 
 @router.post('/api/v2/meta/whatsapp/complete',tags=['Meta integrations'])
 def complete(data:CompleteSignup,request:Request,u=Depends(user)):
-    c=enabled(u);throttle(u['tenant_id'])
+    permit(u,'settings');require_meta(u['tenant_id']);c=enabled(u);throttle(u['tenant_id'])
     code=data.code.get_secret_value()
     if not 1<=len(code)<=4096: raise HTTPException(422,'authorization_code_required')
     consume(data.state,request,u,c)

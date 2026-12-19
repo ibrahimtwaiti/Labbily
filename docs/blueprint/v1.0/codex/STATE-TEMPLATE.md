@@ -1,0 +1,16 @@
+# Workspace development state (copy to STATE.md; update in place)
+- Base SHA: UNVERIFIED
+- Current branch / head: UNVERIFIED
+- Active workpack: P0
+- Latest integration PR: none verified
+- Marketing exclusions: determine exact paths from repo, no changes
+- Reusable modules / gaps: audit pending
+- Current approved constraints: preserve infra, no production or paid services
+- Feature IDs verified: none
+- Partial / blocked: repository audit, external Meta/payment/job decisions if needed
+- Tests: none run against repository in blueprint stage
+- Migrations: none performed
+- Ownership / concurrent work: record branch and paths
+- Decisions: link 00-MASTER + accepted ADRs only; no raw references
+- Next: P0 compact audit then P1 safe scope
+- Last update: 2026-12-03 (blueprint authoring only)

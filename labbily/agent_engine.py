@@ -5,7 +5,7 @@ import time
 import unicodedata
 from datetime import datetime, timezone
 from fastapi import HTTPException
-from .db import one, rows, uid, now, postgres
+from .db import one, rows, uid, now, postgres, message_id as new_message_id
 
 DEFAULT_LIMITS = {'max_agents':3, 'monthly_runs':500, 'live_enabled':0, 'external_enabled':0}
 MODES = {'suggest', 'internal', 'auto', 'hybrid'}
@@ -67,7 +67,7 @@ def decide(cfg, question, context=None):
         result=rule['action'] if match else rule.get('otherwise','continue')
         if result=='continue':continue
         if result=='knowledge':break
-        if result in ('followup','availability','order','webhook') and result not in cfg.get('tools',[]):result='handover'
+        if result in ('followup','availability','order','webhook','workflow') and result not in cfg.get('tools',[]):result='handover'
         return {'kind':result,'reason':'workflow_'+str(index+1),'answer':'','source':''}
     if any(normalized(w) in query for w in FOLLOW) and 'followup' in cfg.get('tools',[]):
         return {'kind':'followup','reason':'followup_requested','answer':'','source':''}
@@ -145,20 +145,33 @@ def handle_inbound(db,account,ticket_id,message_id,body,stamp,expected_agent=Non
     if (t['snoozed_until']>int(time.time()) or t['automation_paused'] or t['assignee_id'] or stamp<t['last_customer_at']
         or t['status'] in ('closed','resolved') or one(db,'SELECT id FROM agent_runs WHERE inbound_id=?',(message_id,))):
         return
+    local=(account.get('provider_id') or '').startswith('z:')
+    if local:
+        from .zernio_automation import access,scrub
+        if access(db,t)!='local':
+            return
+        body=scrub(body)
     cfg=json.loads(d['config'])
     decision=decide(cfg,body,{'channel':account['channel'],'language':t['language'],'priority':t['priority']})
     if not reserve(db,tid,limits(db,tid)['monthly_runs']):
         decision={'kind':'handover','reason':'usage_limit','answer':'','source':''}
     kind=decision['kind']
     policy_limits=limits(db,tid)
-    if ((kind in ('availability','order','webhook')) or
+    if local:
+        policy_limits['external_enabled']=False
+        if kind in ('availability','order','webhook','workflow'):
+            kind='handover'
+            decision['reason']='local_review_required'
+        if kind=='answer':
+            kind='review'
+    if ((kind in ('availability','order','webhook','workflow')) or
         (decision['reason']=='no_reliable_source' and cfg.get('model_routing') and policy_limits['external_enabled'])):
         from .agent_jobs import enqueue_job
-        enqueue_job(db,t,d,message_id,kind if kind in ('availability','order','webhook') else 'model')
+        enqueue_job(db,t,d,message_id,kind if kind in ('availability','order','webhook','workflow') else 'model')
         return
     # Never transform a fuzzy retrieval match or an uncertain system result into an automatic send.
     run_id=uid()
-    mid=uid()
+    mid=new_message_id()
     task_id=None
     clock=int(time.time())
     output=render_variables(db,t,account,decision['answer'])

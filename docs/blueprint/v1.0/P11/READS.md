@@ -1,0 +1,11 @@
+# P11.2 read contract and local baseline
+
+POST /api/v2/analytics/{report}/summary, /tables/{key} and /export/{key} keep filters out of request URLs. Every call rechecks membership, reports permission, channel grants, managed teams, dependent type and account and allowed filters before calculating totals. Only admins can export. No cross-request result reuse in the backend. The bounded request snapshot expires on response. No private browser persistence. Tables and exports use a new read at request time, so newer events may change totals. Narrow ranges over 20,000 observations, export at most 5,000. Full message bodies, provider errors and phone numbers are excluded. Aggregate terminal campaign counts are unavailable for team-limited managers.
+
+Default is 30 inclusive organization calendar dates. Custom intervals up to 366 days are supported. Future ranges are allowed for compatibility and provide no forecast. Archive duration measures creation to first archive in range per contact. Delivery and read use accepted or finally failed logical sends on receipt-capable channels. Failure uses accepted or finally failed sends on all channels. Reply attribution requires explicit inbound correlation on the same ticket. Provider status is latest known, with no assumed provider horizon.
+
+Disposable PostgreSQL 16, development TestClient, one synthetic inbound event, 20 reads per endpoint, connection reuse off. SELECT count within PgAdapter, JSON bytes, p95 in ms. Lifecycle 7/3102/62.94, users 8/2635/68.09, messages 6/7831/47.61, conversations 7/2771/38.21, responses 7/2842/41.33, campaigns 7/9276/67.97. EXPLAIN ANALYZE used report_contacts_period, report_events_period and report_message_time. Private qa-reports/p11-queries.log and p11-probe.log. Six fresh disposable databases passed test_p11_reports, including tenant changes, denied grants, CSV, retries and campaign dispatch. This baseline covers the API. Scale, browser and comparative checks remain P11.11–12.
+
+## Dependency decision
+
+Under the owner's text-only directive, develop and test P11.3–P11.12 against the supplied specifications as far as independently verifiable. Keep the LTEES completion cursor at the first unresolved gate. No Q08 visual checkpoint until owner evidence is resolved. No release authority.

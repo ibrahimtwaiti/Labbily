@@ -1,0 +1,77 @@
+[
+  {
+    "file": "app.flovoo.com.zip",
+    "bytes": 3773569,
+    "sha256": "4bc618cfe6b296d264b6fcc99c4d5b2af56d86a75403ac65382a7cb675fff303"
+  },
+  {
+    "file": "app.flovoo.com123.har",
+    "bytes": 113022768,
+    "sha256": "00c0bc658c30847c3415b885244320ab961ec88d8ed4a450944402b72dde2155"
+  },
+  {
+    "file": "Trace-20261203T141524.json.gz",
+    "bytes": 38285033,
+    "sha256": "f971a27a71935ee8379ddf0b0da51514ba60b5be85652f2d3ee5a3c5a52d7b45"
+  },
+  {
+    "file": "Trace-202612033T142935.json",
+    "bytes": 19195142,
+    "sha256": "ccc581ce21544f0e07fcf839086abfa27c7d0684d0858e5232323b4a3886f326"
+  },
+  {
+    "file": "contacts-import-sample.xlsx",
+    "bytes": 5691,
+    "sha256": "ee56f882af548fa26707f467b065848ab2a31cc12be64a054935ee6d8b778d85"
+  },
+  {
+    "file": "Video Project 4.mp4",
+    "bytes": 36813638,
+    "sha256": "96412c9dbdcb76a7cc7a066da48513278c752dc5bebdbb16c21f00215c88e0c4"
+  },
+  {
+    "file": "Flovoo_Conversation_Images_Print(1).html",
+    "bytes": 7281,
+    "sha256": "7a3e10e4818b939553488e9c90a5bab8c569be985709273fed459b48f9fbf621"
+  },
+  {
+    "file": "Flovoo_Conversations_Overview_Print(1).html",
+    "bytes": 8433,
+    "sha256": "bcaeb5bc94d3384a753f9b7b37d65cb5cff0c64bf58f3827f384dcffcc7c5928"
+  },
+  {
+    "file": "نص ملصق(20261203-120440).txt",
+    "bytes": 16781,
+    "sha256": "a5524e567307eeee62bfb5d33e67e743478c21ad1a69bd93a46bf94de48522a8"
+  },
+  {
+    "file": "flovoohelpcenterarcomplete.pdf",
+    "bytes": 12469498,
+    "sha256": "ac7e38963fcd79168d45d576d3f71dad43cd405420d4773a7be3767b1db6dcf7"
+  },
+  {
+    "file": "نص ملصق(20261203-125716).txt",
+    "bytes": 35743,
+    "sha256": "81929283402608d2ae054c5399714dd482bf4137363d07e6594437c57b289ec3"
+  },
+  {
+    "file": "flovoo_llms.txt",
+    "bytes": 8170,
+    "sha256": "c6c4205a6bfc38eeea8e8ba5af0157c5b699d2e27e11d938dec26d7838564011"
+  },
+  {
+    "file": "flovoo_openapi.json",
+    "bytes": 313325,
+    "sha256": "32c440b16aa29e72ddf330d0d4af87728777422851aa90f8b4eb8b7b5a2229e8"
+  },
+  {
+    "file": "flovoodesignsystemar.pdf",
+    "bytes": 825133,
+    "sha256": "af726bccc6e39add66483057b8163b7bd5d86d87b71c921adc0496938b2149a2"
+  },
+  {
+    "file": "flovoo_design_system_interactive.mp4",
+    "bytes": 1127702,
+    "sha256": "d7ec34aa8c6a33e0346a0f2ba3fd329daec9f7f29f4bd8bfebfffed6f4263bdb"
+  }
+]

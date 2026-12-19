@@ -34,7 +34,7 @@ def configuration():
 def enqueue(db,uid_):
     _,origin=configuration();token=secrets.token_urlsafe(32);clock=int(time.time())
     account=one(db,'SELECT email FROM users WHERE id=?',(uid_,))
-    db.execute("UPDATE email_jobs SET state='superseded',ciphertext='' WHERE user_id=? AND state IN ('pending','retry','local')",(uid_,))
+    db.execute("UPDATE email_jobs SET state='superseded',ciphertext='' WHERE user_id=? AND kind='verification' AND state IN ('pending','retry','local')",(uid_,))
     db.execute('INSERT INTO email_verifications VALUES(?,?,?,NULL) ON CONFLICT(user_id) DO UPDATE SET token_hash=excluded.token_hash,expires_at=excluded.expires_at,verified_at=NULL',(uid_,digest(token),clock+3600))
     message={'to':account['email'],'url':origin+'/verify-email#'+token}
     db.execute('INSERT INTO email_jobs(id,user_id,ciphertext,created_at) VALUES(?,?,?,?)',(uid(),uid_,cipher().encrypt(json.dumps(message).encode()).decode(),clock))
@@ -46,7 +46,7 @@ def resend(data:Resend,request:Request):
         limit(db,'verify-ip:'+digest(request.client.host),10,3600)
         limit(db,'verify-address:'+digest(address),3,3600)
     with transaction() as db:
-        u=one(db,'SELECT u.id,u.tenant_id,e.verified_at FROM users u LEFT JOIN email_verifications e ON e.user_id=u.id WHERE email=?',(address,))
+        u=one(db,'SELECT u.id,u.tenant_id,e.verified_at FROM users u JOIN service_registrations r ON r.user_id=u.id LEFT JOIN email_verifications e ON e.user_id=u.id WHERE u.email=? ORDER BY u.created_at LIMIT 1',(address,))
         if u and u['tenant_id'] and not u['verified_at']:
             from .saas import lock_tenant
             lock_tenant(db,u['tenant_id'])
@@ -68,7 +68,7 @@ def complete(data:Verify,request:Request):
         db.execute("UPDATE tenants SET status='active' WHERE id=? AND status='setup'",(r['tenant_id'],))
         db.execute('UPDATE users SET active=1 WHERE id=?',(r['user_id'],))
         db.execute("UPDATE service_registrations SET status='approved',review_evidence='email_verified' WHERE user_id=?",(r['user_id'],))
-        db.execute("UPDATE email_jobs SET ciphertext='',state='verified' WHERE user_id=?",(r['user_id'],))
+        db.execute("UPDATE email_jobs SET ciphertext='',state='verified' WHERE user_id=? AND kind='verification'",(r['user_id'],))
     return {'status':'verified','next':'/login','mode':'sandbox' if r['terms_version']=='sandbox-v1' else 'trial'}
 
 @router.get('/api/v2/email-status')
@@ -79,19 +79,24 @@ def status(u=Depends(user)):
 def process_email():
     clock=int(time.time())
     with transaction() as db:
-        db.execute("UPDATE email_jobs SET state='expired',ciphertext='' WHERE state IN ('local','failed') AND user_id IN (SELECT user_id FROM email_verifications WHERE expires_at<=?)",(clock,))
+        db.execute("UPDATE email_jobs SET state='expired',ciphertext='' WHERE kind='verification' AND state IN ('local','failed') AND user_id IN (SELECT user_id FROM email_verifications WHERE expires_at<=?)",(clock,))
+        db.execute("UPDATE email_jobs SET state='expired',ciphertext='' WHERE kind='password_reset' AND state IN ('local','failed') AND user_id NOT IN (SELECT user_id FROM password_resets WHERE expires_at>?)",(clock,))
         db.execute("UPDATE email_jobs SET state='retry',error='worker_interrupted' WHERE state='sending' AND claimed_at<?",(clock-120,))
         job=one(db,"SELECT * FROM email_jobs WHERE state IN ('pending','retry') AND next_attempt<=? ORDER BY created_at LIMIT 1"+(' FOR UPDATE SKIP LOCKED' if postgres() else ''),(clock,))
         if not job:return False
-        verification=one(db,'SELECT * FROM email_verifications WHERE user_id=?',(job['user_id'],))
+        if job['kind']=='password_reset':
+            reset=one(db,'SELECT expires_at FROM password_resets WHERE user_id=?',(job['user_id'],))
+            verification={'verified_at':None,'expires_at':reset['expires_at']} if reset else None
+        else:
+            verification=one(db,'SELECT * FROM email_verifications WHERE user_id=?',(job['user_id'],))
         if not verification or verification['verified_at'] or verification['expires_at']<=clock:
             db.execute("UPDATE email_jobs SET state='expired',ciphertext='' WHERE id=?",(job['id'],));return True
         db.execute("UPDATE email_jobs SET state='sending',claimed_at=?,attempts=attempts+1 WHERE id=?",(clock,job['id']))
     try:
         mode,_=configuration();data=json.loads(cipher().decrypt(job['ciphertext'].encode()))
         if mode=='smtp':
-            message=EmailMessage();message['From']=value('LABBILY_SMTP_FROM');message['To']=data['to'];message['Subject']='Labbily — تحقق من بريدك / Verify your email'
-            message.set_content('Verify your email within one hour. If you did not request this, ignore this message.\nتحقق من بريدك خلال ساعة. تجاهل الرسالة إذا لم تطلبها.\n'+data['url'])
+            message=EmailMessage();message['From']=value('LABBILY_SMTP_FROM');message['To']=data['to'];message['Subject']='Labbily — إعادة تعيين كلمة المرور / Reset your password' if job['kind']=='password_reset' else 'Labbily — تحقق من بريدك / Verify your email'
+            message.set_content(('Reset your password within 30 minutes. If you did not request this, ignore this message; your password stays unchanged.\nأعد تعيين كلمة المرور خلال 30 دقيقة. تجاهل الرسالة إذا لم تطلبها وستبقى كلمة المرور كما هي.\n' if job['kind']=='password_reset' else 'Verify your email within one hour. If you did not request this, ignore this message.\nتحقق من بريدك خلال ساعة. تجاهل الرسالة إذا لم تطلبها.\n')+data['url'])
             with smtplib.SMTP(value('LABBILY_SMTP_HOST'),int(value('LABBILY_SMTP_PORT','587')),timeout=10) as smtp:
                 smtp.starttls(context=ssl.create_default_context());smtp.login(value('LABBILY_SMTP_USER'),value('LABBILY_SMTP_PASSWORD'));smtp.send_message(message)
         with transaction() as db:db.execute("UPDATE email_jobs SET state=?,ciphertext=?,error='' WHERE id=? AND state='sending'",('sent' if mode=='smtp' else 'local','' if mode=='smtp' else job['ciphertext'],job['id']))
@@ -111,7 +116,7 @@ def retry(ident:str,u=Depends(user)):
     from .db import audit
     provider(u)
     with transaction() as db:
-        job=one(db,"SELECT j.* FROM email_jobs j JOIN email_verifications e ON e.user_id=j.user_id WHERE j.id=? AND j.state='failed' AND e.verified_at IS NULL AND e.expires_at>?",(ident,int(time.time())))
+        job=one(db,"SELECT j.* FROM email_jobs j JOIN email_verifications e ON e.user_id=j.user_id WHERE j.id=? AND j.kind='verification' AND j.state='failed' AND e.verified_at IS NULL AND e.expires_at>?",(ident,int(time.time())))
         if not job:raise HTTPException(409,'eligible_failed_email_required')
         db.execute("UPDATE email_jobs SET state='pending',attempts=0,next_attempt=0 WHERE id=?",(ident,));audit(db,u,'email.retry',ident)
     return {'state':'pending'}
